@@ -123,13 +123,25 @@ ${summary}
 back. Green agreed with the ledger, red did not. The matrix below fills in as the replay
 reaches each cell.</p>
 
-<div class="doorway">
-  <span class="dtext">
-    <b>Run your indexer, paste what it answered, see the verdict.</b>
-    <span>In your browser, on any of the ${result.shape_count} shapes, with nothing installed. The
-    JavaScript subject will run here too, over the same frozen bytes as the matrix below.</span>
-  </span>
-  <a class="dgo" href="try.html">grade an answer &rarr;</a>
+<div class="ways">
+  <div class="way">
+    <b>Grade an answer</b>
+    <span>Run your indexer, paste what it said for any of the ${result.shape_count} shapes, and
+    get the verdict this kit would have given it, with the ledger's own figure beside yours.</span>
+    <a href="try.html#grade">grade an answer &rarr;</a>
+  </div>
+  <div class="way">
+    <b>Lint your Go source</b>
+    <span>Drop a file on the page. The three ingestion mistakes the request for proposals names,
+    read inside your browser, with nothing uploaded anywhere.</span>
+    <a href="try.html#lint">lint Go source &rarr;</a>
+  </div>
+  <div class="way">
+    <b>Put your reader on this matrix</b>
+    <span>About twenty lines for the first shape, and no network or account, because the fixtures
+    carry the bytes and the answer. Then your column sits beside these five.</span>
+    <a href="adapters.html">measure your own &rarr;</a>
+  </div>
 </div>
 <script type="application/json" id="runlog">${JSON.stringify(entries).replace(/</g, '\\u003c')}</script>
 `;

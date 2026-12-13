@@ -134,38 +134,56 @@ export const STYLE = `<link rel="preconnect" href="https://fonts.googleapis.com"
           font-family: var(--mono); font-size: .68rem; color: var(--faint); margin: 0 .3rem; }
   .mlab b { color: var(--dim); font-weight: 500; }
 
-  nav.pages { display: flex; flex-direction: column; gap: 1px; }
+  /* The panel says what each page is for, because a list of twelve names tells
+     a first-time reader which pages exist and nothing about which one they
+     want. Grouped by what you would be doing, not by what the file is. */
+  nav.pages { display: flex; flex-direction: column; gap: 0; }
+  .pgroup { margin-bottom: .85rem; }
+  .plabel {
+    font-size: .6rem; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--faint); font-weight: 600; margin: 0 .45rem .3rem;
+  }
   nav.pages a {
-    display: flex; align-items: center; gap: .5rem; padding: .34rem .45rem;
-    border-radius: 5px; color: var(--dim); text-decoration: none;
-    font-size: .79rem; min-width: 0;
+    display: flex; align-items: baseline; gap: .5rem; padding: .3rem .45rem;
+    border-radius: 5px; color: var(--dim); text-decoration: none; min-width: 0;
   }
-  nav.pages a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  nav.pages a:hover { background: #1a1f2b; color: var(--fg); }
-  nav.pages a[aria-current="page"] { background: #1c2130; color: #fff; }
+  nav.pages a .dot { position: relative; top: -.1em; }
+  nav.pages a .pl {
+    min-width: 0; font-size: .79rem; color: var(--fg); display: block;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  nav.pages a .pn {
+    display: block; font-style: normal; font-size: .66rem; color: var(--faint);
+    line-height: 1.35; margin-top: .05rem;
+  }
+  nav.pages a:hover { background: #1a1f2b; }
+  nav.pages a:hover .pl { color: #fff; }
+  nav.pages a[aria-current="page"] { background: #1c2130; }
+  nav.pages a[aria-current="page"] .pl { color: #fff; }
   nav.pages a[aria-current="page"] .dot { background: var(--acc); }
-  nav.pages a em { margin-left: auto; font-family: var(--mono); font-size: .68rem;
-                   color: var(--faint); font-style: normal; }
-  nav.pages a.cta { color: var(--fg); }
   nav.pages a.cta .dot { background: var(--acc); box-shadow: 0 0 7px rgba(169, 150, 245, .5); }
-  nav.pages a.cta em { color: var(--acc); }
+  nav.pages a.cta .pl { color: #e9e4ff; }
 
-  /* The doorway on the report, where somebody is already watching a run. */
-  .doorway {
-    display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem;
+  /* What a visitor can do here, said once, directly under the run they have
+     just watched. Three things, each a verb, because a reader who has to work
+     out what a page is for usually stops working it out. */
+  .ways {
+    display: grid; gap: .6rem; margin: 0 0 1.9rem;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  }
+  .way {
     background: linear-gradient(180deg, #171427 0%, var(--sunk) 100%);
-    border: 1px solid #2e2947; border-left: 3px solid var(--acc);
-    border-radius: var(--r); padding: .9rem 1rem; margin: 0 0 1.8rem;
+    border: 1px solid #2e2947; border-top: 2px solid var(--acc);
+    border-radius: var(--r); padding: .8rem .9rem; min-width: 0;
+    display: flex; flex-direction: column; gap: .3rem;
   }
-  .doorway .dtext { min-width: 14rem; flex: 1 1 22rem; }
-  .doorway .dtext b { display: block; font-size: .95rem; color: #eef1f6; font-weight: 600; }
-  .doorway .dtext span { display: block; font-size: .85rem; color: var(--dim); margin-top: .15rem; }
-  .doorway .dgo {
-    font-family: var(--mono); font-size: .78rem; text-decoration: none; white-space: nowrap;
-    color: var(--acc); border: 1px solid #3c3660; border-radius: var(--r);
-    padding: .35rem .7rem; background: #14121f;
+  .way b { font-size: .92rem; color: #eef1f6; font-weight: 600; }
+  .way span { font-size: .82rem; color: var(--dim); line-height: 1.5; flex: 1; }
+  .way a {
+    font-family: var(--mono); font-size: .74rem; text-decoration: none; color: var(--acc);
+    margin-top: .2rem;
   }
-  .doorway .dgo:hover { border-color: var(--acc); color: #cabdff; }
+  .way a:hover { color: #cabdff; text-decoration: underline; }
 
   /* On a narrow screen the panel would fill the first screen before the
      console, so it moves below the pane and reads as a status footer. */
@@ -493,19 +511,48 @@ export const STYLE = `<link rel="preconnect" href="https://fonts.googleapis.com"
 </style>`;
 
 export const PAGES = [
-  { href: 'index.html', label: 'conformance run' },
-  { href: 'hardening.html', label: 'hardening guide' },
-  { href: 'try.html', label: 'grade an answer', cta: true },
-  { href: 'adapters.html', label: 'measure your own' },
-  { href: 'corpus.html', label: 'corpus' },
-  { href: 'coverage.html', label: 'coverage' },
-  { href: 'protocol.html', label: 'protocol diff' },
-  { href: 'sightings-catalogue.html', label: 'sightings' },
-  { href: 'linter.html', label: 'linter' },
-  { href: 'candidates.html', label: 'next version' },
-  { href: 'security.html', label: 'reporting' },
-  { href: 'result.json', label: 'result.json' },
+  {
+    label: 'what this run found',
+    items: [
+      { href: 'index.html', label: 'conformance run', note: '51 shapes against 5 readers' },
+      { href: 'hardening.html', label: 'hardening guide', note: 'what to fix, and how it bites' },
+    ],
+  },
+  {
+    label: 'use it on your own software',
+    items: [
+      {
+        href: 'try.html',
+        label: 'grade an answer',
+        note: 'paste what your indexer said',
+        cta: true,
+      },
+      {
+        href: 'try.html#lint',
+        label: 'lint Go source',
+        note: 'three mistakes, in your browser',
+        cta: true,
+      },
+      { href: 'adapters.html', label: 'measure your own', note: 'wire your reader in, 20 lines' },
+    ],
+  },
+  {
+    label: 'what it rests on',
+    items: [
+      { href: 'corpus.html', label: 'corpus', note: 'the 51 shapes, and what each asks' },
+      { href: 'coverage.html', label: 'coverage', note: 'what it reaches, and what it misses' },
+      { href: 'protocol.html', label: 'protocol diff', note: 'what the last protocol added' },
+      { href: 'linter.html', label: 'linter', note: 'what it found, and got wrong' },
+      { href: 'sightings-catalogue.html', label: 'sightings', note: 'the 18 the RFP names' },
+      { href: 'candidates.html', label: 'next version', note: 'considered, not yet added' },
+      { href: 'security.html', label: 'reporting', note: 'what happens to a finding' },
+      { href: 'result.json', label: 'result.json', note: 'the run, unformatted' },
+    ],
+  },
 ];
+
+/** Every page, flat, for anything that does not care about the grouping. */
+export const ALL_PAGES = PAGES.flatMap((g) => g.items);
 
 /** The state the panel reports, taken from a run result. */
 export function panelState(result) {
@@ -525,12 +572,16 @@ export function panelState(result) {
 }
 
 function sidebar(current, st) {
-  const pages = PAGES.map((p) => {
-    const here = p.href === current;
-    const cls = p.cta ? ' class="cta"' : '';
-    return `    <a href="${esc(p.href)}"${cls}${here ? ' aria-current="page"' : ''}>`
-      + `<i class="dot"></i><span>${esc(p.label)}</span>`
-      + `${p.cta ? '<em>run it</em>' : ''}</a>`;
+  const pages = PAGES.map((group) => {
+    const links = group.items.map((p) => {
+      const here = p.href === current;
+      const cls = p.cta ? ' class="cta"' : '';
+      return `      <a href="${esc(p.href)}"${cls}${here ? ' aria-current="page"' : ''}>`
+        + `<i class="dot"></i><span class="pl">${esc(p.label)}`
+        + `<em class="pn">${esc(p.note ?? '')}</em></span></a>`;
+    }).join('\n');
+    return `    <div class="pgroup">\n      <div class="plabel">${esc(group.label)}</div>\n`
+      + `${links}\n    </div>`;
   }).join('\n');
 
   if (!st) {

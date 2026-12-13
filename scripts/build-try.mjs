@@ -197,7 +197,7 @@ ${shellOpen({
   answers are published alongside it.
 </p>
 
-<h2>Grade an answer your software gave</h2>
+<h2 id="grade">Grade an answer your software gave</h2>
 <p>
   Pick a shape, read what it asks, and paste what your indexer answered. You get the verdict
   this kit would have given it, from the same grader the report runs. This is the shortest way
@@ -224,7 +224,7 @@ ${shellOpen({
   </div>
 </div>
 
-<h2>Run the JavaScript subject here</h2>
+<h2 id="run">Run the JavaScript subject here</h2>
 <p>
   This is the same subject file that produced the <code>js-sdk</code> column of the report,
   running over the same frozen bytes, in your browser. It loads the SDK's own browser build
@@ -251,7 +251,7 @@ browser copy of the subject differs from the original in two forced and visible 
 specifier and a small stand-in for Node's Buffer, and that check is what stops either of them
 quietly changing an answer.</p>
 
-<h2>Lint Go source here, without it leaving your machine</h2>
+<h2 id="lint">Lint Go source here, without it leaving your machine</h2>
 <p>
   The linter looks for the three ingestion mistakes the request for proposals names: an XDR
   union arm read without testing the discriminant, a walk over a structure whose depth the
