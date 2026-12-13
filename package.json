@@ -23,7 +23,8 @@
     "test": "node --test test/*.test.mjs",
     "build:readers": "node scripts/build-readers.mjs",
     "sightings": "node sightings/run.mjs",
-    "coverage": "node scripts/coverage.mjs"
+    "coverage": "node scripts/coverage.mjs",
+    "check:layout": "node scripts/check-layout.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

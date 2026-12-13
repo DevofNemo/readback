@@ -145,6 +145,7 @@ export function page(title, bodyHtml, { home = 'index.html' } = {}) {
     --card: #1a1a1e; --accent: #66c2a5; color-scheme: dark;
   }
   body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.65; }
+  p, li { overflow-wrap: anywhere; }
   .wrap {
     max-width: 48rem; margin: 0 auto;
     padding-left: max(16px, env(safe-area-inset-left, 0px));
@@ -157,7 +158,8 @@ export function page(title, bodyHtml, { home = 'index.html' } = {}) {
   h3 { font-size: .98rem; margin: 1.6rem 0 .4rem; }
   p { margin: .7rem 0; }
   code { font-family: var(--mono); font-size: .85em; background: var(--card);
-         border: 1px solid var(--line); border-radius: 4px; padding: .05em .3em; }
+         border: 1px solid var(--line); border-radius: 4px; padding: .05em .3em;
+         overflow-wrap: anywhere; }
   pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
         padding: .8rem 1rem; overflow-x: auto; }
   pre code { background: none; border: 0; padding: 0; font-size: .82rem; }
