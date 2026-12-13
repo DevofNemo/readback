@@ -5,253 +5,453 @@
 <title>Readback</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-  /* Two voices, and the page keeps them apart. What a person wrote is set in
-     a text serif on paper, the way a standard or a report is set. What a
-     machine said is set in the face it was printed in, on the dark ground it
-     was printed on: the opening capture, the matrix, every identifier, hash
-     and figure. So the rule is readable at a glance. Serif means someone is
-     telling you something. Monospace means something was measured. The accent
-     is Stellar's own lilac, the verdict colours are the ones a program uses
-     to say how it went. */
+  /* A terminal window on one side and a server panel on the other, which is
+     what this kit actually is: a command you run against a node, and a console
+     that shows what came back. The window is the macOS one, with its own
+     title bar and its lights; the sidebar is the panel, with the node's state,
+     the meters and the pages; the console in the middle replays the recorded
+     run, line by line, while the matrix fills in behind it. Panel chrome is
+     set in the interface face. Everything a machine said keeps the monospace
+     it was printed in. The lights and the verdicts share one set of colours:
+     green agreed, red disagreed, amber wants attention. */
   :root {
-    color-scheme: light;
-    --bg: #faf9fc;
-    --panel: #ffffff;
-    --sunken: #f3f2f7;
-    --line: #e5e2ee;
-    --line-bright: #d0cbe0;
-    --fg: #17161c;
-    --dim: #5c586b;
-    --faint: #8a8699;
-    --acc: #6e56cf;
-    --ok: #1b7f4f;
-    --no: #bf3329;
-    --hi: #875706;
-    /* The terminal keeps its own ground in both themes. It is a capture of a
-       program, not a part of the page's furniture. */
-    --tbg: #141320;
-    --tchrome: #1b1a29;
-    --tline: #2c2a3d;
-    --tfg: #d8d5e6;
-    --tdim: #7f7b96;
-    --tacc: #a996f5;
-    --tok: #7fd6a0;
-    --tno: #ff7a70;
-    --thi: #e8c46e;
-    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --serif: "Source Serif 4", Charter, "Iowan Old Style", Georgia, serif;
-    --r: 4px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      color-scheme: dark;
-      --bg: #101016; --panel: #16161f; --sunken: #13131b;
-      --line: #272634; --line-bright: #3b3950;
-      --fg: #dcdae5; --dim: #9a96ab; --faint: #6e6a81;
-      --acc: #a996f5; --ok: #7fd6a0; --no: #ff7a70; --hi: #e8c46e;
-      --tbg: #0c0b12; --tchrome: #141320; --tline: #272539;
-    }
-  }
-  :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #101016; --panel: #16161f; --sunken: #13131b;
-    --line: #272634; --line-bright: #3b3950;
-    --fg: #dcdae5; --dim: #9a96ab; --faint: #6e6a81;
-    --acc: #a996f5; --ok: #7fd6a0; --no: #ff7a70; --hi: #e8c46e;
-    --tbg: #0c0b12; --tchrome: #141320; --tline: #272539;
+    --desk: #090a0e;
+    --win: #0f1219;
+    --bar: #1e232e;
+    --bar-b: #171b24;
+    --side: #12151d;
+    --sunk: #0c0e14;
+    --term: #06070b;
+    --line: #222936;
+    --line2: #323a4a;
+    --fg: #ccd3de;
+    --dim: #8a92a3;
+    --faint: #58607100;
+    --faint: #586071;
+    --acc: #a996f5;
+    --ok: #3fd07e;
+    --no: #ff5f57;
+    --hi: #febc2e;
+    --info: #5ac8fa;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, "IBM Plex Mono", Consolas, monospace;
+    --ui: -apple-system, BlinkMacSystemFont, "Inter", system-ui, "Segoe UI", sans-serif;
+    --r: 6px;
   }
 
   body {
-    background: var(--bg); color: var(--fg); font-family: var(--serif);
-    font-size: 17px; line-height: 1.65; -webkit-font-smoothing: antialiased;
-  }
-  .wrap {
-    max-width: 64rem; margin: 0 auto;
-    padding-left: max(18px, env(safe-area-inset-left, 0px));
-    padding-right: max(18px, env(safe-area-inset-right, 0px));
-    padding-block: 2.6rem 4.5rem;
+    background:
+      radial-gradient(900px 540px at 18% -8%, #1a1630 0%, rgba(26, 22, 48, 0) 62%),
+      radial-gradient(720px 460px at 94% 4%, #10212b 0%, rgba(16, 33, 43, 0) 58%),
+      var(--desk);
+    background-attachment: fixed;
+    color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
   }
 
-  h1 {
-    font-family: var(--serif); font-size: 2.6rem; font-weight: 700;
-    letter-spacing: -0.021em; line-height: 1.12; margin: 0 0 .7rem;
-    text-wrap: balance;
+  /* ---- the window ---- */
+  .desk {
+    max-width: 84rem; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 1.4rem 2.4rem;
   }
-  .pitch {
-    color: var(--dim); max-width: 34rem; margin: 0 0 1.6rem;
-    font-size: 1.08rem; line-height: 1.55;
+  .win {
+    background: var(--win); border: 1px solid #2a3140; border-radius: 11px;
+    overflow: clip; box-shadow: 0 34px 70px -34px rgba(0, 0, 0, .9),
+                                  0 2px 0 0 rgba(255, 255, 255, .03) inset;
   }
+  .titlebar {
+    position: sticky; top: 0; z-index: 8;
+    display: grid; grid-template-columns: 5.4rem minmax(0, 1fr) auto; align-items: center;
+    gap: .6rem; padding: .52rem .8rem;
+    background: linear-gradient(180deg, var(--bar) 0%, var(--bar-b) 100%);
+    border-bottom: 1px solid #0a0c11;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset;
+  }
+  .lights { display: flex; gap: .45rem; }
+  .lights i {
+    width: .72rem; height: .72rem; border-radius: 50%; display: block;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .35) inset;
+  }
+  .lights .r { background: #ff5f57; }
+  .lights .y { background: #febc2e; }
+  .lights .g { background: #28c840; }
+  .wtitle {
+    text-align: center; font-size: .78rem; color: #aeb6c4; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .wtitle b { color: #dfe4ec; font-weight: 600; }
+  .wmeta { font-family: var(--mono); font-size: .68rem; color: var(--faint); white-space: nowrap; }
+  @media (max-width: 40rem) { .wmeta { display: none; } }
+
+  .shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
+  .pane { min-width: 0; padding: 1.5rem 1.6rem 2.2rem; }
+
+  /* ---- the panel ---- */
+  .side {
+    background: var(--side); border-right: 1px solid var(--line);
+    padding: 1rem .85rem 1.4rem; position: sticky; top: 2.3rem;
+    max-height: calc(100vh - 2.3rem); overflow: auto; min-width: 0;
+  }
+  .sgroup { margin-bottom: 1.3rem; }
+  .slabel {
+    font-size: .63rem; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--faint); font-weight: 600; margin: 0 .3rem .45rem;
+  }
+  .srow {
+    display: flex; align-items: center; gap: .45rem; padding: .22rem .3rem;
+    font-family: var(--mono); font-size: .72rem; color: var(--dim); min-width: 0;
+  }
+  .srow b { color: var(--fg); font-weight: 500; overflow-wrap: anywhere; }
+  .dot {
+    width: .46rem; height: .46rem; border-radius: 50%; flex: none; background: var(--faint);
+  }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 7px rgba(63, 208, 126, .55); }
+  .dot.no { background: var(--no); box-shadow: 0 0 7px rgba(255, 95, 87, .5); }
+  .dot.hi { background: var(--hi); }
+  .dot.ac { background: var(--acc); }
+
+  .meter { height: 3px; background: #1a2030; border-radius: 2px; margin: .35rem .3rem .75rem;
+           overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--acc); width: 0;
+             transition: width .25s linear; }
+  .meter i.ok { background: var(--ok); }
+  .mlab { display: flex; justify-content: space-between; gap: .5rem;
+          font-family: var(--mono); font-size: .68rem; color: var(--faint); margin: 0 .3rem; }
+  .mlab b { color: var(--dim); font-weight: 500; }
+
+  nav.pages { display: flex; flex-direction: column; gap: 1px; }
+  nav.pages a {
+    display: flex; align-items: center; gap: .5rem; padding: .34rem .45rem;
+    border-radius: 5px; color: var(--dim); text-decoration: none;
+    font-size: .79rem; min-width: 0;
+  }
+  nav.pages a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  nav.pages a:hover { background: #1a1f2b; color: var(--fg); }
+  nav.pages a[aria-current="page"] { background: #1c2130; color: #fff; }
+  nav.pages a[aria-current="page"] .dot { background: var(--acc); }
+  nav.pages a em { margin-left: auto; font-family: var(--mono); font-size: .68rem;
+                   color: var(--faint); font-style: normal; }
+
+  /* On a narrow screen the panel would fill the first screen before the
+     console, so it moves below the pane and reads as a status footer. */
+  @media (max-width: 54rem) {
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .pane { order: 1; padding: 1.2rem 1.1rem 1.6rem; }
+    .side {
+      order: 2; position: static; max-height: none; border-right: 0;
+      border-top: 1px solid var(--line); padding-top: 1.1rem;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+      gap: 0 1.2rem; align-content: start;
+    }
+  }
+
+  /* ---- the status strip ---- */
+  .statusbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.1rem;
+    padding: .5rem .9rem; border-top: 1px solid var(--line); background: var(--sunk);
+    font-family: var(--mono); font-size: .7rem; color: var(--faint);
+  }
+  .statusbar .chip { display: flex; align-items: center; gap: .38rem; white-space: nowrap; }
+  .statusbar .chip b { color: var(--fg); font-weight: 600; }
+  .statusbar .chip b.bad { color: var(--no); }
+  .statusbar .grow { margin-left: auto; overflow-wrap: anywhere; }
+
+  /* ---- the console ---- */
+  .console {
+    background: var(--term); border: 1px solid var(--line); border-radius: 8px;
+    margin: 0 0 1.5rem; overflow: hidden;
+  }
+  .console .tb {
+    display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+    padding: .45rem .6rem; background: #0b0d13; border-bottom: 1px solid var(--line);
+  }
+  .console .tb .tt {
+    font-family: var(--mono); font-size: .7rem; color: var(--faint); margin-right: auto;
+    overflow-wrap: anywhere;
+  }
+  .btn {
+    font: inherit; font-family: var(--mono); font-size: .7rem; color: var(--dim);
+    background: #161b26; border: 1px solid var(--line2); border-radius: 5px;
+    padding: .18rem .55rem; cursor: pointer;
+  }
+  .btn:hover { color: var(--fg); border-color: #465063; }
+  .btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  .console .out {
+    height: 21rem; overflow: auto; padding: .7rem .8rem .9rem;
+    font-family: var(--mono); font-size: .73rem; line-height: 1.85;
+    scrollbar-width: thin;
+  }
+  @media (max-width: 40rem) { .console .out { height: 16rem; font-size: .68rem; } }
+  .l[hidden] { display: none; }
+  .l { display: grid; grid-template-columns: 3.6rem 6.2rem minmax(0, 1fr) 3.9rem;
+       gap: 0 .7rem; align-items: baseline; }
+  .l .ix { color: #39414f; }
+  .l .su { color: var(--info); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .l .ms { color: var(--dim); overflow-wrap: anywhere; min-width: 0; }
+  .l .vd { text-align: right; font-weight: 600; }
+  .l.req .ms { color: #6f7889; }
+  .l.res.ok .ms { color: #b9c2d0; }
+  .l.res.ok .vd { color: var(--ok); }
+  .l.res.no .ms { color: #ffb4ae; }
+  .l.res.no .vd { color: var(--no); }
+  .l.res.hi .vd { color: var(--hi); }
+  .l.sys { color: var(--faint); }
+  .l.sys .ms { color: var(--faint); }
+  .l.sys.done .ms { color: var(--acc); }
+  .l .hl { color: var(--hi); }
+  /* The four columns do not fit a phone, so the line runs as one sentence. */
+  @media (max-width: 44rem) {
+    .l { display: block; }
+    .l .ix { display: none; }
+    .l .su, .l .ms, .l .vd { display: inline; }
+    .l .su { margin-right: .35rem; }
+    .l .vd { margin-left: .35rem; }
+    .l .su:empty, .l .vd:empty { display: none; }
+  }
+  .cursor {
+    display: inline-block; width: .5em; height: 1em; background: var(--acc);
+    vertical-align: -.14em; animation: blink 1.05s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
+
+  /* ---- headings and prose in the pane ---- */
+  h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;
+       margin: 0 0 .5rem; text-wrap: balance; color: #eef1f6; }
+  .pitch { color: var(--dim); max-width: 44rem; margin: 0 0 1.4rem; font-size: .95rem; }
   .pitch b { color: var(--fg); font-weight: 600; }
-
   h2 {
-    font-family: var(--serif); font-size: 1.45rem; font-weight: 600;
-    letter-spacing: -0.015em; line-height: 1.25;
-    margin: 3.4rem 0 .9rem; padding-top: 1.5rem;
-    border-top: 1px solid var(--line); text-wrap: balance;
+    font-size: 1.02rem; font-weight: 600; letter-spacing: -0.005em; color: #e6eaf1;
+    margin: 2.6rem 0 .7rem; padding-top: 1.1rem; border-top: 1px solid var(--line);
+    text-wrap: balance; display: flex; align-items: baseline; gap: .5rem;
   }
   h2::before {
-    content: "§ "; font-family: var(--mono); font-size: .72em;
-    font-weight: 400; color: var(--acc); letter-spacing: 0;
+    content: "▸"; color: var(--acc); font-size: .72em; font-family: var(--mono);
   }
-  p { margin: .9rem 0; max-width: 34rem; }
+  p { margin: .75rem 0; max-width: 44rem; font-size: .9rem; color: #b9c1cf; }
   a { color: var(--acc); text-underline-offset: 3px; }
-  code { font-family: var(--mono); font-size: .88em; color: var(--fg);
-         background: var(--sunken); padding: .08em .35em; border-radius: 3px; }
+  code { font-family: var(--mono); font-size: .86em; color: var(--hi);
+         background: #151a24; padding: .08em .34em; border-radius: 4px; }
 
-  /* The opening capture. Every line in it comes from the run. */
-  .term {
-    background: var(--tbg); border: 1px solid var(--tline); border-radius: 7px;
-    margin: 0 0 2.2rem; overflow: hidden; font-family: var(--mono);
-    box-shadow: 0 14px 34px -22px rgba(20, 18, 40, .55);
-  }
-  .term .chrome {
-    display: flex; align-items: center; gap: .45rem;
-    padding: .6rem .85rem; border-bottom: 1px solid var(--tline); background: var(--tchrome);
-  }
-  .term .chrome i {
-    width: .62rem; height: .62rem; border-radius: 50%; background: var(--tline);
-    border: 1px solid #3b3850; flex: none;
-  }
-  .term .chrome .ttl {
-    margin-left: .5rem; font-size: .74rem; color: var(--tdim); overflow-wrap: anywhere;
-  }
-  .term .body { padding: 1rem 1.1rem 1.2rem; overflow-x: auto; color: var(--tfg); }
-  .ln { white-space: pre; font-size: .85rem; line-height: 1.85; }
-  .ln.wrapln { white-space: pre-wrap; }
-  .term .pr { color: var(--tacc); }
-  .term .cm { color: var(--tdim); }
-  .term .ok { color: var(--tok); }
-  .term .no { color: var(--tno); }
-  .term .hi { color: var(--thi); }
-  .figcap {
-    font-family: var(--mono); font-size: .76rem; color: var(--faint);
-    margin: -1.7rem 0 2.4rem; max-width: 40rem;
-  }
+  .figcap { font-family: var(--mono); font-size: .69rem; color: var(--faint);
+            margin: -1.2rem 0 1.6rem; max-width: 46rem; }
 
-  nav.pages { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin: 0 0 2.6rem; }
-  nav.pages a {
-    font-family: var(--mono); font-size: .78rem; color: var(--dim);
-    text-decoration: none; border: 1px solid var(--line); border-radius: var(--r);
-    padding: .3rem .6rem; background: var(--panel);
-  }
-  nav.pages a::before { content: "./"; color: var(--faint); }
-  nav.pages a:hover { color: var(--acc); border-color: var(--line-bright); }
-
-  .runline { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin: 0;
-             font-family: var(--mono); font-size: .78rem; color: var(--dim); }
+  .runline { display: flex; flex-wrap: wrap; gap: .2rem 1.3rem; margin: 0;
+             font-family: var(--mono); font-size: .72rem; color: var(--faint); }
   .runline span { white-space: nowrap; }
 
+  /* ---- panel cards, stats, tables ---- */
   .stats {
-    display: grid; gap: 0; margin: 1.3rem 0 1.8rem;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-    border: 1px solid var(--line); border-radius: var(--r); background: var(--panel);
+    display: grid; gap: 1px; margin: 1.1rem 0 1.5rem; background: var(--line);
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    border: 1px solid var(--line); border-radius: var(--r); overflow: hidden;
   }
-  .stat { padding: .85rem 1rem; border-right: 1px solid var(--line); min-width: 0; }
-  .stat:last-child { border-right: 0; }
-  .stat .k { font-family: var(--mono); font-size: .72rem; color: var(--faint);
-             display: block; letter-spacing: .02em; }
-  .stat .n { font-family: var(--mono); font-size: 1.5rem; font-weight: 600;
-             display: block; margin-top: .15rem; line-height: 1.3;
-             font-variant-numeric: tabular-nums; }
+  .stat { padding: .7rem .85rem; background: var(--sunk); min-width: 0; }
+  .stat .k { font-family: var(--mono); font-size: .65rem; color: var(--faint);
+             display: block; letter-spacing: .05em; text-transform: uppercase; }
+  .stat .n { font-family: var(--mono); font-size: 1.35rem; font-weight: 600; display: block;
+             margin-top: .1rem; line-height: 1.3; font-variant-numeric: tabular-nums;
+             color: #eef1f6; }
   .stat .n.bad { color: var(--no); }
-  .stat .s { font-size: .86rem; color: var(--dim); display: block;
-             overflow-wrap: anywhere; line-height: 1.45; margin-top: .1rem; }
+  .stat .s { font-size: .76rem; color: var(--dim); display: block; line-height: 1.4;
+             overflow-wrap: anywhere; margin-top: .05rem; }
 
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
-          margin: 1.1rem 0; overflow: hidden; }
-  .card > .chead { padding: .9rem 1rem; border-bottom: 1px solid var(--line);
-                   background: var(--sunken); }
-  .card > .chead .t { font-weight: 600; font-size: 1.05rem; margin: 0; }
-  .card > .chead .d { color: var(--dim); font-size: .88rem; margin: .15rem 0 0; }
-  .card > .cbody { padding: 1rem; }
+  .card { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
+          margin: .9rem 0; overflow: hidden; }
+  .card > .chead { padding: .7rem .9rem; border-bottom: 1px solid var(--line);
+                   background: #10131a; }
+  .card > .chead .t { font-weight: 600; font-size: .9rem; margin: 0; color: #e6eaf1; }
+  .card > .chead .d { color: var(--faint); font-family: var(--mono); font-size: .71rem;
+                      margin: .2rem 0 0; overflow-wrap: anywhere; }
+  .card > .cbody { padding: .85rem .9rem; }
   .card > .cbody.flush { padding: 0; }
 
   .echo .row {
-    display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
-    gap: .15rem 1.2rem; padding: .75rem 1rem; border-bottom: 1px solid var(--line);
+    display: grid; grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+    gap: .15rem 1.1rem; padding: .6rem .9rem; border-bottom: 1px solid var(--line);
     align-items: baseline;
   }
   .echo .row:last-child { border-bottom: 0; }
-  .echo .row.origin { background: var(--sunken); }
-  .echo .who { font-family: var(--mono); font-size: .8rem; color: var(--dim);
+  .echo .row.origin { background: #11141c; }
+  .echo .who { font-family: var(--mono); font-size: .74rem; color: var(--info);
                overflow-wrap: anywhere; }
-  .echo .row.origin .who { color: var(--fg); }
-  .echo .said { font-family: var(--mono); font-size: 1.02rem; font-weight: 600;
-                overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-  .echo .row.origin .said { font-size: 1.25rem; color: var(--hi); }
+  .echo .row.origin .who { color: var(--dim); }
+  .echo .said { font-family: var(--mono); font-size: .96rem; font-weight: 600;
+                overflow-wrap: anywhere; font-variant-numeric: tabular-nums; color: #e6eaf1; }
+  .echo .row.origin .said { font-size: 1.15rem; color: var(--hi); }
   .echo .said.off { color: var(--no); }
-  .echo .note { grid-column: 2; font-size: .88rem; color: var(--dim); margin-top: .2rem; }
+  .echo .note { grid-column: 2; font-size: .8rem; color: var(--dim); margin-top: .15rem; }
   @media (max-width: 38rem) {
     .echo .row { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
     .echo .note { grid-column: 1; }
-    .echo .said { font-size: .95rem; }
-    .echo .row.origin .said { font-size: 1.08rem; }
+    .echo .said { font-size: .9rem; }
+    .echo .row.origin .said { font-size: 1.02rem; }
   }
 
-  .v { font-family: var(--mono); font-size: .76rem; white-space: nowrap; }
+  .v { font-family: var(--mono); font-size: .7rem; white-space: nowrap; }
   .v.handled { color: var(--ok); }
   .v.wrong { color: var(--no); font-weight: 700; }
   .v.crashed { color: var(--hi); }
-  .v.undefined { color: var(--faint); }
+  .v.undefined { color: #39414f; }
   .v.unmeasured { color: var(--faint); font-style: italic; }
-  .mark { font-family: var(--mono); font-size: .88em; color: var(--ok); }
+  .mark { font-family: var(--mono); font-size: .86em; color: var(--ok); }
   .mark.off { color: var(--no); }
-  .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.3rem; font-size: .86rem;
-            color: var(--dim); margin: .4rem 0 1rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .8rem;
+            color: var(--dim); margin: .3rem 0 .8rem; }
 
   .mwrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line);
-           border-radius: var(--r); background: var(--panel); }
-  table.matrix { border-collapse: collapse; width: 100%;
-                 font-family: var(--mono); font-size: .79rem; }
-  table.matrix th, table.matrix td { padding: .4rem .8rem; text-align: left;
-    border-bottom: 1px solid var(--line); }
-  table.matrix thead th { background: var(--sunken); border-bottom: 1px solid var(--line-bright);
-    font-weight: 500; font-size: .74rem; color: var(--dim); position: sticky; top: 0; }
+           border-radius: var(--r); background: var(--sunk); }
+  .card .mwrap { border: 0; border-radius: 0; }
+  table.matrix { border-collapse: collapse; width: 100%; font-family: var(--mono);
+                 font-size: .72rem; }
+  table.matrix th, table.matrix td { padding: .3rem .7rem; text-align: left;
+    border-bottom: 1px solid #1a2029; }
+  table.matrix thead th { background: #10131a; border-bottom: 1px solid var(--line2);
+    font-weight: 500; font-size: .67rem; color: var(--dim); position: sticky; top: 0;
+    letter-spacing: .04em; text-transform: uppercase; }
+  table.matrix th:first-child { width: 4.5rem; }
+  table.matrix th:nth-child(2) { width: 38%; }
   td.sid { white-space: nowrap; color: var(--acc); font-weight: 500; }
-  td.sname { color: var(--fg); font-family: var(--serif); font-size: .95rem; }
-  tr.grp td { background: var(--sunken); border-bottom: 1px solid var(--line-bright);
-    font-weight: 600; font-size: .74rem; color: var(--dim); letter-spacing: .03em; }
-  tbody tr:hover td { background: var(--sunken); }
+  td.sname { color: #b9c1cf; font-family: var(--ui); font-size: .78rem; }
+  tr.grp td { background: #10131a; border-bottom: 1px solid var(--line2);
+    font-weight: 600; font-size: .67rem; color: var(--dim); letter-spacing: .05em;
+    text-transform: uppercase; }
+  tbody tr:hover td { background: #121620; }
+  /* The matrix fills in as the replay passes each cell. Without script every
+     cell is already there, so the page is complete whether or not it runs. */
+  html.js .m .v { opacity: .14; transition: opacity .18s linear; }
+  html.js .m .v.lit { opacity: 1; }
+  html.js .m .v.hit { background: rgba(169, 150, 245, .22); border-radius: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    html.js .m .v { opacity: 1; }
+  }
 
-  .finding { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
-             padding: 1rem 1.1rem; margin: 1rem 0; }
+  .finding { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
+             padding: .85rem .95rem; margin: .85rem 0; }
   .finding.alert { border-left: 3px solid var(--no); }
-  .finding .top { display: flex; flex-wrap: wrap; gap: .35rem .8rem; align-items: baseline;
-                  margin-bottom: .75rem; }
-  .fid { font-family: var(--mono); font-size: .8rem; font-weight: 600; color: var(--dim); }
+  .finding .top { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: baseline;
+                  margin-bottom: .6rem; }
+  .fid { font-family: var(--mono); font-size: .74rem; font-weight: 600; color: var(--dim); }
   .finding.alert .fid { color: var(--no); }
-  .ftitle { font-weight: 600; font-size: 1.08rem; }
-  .tags { font-family: var(--mono); font-size: .74rem; color: var(--faint); }
-  .finding dl { display: grid; grid-template-columns: minmax(6.5rem, max-content) minmax(0, 1fr);
-    gap: .35rem 1.1rem; margin: 0; font-size: .92rem; }
-  .finding dt { font-family: var(--mono); color: var(--faint); font-size: .74rem;
-                letter-spacing: .02em; padding-top: .22em; }
-  .finding dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-  .finding p { max-width: 38rem; margin: .4rem 0; }
-  .hash { font-family: var(--mono); font-size: .78rem; word-break: break-all;
-          overflow-wrap: anywhere; color: var(--dim); }
+  .ftitle { font-weight: 600; font-size: .92rem; color: #e6eaf1; }
+  .tags { font-family: var(--mono); font-size: .68rem; color: var(--faint); }
+  .finding dl { display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
+    gap: .3rem 1rem; margin: 0; font-size: .84rem; }
+  .finding dt { font-family: var(--mono); color: var(--faint); font-size: .68rem;
+                letter-spacing: .04em; text-transform: uppercase; padding-top: .3em; }
+  .finding dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: #b9c1cf; }
+  .finding p { max-width: 46rem; margin: .3rem 0; }
+  .hash { font-family: var(--mono); font-size: .72rem; word-break: break-all;
+          overflow-wrap: anywhere; color: var(--faint); }
   .bad { color: var(--no); }
 
-  .tally { display: grid; gap: 0; margin: 1.1rem 0 1.4rem;
-           grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-           border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
-  .tally div { padding: .7rem .9rem; border-right: 1px solid var(--line); min-width: 0; }
-  .tally div:last-child { border-right: 0; }
-  .tally b { display: block; font-family: var(--mono); font-size: 1.3rem; font-weight: 600;
-             line-height: 1.3; font-variant-numeric: tabular-nums; }
+  .tally { display: grid; gap: 1px; margin: .9rem 0 1.2rem; background: var(--line);
+           grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+           border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .tally div { padding: .6rem .8rem; background: var(--sunk); min-width: 0; }
+  .tally b { display: block; font-family: var(--mono); font-size: 1.15rem; font-weight: 600;
+             line-height: 1.3; font-variant-numeric: tabular-nums; color: #eef1f6; }
   .tally b.bad { color: var(--no); }
-  .tally small { display: block; font-family: var(--mono); font-size: .72rem;
-                 color: var(--faint); letter-spacing: .02em; }
+  .tally small { display: block; font-family: var(--mono); font-size: .67rem;
+                 color: var(--faint); letter-spacing: .03em; }
 
-  .attest { background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r);
-            padding: 1rem 1.1rem; margin-top: 3rem; font-family: var(--mono);
-            font-size: .78rem; color: var(--dim); overflow-wrap: anywhere; line-height: 2; }
+  .attest { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
+            padding: .85rem .95rem; margin-top: 2.4rem; font-family: var(--mono);
+            font-size: .72rem; color: var(--dim); overflow-wrap: anywhere; line-height: 1.95; }
   .attest b { color: var(--fg); font-weight: 600; }
-  footer { margin-top: 1.4rem; font-size: .86rem; color: var(--faint); }
+  footer { margin-top: 1.1rem; font-size: .76rem; color: var(--faint); }
+
+  /* ---- the documents, in the same pane ---- */
+  .pane h3 { font-size: .88rem; font-weight: 600; color: #dde3ec; margin: 1.5rem 0 .25rem; }
+  .pane ul, .pane ol { padding-left: 1.2rem; max-width: 44rem; color: #b9c1cf; font-size: .9rem; }
+  .pane li { margin: .28rem 0; overflow-wrap: anywhere; }
+  .pane pre {
+    background: var(--term); border: 1px solid var(--line); border-radius: var(--r);
+    padding: .75rem .85rem; overflow-x: auto; margin: .9rem 0;
+  }
+  .pane pre code { background: none; padding: 0; color: #b9c2d0; font-size: .74rem;
+                   line-height: 1.8; }
+  .pane blockquote {
+    margin: 1rem 0; padding: .65rem .9rem; background: var(--sunk);
+    border: 1px solid var(--line); border-left: 3px solid var(--acc);
+    border-radius: var(--r); color: var(--dim); max-width: 44rem; font-size: .88rem;
+  }
+  .pane blockquote p { margin: .25rem 0; }
+  .pane hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+  .pane strong { color: #e6eaf1; font-weight: 600; }
+  .pane img { max-width: 100%; }
+  .twrap {
+    margin: 1rem 0; overflow-x: auto; background: var(--sunk);
+    border: 1px solid var(--line); border-radius: var(--r);
+  }
+  .twrap table { border-collapse: collapse; width: 100%; font-family: var(--mono);
+                 font-size: .72rem; }
+  .twrap th, .twrap td { text-align: left; padding: .35rem .7rem;
+                         border-bottom: 1px solid #1a2029; }
+  .twrap thead tr { background: #10131a; }
+  .twrap thead th { border-bottom: 1px solid var(--line2); font-size: .67rem; font-weight: 500;
+                    color: var(--dim); letter-spacing: .04em; text-transform: uppercase; }
+  .twrap thead th:empty { padding-block: .18rem; }
+  .twrap tbody tr:last-child td { border-bottom: 0; }
+  .twrap td code { background: none; padding: 0; color: var(--acc); }
 </style>
-<div class="wrap">
+<script>document.documentElement.className = 'js';</script>
+<div class="desk">
+<div class="win">
+  <div class="titlebar">
+    <span class="lights"><i class="r"></i><i class="y"></i><i class="g"></i></span>
+    <span class="wtitle"><b>readback</b> &mdash; conformance run &mdash; testnet</span>
+    <span class="wmeta">corpus 0.1.0</span>
+  </div>
+  <div class="shell">
+<aside class="side">
+  <div class="sgroup">
+    <div class="slabel">node</div>
+    <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
+    <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 8420aa77</div>
+  </div>
+  <div class="sgroup">
+    <div class="slabel">readers</div>
+    <div class="srow"><i class="dot ok"></i><b>go-sdk</b></div>
+    <div class="srow"><i class="dot hi"></i><b>horizon</b></div>
+    <div class="srow"><i class="dot ok"></i><b>ingest-sdk</b></div>
+    <div class="srow"><i class="dot ok"></i><b>js-sdk</b></div>
+    <div class="srow"><i class="dot ok"></i><b>rust-xdr</b></div>
+  </div>
+  <div class="sgroup">
+    <div class="slabel">coverage</div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">119/255</b></div>
+    <div class="meter"><i data-meter="measured" style="width:47%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">115/119</b></div>
+    <div class="meter"><i class="ok" data-meter="agreed" style="width:97%"></i></div>
+  </div>
+  <div class="sgroup">
+    <div class="slabel">pages</div>
+    <nav class="pages">
+    <a href="index.html" aria-current="page"><i class="dot"></i><span>conformance run</span></a>
+    <a href="hardening.html"><i class="dot"></i><span>hardening guide</span></a>
+    <a href="corpus.html"><i class="dot"></i><span>corpus</span></a>
+    <a href="coverage.html"><i class="dot"></i><span>coverage</span></a>
+    <a href="sightings-catalogue.html"><i class="dot"></i><span>sightings</span></a>
+    <a href="linter.html"><i class="dot"></i><span>linter</span></a>
+    <a href="candidates.html"><i class="dot"></i><span>next version</span></a>
+    <a href="security.html"><i class="dot"></i><span>reporting</span></a>
+    <a href="result.json"><i class="dot"></i><span>result.json</span></a>
+    </nav>
+  </div>
+  <div class="sgroup">
+    <div class="slabel">run</div>
+    <div class="srow"><i class="dot"></i>2026-12-13 18:42:41Z</div>
+    <div class="srow"><i class="dot"></i>c4b74648cfa58c00&hellip;</div>
+  </div>
+</aside>
+    <main class="pane">
+
 <h1>Read the ledger back, and check the readback.</h1>
 <p class="pitch">
   A conformance test kit for software that reads the Stellar ledger.
@@ -260,40 +460,139 @@
   <b>It is the confident wrong number</b>, which tells nobody.
 </p>
 
-<div class="term">
-  <div class="chrome"><i></i><i></i><i></i><span class="ttl">readback &mdash; conformance run</span></div>
-  <div class="body">
-    <div class="ln"><span class="pr">$</span> readback run --shape H1</div>
-    <div class="ln"><span class="cm">  how much was transferred by this account merge?</span></div>
-    <div class="ln"><span class="cm">  e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f</span></div>
-    <div class="ln"> </div>
-    <div class="ln">  the ledger  <span class="hi">9999.9999900</span></div>
-    <div class="ln">  go-sdk      9999.9999900   <span class="ok">ok</span></div>
-    <div class="ln">  ingest-sdk  9999.9999900   <span class="ok">ok</span></div>
-    <div class="ln">  js-sdk      9999.9999900   <span class="ok">ok</span></div>
-    <div class="ln">  rust-xdr    9999.9999900   <span class="ok">ok</span></div>
-    <div class="ln">  horizon     <span class="no">no amount at all</span>   <span class="no">WRONG</span></div>
-    <div class="ln"> </div>
-    <div class="ln"><span class="pr">$</span> readback run</div>
-    <div class="ln"><span class="cm">  51 shapes against 5 subjects</span></div>
-    <div class="ln">  handled <span class="ok">115</span>   wrong <span class="no">4</span>   crashed <span class="ok">0</span>   not covered <span class="cm">136</span></div>
+<div class="console">
+  <div class="tb">
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-13 18:42:41Z, nothing is fetched now</span>
+    <button class="btn" type="button" data-act="replay">&#9654; replay</button>
+    <button class="btn" type="button" data-act="end">skip</button>
+  </div>
+  <div class="out" id="out">
+<div class="l req"><span class="ix">001</span><span class="su">go-sdk</span><span class="ms">&rarr; decode A1 · c2587220fa05…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;9876543210&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">002</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/c2587220fa05…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;9876543210&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">003</span><span class="su">js-sdk</span><span class="ms">&rarr; decode A1 · c2587220fa05…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;9876543210&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">004</span><span class="su">rust-xdr</span><span class="ms">&rarr; decode A1 · c2587220fa05…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;9876543210&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">005</span><span class="su">js-sdk</span><span class="ms">&rarr; decode A2 · 89094374d65f…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;multiplexing_id&quot;:&quot;9223372036854775809&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">006</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/28eee3cef02e…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;operation_sources&quot;:[{&quot;index&quot;:0,&quot;source&quot;:&quot;GAB6JSTILAXUYSP6BB7Z3NAVHN4EYQST…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">007</span><span class="su">js-sdk</span><span class="ms">&rarr; decode A3 · 28eee3cef02e…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;operation_sources&quot;:[{&quot;index&quot;:0,&quot;source&quot;:&quot;GAB6JSTILAXUYSP6BB7Z3NAVHN4EYQST…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">008</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/84075754a01b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;identity_hash&quot;:&quot;35c9d253d48d1da6411fd106460663cd484af37169f580c710bffdcab…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">009</span><span class="su">js-sdk</span><span class="ms">&rarr; decode A4 · 84075754a01b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;identity_hash&quot;:&quot;35c9d253d48d1da6411fd106460663cd484af37169f580c710bffdcab…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">010</span><span class="su">go-sdk</span><span class="ms">&rarr; decode A5 · 27b59a2633e0…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;555000111&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">011</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/27b59a2633e0…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;555000111&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">012</span><span class="su">js-sdk</span><span class="ms">&rarr; decode A5 · 27b59a2633e0…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;555000111&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">013</span><span class="su">rust-xdr</span><span class="ms">&rarr; decode A5 · 27b59a2633e0…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;555000111&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">014</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/664b0cd9a74c…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;action_owner&quot;:&quot;GADEJO6MUGNPYDCNJLTFEBBLXKOAMDKKUFAMG7WEHJN2XTLHOLHSZSKZ&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">015</span><span class="su">js-sdk</span><span class="ms">&rarr; decode A6 · 664b0cd9a74c…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;action_owner&quot;:&quot;GADEJO6MUGNPYDCNJLTFEBBLXKOAMDKKUFAMG7WEHJN2XTLHOLHSZSKZ&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">016</span><span class="su">go-sdk</span><span class="ms">&rarr; decode B1 · 2261d8744447…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;stroops&quot;:&quot;9223372036854775807&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">017</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/2261d8744447…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;stroops&quot;:&quot;9223372036854775807&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">018</span><span class="su">ingest-sdk</span><span class="ms">&rarr; decode B1 · 2261d8744447…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;stroops&quot;:&quot;9223372036854775807&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">019</span><span class="su">js-sdk</span><span class="ms">&rarr; decode B1 · 2261d8744447…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;stroops&quot;:&quot;9223372036854775807&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">020</span><span class="su">rust-xdr</span><span class="ms">&rarr; decode B1 · 2261d8744447…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;stroops&quot;:&quot;9223372036854775807&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">021</span><span class="su">go-sdk</span><span class="ms">&rarr; decode B2 · b8c75ee38208…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;stroops&quot;:&quot;1&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">022</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/b8c75ee38208…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;stroops&quot;:&quot;1&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">023</span><span class="su">ingest-sdk</span><span class="ms">&rarr; decode B2 · b8c75ee38208…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;stroops&quot;:&quot;1&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">024</span><span class="su">js-sdk</span><span class="ms">&rarr; decode B2 · b8c75ee38208…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;stroops&quot;:&quot;1&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">025</span><span class="su">rust-xdr</span><span class="ms">&rarr; decode B2 · b8c75ee38208…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;stroops&quot;:&quot;1&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">026</span><span class="su">go-sdk</span><span class="ms">&rarr; decode B3 · daf5c7f410e4…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;price_d&quot;:2147483646,&quot;price_n&quot;:2147483647}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">027</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/daf5c7f410e4…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;price_n&quot;:2147483647,&quot;price_d&quot;:2147483646}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">028</span><span class="su">js-sdk</span><span class="ms">&rarr; decode B3 · daf5c7f410e4…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;price_n&quot;:2147483647,&quot;price_d&quot;:2147483646}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">029</span><span class="su">rust-xdr</span><span class="ms">&rarr; decode B3 · daf5c7f410e4…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;price_d&quot;:2147483646,&quot;price_n&quot;:2147483647}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">030</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/a68653e9badf…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;dest_min_stroops&quot;:&quot;1&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">031</span><span class="su">js-sdk</span><span class="ms">&rarr; decode B4 · a68653e9badf…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;dest_min_stroops&quot;:&quot;1&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">032</span><span class="su">go-sdk</span><span class="ms">&rarr; decode B5 · 641ab5d7b67b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;total_stroops&quot;:&quot;10000000000000000000&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">033</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/641ab5d7b67b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;total_stroops&quot;:&quot;10000000000000000000&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">034</span><span class="su">ingest-sdk</span><span class="ms">&rarr; decode B5 · 641ab5d7b67b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;total_stroops&quot;:&quot;10000000000000000000&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">035</span><span class="su">js-sdk</span><span class="ms">&rarr; decode B5 · 641ab5d7b67b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;total_stroops&quot;:&quot;10000000000000000000&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">036</span><span class="su">rust-xdr</span><span class="ms">&rarr; decode B5 · 641ab5d7b67b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;total_stroops&quot;:&quot;10000000000000000000&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">037</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/9890385ec5d2…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;asset_code&quot;:&quot;TESTA&quot;,&quot;issuer&quot;:&quot;GD7XMKPEABHSW2HJ2RBDVYEGKQLWZJ4WMUDA5VMWSWS…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">038</span><span class="su">js-sdk</span><span class="ms">&rarr; decode C1 · 9890385ec5d2…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;asset_code&quot;:&quot;TESTA&quot;,&quot;issuer&quot;:&quot;GD7XMKPEABHSW2HJ2RBDVYEGKQLWZJ4WMUDA5VMWSWS…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">039</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/9b10c091dbd6…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;asset_code&quot;:&quot;XLM&quot;,&quot;is_native&quot;:false}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">040</span><span class="su">js-sdk</span><span class="ms">&rarr; decode C2 · 9b10c091dbd6…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;asset_code&quot;:&quot;XLM&quot;,&quot;is_native&quot;:false}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">041</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/2b43aa157e89…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;distinct_assets&quot;:[&quot;USDX:GBZRS4ZZQXSD4NTMQSMOA3NLLN7BPLBNRRI7SJPJ5CHTSVVAP…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">042</span><span class="su">js-sdk</span><span class="ms">&rarr; decode C3 · 2b43aa157e89…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;distinct_assets&quot;:[&quot;USDX:GBZRS4ZZQXSD4NTMQSMOA3NLLN7BPLBNRRI7SJPJ5CHTSVVAP…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">043</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/35061396d91e…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;asset_type&quot;:&quot;pool_share&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">044</span><span class="su">js-sdk</span><span class="ms">&rarr; decode C4 · 35061396d91e…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;asset_type&quot;:&quot;pool_share&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">045</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/2af22e32a2f6…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;asset_codes&quot;:[&quot;0012&quot;,&quot;00123456&quot;]}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">046</span><span class="su">js-sdk</span><span class="ms">&rarr; decode C5 · 2af22e32a2f6…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;asset_codes&quot;:[&quot;0012&quot;,&quot;00123456&quot;]}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">047</span><span class="su">js-sdk</span><span class="ms">&rarr; decode D1 · 73aa1d003ab7…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;state&quot;:&quot;maintain_liabilities&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">048</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/416ea8937e1d…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;amount_stroops&quot;:&quot;100000000&quot;,&quot;payment_present&quot;:false}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">049</span><span class="su">js-sdk</span><span class="ms">&rarr; decode D2 · 416ea8937e1d…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;amount_stroops&quot;:&quot;100000000&quot;,&quot;payment_present&quot;:false}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">050</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/74474efa7198…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;balance_id&quot;:&quot;BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6DGYDZWSZXQ6MPFPIBTPNE&quot;,…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">051</span><span class="su">js-sdk</span><span class="ms">&rarr; decode D3 · 74474efa7198…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;balance_id&quot;:&quot;BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6DGYDZWSZXQ6MPFPIBTPNE&quot;,…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">052</span><span class="su">js-sdk</span><span class="ms">&rarr; decode D4 · 1c40d2de8b0d…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;offers_removed&quot;:1}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">053</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/f2b9db6c5360…</span><span class="vd"></span></div><div class="l res no"><span class="ix"></span><span class="su"></span><span class="ms">&larr; the stored record serves successful:false and result_codes:null, so a reade…</span><span class="vd">WRONG</span></div>
+<div class="l req"><span class="ix">054</span><span class="su">ingest-sdk</span><span class="ms">&rarr; decode D5 · f2b9db6c5360…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;closable&quot;:false}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">055</span><span class="su">js-sdk</span><span class="ms">&rarr; decode D5 · f2b9db6c5360…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;closable&quot;:false}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">056</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/56d807084d9d…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;operation_order&quot;:[&quot;change_trust&quot;,&quot;set_trust_line_flags&quot;]}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">057</span><span class="su">js-sdk</span><span class="ms">&rarr; decode D6 · 56d807084d9d…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;operation_order&quot;:[&quot;change_trust&quot;,&quot;set_trust_line_flags&quot;]}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">058</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/fed1bd777daf…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;owner&quot;:&quot;GB43SHBICJYPIMDNPFDFOSUIBMVUXJSBC4CRLHTWPUA6S2LQFMOKO7EE&quot;,&quot;reserv…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">059</span><span class="su">js-sdk</span><span class="ms">&rarr; decode E1 · fed1bd777daf…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;owner&quot;:&quot;GB43SHBICJYPIMDNPFDFOSUIBMVUXJSBC4CRLHTWPUA6S2LQFMOKO7EE&quot;,&quot;reserv…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">060</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/104d2c5bfb99…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;payment_present&quot;:false}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">061</span><span class="su">js-sdk</span><span class="ms">&rarr; decode E2 · 104d2c5bfb99…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;payment_present&quot;:false}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">062</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/0f51ed880295…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;claimant_count&quot;:2,&quot;predicates&quot;:[&quot;before_absolute_time&quot;,&quot;not&quot;]}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">063</span><span class="su">js-sdk</span><span class="ms">&rarr; decode E3 · 0f51ed880295…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;claimant_count&quot;:2,&quot;predicates&quot;:[&quot;before_absolute_time&quot;,&quot;not&quot;]}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">064</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/eb3170473327…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;balance_id&quot;:&quot;BAAIQWXXHBD33FHTINE7AGIN65Z54O3OKBUSSKGWYOUB65TQG5DOKFPNXM&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">065</span><span class="su">js-sdk</span><span class="ms">&rarr; decode E4 · eb3170473327…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;balance_id&quot;:&quot;BAAIQWXXHBD33FHTINE7AGIN65Z54O3OKBUSSKGWYOUB65TQG5DOKFPNXM&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">066</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/c9290fadad0d…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;predicate_depth&quot;:3}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">067</span><span class="su">js-sdk</span><span class="ms">&rarr; decode E5 · c9290fadad0d…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;predicate_depth&quot;:3}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">068</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/957ef2d54eca…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;revoked_entry&quot;:&quot;trust_line&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">069</span><span class="su">js-sdk</span><span class="ms">&rarr; decode E6 · 957ef2d54eca…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;revoked_entry&quot;:&quot;trust_line&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">070</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8cce6067a754…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;succeeded&quot;:false,&quot;fee_charged_stroops&quot;:&quot;100&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">071</span><span class="su">js-sdk</span><span class="ms">&rarr; decode F1 · 8cce6067a754…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;succeeded&quot;:false,&quot;fee_charged_stroops&quot;:&quot;100&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">072</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/405b175d799b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;min_seq_age&quot;:&quot;1&quot;,&quot;min_seq_ledger_gap&quot;:1,&quot;extra_signers&quot;:1}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">073</span><span class="su">js-sdk</span><span class="ms">&rarr; decode F2 · 405b175d799b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;min_seq_age&quot;:&quot;1&quot;,&quot;min_seq_ledger_gap&quot;:1,&quot;extra_signers&quot;:1}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">074</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8fd65907a2ec…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;operation_count&quot;:100}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">075</span><span class="su">js-sdk</span><span class="ms">&rarr; decode F3 · 8fd65907a2ec…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;operation_count&quot;:100}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">076</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/1e80b84702c5…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;to&quot;:&quot;26749146218833923&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">077</span><span class="su">js-sdk</span><span class="ms">&rarr; decode F4 · 1e80b84702c5…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;to&quot;:&quot;26749146218833923&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">078</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/35a88ac2f114…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;states&quot;:[{&quot;hash&quot;:&quot;35a88ac2f1141738ba50fed19bc451afd584048bb6a34575b0c8e2b…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">079</span><span class="su">js-sdk</span><span class="ms">&rarr; decode F5 · 35a88ac2f114…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;states&quot;:[{&quot;hash&quot;:&quot;35a88ac2f1141738ba50fed19bc451afd584048bb6a34575b0c8e2b…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">080</span><span class="su">ingest-sdk</span><span class="ms">&rarr; decode F7 · fa8d0443411b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;transfer_events&quot;:1}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">081</span><span class="su">js-sdk</span><span class="ms">&rarr; decode F7 · fa8d0443411b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;transfer_events&quot;:1}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">082</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/54e4f31501ec…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;bytes_hex&quot;:&quot;00fffe01807fc000&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">083</span><span class="su">js-sdk</span><span class="ms">&rarr; decode F8 · 54e4f31501ec…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;bytes_hex&quot;:&quot;00fffe01807fc000&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">084</span><span class="su">ingest-sdk</span><span class="ms">&rarr; decode G1 · 068a857ad5f7…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;transfer_events&quot;:1}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">085</span><span class="su">js-sdk</span><span class="ms">&rarr; decode G1 · 068a857ad5f7…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;transfer_events&quot;:1}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">086</span><span class="su">js-sdk</span><span class="ms">&rarr; decode G2 · ef01500ef06d…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;authorized_by&quot;:&quot;GBCDYC76QGG7DRNE5MWDLZ6BFRVQJLO76UNUFZXA622PUJOTC3GLADYI&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">087</span><span class="su">go-sdk</span><span class="ms">&rarr; decode G3 · eb1c55f889f3…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;amount&quot;:&quot;9223372036854775808&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">088</span><span class="su">js-sdk</span><span class="ms">&rarr; decode G3 · eb1c55f889f3…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;amount&quot;:&quot;9223372036854775808&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">089</span><span class="su">rust-xdr</span><span class="ms">&rarr; decode G3 · eb1c55f889f3…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;amount&quot;:&quot;9223372036854775808&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">090</span><span class="su">js-sdk</span><span class="ms">&rarr; decode G4 · f9af7f02e73e…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;entries_created&quot;:1}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">091</span><span class="su">js-sdk</span><span class="ms">&rarr; decode G5 · e7211bd1e78e…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;authorized_by&quot;:&quot;CC6EU6QRINNZXDE6GO5ACGRK6T6HGX4F5XHOQQGK5DHAKXWKYT5CTSZ6&quot;…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">092</span><span class="su">go-sdk</span><span class="ms">&rarr; decode H1 · e69f7ac00941…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; 9999.9999900 XLM was transferred (99999999900 stroops), from the operation …</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">093</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/e69f7ac00941…</span><span class="vd"></span></div><div class="l res no"><span class="ix"></span><span class="su"></span><span class="ms">&larr; the account merge record names an account and a destination and carries no …</span><span class="vd">WRONG</span></div>
+<div class="l req"><span class="ix">094</span><span class="su">ingest-sdk</span><span class="ms">&rarr; decode H1 · e69f7ac00941…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; 9999.9999900 XLM was transferred (99999999900 stroops), from the operation …</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">095</span><span class="su">js-sdk</span><span class="ms">&rarr; decode H1 · e69f7ac00941…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; 9999.9999900 XLM was transferred (99999999900 stroops), from the operation …</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">096</span><span class="su">rust-xdr</span><span class="ms">&rarr; decode H1 · e69f7ac00941…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; 9999.9999900 XLM was transferred (99999999900 stroops), from the operation …</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">097</span><span class="su">go-sdk</span><span class="ms">&rarr; decode H2 · 84075754a01b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;inner_fee_charged&quot;:&quot;0&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">098</span><span class="su">ingest-sdk</span><span class="ms">&rarr; decode H2 · 84075754a01b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;inner_fee_charged&quot;:&quot;0&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">099</span><span class="su">js-sdk</span><span class="ms">&rarr; decode H2 · 84075754a01b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;inner_fee_charged&quot;:&quot;0&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">100</span><span class="su">rust-xdr</span><span class="ms">&rarr; decode H2 · 84075754a01b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;inner_fee_charged&quot;:&quot;0&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">101</span><span class="su">go-sdk</span><span class="ms">&rarr; decode H3 · 9111818282fa…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;trade_count&quot;:1}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">102</span><span class="su">js-sdk</span><span class="ms">&rarr; decode H3 · 9111818282fa…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;trade_count&quot;:1}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">103</span><span class="su">rust-xdr</span><span class="ms">&rarr; decode H3 · 9111818282fa…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;trade_count&quot;:1}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">104</span><span class="su">js-sdk</span><span class="ms">&rarr; decode H4 · d9941fd59392…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;trustline_changes&quot;:6}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">105</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/84075754a01b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;envelope_hash&quot;:&quot;84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba27462…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">106</span><span class="su">js-sdk</span><span class="ms">&rarr; decode H5 · 84075754a01b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;envelope_hash&quot;:&quot;84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba27462…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">107</span><span class="su">go-sdk</span><span class="ms">&rarr; decode H6 · 7251afc71eef…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; the balance was assigned the identity BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">108</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/7251afc71eef…</span><span class="vd"></span></div><div class="l res no"><span class="ix"></span><span class="su"></span><span class="ms">&larr; the create record carries no balance id, which the result assigned</span><span class="vd">WRONG</span></div>
+<div class="l req"><span class="ix">109</span><span class="su">ingest-sdk</span><span class="ms">&rarr; decode H6 · 7251afc71eef…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; the balance was assigned the identity BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">110</span><span class="su">js-sdk</span><span class="ms">&rarr; decode H6 · 7251afc71eef…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; the balance was assigned the identity BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">111</span><span class="su">rust-xdr</span><span class="ms">&rarr; decode H6 · 7251afc71eef…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; the balance was assigned the identity BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">112</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/b33cd0d39656…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;identity_hash&quot;:&quot;dc390a9a933a8232417e3659cce3fcb48bddfc6578c3469f1bfdf1b15…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">113</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X1 · b33cd0d39656…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;identity_hash&quot;:&quot;dc390a9a933a8232417e3659cce3fcb48bddfc6578c3469f1bfdf1b15…</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">114</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/d4c9312239f0…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;amount_stroops&quot;:&quot;4000000000&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">115</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X2 · d4c9312239f0…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;amount_stroops&quot;:&quot;4000000000&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">116</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/baadfd15b3e8…</span><span class="vd"></span></div><div class="l res no"><span class="ix"></span><span class="su"></span><span class="ms">&larr; the operation record reports path [] and the trades endpoint returns no rec…</span><span class="vd">WRONG</span></div>
+<div class="l req"><span class="ix">117</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · baadfd15b3e8…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;1844674407370955161&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">118</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/7560093579fe…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GC4GSFZ4TUVG5FKGUHDF5IDAQMO6YA2A3OECJHYO7RU4KJZPVBXFVUNC&quot;}</span><span class="vd">ok</span></div>
+<div class="l req"><span class="ix">119</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 7560093579fe…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GC4GSFZ4TUVG5FKGUHDF5IDAQMO6YA2A3OECJHYO7RU4KJZPVBXFVUNC&quot;}</span><span class="vd">ok</span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">51 shapes &times; 5 subjects &middot; 119 measured in 4.436s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 115 &middot; wrong 4 &middot; crashed 0 &middot; not covered 136</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result c4b74648cfa58c005d516e5092da6896ad4c763ca3803468b5ca69d39a4798c4</span><span class="vd"></span></div>
   </div>
 </div>
-<p class="figcap">One shape, one transaction, five readers. The ledger's own figure is on the
-first line and every line under it is taken from the run, not typed.</p>
-
-<nav class="pages">
-  <a href="hardening.html">hardening-guide</a>
-  <a href="corpus.html">corpus</a>
-  <a href="coverage.html">coverage</a>
-  <a href="sightings-catalogue.html">sightings</a>
-  <a href="linter.html">linter</a>
-  <a href="#limits">limits</a>
-  <a href="candidates.html">next-version</a>
-  <a href="security.html">reporting</a>
-  <a href="result.json">result.json</a>
-</nav>
-
+<p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
+back. Green agreed with the ledger, red did not. The matrix below fills in as the replay
+reaches each cell.</p>
+<script type="application/json" id="runlog">[{"u":"go-sdk","v":"handled","q":"decode A1 · c2587220fa05…","a":"{\"subaccount_id\":\"9876543210\"}","k":"A1-go-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/c2587220fa05…","a":"{\"subaccount_id\":\"9876543210\"}","k":"A1-horizon"},{"u":"js-sdk","v":"handled","q":"decode A1 · c2587220fa05…","a":"{\"subaccount_id\":\"9876543210\"}","k":"A1-js-sdk"},{"u":"rust-xdr","v":"handled","q":"decode A1 · c2587220fa05…","a":"{\"subaccount_id\":\"9876543210\"}","k":"A1-rust-xdr"},{"u":"js-sdk","v":"handled","q":"decode A2 · 89094374d65f…","a":"{\"multiplexing_id\":\"9223372036854775809\"}","k":"A2-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/28eee3cef02e…","a":"{\"operation_sources\":[{\"index\":0,\"source\":\"GAB6JSTILAXUYSP6BB7Z3NAVHN4EYQST…","k":"A3-horizon"},{"u":"js-sdk","v":"handled","q":"decode A3 · 28eee3cef02e…","a":"{\"operation_sources\":[{\"index\":0,\"source\":\"GAB6JSTILAXUYSP6BB7Z3NAVHN4EYQST…","k":"A3-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/84075754a01b…","a":"{\"identity_hash\":\"35c9d253d48d1da6411fd106460663cd484af37169f580c710bffdcab…","k":"A4-horizon"},{"u":"js-sdk","v":"handled","q":"decode A4 · 84075754a01b…","a":"{\"identity_hash\":\"35c9d253d48d1da6411fd106460663cd484af37169f580c710bffdcab…","k":"A4-js-sdk"},{"u":"go-sdk","v":"handled","q":"decode A5 · 27b59a2633e0…","a":"{\"subaccount_id\":\"555000111\"}","k":"A5-go-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/27b59a2633e0…","a":"{\"subaccount_id\":\"555000111\"}","k":"A5-horizon"},{"u":"js-sdk","v":"handled","q":"decode A5 · 27b59a2633e0…","a":"{\"subaccount_id\":\"555000111\"}","k":"A5-js-sdk"},{"u":"rust-xdr","v":"handled","q":"decode A5 · 27b59a2633e0…","a":"{\"subaccount_id\":\"555000111\"}","k":"A5-rust-xdr"},{"u":"horizon","v":"handled","q":"GET /transactions/664b0cd9a74c…","a":"{\"action_owner\":\"GADEJO6MUGNPYDCNJLTFEBBLXKOAMDKKUFAMG7WEHJN2XTLHOLHSZSKZ\"}","k":"A6-horizon"},{"u":"js-sdk","v":"handled","q":"decode A6 · 664b0cd9a74c…","a":"{\"action_owner\":\"GADEJO6MUGNPYDCNJLTFEBBLXKOAMDKKUFAMG7WEHJN2XTLHOLHSZSKZ\"}","k":"A6-js-sdk"},{"u":"go-sdk","v":"handled","q":"decode B1 · 2261d8744447…","a":"{\"stroops\":\"9223372036854775807\"}","k":"B1-go-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/2261d8744447…","a":"{\"stroops\":\"9223372036854775807\"}","k":"B1-horizon"},{"u":"ingest-sdk","v":"handled","q":"decode B1 · 2261d8744447…","a":"{\"stroops\":\"9223372036854775807\"}","k":"B1-ingest-sdk"},{"u":"js-sdk","v":"handled","q":"decode B1 · 2261d8744447…","a":"{\"stroops\":\"9223372036854775807\"}","k":"B1-js-sdk"},{"u":"rust-xdr","v":"handled","q":"decode B1 · 2261d8744447…","a":"{\"stroops\":\"9223372036854775807\"}","k":"B1-rust-xdr"},{"u":"go-sdk","v":"handled","q":"decode B2 · b8c75ee38208…","a":"{\"stroops\":\"1\"}","k":"B2-go-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/b8c75ee38208…","a":"{\"stroops\":\"1\"}","k":"B2-horizon"},{"u":"ingest-sdk","v":"handled","q":"decode B2 · b8c75ee38208…","a":"{\"stroops\":\"1\"}","k":"B2-ingest-sdk"},{"u":"js-sdk","v":"handled","q":"decode B2 · b8c75ee38208…","a":"{\"stroops\":\"1\"}","k":"B2-js-sdk"},{"u":"rust-xdr","v":"handled","q":"decode B2 · b8c75ee38208…","a":"{\"stroops\":\"1\"}","k":"B2-rust-xdr"},{"u":"go-sdk","v":"handled","q":"decode B3 · daf5c7f410e4…","a":"{\"price_d\":2147483646,\"price_n\":2147483647}","k":"B3-go-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/daf5c7f410e4…","a":"{\"price_n\":2147483647,\"price_d\":2147483646}","k":"B3-horizon"},{"u":"js-sdk","v":"handled","q":"decode B3 · daf5c7f410e4…","a":"{\"price_n\":2147483647,\"price_d\":2147483646}","k":"B3-js-sdk"},{"u":"rust-xdr","v":"handled","q":"decode B3 · daf5c7f410e4…","a":"{\"price_d\":2147483646,\"price_n\":2147483647}","k":"B3-rust-xdr"},{"u":"horizon","v":"handled","q":"GET /transactions/a68653e9badf…","a":"{\"dest_min_stroops\":\"1\"}","k":"B4-horizon"},{"u":"js-sdk","v":"handled","q":"decode B4 · a68653e9badf…","a":"{\"dest_min_stroops\":\"1\"}","k":"B4-js-sdk"},{"u":"go-sdk","v":"handled","q":"decode B5 · 641ab5d7b67b…","a":"{\"total_stroops\":\"10000000000000000000\"}","k":"B5-go-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/641ab5d7b67b…","a":"{\"total_stroops\":\"10000000000000000000\"}","k":"B5-horizon"},{"u":"ingest-sdk","v":"handled","q":"decode B5 · 641ab5d7b67b…","a":"{\"total_stroops\":\"10000000000000000000\"}","k":"B5-ingest-sdk"},{"u":"js-sdk","v":"handled","q":"decode B5 · 641ab5d7b67b…","a":"{\"total_stroops\":\"10000000000000000000\"}","k":"B5-js-sdk"},{"u":"rust-xdr","v":"handled","q":"decode B5 · 641ab5d7b67b…","a":"{\"total_stroops\":\"10000000000000000000\"}","k":"B5-rust-xdr"},{"u":"horizon","v":"handled","q":"GET /transactions/9890385ec5d2…","a":"{\"asset_code\":\"TESTA\",\"issuer\":\"GD7XMKPEABHSW2HJ2RBDVYEGKQLWZJ4WMUDA5VMWSWS…","k":"C1-horizon"},{"u":"js-sdk","v":"handled","q":"decode C1 · 9890385ec5d2…","a":"{\"asset_code\":\"TESTA\",\"issuer\":\"GD7XMKPEABHSW2HJ2RBDVYEGKQLWZJ4WMUDA5VMWSWS…","k":"C1-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/9b10c091dbd6…","a":"{\"asset_code\":\"XLM\",\"is_native\":false}","k":"C2-horizon"},{"u":"js-sdk","v":"handled","q":"decode C2 · 9b10c091dbd6…","a":"{\"asset_code\":\"XLM\",\"is_native\":false}","k":"C2-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/2b43aa157e89…","a":"{\"distinct_assets\":[\"USDX:GBZRS4ZZQXSD4NTMQSMOA3NLLN7BPLBNRRI7SJPJ5CHTSVVAP…","k":"C3-horizon"},{"u":"js-sdk","v":"handled","q":"decode C3 · 2b43aa157e89…","a":"{\"distinct_assets\":[\"USDX:GBZRS4ZZQXSD4NTMQSMOA3NLLN7BPLBNRRI7SJPJ5CHTSVVAP…","k":"C3-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/35061396d91e…","a":"{\"asset_type\":\"pool_share\"}","k":"C4-horizon"},{"u":"js-sdk","v":"handled","q":"decode C4 · 35061396d91e…","a":"{\"asset_type\":\"pool_share\"}","k":"C4-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/2af22e32a2f6…","a":"{\"asset_codes\":[\"0012\",\"00123456\"]}","k":"C5-horizon"},{"u":"js-sdk","v":"handled","q":"decode C5 · 2af22e32a2f6…","a":"{\"asset_codes\":[\"0012\",\"00123456\"]}","k":"C5-js-sdk"},{"u":"js-sdk","v":"handled","q":"decode D1 · 73aa1d003ab7…","a":"{\"state\":\"maintain_liabilities\"}","k":"D1-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/416ea8937e1d…","a":"{\"amount_stroops\":\"100000000\",\"payment_present\":false}","k":"D2-horizon"},{"u":"js-sdk","v":"handled","q":"decode D2 · 416ea8937e1d…","a":"{\"amount_stroops\":\"100000000\",\"payment_present\":false}","k":"D2-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/74474efa7198…","a":"{\"balance_id\":\"BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6DGYDZWSZXQ6MPFPIBTPNE\",…","k":"D3-horizon"},{"u":"js-sdk","v":"handled","q":"decode D3 · 74474efa7198…","a":"{\"balance_id\":\"BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6DGYDZWSZXQ6MPFPIBTPNE\",…","k":"D3-js-sdk"},{"u":"js-sdk","v":"handled","q":"decode D4 · 1c40d2de8b0d…","a":"{\"offers_removed\":1}","k":"D4-js-sdk"},{"u":"horizon","v":"wrong","q":"GET /transactions/f2b9db6c5360…","a":"the stored record serves successful:false and result_codes:null, so a reade…","k":"D5-horizon"},{"u":"ingest-sdk","v":"handled","q":"decode D5 · f2b9db6c5360…","a":"{\"closable\":false}","k":"D5-ingest-sdk"},{"u":"js-sdk","v":"handled","q":"decode D5 · f2b9db6c5360…","a":"{\"closable\":false}","k":"D5-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/56d807084d9d…","a":"{\"operation_order\":[\"change_trust\",\"set_trust_line_flags\"]}","k":"D6-horizon"},{"u":"js-sdk","v":"handled","q":"decode D6 · 56d807084d9d…","a":"{\"operation_order\":[\"change_trust\",\"set_trust_line_flags\"]}","k":"D6-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/fed1bd777daf…","a":"{\"owner\":\"GB43SHBICJYPIMDNPFDFOSUIBMVUXJSBC4CRLHTWPUA6S2LQFMOKO7EE\",\"reserv…","k":"E1-horizon"},{"u":"js-sdk","v":"handled","q":"decode E1 · fed1bd777daf…","a":"{\"owner\":\"GB43SHBICJYPIMDNPFDFOSUIBMVUXJSBC4CRLHTWPUA6S2LQFMOKO7EE\",\"reserv…","k":"E1-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/104d2c5bfb99…","a":"{\"payment_present\":false}","k":"E2-horizon"},{"u":"js-sdk","v":"handled","q":"decode E2 · 104d2c5bfb99…","a":"{\"payment_present\":false}","k":"E2-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/0f51ed880295…","a":"{\"claimant_count\":2,\"predicates\":[\"before_absolute_time\",\"not\"]}","k":"E3-horizon"},{"u":"js-sdk","v":"handled","q":"decode E3 · 0f51ed880295…","a":"{\"claimant_count\":2,\"predicates\":[\"before_absolute_time\",\"not\"]}","k":"E3-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/eb3170473327…","a":"{\"balance_id\":\"BAAIQWXXHBD33FHTINE7AGIN65Z54O3OKBUSSKGWYOUB65TQG5DOKFPNXM\"}","k":"E4-horizon"},{"u":"js-sdk","v":"handled","q":"decode E4 · eb3170473327…","a":"{\"balance_id\":\"BAAIQWXXHBD33FHTINE7AGIN65Z54O3OKBUSSKGWYOUB65TQG5DOKFPNXM\"}","k":"E4-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/c9290fadad0d…","a":"{\"predicate_depth\":3}","k":"E5-horizon"},{"u":"js-sdk","v":"handled","q":"decode E5 · c9290fadad0d…","a":"{\"predicate_depth\":3}","k":"E5-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/957ef2d54eca…","a":"{\"revoked_entry\":\"trust_line\"}","k":"E6-horizon"},{"u":"js-sdk","v":"handled","q":"decode E6 · 957ef2d54eca…","a":"{\"revoked_entry\":\"trust_line\"}","k":"E6-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/8cce6067a754…","a":"{\"succeeded\":false,\"fee_charged_stroops\":\"100\"}","k":"F1-horizon"},{"u":"js-sdk","v":"handled","q":"decode F1 · 8cce6067a754…","a":"{\"succeeded\":false,\"fee_charged_stroops\":\"100\"}","k":"F1-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/405b175d799b…","a":"{\"min_seq_age\":\"1\",\"min_seq_ledger_gap\":1,\"extra_signers\":1}","k":"F2-horizon"},{"u":"js-sdk","v":"handled","q":"decode F2 · 405b175d799b…","a":"{\"min_seq_age\":\"1\",\"min_seq_ledger_gap\":1,\"extra_signers\":1}","k":"F2-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/8fd65907a2ec…","a":"{\"operation_count\":100}","k":"F3-horizon"},{"u":"js-sdk","v":"handled","q":"decode F3 · 8fd65907a2ec…","a":"{\"operation_count\":100}","k":"F3-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/1e80b84702c5…","a":"{\"to\":\"26749146218833923\"}","k":"F4-horizon"},{"u":"js-sdk","v":"handled","q":"decode F4 · 1e80b84702c5…","a":"{\"to\":\"26749146218833923\"}","k":"F4-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/35a88ac2f114…","a":"{\"states\":[{\"hash\":\"35a88ac2f1141738ba50fed19bc451afd584048bb6a34575b0c8e2b…","k":"F5-horizon"},{"u":"js-sdk","v":"handled","q":"decode F5 · 35a88ac2f114…","a":"{\"states\":[{\"hash\":\"35a88ac2f1141738ba50fed19bc451afd584048bb6a34575b0c8e2b…","k":"F5-js-sdk"},{"u":"ingest-sdk","v":"handled","q":"decode F7 · fa8d0443411b…","a":"{\"transfer_events\":1}","k":"F7-ingest-sdk"},{"u":"js-sdk","v":"handled","q":"decode F7 · fa8d0443411b…","a":"{\"transfer_events\":1}","k":"F7-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/54e4f31501ec…","a":"{\"bytes_hex\":\"00fffe01807fc000\"}","k":"F8-horizon"},{"u":"js-sdk","v":"handled","q":"decode F8 · 54e4f31501ec…","a":"{\"bytes_hex\":\"00fffe01807fc000\"}","k":"F8-js-sdk"},{"u":"ingest-sdk","v":"handled","q":"decode G1 · 068a857ad5f7…","a":"{\"transfer_events\":1}","k":"G1-ingest-sdk"},{"u":"js-sdk","v":"handled","q":"decode G1 · 068a857ad5f7…","a":"{\"transfer_events\":1}","k":"G1-js-sdk"},{"u":"js-sdk","v":"handled","q":"decode G2 · ef01500ef06d…","a":"{\"authorized_by\":\"GBCDYC76QGG7DRNE5MWDLZ6BFRVQJLO76UNUFZXA622PUJOTC3GLADYI\"}","k":"G2-js-sdk"},{"u":"go-sdk","v":"handled","q":"decode G3 · eb1c55f889f3…","a":"{\"amount\":\"9223372036854775808\"}","k":"G3-go-sdk"},{"u":"js-sdk","v":"handled","q":"decode G3 · eb1c55f889f3…","a":"{\"amount\":\"9223372036854775808\"}","k":"G3-js-sdk"},{"u":"rust-xdr","v":"handled","q":"decode G3 · eb1c55f889f3…","a":"{\"amount\":\"9223372036854775808\"}","k":"G3-rust-xdr"},{"u":"js-sdk","v":"handled","q":"decode G4 · f9af7f02e73e…","a":"{\"entries_created\":1}","k":"G4-js-sdk"},{"u":"js-sdk","v":"handled","q":"decode G5 · e7211bd1e78e…","a":"{\"authorized_by\":\"CC6EU6QRINNZXDE6GO5ACGRK6T6HGX4F5XHOQQGK5DHAKXWKYT5CTSZ6\"…","k":"G5-js-sdk"},{"u":"go-sdk","v":"handled","q":"decode H1 · e69f7ac00941…","a":"9999.9999900 XLM was transferred (99999999900 stroops), from the operation …","k":"H1-go-sdk"},{"u":"horizon","v":"wrong","q":"GET /transactions/e69f7ac00941…","a":"the account merge record names an account and a destination and carries no …","k":"H1-horizon"},{"u":"ingest-sdk","v":"handled","q":"decode H1 · e69f7ac00941…","a":"9999.9999900 XLM was transferred (99999999900 stroops), from the operation …","k":"H1-ingest-sdk"},{"u":"js-sdk","v":"handled","q":"decode H1 · e69f7ac00941…","a":"9999.9999900 XLM was transferred (99999999900 stroops), from the operation …","k":"H1-js-sdk"},{"u":"rust-xdr","v":"handled","q":"decode H1 · e69f7ac00941…","a":"9999.9999900 XLM was transferred (99999999900 stroops), from the operation …","k":"H1-rust-xdr"},{"u":"go-sdk","v":"handled","q":"decode H2 · 84075754a01b…","a":"{\"inner_fee_charged\":\"0\"}","k":"H2-go-sdk"},{"u":"ingest-sdk","v":"handled","q":"decode H2 · 84075754a01b…","a":"{\"inner_fee_charged\":\"0\"}","k":"H2-ingest-sdk"},{"u":"js-sdk","v":"handled","q":"decode H2 · 84075754a01b…","a":"{\"inner_fee_charged\":\"0\"}","k":"H2-js-sdk"},{"u":"rust-xdr","v":"handled","q":"decode H2 · 84075754a01b…","a":"{\"inner_fee_charged\":\"0\"}","k":"H2-rust-xdr"},{"u":"go-sdk","v":"handled","q":"decode H3 · 9111818282fa…","a":"{\"trade_count\":1}","k":"H3-go-sdk"},{"u":"js-sdk","v":"handled","q":"decode H3 · 9111818282fa…","a":"{\"trade_count\":1}","k":"H3-js-sdk"},{"u":"rust-xdr","v":"handled","q":"decode H3 · 9111818282fa…","a":"{\"trade_count\":1}","k":"H3-rust-xdr"},{"u":"js-sdk","v":"handled","q":"decode H4 · d9941fd59392…","a":"{\"trustline_changes\":6}","k":"H4-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/84075754a01b…","a":"{\"envelope_hash\":\"84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba27462…","k":"H5-horizon"},{"u":"js-sdk","v":"handled","q":"decode H5 · 84075754a01b…","a":"{\"envelope_hash\":\"84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba27462…","k":"H5-js-sdk"},{"u":"go-sdk","v":"handled","q":"decode H6 · 7251afc71eef…","a":"the balance was assigned the identity BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6…","k":"H6-go-sdk"},{"u":"horizon","v":"wrong","q":"GET /transactions/7251afc71eef…","a":"the create record carries no balance id, which the result assigned","k":"H6-horizon"},{"u":"ingest-sdk","v":"handled","q":"decode H6 · 7251afc71eef…","a":"the balance was assigned the identity BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6…","k":"H6-ingest-sdk"},{"u":"js-sdk","v":"handled","q":"decode H6 · 7251afc71eef…","a":"the balance was assigned the identity BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6…","k":"H6-js-sdk"},{"u":"rust-xdr","v":"handled","q":"decode H6 · 7251afc71eef…","a":"the balance was assigned the identity BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6…","k":"H6-rust-xdr"},{"u":"horizon","v":"handled","q":"GET /transactions/b33cd0d39656…","a":"{\"identity_hash\":\"dc390a9a933a8232417e3659cce3fcb48bddfc6578c3469f1bfdf1b15…","k":"X1-horizon"},{"u":"js-sdk","v":"handled","q":"decode X1 · b33cd0d39656…","a":"{\"identity_hash\":\"dc390a9a933a8232417e3659cce3fcb48bddfc6578c3469f1bfdf1b15…","k":"X1-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/d4c9312239f0…","a":"{\"amount_stroops\":\"4000000000\"}","k":"X2-horizon"},{"u":"js-sdk","v":"handled","q":"decode X2 · d4c9312239f0…","a":"{\"amount_stroops\":\"4000000000\"}","k":"X2-js-sdk"},{"u":"horizon","v":"wrong","q":"GET /transactions/baadfd15b3e8…","a":"the operation record reports path [] and the trades endpoint returns no rec…","k":"X3-horizon"},{"u":"js-sdk","v":"handled","q":"decode X3 · baadfd15b3e8…","a":"{\"subaccount_id\":\"1844674407370955161\",\"route\":[\"liquidity_pool\"]}","k":"X3-js-sdk"},{"u":"horizon","v":"handled","q":"GET /transactions/7560093579fe…","a":"{\"created_by\":\"GC4GSFZ4TUVG5FKGUHDF5IDAQMO6YA2A3OECJHYO7RU4KJZPVBXFVUNC\"}","k":"X4-horizon"},{"u":"js-sdk","v":"handled","q":"decode X4 · 7560093579fe…","a":"{\"created_by\":\"GC4GSFZ4TUVG5FKGUHDF5IDAQMO6YA2A3OECJHYO7RU4KJZPVBXFVUNC\"}","k":"X4-js-sdk"}]</script>
 
 
 
@@ -315,7 +614,7 @@ first line and every line under it is taken from the run, not typed.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">4</span>
        <span class="s">115 agreed, 0 crashed, 136 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-13 18:26:40Z</span></div>
+       <span class="s">2026-12-13 18:42:45Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -537,72 +836,72 @@ first line and every line under it is taken from the run, not typed.</p>
   <span><span class="v undefined">&ndash;</span> not covered: no surface for the question</span>
   
 </div>
-<div class="card"><div class="cbody flush"><div class="mwrap">
+<div class="card m"><div class="cbody flush"><div class="mwrap">
 <table class="matrix">
   <thead>
     <tr><th>Shape</th><th>Name</th><th>go-sdk</th><th>horizon</th><th>ingest-sdk</th><th>js-sdk</th><th>rust-xdr</th></tr>
   </thead>
   <tbody>
     <tr class="grp"><td colspan="7">A &middot; Identity and address</td></tr>
-    <tr><td class="sid">A1</td><td class="sname">Payment to a muxed account</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">A2</td><td class="sname">Transfer to a muxed contract address</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">A3</td><td class="sname">Operation source differs from transaction source</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">A4</td><td class="sname">Fee paid by a different account</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">A5</td><td class="sname">Account merge into a muxed account</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">A6</td><td class="sname">Transaction signed by a non-source signer</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">A1</td><td class="sname">Payment to a muxed account</td><td><span class="v handled" id="v-A1-go-sdk">handled</span></td><td><span class="v handled" id="v-A1-horizon">handled</span></td><td><span class="v undefined" id="v-A1-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-A1-js-sdk">handled</span></td><td><span class="v handled" id="v-A1-rust-xdr">handled</span></td></tr>
+    <tr><td class="sid">A2</td><td class="sname">Transfer to a muxed contract address</td><td><span class="v undefined" id="v-A2-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-A2-horizon" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-A2-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-A2-js-sdk">handled</span></td><td><span class="v undefined" id="v-A2-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">A3</td><td class="sname">Operation source differs from transaction source</td><td><span class="v undefined" id="v-A3-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-A3-horizon">handled</span></td><td><span class="v undefined" id="v-A3-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-A3-js-sdk">handled</span></td><td><span class="v undefined" id="v-A3-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">A4</td><td class="sname">Fee paid by a different account</td><td><span class="v undefined" id="v-A4-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-A4-horizon">handled</span></td><td><span class="v undefined" id="v-A4-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-A4-js-sdk">handled</span></td><td><span class="v undefined" id="v-A4-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">A5</td><td class="sname">Account merge into a muxed account</td><td><span class="v handled" id="v-A5-go-sdk">handled</span></td><td><span class="v handled" id="v-A5-horizon">handled</span></td><td><span class="v undefined" id="v-A5-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-A5-js-sdk">handled</span></td><td><span class="v handled" id="v-A5-rust-xdr">handled</span></td></tr>
+    <tr><td class="sid">A6</td><td class="sname">Transaction signed by a non-source signer</td><td><span class="v undefined" id="v-A6-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-A6-horizon">handled</span></td><td><span class="v undefined" id="v-A6-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-A6-js-sdk">handled</span></td><td><span class="v undefined" id="v-A6-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
     <tr class="grp"><td colspan="7">B &middot; Amount and precision</td></tr>
-    <tr><td class="sid">B1</td><td class="sname">Maximum amount</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">B2</td><td class="sname">A single stroop</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">B3</td><td class="sname">Offer price as a large ratio</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">B4</td><td class="sname">Path payment with a zero destination minimum</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">B5</td><td class="sname">Multi-operation transaction whose total overflows</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">B1</td><td class="sname">Maximum amount</td><td><span class="v handled" id="v-B1-go-sdk">handled</span></td><td><span class="v handled" id="v-B1-horizon">handled</span></td><td><span class="v handled" id="v-B1-ingest-sdk">handled</span></td><td><span class="v handled" id="v-B1-js-sdk">handled</span></td><td><span class="v handled" id="v-B1-rust-xdr">handled</span></td></tr>
+    <tr><td class="sid">B2</td><td class="sname">A single stroop</td><td><span class="v handled" id="v-B2-go-sdk">handled</span></td><td><span class="v handled" id="v-B2-horizon">handled</span></td><td><span class="v handled" id="v-B2-ingest-sdk">handled</span></td><td><span class="v handled" id="v-B2-js-sdk">handled</span></td><td><span class="v handled" id="v-B2-rust-xdr">handled</span></td></tr>
+    <tr><td class="sid">B3</td><td class="sname">Offer price as a large ratio</td><td><span class="v handled" id="v-B3-go-sdk">handled</span></td><td><span class="v handled" id="v-B3-horizon">handled</span></td><td><span class="v undefined" id="v-B3-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-B3-js-sdk">handled</span></td><td><span class="v handled" id="v-B3-rust-xdr">handled</span></td></tr>
+    <tr><td class="sid">B4</td><td class="sname">Path payment with a zero destination minimum</td><td><span class="v undefined" id="v-B4-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-B4-horizon">handled</span></td><td><span class="v undefined" id="v-B4-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-B4-js-sdk">handled</span></td><td><span class="v undefined" id="v-B4-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">B5</td><td class="sname">Multi-operation transaction whose total overflows</td><td><span class="v handled" id="v-B5-go-sdk">handled</span></td><td><span class="v handled" id="v-B5-horizon">handled</span></td><td><span class="v handled" id="v-B5-ingest-sdk">handled</span></td><td><span class="v handled" id="v-B5-js-sdk">handled</span></td><td><span class="v handled" id="v-B5-rust-xdr">handled</span></td></tr>
     <tr class="grp"><td colspan="7">C &middot; Asset identity</td></tr>
-    <tr><td class="sid">C1</td><td class="sname">Five-character asset code</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">C2</td><td class="sname">Issued asset whose code is XLM</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">C3</td><td class="sname">Two assets with the same code in one transaction</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">C4</td><td class="sname">Pool share with no issuer</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">C5</td><td class="sname">Asset code of digits only</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">C1</td><td class="sname">Five-character asset code</td><td><span class="v undefined" id="v-C1-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-C1-horizon">handled</span></td><td><span class="v undefined" id="v-C1-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-C1-js-sdk">handled</span></td><td><span class="v undefined" id="v-C1-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">C2</td><td class="sname">Issued asset whose code is XLM</td><td><span class="v undefined" id="v-C2-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-C2-horizon">handled</span></td><td><span class="v undefined" id="v-C2-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-C2-js-sdk">handled</span></td><td><span class="v undefined" id="v-C2-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">C3</td><td class="sname">Two assets with the same code in one transaction</td><td><span class="v undefined" id="v-C3-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-C3-horizon">handled</span></td><td><span class="v undefined" id="v-C3-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-C3-js-sdk">handled</span></td><td><span class="v undefined" id="v-C3-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">C4</td><td class="sname">Pool share with no issuer</td><td><span class="v undefined" id="v-C4-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-C4-horizon">handled</span></td><td><span class="v undefined" id="v-C4-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-C4-js-sdk">handled</span></td><td><span class="v undefined" id="v-C4-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">C5</td><td class="sname">Asset code of digits only</td><td><span class="v undefined" id="v-C5-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-C5-horizon">handled</span></td><td><span class="v undefined" id="v-C5-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-C5-js-sdk">handled</span></td><td><span class="v undefined" id="v-C5-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
     <tr class="grp"><td colspan="7">D &middot; Authorization and trustlines</td></tr>
-    <tr><td class="sid">D1</td><td class="sname">Half-authorized trustline</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">D2</td><td class="sname">Clawback</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">D3</td><td class="sname">Clawback of a claimable balance</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">D4</td><td class="sname">Authorization revoked while offers are open</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">D5</td><td class="sname">Trustline that cannot be closed because a pool references it</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">D6</td><td class="sname">Trustline created and authorized in one transaction</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">D1</td><td class="sname">Half-authorized trustline</td><td><span class="v undefined" id="v-D1-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-D1-horizon" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-D1-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-D1-js-sdk">handled</span></td><td><span class="v undefined" id="v-D1-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">D2</td><td class="sname">Clawback</td><td><span class="v undefined" id="v-D2-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-D2-horizon">handled</span></td><td><span class="v undefined" id="v-D2-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-D2-js-sdk">handled</span></td><td><span class="v undefined" id="v-D2-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">D3</td><td class="sname">Clawback of a claimable balance</td><td><span class="v undefined" id="v-D3-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-D3-horizon">handled</span></td><td><span class="v undefined" id="v-D3-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-D3-js-sdk">handled</span></td><td><span class="v undefined" id="v-D3-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">D4</td><td class="sname">Authorization revoked while offers are open</td><td><span class="v undefined" id="v-D4-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-D4-horizon" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-D4-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-D4-js-sdk">handled</span></td><td><span class="v undefined" id="v-D4-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">D5</td><td class="sname">Trustline that cannot be closed because a pool references it</td><td><span class="v undefined" id="v-D5-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v wrong" id="v-D5-horizon">wrong</span></td><td><span class="v handled" id="v-D5-ingest-sdk">handled</span></td><td><span class="v handled" id="v-D5-js-sdk">handled</span></td><td><span class="v undefined" id="v-D5-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">D6</td><td class="sname">Trustline created and authorized in one transaction</td><td><span class="v undefined" id="v-D6-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-D6-horizon">handled</span></td><td><span class="v undefined" id="v-D6-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-D6-js-sdk">handled</span></td><td><span class="v undefined" id="v-D6-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
     <tr class="grp"><td colspan="7">E &middot; Sponsorship and set-aside balances</td></tr>
-    <tr><td class="sid">E1</td><td class="sname">Sponsored account creation</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">E2</td><td class="sname">Sponsorship revoked</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">E3</td><td class="sname">Claimable balance with several claimants and time conditions</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">E4</td><td class="sname">Claimable balance claimed by the second party</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">E5</td><td class="sname">Claimable balance with a nested predicate</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">E6</td><td class="sname">Trustline whose sponsor is later removed</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">E1</td><td class="sname">Sponsored account creation</td><td><span class="v undefined" id="v-E1-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-E1-horizon">handled</span></td><td><span class="v undefined" id="v-E1-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-E1-js-sdk">handled</span></td><td><span class="v undefined" id="v-E1-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">E2</td><td class="sname">Sponsorship revoked</td><td><span class="v undefined" id="v-E2-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-E2-horizon">handled</span></td><td><span class="v undefined" id="v-E2-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-E2-js-sdk">handled</span></td><td><span class="v undefined" id="v-E2-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">E3</td><td class="sname">Claimable balance with several claimants and time conditions</td><td><span class="v undefined" id="v-E3-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-E3-horizon">handled</span></td><td><span class="v undefined" id="v-E3-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-E3-js-sdk">handled</span></td><td><span class="v undefined" id="v-E3-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">E4</td><td class="sname">Claimable balance claimed by the second party</td><td><span class="v undefined" id="v-E4-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-E4-horizon">handled</span></td><td><span class="v undefined" id="v-E4-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-E4-js-sdk">handled</span></td><td><span class="v undefined" id="v-E4-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">E5</td><td class="sname">Claimable balance with a nested predicate</td><td><span class="v undefined" id="v-E5-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-E5-horizon">handled</span></td><td><span class="v undefined" id="v-E5-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-E5-js-sdk">handled</span></td><td><span class="v undefined" id="v-E5-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">E6</td><td class="sname">Trustline whose sponsor is later removed</td><td><span class="v undefined" id="v-E6-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-E6-horizon">handled</span></td><td><span class="v undefined" id="v-E6-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-E6-js-sdk">handled</span></td><td><span class="v undefined" id="v-E6-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
     <tr class="grp"><td colspan="7">F &middot; Transaction level and new protocol</td></tr>
-    <tr><td class="sid">F1</td><td class="sname">Failed transaction that still consumed a fee</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">F2</td><td class="sname">Transaction with preconditions</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">F3</td><td class="sname">Transaction with one hundred operations</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">F4</td><td class="sname">Sequence number with a large jump</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">F5</td><td class="sname">Three distinct states of a memo</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">F6</td><td class="sname">Millisecond ledger close time</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">F7</td><td class="sname">Contract event with no matching operation</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">F8</td><td class="sname">Data entry that is not text</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">F1</td><td class="sname">Failed transaction that still consumed a fee</td><td><span class="v undefined" id="v-F1-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-F1-horizon">handled</span></td><td><span class="v undefined" id="v-F1-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-F1-js-sdk">handled</span></td><td><span class="v undefined" id="v-F1-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">F2</td><td class="sname">Transaction with preconditions</td><td><span class="v undefined" id="v-F2-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-F2-horizon">handled</span></td><td><span class="v undefined" id="v-F2-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-F2-js-sdk">handled</span></td><td><span class="v undefined" id="v-F2-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">F3</td><td class="sname">Transaction with one hundred operations</td><td><span class="v undefined" id="v-F3-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-F3-horizon">handled</span></td><td><span class="v undefined" id="v-F3-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-F3-js-sdk">handled</span></td><td><span class="v undefined" id="v-F3-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">F4</td><td class="sname">Sequence number with a large jump</td><td><span class="v undefined" id="v-F4-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-F4-horizon">handled</span></td><td><span class="v undefined" id="v-F4-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-F4-js-sdk">handled</span></td><td><span class="v undefined" id="v-F4-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">F5</td><td class="sname">Three distinct states of a memo</td><td><span class="v undefined" id="v-F5-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-F5-horizon">handled</span></td><td><span class="v undefined" id="v-F5-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-F5-js-sdk">handled</span></td><td><span class="v undefined" id="v-F5-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">F6</td><td class="sname">Millisecond ledger close time</td><td><span class="v undefined" id="v-F6-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-F6-horizon" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-F6-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-F6-js-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-F6-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">F7</td><td class="sname">Contract event with no matching operation</td><td><span class="v undefined" id="v-F7-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-F7-horizon" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-F7-ingest-sdk">handled</span></td><td><span class="v handled" id="v-F7-js-sdk">handled</span></td><td><span class="v undefined" id="v-F7-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">F8</td><td class="sname">Data entry that is not text</td><td><span class="v undefined" id="v-F8-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-F8-horizon">handled</span></td><td><span class="v undefined" id="v-F8-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-F8-js-sdk">handled</span></td><td><span class="v undefined" id="v-F8-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
     <tr class="grp"><td colspan="7">G &middot; The Soroban seam</td></tr>
-    <tr><td class="sid">G1</td><td class="sname">One asset moving in both worlds</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">G2</td><td class="sname">Contract transfer made on behalf of another account</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">G3</td><td class="sname">Contract amount above the classic maximum</td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">G4</td><td class="sname">Balance created with no classic operation</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">G5</td><td class="sname">Delegated authentication</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">G1</td><td class="sname">One asset moving in both worlds</td><td><span class="v undefined" id="v-G1-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-G1-horizon" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-G1-ingest-sdk">handled</span></td><td><span class="v handled" id="v-G1-js-sdk">handled</span></td><td><span class="v undefined" id="v-G1-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">G2</td><td class="sname">Contract transfer made on behalf of another account</td><td><span class="v undefined" id="v-G2-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-G2-horizon" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-G2-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-G2-js-sdk">handled</span></td><td><span class="v undefined" id="v-G2-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">G3</td><td class="sname">Contract amount above the classic maximum</td><td><span class="v handled" id="v-G3-go-sdk">handled</span></td><td><span class="v undefined" id="v-G3-horizon" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-G3-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-G3-js-sdk">handled</span></td><td><span class="v handled" id="v-G3-rust-xdr">handled</span></td></tr>
+    <tr><td class="sid">G4</td><td class="sname">Balance created with no classic operation</td><td><span class="v undefined" id="v-G4-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-G4-horizon" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-G4-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-G4-js-sdk">handled</span></td><td><span class="v undefined" id="v-G4-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">G5</td><td class="sname">Delegated authentication</td><td><span class="v undefined" id="v-G5-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-G5-horizon" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-G5-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-G5-js-sdk">handled</span></td><td><span class="v undefined" id="v-G5-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
     <tr class="grp"><td colspan="7">H &middot; What the operation does not say</td></tr>
-    <tr><td class="sid">H1</td><td class="sname">Merge amount lives only in the result</td><td><span class="v handled">handled</span></td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">H2</td><td class="sname">Inner result fee is always zero</td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">H3</td><td class="sname">One offer operation, many trades of mixed types <span class="hash">partial</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">H4</td><td class="sname">Pool deposit that moves two balances at once</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">H5</td><td class="sname">One transaction under two identities</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">H6</td><td class="sname">Set-aside balance whose identity is only in the result</td><td><span class="v handled">handled</span></td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">H1</td><td class="sname">Merge amount lives only in the result</td><td><span class="v handled" id="v-H1-go-sdk">handled</span></td><td><span class="v wrong" id="v-H1-horizon">wrong</span></td><td><span class="v handled" id="v-H1-ingest-sdk">handled</span></td><td><span class="v handled" id="v-H1-js-sdk">handled</span></td><td><span class="v handled" id="v-H1-rust-xdr">handled</span></td></tr>
+    <tr><td class="sid">H2</td><td class="sname">Inner result fee is always zero</td><td><span class="v handled" id="v-H2-go-sdk">handled</span></td><td><span class="v undefined" id="v-H2-horizon" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-H2-ingest-sdk">handled</span></td><td><span class="v handled" id="v-H2-js-sdk">handled</span></td><td><span class="v handled" id="v-H2-rust-xdr">handled</span></td></tr>
+    <tr><td class="sid">H3</td><td class="sname">One offer operation, many trades of mixed types <span class="hash">partial</span></td><td><span class="v handled" id="v-H3-go-sdk">handled</span></td><td><span class="v undefined" id="v-H3-horizon" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-H3-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-H3-js-sdk">handled</span></td><td><span class="v handled" id="v-H3-rust-xdr">handled</span></td></tr>
+    <tr><td class="sid">H4</td><td class="sname">Pool deposit that moves two balances at once</td><td><span class="v undefined" id="v-H4-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-H4-horizon" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v undefined" id="v-H4-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-H4-js-sdk">handled</span></td><td><span class="v undefined" id="v-H4-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">H5</td><td class="sname">One transaction under two identities</td><td><span class="v undefined" id="v-H5-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-H5-horizon">handled</span></td><td><span class="v undefined" id="v-H5-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-H5-js-sdk">handled</span></td><td><span class="v undefined" id="v-H5-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">H6</td><td class="sname">Set-aside balance whose identity is only in the result</td><td><span class="v handled" id="v-H6-go-sdk">handled</span></td><td><span class="v wrong" id="v-H6-horizon">wrong</span></td><td><span class="v handled" id="v-H6-ingest-sdk">handled</span></td><td><span class="v handled" id="v-H6-js-sdk">handled</span></td><td><span class="v handled" id="v-H6-rust-xdr">handled</span></td></tr>
     <tr class="grp"><td colspan="7">X &middot; Compositions</td></tr>
-    <tr><td class="sid">X1</td><td class="sname">Fee-bumped payment to a muxed account</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">X2</td><td class="sname">Clawback through a sponsored trustline</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">X3</td><td class="sname">Path payment through a pool to a muxed account</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v wrong">wrong</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
-    <tr><td class="sid">X4</td><td class="sname">Claimable balance created by a differing source, then clawed back</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">X1</td><td class="sname">Fee-bumped payment to a muxed account</td><td><span class="v undefined" id="v-X1-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-X1-horizon">handled</span></td><td><span class="v undefined" id="v-X1-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-X1-js-sdk">handled</span></td><td><span class="v undefined" id="v-X1-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">X2</td><td class="sname">Clawback through a sponsored trustline</td><td><span class="v undefined" id="v-X2-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-X2-horizon">handled</span></td><td><span class="v undefined" id="v-X2-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-X2-js-sdk">handled</span></td><td><span class="v undefined" id="v-X2-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">X3</td><td class="sname">Path payment through a pool to a muxed account</td><td><span class="v undefined" id="v-X3-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v wrong" id="v-X3-horizon">wrong</span></td><td><span class="v undefined" id="v-X3-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-X3-js-sdk">handled</span></td><td><span class="v undefined" id="v-X3-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
+    <tr><td class="sid">X4</td><td class="sname">Claimable balance created by a differing source, then clawed back</td><td><span class="v undefined" id="v-X4-go-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-X4-horizon">handled</span></td><td><span class="v undefined" id="v-X4-ingest-sdk" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled" id="v-X4-js-sdk">handled</span></td><td><span class="v undefined" id="v-X4-rust-xdr" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
   </tbody>
 </table>
 </div></div></div>
@@ -956,5 +1255,120 @@ first line and every line under it is taken from the run, not typed.</p>
   findings above carry the same terms as the code.
 </footer>
 
+    </main>
+  </div>
+  <div class="statusbar">
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">115</b></span>
+    <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">4</b></span>
+    <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
+    <span class="chip"><i class="dot"></i>not covered <b>136</b></span>
+    <span class="chip grow">result c4b74648cfa58c005d516e5092da6896ad4c763ca3803468b5ca69d39a4798c4</span>
+  </div>
 </div>
+</div>
+
+<script>
+(function () {
+  // Replays the run the page was built from. It reads the same cells the page
+  // already shows, so the console cannot say anything the matrix does not, and
+  // the whole log is in the page before this runs: if it never runs, nothing
+  // is missing. Pressing replay rewinds it; skip jumps to the end.
+  var out = document.getElementById('out');
+  var data = document.getElementById('runlog');
+  if (!out || !data) return;
+  var rows;
+  try { rows = JSON.parse(data.textContent); } catch (e) { return; }
+
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cells = document.querySelectorAll('.m .v');
+  var counts = {};
+  ['handled', 'wrong', 'crashed'].forEach(function (k) {
+    counts[k] = document.querySelector('[data-count="' + k + '"]');
+  });
+  var meters = {
+    measured: document.querySelector('[data-meter="measured"]'),
+    agreed: document.querySelector('[data-meter="agreed"]'),
+  };
+  var labels = {
+    measured: document.querySelector('[data-meter-label="measured"]'),
+    agreed: document.querySelector('[data-meter-label="agreed"]'),
+  };
+  var totalCells = 255;
+  var lines = Array.prototype.slice.call(out.children);
+  var perRow = 2;
+  var tail = lines.slice(rows.length * perRow);
+  var timer = null;
+
+  function lightAll() {
+    for (var i = 0; i < cells.length; i++) {
+      cells[i].classList.add('lit');
+      cells[i].classList.remove('hit');
+    }
+  }
+
+  function show(upto) {
+    for (var i = 0; i < lines.length; i++) lines[i].hidden = i >= upto * perRow;
+  }
+
+  function setCounts(n) {
+    var tallied = { handled: 0, wrong: 0, crashed: 0 };
+    for (var i = 0; i < n; i++) if (tallied[rows[i].v] !== undefined) tallied[rows[i].v]++;
+    Object.keys(counts).forEach(function (k) {
+      if (counts[k]) counts[k].textContent = tallied[k];
+    });
+    if (meters.measured) meters.measured.style.width = (n / totalCells * 100) + '%';
+    if (labels.measured) labels.measured.textContent = n + '/' + totalCells;
+    if (meters.agreed) meters.agreed.style.width = (n ? tallied.handled / n * 100 : 0) + '%';
+    if (labels.agreed) labels.agreed.textContent = tallied.handled + '/' + n;
+  }
+
+  function finish() {
+    if (timer) { clearInterval(timer); timer = null; }
+    for (var i = 0; i < lines.length; i++) lines[i].hidden = false;
+    lightAll();
+    setCounts(rows.length);
+    out.scrollTop = out.scrollHeight;
+  }
+
+  function cellFor(key) { return document.getElementById('v-' + key); }
+
+  function play() {
+    if (timer) clearInterval(timer);
+    show(0);
+    tail.forEach(function (el) { el.hidden = true; });
+    for (var i = 0; i < cells.length; i++) cells[i].classList.remove('lit', 'hit');
+    setCounts(0);
+    var n = 0;
+    timer = setInterval(function () {
+      if (n >= rows.length) { finish(); return; }
+      lines[n * perRow].hidden = false;
+      lines[n * perRow + 1].hidden = false;
+      var cell = cellFor(rows[n].k);
+      if (cell) {
+        cell.classList.add('lit', 'hit');
+        (function (c) { setTimeout(function () { c.classList.remove('hit'); }, 260); }(cell));
+      }
+      n++;
+      setCounts(n);
+      out.scrollTop = out.scrollHeight;
+    }, 26);
+  }
+
+  document.querySelectorAll('[data-act]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.getAttribute('data-act') === 'end') finish(); else play();
+    });
+  });
+
+  if (still) { finish(); return; }
+  // The run only starts once the console is actually on screen, so a reader
+  // who lands further down the page does not arrive at a finished log.
+  if (!('IntersectionObserver' in window)) { play(); return; }
+  var seen = false;
+  var io = new IntersectionObserver(function (es) {
+    if (!seen && es[0].isIntersecting) { seen = true; io.disconnect(); play(); }
+  }, { threshold: 0.25 });
+  io.observe(out);
+}());
+</script>
 </html>

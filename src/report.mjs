@@ -4,6 +4,8 @@
 // transaction hash its verdict was measured from, so that a reader who
 // distrusts the page can go and check the ledger instead.
 
+import { STYLE, shellOpen, shellClose, panelState } from './shell.mjs';
+
 const ESCAPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPE[c]);
 
@@ -42,271 +44,62 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Readback</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap">
-<style>
-  /* Two voices, and the page keeps them apart. What a person wrote is set in
-     a text serif on paper, the way a standard or a report is set. What a
-     machine said is set in the face it was printed in, on the dark ground it
-     was printed on: the opening capture, the matrix, every identifier, hash
-     and figure. So the rule is readable at a glance. Serif means someone is
-     telling you something. Monospace means something was measured. The accent
-     is Stellar's own lilac, the verdict colours are the ones a program uses
-     to say how it went. */
-  :root {
-    color-scheme: light;
-    --bg: #faf9fc;
-    --panel: #ffffff;
-    --sunken: #f3f2f7;
-    --line: #e5e2ee;
-    --line-bright: #d0cbe0;
-    --fg: #17161c;
-    --dim: #5c586b;
-    --faint: #8a8699;
-    --acc: #6e56cf;
-    --ok: #1b7f4f;
-    --no: #bf3329;
-    --hi: #875706;
-    /* The terminal keeps its own ground in both themes. It is a capture of a
-       program, not a part of the page's furniture. */
-    --tbg: #141320;
-    --tchrome: #1b1a29;
-    --tline: #2c2a3d;
-    --tfg: #d8d5e6;
-    --tdim: #7f7b96;
-    --tacc: #a996f5;
-    --tok: #7fd6a0;
-    --tno: #ff7a70;
-    --thi: #e8c46e;
-    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --serif: "Source Serif 4", Charter, "Iowan Old Style", Georgia, serif;
-    --r: 4px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      color-scheme: dark;
-      --bg: #101016; --panel: #16161f; --sunken: #13131b;
-      --line: #272634; --line-bright: #3b3950;
-      --fg: #dcdae5; --dim: #9a96ab; --faint: #6e6a81;
-      --acc: #a996f5; --ok: #7fd6a0; --no: #ff7a70; --hi: #e8c46e;
-      --tbg: #0c0b12; --tchrome: #141320; --tline: #272539;
-    }
-  }
-  :root[data-theme="dark"] {
-    color-scheme: dark;
-    --bg: #101016; --panel: #16161f; --sunken: #13131b;
-    --line: #272634; --line-bright: #3b3950;
-    --fg: #dcdae5; --dim: #9a96ab; --faint: #6e6a81;
-    --acc: #a996f5; --ok: #7fd6a0; --no: #ff7a70; --hi: #e8c46e;
-    --tbg: #0c0b12; --tchrome: #141320; --tline: #272539;
-  }
-
-  body {
-    background: var(--bg); color: var(--fg); font-family: var(--serif);
-    font-size: 17px; line-height: 1.65; -webkit-font-smoothing: antialiased;
-  }
-  .wrap {
-    max-width: 64rem; margin: 0 auto;
-    padding-left: max(18px, env(safe-area-inset-left, 0px));
-    padding-right: max(18px, env(safe-area-inset-right, 0px));
-    padding-block: 2.6rem 4.5rem;
-  }
-
-  h1 {
-    font-family: var(--serif); font-size: 2.6rem; font-weight: 700;
-    letter-spacing: -0.021em; line-height: 1.12; margin: 0 0 .7rem;
-    text-wrap: balance;
-  }
-  .pitch {
-    color: var(--dim); max-width: 34rem; margin: 0 0 1.6rem;
-    font-size: 1.08rem; line-height: 1.55;
-  }
-  .pitch b { color: var(--fg); font-weight: 600; }
-
-  h2 {
-    font-family: var(--serif); font-size: 1.45rem; font-weight: 600;
-    letter-spacing: -0.015em; line-height: 1.25;
-    margin: 3.4rem 0 .9rem; padding-top: 1.5rem;
-    border-top: 1px solid var(--line); text-wrap: balance;
-  }
-  h2::before {
-    content: "§ "; font-family: var(--mono); font-size: .72em;
-    font-weight: 400; color: var(--acc); letter-spacing: 0;
-  }
-  p { margin: .9rem 0; max-width: 34rem; }
-  a { color: var(--acc); text-underline-offset: 3px; }
-  code { font-family: var(--mono); font-size: .88em; color: var(--fg);
-         background: var(--sunken); padding: .08em .35em; border-radius: 3px; }
-
-  /* The opening capture. Every line in it comes from the run. */
-  .term {
-    background: var(--tbg); border: 1px solid var(--tline); border-radius: 7px;
-    margin: 0 0 2.2rem; overflow: hidden; font-family: var(--mono);
-    box-shadow: 0 14px 34px -22px rgba(20, 18, 40, .55);
-  }
-  .term .chrome {
-    display: flex; align-items: center; gap: .45rem;
-    padding: .6rem .85rem; border-bottom: 1px solid var(--tline); background: var(--tchrome);
-  }
-  .term .chrome i {
-    width: .62rem; height: .62rem; border-radius: 50%; background: var(--tline);
-    border: 1px solid #3b3850; flex: none;
-  }
-  .term .chrome .ttl {
-    margin-left: .5rem; font-size: .74rem; color: var(--tdim); overflow-wrap: anywhere;
-  }
-  .term .body { padding: 1rem 1.1rem 1.2rem; overflow-x: auto; color: var(--tfg); }
-  .ln { white-space: pre; font-size: .85rem; line-height: 1.85; }
-  .ln.wrapln { white-space: pre-wrap; }
-  .term .pr { color: var(--tacc); }
-  .term .cm { color: var(--tdim); }
-  .term .ok { color: var(--tok); }
-  .term .no { color: var(--tno); }
-  .term .hi { color: var(--thi); }
-  .figcap {
-    font-family: var(--mono); font-size: .76rem; color: var(--faint);
-    margin: -1.7rem 0 2.4rem; max-width: 40rem;
-  }
-
-  nav.pages { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin: 0 0 2.6rem; }
-  nav.pages a {
-    font-family: var(--mono); font-size: .78rem; color: var(--dim);
-    text-decoration: none; border: 1px solid var(--line); border-radius: var(--r);
-    padding: .3rem .6rem; background: var(--panel);
-  }
-  nav.pages a::before { content: "./"; color: var(--faint); }
-  nav.pages a:hover { color: var(--acc); border-color: var(--line-bright); }
-
-  .runline { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin: 0;
-             font-family: var(--mono); font-size: .78rem; color: var(--dim); }
-  .runline span { white-space: nowrap; }
-
-  .stats {
-    display: grid; gap: 0; margin: 1.3rem 0 1.8rem;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-    border: 1px solid var(--line); border-radius: var(--r); background: var(--panel);
-  }
-  .stat { padding: .85rem 1rem; border-right: 1px solid var(--line); min-width: 0; }
-  .stat:last-child { border-right: 0; }
-  .stat .k { font-family: var(--mono); font-size: .72rem; color: var(--faint);
-             display: block; letter-spacing: .02em; }
-  .stat .n { font-family: var(--mono); font-size: 1.5rem; font-weight: 600;
-             display: block; margin-top: .15rem; line-height: 1.3;
-             font-variant-numeric: tabular-nums; }
-  .stat .n.bad { color: var(--no); }
-  .stat .s { font-size: .86rem; color: var(--dim); display: block;
-             overflow-wrap: anywhere; line-height: 1.45; margin-top: .1rem; }
-
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
-          margin: 1.1rem 0; overflow: hidden; }
-  .card > .chead { padding: .9rem 1rem; border-bottom: 1px solid var(--line);
-                   background: var(--sunken); }
-  .card > .chead .t { font-weight: 600; font-size: 1.05rem; margin: 0; }
-  .card > .chead .d { color: var(--dim); font-size: .88rem; margin: .15rem 0 0; }
-  .card > .cbody { padding: 1rem; }
-  .card > .cbody.flush { padding: 0; }
-
-  .echo .row {
-    display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
-    gap: .15rem 1.2rem; padding: .75rem 1rem; border-bottom: 1px solid var(--line);
-    align-items: baseline;
-  }
-  .echo .row:last-child { border-bottom: 0; }
-  .echo .row.origin { background: var(--sunken); }
-  .echo .who { font-family: var(--mono); font-size: .8rem; color: var(--dim);
-               overflow-wrap: anywhere; }
-  .echo .row.origin .who { color: var(--fg); }
-  .echo .said { font-family: var(--mono); font-size: 1.02rem; font-weight: 600;
-                overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-  .echo .row.origin .said { font-size: 1.25rem; color: var(--hi); }
-  .echo .said.off { color: var(--no); }
-  .echo .note { grid-column: 2; font-size: .88rem; color: var(--dim); margin-top: .2rem; }
-  @media (max-width: 38rem) {
-    .echo .row { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
-    .echo .note { grid-column: 1; }
-    .echo .said { font-size: .95rem; }
-    .echo .row.origin .said { font-size: 1.08rem; }
-  }
-
-  .v { font-family: var(--mono); font-size: .76rem; white-space: nowrap; }
-  .v.handled { color: var(--ok); }
-  .v.wrong { color: var(--no); font-weight: 700; }
-  .v.crashed { color: var(--hi); }
-  .v.undefined { color: var(--faint); }
-  .v.unmeasured { color: var(--faint); font-style: italic; }
-  .mark { font-family: var(--mono); font-size: .88em; color: var(--ok); }
-  .mark.off { color: var(--no); }
-  .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.3rem; font-size: .86rem;
-            color: var(--dim); margin: .4rem 0 1rem; }
-
-  .mwrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line);
-           border-radius: var(--r); background: var(--panel); }
-  table.matrix { border-collapse: collapse; width: 100%;
-                 font-family: var(--mono); font-size: .79rem; }
-  table.matrix th, table.matrix td { padding: .4rem .8rem; text-align: left;
-    border-bottom: 1px solid var(--line); }
-  table.matrix thead th { background: var(--sunken); border-bottom: 1px solid var(--line-bright);
-    font-weight: 500; font-size: .74rem; color: var(--dim); position: sticky; top: 0; }
-  td.sid { white-space: nowrap; color: var(--acc); font-weight: 500; }
-  td.sname { color: var(--fg); font-family: var(--serif); font-size: .95rem; }
-  tr.grp td { background: var(--sunken); border-bottom: 1px solid var(--line-bright);
-    font-weight: 600; font-size: .74rem; color: var(--dim); letter-spacing: .03em; }
-  tbody tr:hover td { background: var(--sunken); }
-
-  .finding { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
-             padding: 1rem 1.1rem; margin: 1rem 0; }
-  .finding.alert { border-left: 3px solid var(--no); }
-  .finding .top { display: flex; flex-wrap: wrap; gap: .35rem .8rem; align-items: baseline;
-                  margin-bottom: .75rem; }
-  .fid { font-family: var(--mono); font-size: .8rem; font-weight: 600; color: var(--dim); }
-  .finding.alert .fid { color: var(--no); }
-  .ftitle { font-weight: 600; font-size: 1.08rem; }
-  .tags { font-family: var(--mono); font-size: .74rem; color: var(--faint); }
-  .finding dl { display: grid; grid-template-columns: minmax(6.5rem, max-content) minmax(0, 1fr);
-    gap: .35rem 1.1rem; margin: 0; font-size: .92rem; }
-  .finding dt { font-family: var(--mono); color: var(--faint); font-size: .74rem;
-                letter-spacing: .02em; padding-top: .22em; }
-  .finding dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-  .finding p { max-width: 38rem; margin: .4rem 0; }
-  .hash { font-family: var(--mono); font-size: .78rem; word-break: break-all;
-          overflow-wrap: anywhere; color: var(--dim); }
-  .bad { color: var(--no); }
-
-  .tally { display: grid; gap: 0; margin: 1.1rem 0 1.4rem;
-           grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-           border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
-  .tally div { padding: .7rem .9rem; border-right: 1px solid var(--line); min-width: 0; }
-  .tally div:last-child { border-right: 0; }
-  .tally b { display: block; font-family: var(--mono); font-size: 1.3rem; font-weight: 600;
-             line-height: 1.3; font-variant-numeric: tabular-nums; }
-  .tally b.bad { color: var(--no); }
-  .tally small { display: block; font-family: var(--mono); font-size: .72rem;
-                 color: var(--faint); letter-spacing: .02em; }
-
-  .attest { background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r);
-            padding: 1rem 1.1rem; margin-top: 3rem; font-family: var(--mono);
-            font-size: .78rem; color: var(--dim); overflow-wrap: anywhere; line-height: 2; }
-  .attest b { color: var(--fg); font-weight: 600; }
-  footer { margin-top: 1.4rem; font-size: .86rem; color: var(--faint); }
-</style>
+${STYLE}
+<script>document.documentElement.className = 'js';</script>
 ${(() => {
-  // The page opens on the run itself. Every line below is taken from the
-  // result, not typed, so the terminal cannot show something the kit did not
-  // actually print.
-  const h1cells = result.cells.filter((c) => c.shape === 'H1');
-  const truth = corpus.fixtures.H1?.truth;
-  const stroops = BigInt(truth?.answer?.amount_stroops ?? '0');
-  const units = `${stroops / 10000000n}.${String(stroops % 10000000n).padStart(7, '0')}`;
-  const width = Math.max(10, ...h1cells.map((c) => c.subject.length));
-  const pad = (x) => String(x).padEnd(width + 2);
-  const lines = h1cells
-    .filter((c) => c.verdict === 'handled' || c.verdict === 'wrong')
-    .sort((a, b) => (a.verdict === 'wrong' ? 1 : 0) - (b.verdict === 'wrong' ? 1 : 0))
-    .map((c) => (c.verdict === 'handled'
-      ? `<div class="ln">  ${esc(pad(c.subject))}${esc(units)}   <span class="ok">ok</span></div>`
-      : `<div class="ln">  ${esc(pad(c.subject))}<span class="no">no amount at all</span>   <span class="no">WRONG</span></div>`));
-  return `<div class="wrap">
+  // The console replays the run that produced this page. Every line in it is
+  // built from a cell of result.json, so it cannot show a request that was
+  // never made or an answer nobody gave, and the toolbar says plainly that it
+  // is a replay rather than something happening now. The whole log is written
+  // into the page, so a reader with no script still sees all of it.
+  const st = panelState(result);
+  const short = (s, n = 76) => {
+    const one = String(s ?? '').replace(/\s+/g, ' ').trim();
+    return one.length > n ? `${one.slice(0, n - 1)}\u2026` : one;
+  };
+  const entries = result.cells
+    .filter((c) => c.verdict !== 'undefined')
+    .map((c) => {
+      const ev = String(c.evidence ?? '').slice(0, 12);
+      const live = c.source === 'live';
+      const ask = live
+        ? `GET /transactions/${ev}\u2026`
+        : `decode ${c.shape} \u00b7 ${ev}\u2026`;
+      let said;
+      if (c.verdict === 'handled') said = short(summarise(c.shape, c.actual));
+      else if (c.verdict === 'wrong') said = short(c.detail ?? 'does not match the ledger');
+      else said = short(c.detail ?? c.verdict);
+      return { u: c.subject, v: c.verdict, q: ask, a: said, k: `${c.shape}-${c.subject}` };
+    });
+
+  const TONE = { handled: 'ok', wrong: 'no', crashed: 'hi', unmeasured: 'hi' };
+  const SAID = { handled: 'ok', wrong: 'WRONG', crashed: 'crash', unmeasured: 'skipped' };
+  const line = (e, i) => {
+    const n = String(i + 1).padStart(3, '0');
+    return `<div class="l req"><span class="ix">${n}</span><span class="su">${esc(e.u)}</span>`
+      + `<span class="ms">&rarr; ${esc(e.q)}</span><span class="vd"></span></div>`
+      + `<div class="l res ${TONE[e.v] ?? ''}"><span class="ix"></span><span class="su"></span>`
+      + `<span class="ms">&larr; ${esc(e.a)}</span>`
+      + `<span class="vd">${esc(SAID[e.v] ?? e.v)}</span></div>`;
+  };
+
+  const elapsed = ((new Date(result.finished) - new Date(result.started)) / 1000).toFixed(3);
+  const summary = `<div class="l sys"><span class="ix"></span><span class="su"></span>`
+    + `<span class="ms">${result.shape_count} shapes &times; ${result.subjects.length} subjects`
+    + ` &middot; ${entries.length} measured in ${elapsed}s</span><span class="vd"></span></div>`
+    + `<div class="l sys done"><span class="ix"></span><span class="su"></span>`
+    + `<span class="ms">handled ${t.handled} &middot; wrong ${t.wrong} &middot; crashed ${t.crashed}`
+    + ` &middot; not covered ${t.undefined}</span><span class="vd"></span></div>`
+    + `<div class="l sys"><span class="ix"></span><span class="su"></span>`
+    + `<span class="ms">result ${esc(result.result_hash)}</span><span class="vd"></span></div>`;
+
+  return `${shellOpen({
+    title: 'Readback',
+    window: `<b>readback</b> &mdash; conformance run &mdash; ${esc(result.network)}`,
+    meta: `corpus ${esc(result.corpus_version)}`,
+    current: 'index.html',
+    state: st,
+  })}
 <h1>Read the ledger back, and check the readback.</h1>
 <p class="pitch">
   A conformance test kit for software that reads the Stellar ledger.
@@ -315,36 +108,21 @@ ${(() => {
   <b>It is the confident wrong number</b>, which tells nobody.
 </p>
 
-<div class="term">
-  <div class="chrome"><i></i><i></i><i></i><span class="ttl">readback &mdash; conformance run</span></div>
-  <div class="body">
-    <div class="ln"><span class="pr">$</span> readback run --shape H1</div>
-    <div class="ln"><span class="cm">  how much was transferred by this account merge?</span></div>
-    <div class="ln"><span class="cm">  ${esc(h1cells[0]?.evidence ?? '')}</span></div>
-    <div class="ln"> </div>
-    <div class="ln">  ${esc(pad('the ledger'))}<span class="hi">${esc(units)}</span></div>
-    ${lines.join('\n    ')}
-    <div class="ln"> </div>
-    <div class="ln"><span class="pr">$</span> readback run</div>
-    <div class="ln"><span class="cm">  ${result.shape_count} shapes against ${result.subjects.length} subjects</span></div>
-    <div class="ln">  handled <span class="ok">${t.handled}</span>   wrong <span class="${t.wrong ? 'no' : 'ok'}">${t.wrong}</span>   crashed <span class="${t.crashed ? 'hi' : 'ok'}">${t.crashed}</span>   not covered <span class="cm">${t.undefined}</span></div>
+<div class="console">
+  <div class="tb">
+    <span class="tt">$ readback run &mdash; replaying the run of ${esc(st.started)}, nothing is fetched now</span>
+    <button class="btn" type="button" data-act="replay">&#9654; replay</button>
+    <button class="btn" type="button" data-act="end">skip</button>
+  </div>
+  <div class="out" id="out">
+${entries.map(line).join('\n')}
+${summary}
   </div>
 </div>
-<p class="figcap">One shape, one transaction, five readers. The ledger's own figure is on the
-first line and every line under it is taken from the run, not typed.</p>
-
-<nav class="pages">
-  <a href="hardening.html">hardening-guide</a>
-  <a href="corpus.html">corpus</a>
-  <a href="coverage.html">coverage</a>
-  <a href="sightings-catalogue.html">sightings</a>
-  <a href="linter.html">linter</a>
-  <a href="#limits">limits</a>
-  <a href="candidates.html">next-version</a>
-  <a href="security.html">reporting</a>
-  <a href="result.json">result.json</a>
-</nav>
-
+<p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
+back. Green agreed with the ledger, red did not. The matrix below fills in as the replay
+reaches each cell.</p>
+<script type="application/json" id="runlog">${JSON.stringify(entries).replace(/</g, '\\u003c')}</script>
 `;
 })()}
 
@@ -590,7 +368,7 @@ ${(result.subjects_skipped ?? []).length === 0 ? '' : `<p style="color:var(--dim
   <span><span class="v undefined">&ndash;</span> not covered: no surface for the question</span>
   ${t.unmeasured ? '<span><span class="v unmeasured">not measured</span> the question could not be put</span>' : ''}
 </div>
-<div class="card"><div class="cbody flush"><div class="mwrap">
+<div class="card m"><div class="cbody flush"><div class="mwrap">
 <table class="matrix">
   <thead>
     <tr><th>Shape</th><th>Name</th>${subjects.map((s) => `<th>${esc(s.id)}</th>`).join('')}</tr>
@@ -615,7 +393,7 @@ ${groups.map((g) => {
         const title = verdict === 'undefined' && !c?.adapter_fault
           ? ' title="not covered: this subject has no surface for the question"'
           : why;
-        return `<td><span class="v ${esc(klass)}"${title}>${label === '&ndash;' ? label : esc(label)}</span></td>`;
+        return `<td><span class="v ${esc(klass)}" id="v-${esc(s.id)}-${esc(sub.id)}"${title}>${label === '&ndash;' ? label : esc(label)}</span></td>`;
       }).join('');
       const partial = corpus.fixtures[s.id]?.truth?.gap ? ' <span class="hash">partial</span>' : '';
       return `    <tr><td class="sid">${esc(s.id)}</td><td class="sname">${esc(s.name)}${partial}</td>${cells}</tr>`;
@@ -888,7 +666,111 @@ ${limits.map((l) => `<div class="finding">
   findings above carry the same terms as the code.
 </footer>
 
-</div>
+${shellClose(panelState(result))}
+<script>
+(function () {
+  // Replays the run the page was built from. It reads the same cells the page
+  // already shows, so the console cannot say anything the matrix does not, and
+  // the whole log is in the page before this runs: if it never runs, nothing
+  // is missing. Pressing replay rewinds it; skip jumps to the end.
+  var out = document.getElementById('out');
+  var data = document.getElementById('runlog');
+  if (!out || !data) return;
+  var rows;
+  try { rows = JSON.parse(data.textContent); } catch (e) { return; }
+
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cells = document.querySelectorAll('.m .v');
+  var counts = {};
+  ['handled', 'wrong', 'crashed'].forEach(function (k) {
+    counts[k] = document.querySelector('[data-count="' + k + '"]');
+  });
+  var meters = {
+    measured: document.querySelector('[data-meter="measured"]'),
+    agreed: document.querySelector('[data-meter="agreed"]'),
+  };
+  var labels = {
+    measured: document.querySelector('[data-meter-label="measured"]'),
+    agreed: document.querySelector('[data-meter-label="agreed"]'),
+  };
+  var totalCells = ${result.tally.cells};
+  var lines = Array.prototype.slice.call(out.children);
+  var perRow = 2;
+  var tail = lines.slice(rows.length * perRow);
+  var timer = null;
+
+  function lightAll() {
+    for (var i = 0; i < cells.length; i++) {
+      cells[i].classList.add('lit');
+      cells[i].classList.remove('hit');
+    }
+  }
+
+  function show(upto) {
+    for (var i = 0; i < lines.length; i++) lines[i].hidden = i >= upto * perRow;
+  }
+
+  function setCounts(n) {
+    var tallied = { handled: 0, wrong: 0, crashed: 0 };
+    for (var i = 0; i < n; i++) if (tallied[rows[i].v] !== undefined) tallied[rows[i].v]++;
+    Object.keys(counts).forEach(function (k) {
+      if (counts[k]) counts[k].textContent = tallied[k];
+    });
+    if (meters.measured) meters.measured.style.width = (n / totalCells * 100) + '%';
+    if (labels.measured) labels.measured.textContent = n + '/' + totalCells;
+    if (meters.agreed) meters.agreed.style.width = (n ? tallied.handled / n * 100 : 0) + '%';
+    if (labels.agreed) labels.agreed.textContent = tallied.handled + '/' + n;
+  }
+
+  function finish() {
+    if (timer) { clearInterval(timer); timer = null; }
+    for (var i = 0; i < lines.length; i++) lines[i].hidden = false;
+    lightAll();
+    setCounts(rows.length);
+    out.scrollTop = out.scrollHeight;
+  }
+
+  function cellFor(key) { return document.getElementById('v-' + key); }
+
+  function play() {
+    if (timer) clearInterval(timer);
+    show(0);
+    tail.forEach(function (el) { el.hidden = true; });
+    for (var i = 0; i < cells.length; i++) cells[i].classList.remove('lit', 'hit');
+    setCounts(0);
+    var n = 0;
+    timer = setInterval(function () {
+      if (n >= rows.length) { finish(); return; }
+      lines[n * perRow].hidden = false;
+      lines[n * perRow + 1].hidden = false;
+      var cell = cellFor(rows[n].k);
+      if (cell) {
+        cell.classList.add('lit', 'hit');
+        (function (c) { setTimeout(function () { c.classList.remove('hit'); }, 260); }(cell));
+      }
+      n++;
+      setCounts(n);
+      out.scrollTop = out.scrollHeight;
+    }, 26);
+  }
+
+  document.querySelectorAll('[data-act]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.getAttribute('data-act') === 'end') finish(); else play();
+    });
+  });
+
+  if (still) { finish(); return; }
+  // The run only starts once the console is actually on screen, so a reader
+  // who lands further down the page does not arrive at a finished log.
+  if (!('IntersectionObserver' in window)) { play(); return; }
+  var seen = false;
+  var io = new IntersectionObserver(function (es) {
+    if (!seen && es[0].isIntersecting) { seen = true; io.disconnect(); play(); }
+  }, { threshold: 0.25 });
+  io.observe(out);
+}());
+</script>
 </html>
 `;
 }

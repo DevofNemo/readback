@@ -7,10 +7,19 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderMarkdown, page } from './markdown.mjs';
+import { panelState } from '../src/shell.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const docs = path.join(root, 'docs');
 await fs.mkdir(docs, { recursive: true });
+
+// The panel on every page reports the state of the last run. Without one the
+// documents still build; the panel says there is no run loaded rather than
+// showing numbers from nowhere.
+let runState = null;
+try {
+  runState = panelState(JSON.parse(await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8')));
+} catch { runState = null; }
 
 const doc = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
 const sources = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'sources.json'), 'utf8'));
@@ -108,7 +117,10 @@ const PAGES = [
 for (const [file, title] of PAGES) {
   try {
     const md = await fs.readFile(path.join(docs, file), 'utf8');
-    const html = page(`${title} - Readback`, renderMarkdown(md));
+    const html = page(`${title} - Readback`, renderMarkdown(md), {
+      current: file.replace(/\.md$/, '.html'),
+      state: runState,
+    });
     await fs.writeFile(path.join(docs, file.replace(/\.md$/, '.html')), html);
     console.log(`wrote docs/${file.replace(/\.md$/, '.html')}`);
   } catch (e) {

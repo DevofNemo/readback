@@ -10,6 +10,8 @@
 // paragraphs, bold, italic, inline code, fenced code, links, tables, lists and
 // rules. Anything else is left alone rather than half-supported.
 
+import { STYLE, shellOpen, shellClose } from '../src/shell.mjs';
+
 const ESCAPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ESCAPE[c]);
 
@@ -128,120 +130,24 @@ export function renderMarkdown(source) {
   return out.join('\n');
 }
 
-/** Wrap rendered markdown in the same shell the report uses. */
-export function page(title, bodyHtml, { home = 'index.html' } = {}) {
+/** Wrap rendered markdown in the window the whole site lives in. */
+export function page(title, bodyHtml, { current = "", state = null } = {}) {
   return `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap">
-<style>
-  /* The report's system, carried to the documents. Prose is set in the text
-     serif, and everything a machine produced or names keeps the monospace it
-     was printed in: code, tables, identifiers, paths. */
-  :root {
-    color-scheme: light;
-    --bg: #faf9fc; --panel: #ffffff; --sunken: #f3f2f7;
-    --line: #e5e2ee; --line-bright: #d0cbe0;
-    --fg: #17161c; --dim: #5c586b; --faint: #8a8699;
-    --acc: #6e56cf; --ok: #1b7f4f; --no: #bf3329; --hi: #875706;
-    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --serif: "Source Serif 4", Charter, "Iowan Old Style", Georgia, serif;
-    --r: 4px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      color-scheme: dark;
-      --bg: #101016; --panel: #16161f; --sunken: #13131b;
-      --line: #272634; --line-bright: #3b3950;
-      --fg: #dcdae5; --dim: #9a96ab; --faint: #6e6a81;
-      --acc: #a996f5; --ok: #7fd6a0; --no: #ff7a70; --hi: #e8c46e;
-    }
-  }
-  :root[data-theme="dark"] {
-    color-scheme: dark;
-    --bg: #101016; --panel: #16161f; --sunken: #13131b;
-    --line: #272634; --line-bright: #3b3950;
-    --fg: #dcdae5; --dim: #9a96ab; --faint: #6e6a81;
-    --acc: #a996f5; --ok: #7fd6a0; --no: #ff7a70; --hi: #e8c46e;
-  }
-  body {
-    background: var(--bg); color: var(--fg); font-family: var(--serif);
-    font-size: 17px; line-height: 1.65; -webkit-font-smoothing: antialiased;
-  }
-  p, li { overflow-wrap: anywhere; }
-  .wrap {
-    max-width: 42rem; margin: 0 auto;
-    padding-left: max(18px, env(safe-area-inset-left, 0px));
-    padding-right: max(18px, env(safe-area-inset-right, 0px));
-    padding-block: 2.6rem 4.5rem;
-  }
-  nav { margin-bottom: 2.2rem; font-family: var(--mono); font-size: .78rem; }
-  nav a {
-    color: var(--dim); text-decoration: none; background: var(--panel);
-    border: 1px solid var(--line); border-radius: var(--r);
-    padding: .3rem .6rem; display: inline-block;
-  }
-  nav a:hover { color: var(--acc); border-color: var(--line-bright); }
-  h1 {
-    font-size: 2.2rem; font-weight: 700; letter-spacing: -0.021em; margin: 0 0 1.4rem;
-    line-height: 1.15; text-wrap: balance;
-  }
-  h2 {
-    font-size: 1.4rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25;
-    margin: 3rem 0 .7rem; padding-top: 1.4rem; border-top: 1px solid var(--line);
-    text-wrap: balance;
-  }
-  h2::before {
-    content: "§ "; font-family: var(--mono); font-size: .72em; font-weight: 400;
-    color: var(--acc); letter-spacing: 0;
-  }
-  h3 { font-size: 1.08rem; font-weight: 600; margin: 1.9rem 0 .35rem; }
-  p { margin: .9rem 0; }
-  code { font-family: var(--mono); font-size: .86em; color: var(--fg);
-         background: var(--sunken); padding: .08em .35em; border-radius: 3px;
-         overflow-wrap: anywhere; }
-  pre {
-    background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r);
-    padding: .95rem 1.05rem; overflow-x: auto; margin: 1.1rem 0;
-  }
-  pre code { color: var(--fg); font-size: .8rem; background: none; padding: 0;
-             line-height: 1.75; }
-  a { color: var(--acc); text-underline-offset: 3px; }
-  .twrap {
-    margin: 1.3rem 0; overflow-x: auto; background: var(--panel);
-    border: 1px solid var(--line); border-radius: var(--r);
-  }
-  table {
-    border-collapse: collapse; width: 100%; font-family: var(--mono); font-size: .78rem;
-  }
-  th, td { text-align: left; padding: .45rem .8rem; border-bottom: 1px solid var(--line);
-           min-width: 0; }
-  thead tr { background: var(--sunken); }
-  thead th { border-bottom: 1px solid var(--line-bright);
-             font-size: .74rem; font-weight: 500; color: var(--dim); letter-spacing: .02em; }
-  thead th:empty { padding-block: .2rem; }
-  tbody tr:last-child td { border-bottom: 0; }
-  td code { background: none; padding: 0; color: var(--acc); }
-  ul, ol { padding-left: 1.3rem; }
-  li { margin: .35rem 0; }
-  hr { border: 0; border-top: 1px solid var(--line); margin: 2.4rem 0; }
-  blockquote {
-    margin: 1.3rem 0; padding: .8rem 1.1rem; background: var(--sunken);
-    border: 1px solid var(--line); border-left: 3px solid var(--acc);
-    border-radius: var(--r); color: var(--dim);
-  }
-  blockquote p { margin: .3rem 0; }
-  strong { font-weight: 600; color: var(--fg); }
-  img { max-width: 100%; }
-</style>
-<div class="wrap">
-<nav><a href="${esc(home)}">&larr; the latest report</a></nav>
+${STYLE}
+<script>document.documentElement.className = 'js';</scr` + `ipt>
+${shellOpen({
+    title,
+    window: `<b>readback</b> &mdash; ${esc(title.replace(/ - Readback$/, ""))}`,
+    meta: state ? `corpus ${esc(state.corpus)}` : "",
+    current,
+    state,
+  })}
 ${bodyHtml}
-</div>
+${shellClose(state)}
 </html>
 `;
 }
