@@ -119,6 +119,32 @@ without a length test is the same mistake as reading an arm without a discrimina
 and this tool does not look for it. It belongs in the next version rather than in a
 hurried fourth check with no measurements behind it.
 
+## Reading the findings where the code is
+
+A linter that prints to a terminal is run once by whoever installed it. The same findings
+in SARIF appear on the pull request that introduced the line, beside the line, for everyone
+on the team, without anybody installing anything or learning a new tool.
+
+```
+readback-lint --sarif ./path/to/your/indexer > readback.sarif
+```
+
+Run it from the root of the repository being scanned, so the paths in the file line up with
+the ones code scanning knows about. In a workflow it is two steps: produce the file, then
+hand it to `github/codeql-action/upload-sarif`.
+
+Every finding is emitted at level `note` rather than `warning`, and that is a decision
+rather than modesty. This tool cannot know a program is wrong. It knows that correctness
+there rests on an assumption it cannot see established. Shipping these as warnings would
+put a red mark on correct code in somebody else's repository, and a linter that does that
+is switched off, after which it finds nothing at all. The help text on every rule carries
+what that check cannot see, so a reviewer who meets a finding meets its limits in the same
+breath.
+
+Each finding carries a fingerprint built from the check, the file and the text of the line
+rather than from the line number, so inserting something above a finding does not make code
+scanning report it as new.
+
 ## Not a defect report
 
 Nothing here has been reported to the wallet-backend maintainers, and nothing here should

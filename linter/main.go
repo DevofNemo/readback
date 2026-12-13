@@ -2,7 +2,7 @@
 //
 // Usage:
 //
-//	readback-lint [--json] [--checks] <file-or-directory>...
+//	readback-lint [--json] [--sarif] [--checks] <file-or-directory>...
 //
 // It reads Go source and nothing else. No build, no module resolution, no
 // network, no dependency beyond the standard library, so it runs over a
@@ -38,6 +38,7 @@ type report struct {
 
 func main() {
 	asJSON := flag.Bool("json", false, "write the report as JSON")
+	asSARIF := flag.Bool("sarif", false, "write the report as SARIF 2.1.0, for code scanning")
 	listChecks := flag.Bool("checks", false, "describe the checks and exit")
 	flag.Parse()
 
@@ -122,11 +123,14 @@ func main() {
 		rep.Findings = append(rep.Findings, Analyse(fset, file, f)...)
 	}
 
-	if *asJSON {
+	switch {
+	case *asSARIF:
+		writeSARIF(rep)
+	case *asJSON:
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(rep)
-	} else {
+	default:
 		writeText(rep)
 	}
 

@@ -85,8 +85,15 @@ recursive structures, and deriving participants from the envelope instead of the
 ```
 npm run build:lint
 linter/readback-lint ./path/to/your/indexer
+linter/readback-lint --sarif ./path/to/your/indexer > readback.sarif
 npm run lint:checks            # what each check sees, and what it cannot
 ```
+
+The SARIF file is what puts a finding on the pull request that introduced the line, beside
+the line. Run it from the root of the repository being scanned so the paths line up, and
+hand the file to `github/codeql-action/upload-sarif`. Findings are emitted at level `note`,
+never `warning`: this tool cannot know a program is wrong, and a linter that puts red marks
+on correct code gets switched off.
 
 It reads Go source with the standard library and nothing else: no build, no module
 resolution, no network, no dependency, so it runs over a repository it has never seen and

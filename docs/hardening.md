@@ -229,4 +229,5 @@ the corpus against your own software turns up something that looks exploitable r
 merely wrong, see [the disclosure policy](security.md) before publishing it anywhere.
 
 Nothing here was measured against your indexer either. The corpus is static and the adapter is
-twenty lines; measuring it is cheaper than reading this page twice.
+twenty lines; measuring it is cheaper than reading this page twice. [Measuring your own
+reader](adapters.md) is the whole of what that takes.

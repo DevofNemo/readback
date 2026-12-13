@@ -273,6 +273,13 @@ ${!pipeline.length ? '' : `<p>
 </table>
 </div>
 
+<p>
+  These are the readers wired up here, and they are not the point. The software you maintain is.
+  The corpus needs no network and no account, so putting your own reader on this matrix is a
+  local run on a laptop: <a href="adapters.html">measuring your own reader</a> is the whole of
+  what it takes, and the first shape takes about twenty lines.
+</p>
+
 ${(() => {
   const x = crossLanguage(result);
   if (!x) return '';

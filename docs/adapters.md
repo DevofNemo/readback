@@ -1,0 +1,138 @@
+# Measuring your own reader
+
+The five readers on the report are the ones wired up here. They are not the point. The point
+is the software you maintain, and this page is how you put it on the matrix beside them.
+
+Nothing in the corpus needs a network or an account. The fixtures carry the raw XDR and the
+answer the ledger recorded, frozen into the repository, so a run against your reader is a
+local run you can do on a laptop with no credentials.
+
+```
+git clone https://github.com/DevofNemo/readback && cd readback
+npm ci
+node src/cli.mjs subjects          # the readers currently wired up
+node src/cli.mjs list              # the 51 shapes and what each one asks
+```
+
+## Two ways in
+
+If your reader is reachable from JavaScript, write a subject file. Copy
+`src/subjects/template.mjs.example` to `src/subjects/<your-id>.mjs`, drop the `.example`
+suffix, and fill in the shapes you care about. The runner picks up every `.mjs` file in that
+directory on its own.
+
+If it is not, your reader is a separate program and stays one. It receives one fixture as
+JSON on standard input and prints one reply as JSON on standard output. That is the whole
+protocol, and it is deliberately small: adding a reader in a fourth language should be an
+afternoon, not a project. It is also how the Go, Rust and ingestion subjects already on the
+report are measured, so the language boundary stays a real process boundary and the Go
+decoder is measured as the Go decoder rather than as something a Node library did on its
+behalf.
+
+## What a reader may say
+
+Four replies, and a crash.
+
+| reply | means | graded |
+| --- | --- | --- |
+| `{ value: { ... } }` | here is my answer | compared against the ledger |
+| `{ absent: 'reason' }` | I serve a record here, and the field is not in it | wrong |
+| `{ unsupported: 'reason' }` | I have no surface for this question at all | not graded |
+| `{ unmeasured: 'reason' }` | the measurement could not be taken | not graded, and says nothing about you |
+| throw, or exit non-zero | crash | recorded separately from a wrong answer |
+
+`absent` is graded as wrong on purpose, and it is worth understanding before you use it. An
+omission nobody is told about is the failure this kit exists to find: whoever reads your
+output gets a record that looks complete and is not, and nothing downstream can detect it.
+`unsupported` is the honest answer when you have no endpoint, no column and no claim here,
+and it costs you nothing.
+
+A crash is a better outcome than a wrong answer, and is counted apart from one. A decoder
+that falls over is telling its operator something.
+
+## Answering
+
+Answer with the keys named in the shape's `primary` field. Those are the ones compared, and
+anything else you return is ignored rather than held against you.
+
+The fixture also carries `truth.answer`. Do not read it. Reading the answer and handing it
+back tests nothing, and the one thing this kit cannot survive is a subject that appears to
+agree because it was told what to say.
+
+```js
+export default {
+  id: 'my-indexer',
+  subject_class: 'indexer',
+  describe: 'our ledger indexer, reading from its own database',
+
+  async answer(shape, fixture) {
+    if (shape.id === 'H1') {
+      const row = await myIndexer.getOperation(fixture.transactions[0].hash);
+      if (row.amount === undefined) {
+        return { absent: 'our operation row has no amount column for account merges' };
+      }
+      return { value: { amount_stroops: row.amount } };
+    }
+    return { unsupported: 'no adapter written for this shape' };
+  },
+};
+```
+
+Start with one shape. A subject that answers one question honestly is worth more than a
+subject that answers fifty by guessing.
+
+## The protocol, for a reader in another language
+
+One request in, one reply out.
+
+```
+in   { shape, primary, transactions: [{ hash, envelope, result, meta, fee_meta, ledger }] }
+out  { value } | { absent } | { unsupported } | { unmeasured }
+```
+
+`envelope`, `result`, `meta` and `fee_meta` are base64 XDR. `ledger` is the sequence number
+of the ledger the transaction closed in. A reader working on raw bytes ignores the last two;
+a reader working at the ingestion layer needs them, because that layer reads the enclosing
+ledger for its sequence and close time and charges fees out of the fee meta.
+
+The reply is read as the whole of standard output when that parses as JSON, and otherwise as
+its last line. So you may print your reply pretty-printed, and you may log ahead of it. What
+you may not do is log after it. A non-zero exit, or output that is none of the four replies,
+is recorded as a crash.
+
+## Running it
+
+```
+node src/cli.mjs run --subject my-indexer           # your reader, every shape
+node src/cli.mjs run --subject my-indexer --shape H1 # one shape, while you are writing it
+node src/cli.mjs report                              # the page and result.json
+```
+
+You get a verdict per shape, each carrying the transaction hash it was measured from, and a
+`result.json` you can keep. The result hash covers the verdicts alone, sorted, with no
+timestamps, so two runs of the same corpus against the same software produce the same hash
+and a change in it means a change in behaviour.
+
+## What this does not measure
+
+It measures what your reader returns when asked. It does not measure what your pipeline
+wrote to its database, and the difference matters: a reader can answer correctly here and
+still store the answer in a column that truncates it.
+
+There is no replay harness yet, so the corpus cannot be fed into a running indexer and the
+result read back out of its tables. That is the deepest version of this question and it is
+not built. It is written down on the report, with everything else this kit does not do,
+rather than left to be discovered.
+
+## If a run turns something up
+
+A finding in software you do not own needs a single transaction hash, a minimal
+reproduction, and an expected answer derived from the canonical decoder rather than from
+another library. Report it to the maintainers before publishing it. Anything that looks
+exploitable is held until it has been reported and acknowledged. The full policy is on the
+[reporting page](security.html), including where this project stands on its own findings.
+
+If what you find is a wrong expected answer in this corpus, that is the most serious kind of
+defect this project can have, because it produces a false accusation against somebody else's
+software. Open an issue with the shape id and what the canonical decoder actually says. The
+fixture carries the raw XDR, so the disagreement can be settled by decoding it.

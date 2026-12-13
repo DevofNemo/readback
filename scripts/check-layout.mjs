@@ -14,7 +14,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PAGES = ['index', 'hardening', 'corpus', 'coverage', 'candidates', 'security',
+const PAGES = ['index', 'hardening', 'adapters', 'corpus', 'coverage', 'candidates', 'security',
   'sightings-catalogue', 'linter'];
 const WIDTHS = [320, 390, 768];
 

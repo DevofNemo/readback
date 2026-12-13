@@ -414,6 +414,7 @@ export const STYLE = `<link rel="preconnect" href="https://fonts.googleapis.com"
 export const PAGES = [
   { href: 'index.html', label: 'conformance run' },
   { href: 'hardening.html', label: 'hardening guide' },
+  { href: 'adapters.html', label: 'measure your own' },
   { href: 'corpus.html', label: 'corpus' },
   { href: 'coverage.html', label: 'coverage' },
   { href: 'sightings-catalogue.html', label: 'sightings' },

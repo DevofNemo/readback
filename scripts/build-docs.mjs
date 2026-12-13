@@ -107,6 +107,7 @@ await fs.copyFile(path.join(root, 'linter', 'MEASURED.md'), path.join(docs, 'lin
 
 const PAGES = [
   ['hardening.md', 'Indexer hardening guide'],
+  ['adapters.md', 'Measuring your own reader'],
   ['candidates.md', 'Next version candidates'],
   ['sightings-catalogue.md', 'The eighteen sightings the RFP names'],
   ['linter.md', 'The linter, and what it got wrong'],
