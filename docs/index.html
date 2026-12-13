@@ -5,314 +5,284 @@
 <title>Readback</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-  /* An instrument panel, because the page is instrument output and because the
-     colours on one are a grammar rather than a decoration. Flight decks reserve
-     magenta for the commanded value, the thing the crew is flying towards;
-     cyan for data the system reports; amber for caution; red for warning; and
-     everything normal stays white and quiet.
-     That grammar maps onto this kit exactly. The ledger's own answer is the
-     commanded value and is the only magenta on the page. A reading that
-     matches it is white, and says nothing. A reading that disagrees is red,
-     because a confident wrong number is the warning this whole project exists
-     to raise. A crash is amber: a caution, visible to its operator, and by
-     this kit's argument the better failure. */
+  /* A console, of the kind you sign into to look at your own infrastructure.
+     Soft surfaces, generous room, quiet borders, and status told by a small
+     coloured pill rather than by shouting. The content here is console content:
+     a run, its numbers, a table of results, a list of things that need
+     attention. It should feel like somewhere you check on things, not like a
+     document and not like a cockpit. */
   :root {
-    color-scheme: dark;
-    --panel: #0b0f15;
-    --raised: #121923;
-    --inset: #0e141c;
-    --rule: #1e2834;
-    --rule-bright: #2f3f52;
-    --fg: #dbe4ef;
-    --dim: #7a8a9d;
-    --faint: #4d5c6e;
+    color-scheme: light;
+    --page: #f6f7f9;
+    --card: #ffffff;
+    --sunken: #fafbfc;
+    --line: #e7e9ee;
+    --line-soft: #f0f2f5;
+    --ink: #1a1d24;
+    --muted: #666d7a;
+    --faint: #98a0ad;
 
-    --target: #e59ae0;   /* the ledger: the commanded value */
-    --data: #6cc9dd;     /* a figure a subject reported */
-    --normal: #cfe0d6;   /* a reading that agrees */
-    --caution: #f0a93c;  /* crashed */
-    --warning: #ff5f52;  /* wrong: the silent confident error */
+    --brand: #3f5bd9;
+    --brand-soft: #eef1fd;
 
-    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --ok-ink: #12714f;   --ok-bg: #e8f6f0;
+    --warn-ink: #96610b; --warn-bg: #fdf4e4;
+    --bad-ink: #b9271f;  --bad-bg: #fdedec;
+    --idle-ink: #7b8392; --idle-bg: #f2f4f7;
+
+    --shadow: 0 1px 2px rgba(18, 24, 40, .04), 0 1px 3px rgba(18, 24, 40, .06);
+    --shadow-lift: 0 1px 2px rgba(18, 24, 40, .05), 0 6px 16px rgba(18, 24, 40, .06);
+    --r: 12px;
+    --r-sm: 8px;
+
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
-  /* A panel has one look. Readers who ask for light get a legible paper
-     version of the same grammar rather than a second design. */
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]) {
-      color-scheme: light;
-      --panel: #f6f7f9; --raised: #ffffff; --inset: #eef1f5;
-      --rule: #dde3ea; --rule-bright: #b9c4d0;
-      --fg: #11161d; --dim: #5a6673; --faint: #8b97a5;
-      --target: #a4329b; --data: #1a6f85; --normal: #2f4a3a;
-      --caution: #a1620a; --warning: #c0271c;
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #15171c; --card: #1c1f26; --sunken: #191c22;
+      --line: #2a2e37; --line-soft: #23272f;
+      --ink: #e8eaef; --muted: #9aa2b1; --faint: #6b7382;
+      --brand: #8b9cf5; --brand-soft: #23283a;
+      --ok-ink: #5fc69b;   --ok-bg: #16281f;
+      --warn-ink: #e0a84a; --warn-bg: #2a2317;
+      --bad-ink: #f08076;  --bad-bg: #2d1c1b;
+      --idle-ink: #8b94a3; --idle-bg: #23272f;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+      --shadow-lift: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 20px rgba(0, 0, 0, .25);
     }
   }
-  :root[data-theme="light"] {
-    color-scheme: light;
-    --panel: #f6f7f9; --raised: #ffffff; --inset: #eef1f5;
-    --rule: #dde3ea; --rule-bright: #b9c4d0;
-    --fg: #11161d; --dim: #5a6673; --faint: #8b97a5;
-    --target: #a4329b; --data: #1a6f85; --normal: #2f4a3a;
-    --caution: #a1620a; --warning: #c0271c;
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #15171c; --card: #1c1f26; --sunken: #191c22;
+    --line: #2a2e37; --line-soft: #23272f;
+    --ink: #e8eaef; --muted: #9aa2b1; --faint: #6b7382;
+    --brand: #8b9cf5; --brand-soft: #23283a;
+    --ok-ink: #5fc69b;   --ok-bg: #16281f;
+    --warn-ink: #e0a84a; --warn-bg: #2a2317;
+    --bad-ink: #f08076;  --bad-bg: #2d1c1b;
+    --idle-ink: #8b94a3; --idle-bg: #23272f;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+    --shadow-lift: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 20px rgba(0, 0, 0, .25);
   }
 
   body {
-    background: var(--panel); color: var(--fg); font-family: var(--sans);
-    line-height: 1.6; font-variant-numeric: tabular-nums;
+    background: var(--page); color: var(--ink); font-family: var(--sans);
+    line-height: 1.6; -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
   }
+
+  /* The bar you see on every page of a console. */
+  .topbar {
+    background: var(--card); border-bottom: 1px solid var(--line);
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
+  .topbar .inner {
+    max-width: 72rem; margin: 0 auto;
+    display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.6rem;
+    padding: .85rem 0;
+  }
+  .brand {
+    display: flex; align-items: center; gap: .55rem;
+    font-weight: 600; font-size: .95rem; letter-spacing: -0.01em;
+  }
+  .brand .dot {
+    width: .6rem; height: .6rem; border-radius: 50%;
+    background: var(--brand); flex: none;
+  }
+  .topbar nav { display: flex; flex-wrap: wrap; gap: .15rem .35rem; }
+  .topbar nav a {
+    font-size: .82rem; color: var(--muted); text-decoration: none;
+    padding: .34rem .62rem; border-radius: var(--r-sm);
+  }
+  .topbar nav a:hover { color: var(--ink); background: var(--sunken); }
+
   .wrap {
-    max-width: 70rem; margin: 0 auto;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-    padding-block: 2rem 4rem;
+    max-width: 72rem; margin: 0 auto;
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+    padding-block: 2.2rem 4rem;
   }
 
-  /* Panel legend: the small tracked capitals an instrument uses to name what
-     it is showing. Used for every section heading and every field label, so
-     the page reads as one device rather than as a document with headings. */
-  .legendtype {
-    font-family: var(--mono); font-size: .68rem; font-weight: 500;
-    letter-spacing: .16em; text-transform: uppercase; color: var(--dim);
-  }
+  .pagehead { margin-bottom: 1.6rem; }
+  h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.025em; margin: 0 0 .5rem; }
+  .lede { color: var(--muted); font-size: .95rem; max-width: 46rem; margin: 0; }
 
-  /* The masthead is the panel's identification block. */
-  .mast {
-    border: 1px solid var(--rule); border-top: 2px solid var(--rule-bright);
-    background: var(--raised); padding: 1.4rem 1.5rem 1.2rem; margin-bottom: 1.3rem;
+  /* Stat tiles, the row of numbers a console opens with. */
+  .stats {
+    display: grid; gap: .8rem; margin: 1.4rem 0 0;
+    grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
   }
-  .mast .ident {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem;
-    margin-bottom: .9rem;
+  .stat {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
+    padding: .95rem 1.05rem; box-shadow: var(--shadow); min-width: 0;
   }
-  h1 {
-    font-size: 1.9rem; font-weight: 600; letter-spacing: -0.03em; margin: 0;
-    text-wrap: balance;
+  .stat .k {
+    font-size: .74rem; color: var(--muted); font-weight: 500;
+    letter-spacing: .01em; display: block;
   }
-  .mast .sub {
-    font-family: var(--mono); font-size: .7rem; letter-spacing: .14em;
-    text-transform: uppercase; color: var(--target);
+  .stat .n {
+    font-size: 1.65rem; font-weight: 600; letter-spacing: -0.02em;
+    display: block; margin-top: .25rem; line-height: 1.15;
   }
-  .lede { color: var(--dim); font-size: .95rem; max-width: 44rem; margin: 0; }
-
-  /* The data block: the run's vitals, in labelled cells with rules between
-     them, the way a flight deck groups a set of related readings. */
-  .vitals {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-    border: 1px solid var(--rule); background: var(--inset);
-    margin: 1.3rem 0;
-  }
-  .vitals div {
-    padding: .7rem .9rem; border-right: 1px solid var(--rule);
-    border-bottom: 1px solid var(--rule); min-width: 0;
-  }
-  .vitals div:last-child { border-right: 0; }
-  .vitals .k {
-    font-family: var(--mono); font-size: .62rem; letter-spacing: .14em;
-    text-transform: uppercase; color: var(--faint); display: block;
-  }
-  .vitals .n {
-    font-family: var(--mono); font-size: 1.5rem; font-weight: 500; line-height: 1.25;
-    display: block; margin-top: .15rem; color: var(--fg);
-  }
-  .vitals .n.warn { color: var(--warning); }
-  .vitals .n.cau { color: var(--caution); }
-  .vitals .n.idle { color: var(--dim); }
-  .vitals .s {
-    font-family: var(--mono); font-size: .72rem; color: var(--dim);
-    display: block; margin-top: .2rem; overflow-wrap: anywhere;
+  .stat .n.bad { color: var(--bad-ink); }
+  .stat .s {
+    font-size: .76rem; color: var(--faint); display: block; margin-top: .2rem;
+    overflow-wrap: anywhere;
   }
 
   h2 {
-    font-family: var(--mono); font-size: .76rem; font-weight: 600;
-    letter-spacing: .16em; text-transform: uppercase; color: var(--fg);
-    margin: 3rem 0 1rem; padding-bottom: .5rem;
-    border-bottom: 1px solid var(--rule-bright);
+    font-size: 1.08rem; font-weight: 600; letter-spacing: -0.015em;
+    margin: 2.6rem 0 .7rem;
   }
-  p { margin: .8rem 0; max-width: 42rem; color: var(--fg); }
+  p { margin: .7rem 0; color: var(--ink); max-width: 44rem; }
+  a { color: var(--brand); text-underline-offset: 3px; }
+
   .runline {
-    display: flex; flex-wrap: wrap; gap: .25rem 1.3rem; margin: 0;
-    font-family: var(--mono); font-size: .7rem; color: var(--dim);
+    display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin: 0;
+    font-size: .78rem; color: var(--muted);
   }
-  .runline span { white-space: nowrap; }
+  .runline span {
+    background: var(--sunken); border: 1px solid var(--line);
+    border-radius: 999px; padding: .2rem .65rem; white-space: nowrap;
+  }
 
-  nav.pages { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1.1rem 0 0; }
-  nav.pages a {
-    font-family: var(--mono); font-size: .68rem; letter-spacing: .08em;
-    text-transform: uppercase; text-decoration: none; color: var(--dim);
-    border: 1px solid var(--rule); padding: .3rem .65rem; background: var(--inset);
+  /* Cards: a header that names the thing, a body that holds it. */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
+    box-shadow: var(--shadow); margin: 1rem 0; overflow: hidden;
   }
-  nav.pages a:hover { color: var(--fg); border-color: var(--rule-bright); }
+  .card > .chead {
+    padding: .95rem 1.15rem; border-bottom: 1px solid var(--line-soft);
+    background: var(--card);
+  }
+  .card > .chead .t { font-weight: 600; font-size: .95rem; margin: 0; }
+  .card > .chead .d { color: var(--muted); font-size: .82rem; margin: .2rem 0 0; }
+  .card > .cbody { padding: 1.05rem 1.15rem; }
+  .card > .cbody.flush { padding: 0; }
 
-  /* The readback readout. The commanded value on top in magenta, each echo
-     beneath it on the same column, and the one that cannot answer in red. */
-  .case { border: 1px solid var(--rule); background: var(--raised); margin: 1.2rem 0 0; }
-  .case .head { padding: 1rem 1.2rem; border-bottom: 1px solid var(--rule-bright); }
-  .case .q { font-size: 1.05rem; font-weight: 500; margin: 0 0 .35rem; max-width: 44rem; }
-  .case .tx {
-    font-family: var(--mono); font-size: .67rem; color: var(--faint);
-    word-break: break-all; overflow-wrap: anywhere;
-  }
+  /* The readback: commanded value, then each echo, as rows of a console list. */
   .echo .row {
-    display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
-    gap: .2rem 1.4rem; padding: .85rem 1.2rem; border-bottom: 1px solid var(--rule);
-    align-items: baseline;
+    display: grid; grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr);
+    gap: .2rem 1.3rem; padding: .95rem 1.15rem;
+    border-bottom: 1px solid var(--line-soft); align-items: baseline;
   }
   .echo .row:last-child { border-bottom: 0; }
-  .echo .row.origin { background: var(--inset); border-bottom: 1px solid var(--rule-bright); }
-  .echo .who {
-    font-family: var(--mono); font-size: .68rem; letter-spacing: .1em;
-    text-transform: uppercase; color: var(--faint); overflow-wrap: anywhere;
-  }
-  .echo .row.origin .who { color: var(--target); }
+  .echo .row.origin { background: var(--sunken); }
+  .echo .who { font-size: .82rem; color: var(--muted); font-weight: 500; overflow-wrap: anywhere; }
+  .echo .row.origin .who { color: var(--ink); }
   .echo .said {
-    font-family: var(--mono); font-size: 1.15rem; font-weight: 500;
-    overflow-wrap: anywhere; color: var(--normal);
+    font-family: var(--mono); font-size: 1.05rem; font-weight: 500;
+    overflow-wrap: anywhere; letter-spacing: -0.01em;
   }
-  .echo .row.origin .said { font-size: 1.55rem; color: var(--target); }
-  .echo .said.off { color: var(--warning); }
-  .echo .note { grid-column: 2; font-size: .8rem; color: var(--dim); margin-top: .25rem; }
-  .echo .mark {
-    font-family: var(--mono); font-size: .66rem; letter-spacing: .1em;
-    text-transform: uppercase; color: var(--faint);
-  }
-  .echo .mark.off { color: var(--warning); }
-  @media (max-width: 36rem) {
+  .echo .row.origin .said { font-size: 1.35rem; }
+  .echo .said.off { color: var(--bad-ink); }
+  .echo .note { grid-column: 2; font-size: .82rem; color: var(--muted); margin-top: .3rem; }
+  @media (max-width: 38rem) {
     .echo .row { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
     .echo .note { grid-column: 1; }
-    .echo .said { font-size: 1rem; }
-    .echo .row.origin .said { font-size: 1.25rem; }
+    .echo .said { font-size: .98rem; }
+    .echo .row.origin .said { font-size: 1.15rem; }
   }
 
-  /* The matrix is the instrument's main display and is given the weight. */
-  .mwrap {
-    overflow-x: auto; max-width: 100%; border: 1px solid var(--rule);
-    background: var(--raised);
+  /* Status pills, the console idiom. Quiet for the ordinary, clear for what
+     needs looking at. */
+  .v {
+    display: inline-block; font-size: .72rem; font-weight: 500;
+    padding: .13rem .5rem; border-radius: 999px; white-space: nowrap;
   }
-  table.matrix { border-collapse: collapse; width: 100%; font-size: .78rem; }
+  .v.handled { color: var(--ok-ink); background: var(--ok-bg); }
+  .v.wrong { color: var(--bad-ink); background: var(--bad-bg); font-weight: 600; }
+  .v.crashed { color: var(--warn-ink); background: var(--warn-bg); }
+  .v.undefined { color: var(--faint); background: transparent; padding-left: 0; }
+  .v.unmeasured { color: var(--idle-ink); background: var(--idle-bg); font-style: italic; }
+  .mark { color: var(--ok-ink); font-weight: 500; }
+  .mark.off { color: var(--bad-ink); font-weight: 500; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .8rem;
+    color: var(--muted); margin: .2rem 0 .9rem;
+  }
+
+  .mwrap { overflow-x: auto; max-width: 100%; }
+  table.matrix { border-collapse: collapse; width: 100%; font-size: .84rem; }
   table.matrix th, table.matrix td {
-    padding: .4rem .7rem; text-align: left; border-bottom: 1px solid var(--rule);
-    border-right: 1px solid var(--rule);
+    padding: .55rem .9rem; text-align: left; border-bottom: 1px solid var(--line-soft);
   }
-  table.matrix th:last-child, table.matrix td:last-child { border-right: 0; }
   table.matrix thead th {
-    background: var(--inset); border-bottom: 1px solid var(--rule-bright);
-    font-family: var(--mono); font-weight: 500; font-size: .64rem;
-    color: var(--dim); text-transform: uppercase; letter-spacing: .12em;
+    background: var(--sunken); border-bottom: 1px solid var(--line);
+    font-weight: 500; font-size: .76rem; color: var(--muted);
     position: sticky; top: 0;
   }
-  td.sid { font-family: var(--mono); font-size: .72rem; white-space: nowrap; color: var(--data); }
-  td.sname { color: var(--fg); }
+  td.sid { font-family: var(--mono); font-size: .78rem; white-space: nowrap; color: var(--muted); }
+  td.sname { color: var(--ink); }
   tr.grp td {
-    background: var(--inset); border-bottom: 1px solid var(--rule-bright);
-    border-right: 0; font-family: var(--mono); font-weight: 500; font-size: .64rem;
-    letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+    background: var(--sunken); border-bottom: 1px solid var(--line);
+    font-weight: 600; font-size: .78rem; color: var(--muted);
   }
-  tbody tr:hover td { background: color-mix(in srgb, var(--rule) 45%, transparent); }
+  tbody tr:hover td { background: var(--sunken); }
 
-  /* Verdicts in the panel grammar. Normal is quiet; only a warning is loud. */
-  .v {
-    font-family: var(--mono); font-size: .68rem; letter-spacing: .06em;
-    text-transform: uppercase; white-space: nowrap;
-  }
-  .v.handled { color: var(--normal); }
-  .v.wrong {
-    color: var(--warning); font-weight: 600;
-    border-bottom: 2px solid var(--warning); padding-bottom: 1px;
-  }
-  .v.crashed { color: var(--caution); font-weight: 500; }
-  .v.undefined { color: var(--faint); }
-  .v.unmeasured { color: var(--faint); font-style: italic; }
-  .legend {
-    display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; font-size: .74rem;
-    color: var(--dim); margin: .8rem 0 1rem;
-  }
-
-  /* A finding is a warning annunciator: a panel with a bar down its edge. */
+  /* A finding is a card with a coloured dot in its header. */
   .finding {
-    border: 1px solid var(--rule); border-left: 3px solid var(--rule-bright);
-    background: var(--raised); padding: .95rem 1.1rem; margin: 1rem 0;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
+    box-shadow: var(--shadow); padding: 1.05rem 1.15rem; margin: .9rem 0;
   }
-  .finding.alert { border-left-color: var(--warning); }
   .finding .top {
-    display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: baseline;
-    margin-bottom: .65rem;
+    display: flex; flex-wrap: wrap; gap: .4rem .75rem; align-items: baseline;
+    margin-bottom: .75rem;
   }
   .fid {
-    font-family: var(--mono); font-size: .72rem; font-weight: 600;
-    letter-spacing: .08em; color: var(--data);
+    font-family: var(--mono); font-size: .76rem; font-weight: 500;
+    color: var(--muted); background: var(--sunken); border: 1px solid var(--line);
+    border-radius: 999px; padding: .1rem .55rem;
   }
-  .finding.alert .fid { color: var(--warning); }
-  .ftitle { font-weight: 600; }
-  .tags {
-    font-family: var(--mono); font-size: .66rem; letter-spacing: .08em;
-    text-transform: uppercase; color: var(--faint);
-  }
+  .finding.alert .fid { color: var(--bad-ink); background: var(--bad-bg); border-color: transparent; }
+  .ftitle { font-weight: 600; font-size: .98rem; }
+  .tags { font-size: .78rem; color: var(--faint); }
   .finding dl {
-    display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
-    gap: .35rem 1.1rem; margin: 0; font-size: .85rem;
+    display: grid; grid-template-columns: minmax(6.5rem, max-content) minmax(0, 1fr);
+    gap: .4rem 1.1rem; margin: 0; font-size: .86rem;
   }
-  .finding dt {
-    font-family: var(--mono); font-size: .62rem; letter-spacing: .13em;
-    text-transform: uppercase; color: var(--faint); padding-top: .25rem;
-  }
+  .finding dt { color: var(--faint); font-size: .78rem; padding-top: .1rem; }
   .finding dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-  .finding p { max-width: 44rem; }
+  .finding p { max-width: 46rem; margin: .4rem 0; }
   .hash {
-    font-family: var(--mono); font-size: .7rem; word-break: break-all;
-    overflow-wrap: anywhere; color: var(--dim);
+    font-family: var(--mono); font-size: .76rem; word-break: break-all;
+    overflow-wrap: anywhere; color: var(--muted);
   }
-  .bad { color: var(--warning); }
-  a { color: var(--data); text-underline-offset: 3px; }
+  .bad { color: var(--bad-ink); }
 
   .tally {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-    border: 1px solid var(--rule); background: var(--inset); margin: 1.2rem 0;
+    display: grid; gap: .7rem; margin: 1rem 0 1.3rem;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
   }
   .tally div {
-    padding: .65rem .9rem; border-right: 1px solid var(--rule); min-width: 0;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--r-sm);
+    padding: .7rem .9rem; min-width: 0;
   }
-  .tally div:last-child { border-right: 0; }
   .tally b {
-    display: block; font-family: var(--mono); font-size: 1.35rem; font-weight: 500;
-    line-height: 1.2;
+    display: block; font-size: 1.3rem; font-weight: 600; line-height: 1.2;
+    letter-spacing: -0.02em;
   }
-  .tally b.bad { color: var(--warning); }
-  .tally small {
-    display: block; font-family: var(--mono); font-size: .62rem; color: var(--faint);
-    letter-spacing: .1em; text-transform: uppercase; margin-top: .2rem;
-  }
+  .tally b.bad { color: var(--bad-ink); }
+  .tally small { display: block; font-size: .76rem; color: var(--muted); margin-top: .1rem; }
 
   .attest {
-    border: 1px solid var(--rule); border-top: 2px solid var(--rule-bright);
-    background: var(--inset); padding: 1.1rem 1.2rem; margin-top: 3rem;
-    font-family: var(--mono); font-size: .72rem; color: var(--dim);
-    overflow-wrap: anywhere; line-height: 1.9;
+    background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r);
+    padding: 1.05rem 1.15rem; margin-top: 2.6rem;
+    font-family: var(--mono); font-size: .78rem; color: var(--muted);
+    overflow-wrap: anywhere; line-height: 1.95;
   }
-  .attest b { color: var(--data); font-weight: 500; }
-  footer {
-    margin-top: 1.5rem; font-family: var(--mono); font-size: .66rem;
-    letter-spacing: .08em; color: var(--faint);
-  }
+  .attest b { color: var(--ink); font-weight: 500; }
+  footer { margin-top: 1.4rem; font-size: .8rem; color: var(--faint); }
+  code { font-family: var(--mono); font-size: .86em; }
 </style>
-<div class="wrap">
-
-<div class="mast">
-<div class="ident">
-  <h1>Readback</h1>
-  <span class="sub">ledger conformance readout</span>
-</div>
-<p class="lede">
-  In aviation a readback is the instruction repeated back to the controller, so that a
-  misunderstanding surfaces before it matters. This asks each piece of ledger-reading software to
-  read the Stellar ledger back, and checks the readback against what the ledger itself recorded.
-  The ledger's own answer is the commanded value and is the only magenta here. A reading that
-  matches it stays quiet. A reading that disagrees is in red, because a confident wrong number is
-  the warning this exists to raise.
-</p>
-<nav class="pages">
+<div class="topbar"><div class="inner">
+  <span class="brand"><span class="dot"></span>Readback</span>
+  <nav>
   <a href="hardening.html">Hardening guide</a>
   <a href="corpus.html">The corpus, shape by shape</a>
   <a href="coverage.html">Coverage</a>
@@ -322,23 +292,35 @@
   <a href="candidates.html">Next version</a>
   <a href="security.html">Reporting a finding</a>
   <a href="result.json">result.json</a>
-</nav>
+  </nav>
+</div></div>
+
+<div class="wrap">
+
+<div class="pagehead">
+  <h1>Conformance report</h1>
+  <p class="lede">
+    In aviation a readback is the instruction repeated back to the controller, so that a
+    misunderstanding surfaces before it matters. This asks each piece of ledger-reading software
+    to read the Stellar ledger back, and checks the readback against what the ledger itself
+    recorded. What follows is the latest run.
+  </p>
 </div>
 
-<div class="vitals">
-  <div><span class="k">shapes</span><span class="n">51</span>
+<div class="stats">
+  <div class="stat"><span class="k">Shapes</span><span class="n">51</span>
        <span class="s">corpus 0.1.0</span></div>
-  <div><span class="k">measured</span><span class="n">119</span>
+  <div class="stat"><span class="k">Measured</span><span class="n">119</span>
        <span class="s">of 255 cells</span></div>
-  <div><span class="k">subjects</span><span class="n">5</span>
-       <span class="s">go-sdk horizon ingest-sdk js-sdk rust-xdr</span></div>
-  <div><span class="k">network</span><span class="n" style="font-size:1rem">testnet</span>
-       <span class="s">digest 8420aa77b752ed08</span></div>
-  <div><span class="k">run at</span><span class="n" style="font-size:1rem">17:45:20Z</span>
-       <span class="s">2026-12-13</span></div>
+  <div class="stat"><span class="k">Subjects</span><span class="n">5</span>
+       <span class="s">go-sdk, horizon, ingest-sdk, js-sdk, rust-xdr</span></div>
+  <div class="stat"><span class="k">Disagreements</span><span class="n bad">4</span>
+       <span class="s">115 agreed, 0 crashed, 136 not covered</span></div>
+  <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
+       <span class="s">2026-12-13 18:05:00Z</span></div>
 </div>
 
-<p style="color:var(--dim);font-size:.86rem;max-width:42rem">
+<p style="color:var(--muted);font-size:.86rem;max-width:44rem">
   81 of these measurements read bytes frozen into this repository, and
   stay true for as long as those bytes do. 38 were taken against a
   running service
@@ -348,21 +330,13 @@
   The corpus is testnet; whether the findings hold on the public network is <a href="#public">measured separately</a> rather than assumed.
 </p>
 
-<div class="tally">
-  <div><b>115</b><small>handled</small></div>
-  <div><b class="bad">4</b><small>wrong</small></div>
-  <div><b>0</b><small>crashed</small></div>
-  <div><b>136</b><small>not covered</small></div>
-  
-</div>
-
 <h2>The clearance, and the readback</h2>
-<div class="case">
-  <div class="head">
-    <p class="q">How much was transferred by this account merge?</p>
-    <div class="tx">e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f</div>
+<div class="card">
+  <div class="chead">
+    <p class="t">How much was transferred by this account merge?</p>
+    <p class="d hash">e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f</p>
   </div>
-  <div class="echo">
+  <div class="cbody flush"><div class="echo">
     <div class="row origin">
       <div class="who">the ledger</div>
       <div>
@@ -396,7 +370,7 @@
           account and a destination. There is no amount field on it to disagree with.</div>
       </div>
     </div>
-  </div>
+  </div></div>
 </div>
 <p>
   An account merge moves an entire balance and the operation never says how much. The figure
@@ -565,7 +539,7 @@
   <span><span class="v undefined">&ndash;</span> not covered: no surface for the question</span>
   
 </div>
-<div class="mwrap">
+<div class="card"><div class="cbody flush"><div class="mwrap">
 <table class="matrix">
   <thead>
     <tr><th>Shape</th><th>Name</th><th>go-sdk</th><th>horizon</th><th>ingest-sdk</th><th>js-sdk</th><th>rust-xdr</th></tr>
@@ -633,7 +607,7 @@
     <tr><td class="sid">X4</td><td class="sname">Claimable balance created by a differing source, then clawed back</td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined" title="not covered: this subject has no surface for the question">&ndash;</span></td></tr>
   </tbody>
 </table>
-</div>
+</div></div></div>
 
 <h2 id="provenance">Where this data came from</h2>
 <p>
@@ -753,7 +727,7 @@
 <div class="mwrap"><table class="matrix"><tbody>
   <tr><td class="sid">X3</td><td class="sname">A path payment filled through a liquidity pool and addressed to a muxed account did not occur in the twelve thousand most recent public-network operations scanned on 2026-12-13. The shape was constructed on testnet precisely because it is rare. No public-network case is claimed for it.</td></tr>
 </tbody></table></div>
-<p style="color:var(--soft);font-size:.86rem;max-width:42rem">
+<p style="color:var(--muted);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-one exist because somebody built them on purpose.
   Measured 2026-12-13T16:09:37Z against the public network with
