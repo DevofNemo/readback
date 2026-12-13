@@ -36,10 +36,52 @@ const SOURCE = process.env.READBACK_ATTEST_SOURCE ?? null;
 const READER = process.env.READBACK_ATTEST_READER ?? SOURCE ?? null;
 
 const args = process.argv.slice(2);
-const resultPath = args.find((a) => !a.startsWith('-')) ?? path.join(root, 'out', 'result.json');
+const given = args.find((a) => !a.startsWith('-')) ?? null;
 const verifyOnly = args.includes('--verify');
 
-const result = JSON.parse(await fs.readFile(resultPath, 'utf8'));
+/**
+ * The run to attest or to check.
+ *
+ * out/result.json is a run you performed and is not in the repository, so a
+ * fresh clone has none. docs/result.json is the run whose figures were
+ * published, which is the one a sceptic actually wants to check, and it is
+ * labelled as somebody else's claim rather than silently treated as your own
+ * measurement. Reading neither used to end in a bare ENOENT stack trace, which
+ * told a first-time user nothing about what to run.
+ */
+async function loadResult() {
+  const candidates = given
+    ? [{ path: given, origin: 'the file you named' }]
+    : [
+      { path: path.join(root, 'out', 'result.json'), origin: 'your own latest run' },
+      { path: path.join(root, 'docs', 'result.json'), origin: "this repository's published run" },
+    ];
+  for (const candidate of candidates) {
+    try {
+      return { ...candidate, doc: JSON.parse(await fs.readFile(candidate.path, 'utf8')) };
+    } catch (e) {
+      if (e.code !== 'ENOENT') {
+        console.error(`${candidate.path} could not be read: ${e.message}`);
+        process.exit(1);
+      }
+    }
+  }
+  console.error('no result to work from.');
+  console.error('  node src/cli.mjs run && node src/cli.mjs report   measure, then write out/result.json');
+  console.error('  node generate/attest.mjs <file>                   or name a result file');
+  process.exit(1);
+}
+
+const loaded = await loadResult();
+const resultPath = loaded.path;
+const result = loaded.doc;
+if (loaded.origin !== 'your own latest run') {
+  console.log(`reading ${loaded.origin}: ${path.relative(root, resultPath)}`);
+  if (loaded.origin !== 'the file you named') {
+    console.log('this is a published figure, not a measurement you took. To check it against your');
+    console.log('own run instead: node src/cli.mjs run && node src/cli.mjs report');
+  }
+}
 if (!result.result_hash) {
   console.error('this result carries no result_hash; run `readback report` first');
   process.exit(1);
