@@ -25,6 +25,26 @@ const VERSION_BYTES = {
   muxedContract: 22 << 3,       // W
 };
 
+/**
+ * How many payload bytes each kind carries.
+ *
+ * Checked in both directions, because a strkey of the wrong length is the
+ * failure this file opens by warning about: the checksum covers whatever bytes
+ * are there, so a short or long payload still produces an address that looks
+ * entirely well formed and passes every test a reader is likely to apply to it.
+ * A claimable balance is 33 rather than 32 because its payload carries a type
+ * byte ahead of the hash, which is the detail that makes the two encodings of
+ * one balance identity disagree in the first place.
+ */
+const PAYLOAD_BYTES = {
+  ed25519PublicKey: 32,
+  muxedAccount: 40,
+  contract: 32,
+  claimableBalance: 33,
+  liquidityPool: 32,
+  muxedContract: 40,
+};
+
 function base32Decode(input) {
   let bits = 0;
   let value = 0;
@@ -69,6 +89,11 @@ export function decodeStrkey(address) {
   }
   const kind = Object.keys(VERSION_BYTES).find((k) => VERSION_BYTES[k] === version);
   if (!kind) throw new Error(`unknown strkey version byte ${version}`);
+  const expected = PAYLOAD_BYTES[kind];
+  if (payload.length !== expected) {
+    throw new Error(`${address.slice(0, 8)}... decodes to a ${kind} of ${payload.length} `
+      + `payload bytes, and a ${kind} carries ${expected}`);
+  }
   return { kind, payload };
 }
 
@@ -97,7 +122,16 @@ export function muxedParts(address) {
 export function encodeStrkey(kind, payload) {
   const version = VERSION_BYTES[kind];
   if (version === undefined) throw new Error(`unknown strkey kind ${kind}`);
-  const body = Buffer.concat([Buffer.from([version]), Buffer.from(payload)]);
+  const bytes = Buffer.from(payload);
+  const expected = PAYLOAD_BYTES[kind];
+  if (bytes.length !== expected) {
+    // Refused rather than encoded. An address built from the wrong number of
+    // bytes is still checksum-valid, so letting it out would mean this kit
+    // comparing somebody's correct answer against an address of its own
+    // invention and calling them different.
+    throw new Error(`a ${kind} carries ${expected} payload bytes, not ${bytes.length}`);
+  }
+  const body = Buffer.concat([Buffer.from([version]), bytes]);
   const sum = Buffer.alloc(2);
   sum.writeUInt16LE(crc16(body));
   const full = Buffer.concat([body, sum]);

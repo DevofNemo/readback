@@ -78,3 +78,75 @@ test('a plain address is not treated as muxed', () => {
   assert.equal(isMuxed('MDMZKJ265KXLPVEAV4JVWAE7C3GV5UBBXSSOAB2CF2L25BWND6VJUAAAAABEZMAW5L2CE'), true);
   assert.throws(() => muxedParts(ACCOUNT), /not a muxed address/);
 });
+
+test('a payload of the wrong length is refused in both directions', () => {
+  // The checksum covers whatever bytes are present, so a short payload yields
+  // an address that looks perfectly well formed. Nothing but a length check
+  // catches it.
+  assert.throws(() => encodeStrkey('ed25519PublicKey', Buffer.alloc(31)),
+    /carries 32 payload bytes, not 31/);
+  assert.throws(() => encodeStrkey('contract', Buffer.alloc(33)),
+    /carries 32 payload bytes, not 33/);
+  assert.throws(() => encodeStrkey('muxedAccount', Buffer.alloc(32)),
+    /carries 40 payload bytes, not 32/);
+
+  // A claimable balance carries a type byte ahead of its hash.
+  const balance = encodeStrkey('claimableBalance',
+    Buffer.concat([Buffer.from([0]), Buffer.alloc(32, 7)]));
+  assert.equal(balance[0], 'B');
+  assert.equal(decodeStrkey(balance).payload.length, 33);
+});
+
+test('an address of valid checksum but wrong length does not decode', () => {
+  // Built the way a careless implementation would build it: the checksum is
+  // computed over the short payload, so every check except the length passes.
+  // The checksum is written out here rather than imported, which also makes the
+  // module's own CRC answerable to a second implementation.
+  const xmodem = (buf) => {
+    let crc = 0;
+    for (const byte of buf) {
+      crc ^= byte << 8;
+      for (let i = 0; i < 8; i += 1) {
+        crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+      }
+    }
+    return crc & 0xffff;
+  };
+  const b32 = (buf) => {
+    const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    let bits = 0; let value = 0; let out = '';
+    for (const byte of buf) {
+      value = (value << 8) | byte; bits += 8;
+      while (bits >= 5) { bits -= 5; out += A[(value >> bits) & 31]; }
+    }
+    if (bits > 0) out += A[(value << (5 - bits)) & 31];
+    return out;
+  };
+
+  // First, the two checksums must agree on an address the module accepts.
+  const legal = encodeStrkey('ed25519PublicKey', Buffer.alloc(32, 1));
+  const body = Buffer.concat([Buffer.from([6 << 3]), Buffer.alloc(32, 1)]);
+  const sum = Buffer.alloc(2);
+  sum.writeUInt16LE(xmodem(body));
+  assert.equal(b32(Buffer.concat([body, sum])), legal,
+    'the independent checksum disagrees with the one in the module');
+
+  // Now the same construction with twenty payload bytes instead of thirty-two.
+  const shortBody = Buffer.concat([Buffer.from([6 << 3]), Buffer.alloc(20, 1)]);
+  const shortSum = Buffer.alloc(2);
+  shortSum.writeUInt16LE(xmodem(shortBody));
+  const forged = b32(Buffer.concat([shortBody, shortSum]));
+  assert.equal(forged[0], 'G', 'the forged address still reads as an account');
+  assert.throws(() => decodeStrkey(forged), /payload bytes/,
+    'a checksum-valid address of the wrong length decoded anyway');
+});
+
+test('the base32 coder survives payloads long enough to overflow a 32-bit accumulator', () => {
+  // Both coders shift a running accumulator, and JavaScript bitwise operators
+  // work on 32 bits. Only the low bits are ever read back, so the wrap is
+  // harmless, and a round trip over the longest payload is what says so.
+  const long = Buffer.alloc(40);
+  for (let i = 0; i < long.length; i += 1) long[i] = (i * 37 + 11) & 0xff;
+  const address = encodeStrkey('muxedAccount', long);
+  assert.deepEqual([...decodeStrkey(address).payload], [...long]);
+});

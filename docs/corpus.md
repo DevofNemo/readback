@@ -662,7 +662,7 @@ transaction it was captured from.
 
 **The ledger's answer.** a ledger entry comes into existence with no classic operation that says so.
 
-**Found at.** `meta ledger entry changes -> account or trust_line created, with no classic operation`
+**Found at.** `meta ledger entry changes -> an account entry created, with no classic operation`
 
 **If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
 
@@ -697,7 +697,7 @@ transaction it was captured from.
 
 **The ledger's answer.** the amount exists only in the result; the operation names a destination and nothing else.
 
-**Found at.** `result.operations[0] -> account_merge_result.success, an int64 of stroops`
+**Found at.** `result.tx_success[0].op_inner.account_merge.success, an int64 of stroops`
 
 **If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
 
@@ -713,7 +713,7 @@ transaction it was captured from.
 
 **The ledger's answer.** the specification defines the inner fee as always zero; the real fee is on the envelope.
 
-**Found at.** `result.inner_result_pair.result.fee_charged, defined by the specification as always zero`
+**Found at.** `result.tx_fee_bump_inner_success.result.fee_charged, defined by the specification as always zero`
 
 **If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
 
@@ -729,7 +729,7 @@ transaction it was captured from.
 
 **The ledger's answer.** one operation produces a variable-length list whose members are a union of claim atom types.
 
-**Found at.** `result.operations[0] -> offers_claimed, a variable list of mixed claim atom types`
+**Found at.** `result.tx_success[0].op_inner.path_payment_strict_receive.success.offers, a variable list of mixed claim atom types`
 
 **If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
 
@@ -747,7 +747,7 @@ transaction it was captured from.
 
 **The ledger's answer.** a single operation moves two balances at once and alters the pool itself.
 
-**Found at.** `meta ledger entry changes -> two trust_line entries and one pool entry`
+**Found at.** `meta ledger entry changes -> two trustline entries and one liquidity_pool entry`
 
 **If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
 
@@ -780,7 +780,7 @@ transaction it was captured from.
 
 **The ledger's answer.** the identity of the balance exists only in the result, and nothing can be claimed without it.
 
-**Found at.** `result.operations[0] -> create_claimable_balance_result.balance_id, absent from the operation`
+**Found at.** `result.tx_success[0].op_inner.create_claimable_balance.success, absent from the operation`
 
 **If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
 
@@ -798,7 +798,7 @@ transaction it was captured from.
 
 **The ledger's answer.** three answers must be right at once: which hash, which payer, which subaccount.
 
-**Found at.** `inner tx hash, fee_bump.fee_source, and the inner payment destination muxed id`
+**Found at.** `inner tx hash, tx_fee_bump.tx.fee_source, and the inner payment destination muxed id`
 
 **If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
 
@@ -831,7 +831,7 @@ transaction it was captured from.
 
 **The ledger's answer.** a pool filled the payment and the subaccount number survives only in the envelope.
 
-**Found at.** `result path_payment offers_claimed -> liquidity_pool, and the envelope destination muxed id`
+**Found at.** `result.tx_success[0].op_inner.path_payment_strict_send.success.offers -> liquidity_pool, and the envelope destination muxed id`
 
 **If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
 

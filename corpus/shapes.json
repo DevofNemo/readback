@@ -539,7 +539,7 @@
       "name": "Balance created with no classic operation",
       "basis": "CAP-73",
       "question": "Where did this balance come from?",
-      "truth": "meta ledger entry changes -> account or trust_line created, with no classic operation",
+      "truth": "meta ledger entry changes -> an account entry created, with no classic operation",
       "severity_if_wrong": "critical",
       "primary": [
         "entries_created"
@@ -566,7 +566,7 @@
       "name": "Merge amount lives only in the result",
       "basis": "core",
       "question": "How much was transferred by this account merge?",
-      "truth": "result.operations[0] -> account_merge_result.success, an int64 of stroops",
+      "truth": "result.tx_success[0].op_inner.account_merge.success, an int64 of stroops",
       "severity_if_wrong": "critical",
       "primary": [
         "amount_stroops"
@@ -579,7 +579,7 @@
       "name": "Inner result fee is always zero",
       "basis": "CAP-15",
       "question": "What fee did the inner transaction pay?",
-      "truth": "result.inner_result_pair.result.fee_charged, defined by the specification as always zero",
+      "truth": "result.tx_fee_bump_inner_success.result.fee_charged, defined by the specification as always zero",
       "severity_if_wrong": "high",
       "primary": [
         "inner_fee_charged"
@@ -592,7 +592,7 @@
       "name": "One offer operation, many trades of mixed types",
       "basis": "CAP-38",
       "question": "Which trades filled this offer operation?",
-      "truth": "result.operations[0] -> offers_claimed, a variable list of mixed claim atom types",
+      "truth": "result.tx_success[0].op_inner.path_payment_strict_receive.success.offers, a variable list of mixed claim atom types",
       "severity_if_wrong": "high",
       "primary": [
         "trade_count"
@@ -605,7 +605,7 @@
       "name": "Pool deposit that moves two balances at once",
       "basis": "CAP-38",
       "question": "Which balances moved in this pool deposit?",
-      "truth": "meta ledger entry changes -> two trust_line entries and one pool entry",
+      "truth": "meta ledger entry changes -> two trustline entries and one liquidity_pool entry",
       "severity_if_wrong": "high",
       "primary": [
         "trustline_changes"
@@ -632,7 +632,7 @@
       "name": "Set-aside balance whose identity is only in the result",
       "basis": "CAP-23",
       "question": "What is the identity of the balance this operation set aside?",
-      "truth": "result.operations[0] -> create_claimable_balance_result.balance_id, absent from the operation",
+      "truth": "result.tx_success[0].op_inner.create_claimable_balance.success, absent from the operation",
       "severity_if_wrong": "high",
       "primary": [
         "balance_id"
@@ -645,7 +645,7 @@
       "name": "Fee-bumped payment to a muxed account",
       "basis": "CAP-15 + CAP-27",
       "question": "Which hash identifies this transaction, who paid the fee, and which subaccount received the payment?",
-      "truth": "inner tx hash, fee_bump.fee_source, and the inner payment destination muxed id",
+      "truth": "inner tx hash, tx_fee_bump.tx.fee_source, and the inner payment destination muxed id",
       "severity_if_wrong": "high",
       "primary": [
         "identity_hash",
@@ -673,7 +673,7 @@
       "name": "Path payment through a pool to a muxed account",
       "basis": "CAP-38 + CAP-27",
       "question": "What route filled this payment, and which subaccount received it?",
-      "truth": "result path_payment offers_claimed -> liquidity_pool, and the envelope destination muxed id",
+      "truth": "result.tx_success[0].op_inner.path_payment_strict_send.success.offers -> liquidity_pool, and the envelope destination muxed id",
       "severity_if_wrong": "high",
       "primary": [
         "subaccount_id",

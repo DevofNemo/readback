@@ -121,7 +121,7 @@
   <span>51 shapes</span>
   <span>network testnet</span>
   <span>measured 110 of 204</span>
-  <span>2026-12-13T16:20:21Z</span>
+  <span>2026-12-13T16:39:04Z</span>
 </div>
 
 <p style="color:var(--soft);font-size:.86rem;max-width:42rem">
@@ -376,7 +376,7 @@
   funded on testnet, and a transaction was built to produce
   exactly that shape and nothing else. 55 transactions in all, written
   on 2026-12-13 between 10:44 and 12:31 UTC, into ledgers 6227009 to 6228292,
-  and frozen into fixtures at 13:01 UTC the same day.
+  and frozen into fixtures at 16:38 UTC the same day.
 </p>
 <p>
   A fixture is written only after the transaction has been read back and the shape&rsquo;s own
@@ -505,7 +505,7 @@
     <dt>asked</dt><dd>How much was transferred by this account merge?</dd>
     <dt>the ledger says</dt><dd>{&quot;amount_stroops&quot;:&quot;99999999900&quot;}</dd>
     <dt>the subject says</dt><dd class="bad">the account merge record names an account and a destination and carries no amount field at all, so the transferred balance cannot be read from it</dd>
-    <dt>truth from</dt><dd>result.operations[0] -&gt; account_merge_result.success, an int64 of stroops</dd>
+    <dt>truth from</dt><dd>result.tx_success[0].op_inner.account_merge.success, an int64 of stroops</dd>
     <dt>evidence</dt><dd class="hash">e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f</dd>
     <dt>reproduce</dt><dd class="hash">readback run --shape H1 --subject horizon</dd>
     <dt>measured</dt><dd>against a running service on 2026-12-13; true of it then, not necessarily now</dd>
@@ -514,7 +514,7 @@
 </div>
 <div class="finding">
   <div class="top">
-    <span class="fid">F-002</span>
+    <span class="fid">F-003</span>
     <span class="ftitle">Set-aside balance whose identity is only in the result</span>
     <span class="tags">H6 &middot; horizon &middot; high</span>
   </div>
@@ -522,7 +522,7 @@
     <dt>asked</dt><dd>What is the identity of the balance this operation set aside?</dd>
     <dt>the ledger says</dt><dd>{&quot;balance_id&quot;:&quot;BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6DGYDZWSZXQ6MPFPIBTPNE&quot;}</dd>
     <dt>the subject says</dt><dd class="bad">the create record carries no balance id, which the result assigned</dd>
-    <dt>truth from</dt><dd>result.operations[0] -&gt; create_claimable_balance_result.balance_id, absent from the operation</dd>
+    <dt>truth from</dt><dd>result.tx_success[0].op_inner.create_claimable_balance.success, absent from the operation</dd>
     <dt>evidence</dt><dd class="hash">7251afc71eef698704990c478d42d0a9f7f858fde1164b5a6247ebc0027b879b</dd>
     <dt>reproduce</dt><dd class="hash">readback run --shape H6 --subject horizon</dd>
     <dt>measured</dt><dd>against a running service on 2026-12-13; true of it then, not necessarily now</dd>
@@ -531,7 +531,7 @@
 </div>
 <div class="finding">
   <div class="top">
-    <span class="fid">F-003</span>
+    <span class="fid">F-004</span>
     <span class="ftitle">Path payment through a pool to a muxed account</span>
     <span class="tags">X3 &middot; horizon &middot; high</span>
   </div>
@@ -539,7 +539,7 @@
     <dt>asked</dt><dd>What route filled this payment, and which subaccount received it?</dd>
     <dt>the ledger says</dt><dd>{&quot;subaccount_id&quot;:&quot;1844674407370955161&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</dd>
     <dt>the subject says</dt><dd class="bad">the operation record reports path [] and the trades endpoint returns no records, so the liquidity pool that filled this payment is not served anywhere</dd>
-    <dt>truth from</dt><dd>result path_payment offers_claimed -&gt; liquidity_pool, and the envelope destination muxed id</dd>
+    <dt>truth from</dt><dd>result.tx_success[0].op_inner.path_payment_strict_send.success.offers -&gt; liquidity_pool, and the envelope destination muxed id</dd>
     <dt>evidence</dt><dd class="hash">baadfd15b3e81d7325ce5e58d3ded6a94a149dba91995d167b1d8b2e3f2ef5de</dd>
     <dt>reproduce</dt><dd class="hash">readback run --shape X3 --subject horizon</dd>
     <dt>measured</dt><dd>against a running service on 2026-12-13; true of it then, not necessarily now</dd>
@@ -548,7 +548,7 @@
 </div>
 <div class="finding">
   <div class="top">
-    <span class="fid">F-004</span>
+    <span class="fid">F-005</span>
     <span class="ftitle">Trustline that cannot be closed because a pool references it</span>
     <span class="tags">D5 &middot; horizon &middot; medium</span>
   </div>

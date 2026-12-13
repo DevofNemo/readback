@@ -5,7 +5,7 @@
   "basis": "CAP-38",
   "question": "Which balances moved in this pool deposit?",
   "network": "testnet",
-  "captured_at": "2026-12-13T12:54:01.435Z",
+  "captured_at": "2026-12-13T16:38:31.235Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "truth": {
     "answer": {
@@ -16,7 +16,7 @@
       "pool_changes": 2
     },
     "evidence": "a single operation moves two balances at once and alters the pool itself",
-    "located_at": "meta ledger entry changes -> two trust_line entries and one pool entry",
+    "located_at": "meta ledger entry changes -> two trustline entries and one liquidity_pool entry",
     "gap": null
   },
   "transactions": [

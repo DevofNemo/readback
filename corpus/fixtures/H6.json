@@ -5,7 +5,7 @@
   "basis": "CAP-23",
   "question": "What is the identity of the balance this operation set aside?",
   "network": "testnet",
-  "captured_at": "2026-12-13T12:54:01.773Z",
+  "captured_at": "2026-12-13T16:38:31.308Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "truth": {
     "answer": {
@@ -13,7 +13,7 @@
       "present_on_operation": false
     },
     "evidence": "the identity of the balance exists only in the result, and nothing can be claimed without it",
-    "located_at": "result.operations[0] -> create_claimable_balance_result.balance_id, absent from the operation",
+    "located_at": "result.tx_success[0].op_inner.create_claimable_balance.success, absent from the operation",
     "gap": null
   },
   "transactions": [

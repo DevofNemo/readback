@@ -5,7 +5,7 @@
   "basis": "CAP-15 + CAP-27",
   "question": "Which hash identifies this transaction, who paid the fee, and which subaccount received the payment?",
   "network": "testnet",
-  "captured_at": "2026-12-13T12:54:02.136Z",
+  "captured_at": "2026-12-13T16:38:31.533Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "truth": {
     "answer": {
@@ -14,7 +14,7 @@
       "subaccount_id": "1844674407370955161"
     },
     "evidence": "three answers must be right at once: which hash, which payer, which subaccount",
-    "located_at": "inner tx hash, fee_bump.fee_source, and the inner payment destination muxed id",
+    "located_at": "inner tx hash, tx_fee_bump.tx.fee_source, and the inner payment destination muxed id",
     "gap": null
   },
   "transactions": [

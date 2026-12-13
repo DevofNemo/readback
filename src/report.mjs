@@ -481,11 +481,15 @@ ${(crosscheck.not_reproduced ?? []).length === 0 ? '' : `<p>
 <h2>Findings</h2>
 ${findings.length === 0
     ? '<p>No subject disagreed with the ledger in this run.</p>'
-    : findings.map((c, i) => {
+    : findings.map((c) => {
       const shape = corpus.shapes.find((s) => s.id === c.shape);
+      // From the register, never from this list's order. An unregistered
+      // finding is shown by the only name that is certainly its own rather than
+      // given a number that may belong to something else.
+      const registered = corpus.findingIds?.[`${c.shape}/${c.subject}`]?.id;
       return `<div class="finding">
   <div class="top">
-    <span class="fid">F-${String(i + 1).padStart(3, '0')}</span>
+    <span class="fid">${esc(registered ?? `${c.shape}/${c.subject}`)}</span>
     <span class="ftitle">${esc(shape.name)}</span>
     <span class="tags">${esc(c.shape)} &middot; ${esc(c.subject)} &middot; ${esc(c.severity)}</span>
   </div>

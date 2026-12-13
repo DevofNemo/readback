@@ -31,6 +31,15 @@ export async function loadCorpus() {
     const raw = await fs.readFile(path.join(root, 'corpus', 'disclosures.json'), 'utf8');
     disclosures = JSON.parse(raw).disclosures ?? {};
   } catch { /* nothing disclosed yet */ }
+  // The permanent register of finding identifiers. Kept out of the report's
+  // hands on purpose: an identifier counted off the page moves whenever a
+  // finding above it is fixed, and a reader who cited the old number is left
+  // pointing at a different defect.
+  let findingIds = {};
+  try {
+    const raw = await fs.readFile(path.join(root, 'corpus', 'findings.json'), 'utf8');
+    findingIds = JSON.parse(raw).assigned ?? {};
+  } catch { /* nothing registered yet */ }
   // Where the transactions came from, and how long the network will keep them.
   // Provenance belongs on the page beside the numbers, not only in a file a
   // reader has to go looking for.
@@ -73,6 +82,7 @@ export async function loadCorpus() {
     fixtures,
     withdrawn,
     disclosures,
+    findingIds,
     provenance,
     missing,
     corpus_digest: missing.length ? null : digest.digest('hex').slice(0, 16),

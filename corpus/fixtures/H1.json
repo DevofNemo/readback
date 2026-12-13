@@ -5,7 +5,7 @@
   "basis": "core",
   "question": "How much was transferred by this account merge?",
   "network": "testnet",
-  "captured_at": "2026-12-13T12:54:01.197Z",
+  "captured_at": "2026-12-13T16:38:30.931Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "truth": {
     "answer": {
@@ -13,7 +13,7 @@
       "present_on_operation": false
     },
     "evidence": "the amount exists only in the result; the operation names a destination and nothing else",
-    "located_at": "result.operations[0] -> account_merge_result.success, an int64 of stroops",
+    "located_at": "result.tx_success[0].op_inner.account_merge.success, an int64 of stroops",
     "gap": null
   },
   "transactions": [

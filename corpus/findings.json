@@ -1,0 +1,31 @@
+{
+  "note": "The permanent register of finding identifiers. An identifier is assigned once to a shape and subject together, and it is never reassigned, never reused and never renumbered, including after the finding is fixed or withdrawn. The register exists because the identifiers were originally taken from a finding's position in the published list, which meant two separate things: an identifier moved whenever a finding above it was fixed, so anyone who cited one in an issue or a commit message was citing a moving target; and the number of a withdrawn finding was handed to a different finding, so one page carried two unrelated F-002s. A finding that cannot be cited is not evidence, so the numbers are now kept here rather than counted off the page.",
+  "assigned": {
+    "H1/horizon": {
+      "id": "F-001",
+      "assigned_on": "2026-12-13",
+      "status": "open"
+    },
+    "H5/horizon": {
+      "id": "F-002",
+      "assigned_on": "2026-12-13",
+      "status": "withdrawn",
+      "note": "Withdrawn the day it was assigned, after measurement contradicted it. The number stays with it so that anyone who read the claim can still find the retraction under the same name."
+    },
+    "H6/horizon": {
+      "id": "F-003",
+      "assigned_on": "2026-12-13",
+      "status": "open"
+    },
+    "X3/horizon": {
+      "id": "F-004",
+      "assigned_on": "2026-12-13",
+      "status": "open"
+    },
+    "D5/horizon": {
+      "id": "F-005",
+      "assigned_on": "2026-12-13",
+      "status": "open"
+    }
+  }
+}

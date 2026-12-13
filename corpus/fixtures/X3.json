@@ -5,7 +5,7 @@
   "basis": "CAP-38 + CAP-27",
   "question": "What route filled this payment, and which subaccount received it?",
   "network": "testnet",
-  "captured_at": "2026-12-13T12:54:02.352Z",
+  "captured_at": "2026-12-13T16:38:31.649Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "truth": {
     "answer": {
@@ -16,7 +16,7 @@
       "result_destination": "GDQZPLFQMHEBZUTX2FUDLFQIOI5C3QANTI7PR4CVNUWMSZZRPFTAL4H5"
     },
     "evidence": "a pool filled the payment and the subaccount number survives only in the envelope",
-    "located_at": "result path_payment offers_claimed -> liquidity_pool, and the envelope destination muxed id",
+    "located_at": "result.tx_success[0].op_inner.path_payment_strict_send.success.offers -> liquidity_pool, and the envelope destination muxed id",
     "gap": null
   },
   "transactions": [

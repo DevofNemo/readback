@@ -377,7 +377,7 @@
 <p><em>CAP-73</em></p>
 <p><strong>Asks.</strong> Where did this balance come from?</p>
 <p><strong>The ledger&#39;s answer.</strong> a ledger entry comes into existence with no classic operation that says so.</p>
-<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; account or trust_line created, with no classic operation</code></p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; an account entry created, with no classic operation</code></p>
 <p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><code>f9af7f02e73ec276a566ab20b8f969d93e9c922bd79808535ec872c3ecfb1fff</code></li><li><code>d1e2f378e84d5a46761f0902082133950a1f75bf9dc51f6ba4b23b9f069389a9</code></li></ul>
@@ -394,7 +394,7 @@
 <p><em>core</em></p>
 <p><strong>Asks.</strong> How much was transferred by this account merge?</p>
 <p><strong>The ledger&#39;s answer.</strong> the amount exists only in the result; the operation names a destination and nothing else.</p>
-<p><strong>Found at.</strong> <code>result.operations[0] -&gt; account_merge_result.success, an int64 of stroops</code></p>
+<p><strong>Found at.</strong> <code>result.tx_success[0].op_inner.account_merge.success, an int64 of stroops</code></p>
 <p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><code>e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f</code></li></ul>
@@ -402,7 +402,7 @@
 <p><em>CAP-15</em></p>
 <p><strong>Asks.</strong> What fee did the inner transaction pay?</p>
 <p><strong>The ledger&#39;s answer.</strong> the specification defines the inner fee as always zero; the real fee is on the envelope.</p>
-<p><strong>Found at.</strong> <code>result.inner_result_pair.result.fee_charged, defined by the specification as always zero</code></p>
+<p><strong>Found at.</strong> <code>result.tx_fee_bump_inner_success.result.fee_charged, defined by the specification as always zero</code></p>
 <p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><code>84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a</code></li></ul>
@@ -410,7 +410,7 @@
 <p><em>CAP-38</em></p>
 <p><strong>Asks.</strong> Which trades filled this offer operation?</p>
 <p><strong>The ledger&#39;s answer.</strong> one operation produces a variable-length list whose members are a union of claim atom types.</p>
-<p><strong>Found at.</strong> <code>result.operations[0] -&gt; offers_claimed, a variable list of mixed claim atom types</code></p>
+<p><strong>Found at.</strong> <code>result.tx_success[0].op_inner.path_payment_strict_receive.success.offers, a variable list of mixed claim atom types</code></p>
 <p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Partial coverage.</strong> This capture carries a single atom type. A liquidity pool does not cross against the order book, so filling one operation from both at once needs a path whose hops differ in kind. The list structure and its union type are demonstrated; the mixed-type case is not yet captured.</p>
 <p><strong>Captured from.</strong></p>
@@ -419,7 +419,7 @@
 <p><em>CAP-38</em></p>
 <p><strong>Asks.</strong> Which balances moved in this pool deposit?</p>
 <p><strong>The ledger&#39;s answer.</strong> a single operation moves two balances at once and alters the pool itself.</p>
-<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; two trust_line entries and one pool entry</code></p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; two trustline entries and one liquidity_pool entry</code></p>
 <p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><code>d9941fd5939257417d1f4271a71743e3a8cc186baf6d0352bc2b208ef61f9969</code></li></ul>
@@ -435,7 +435,7 @@
 <p><em>CAP-23</em></p>
 <p><strong>Asks.</strong> What is the identity of the balance this operation set aside?</p>
 <p><strong>The ledger&#39;s answer.</strong> the identity of the balance exists only in the result, and nothing can be claimed without it.</p>
-<p><strong>Found at.</strong> <code>result.operations[0] -&gt; create_claimable_balance_result.balance_id, absent from the operation</code></p>
+<p><strong>Found at.</strong> <code>result.tx_success[0].op_inner.create_claimable_balance.success, absent from the operation</code></p>
 <p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><code>7251afc71eef698704990c478d42d0a9f7f858fde1164b5a6247ebc0027b879b</code></li></ul>
@@ -444,7 +444,7 @@
 <p><em>CAP-15 + CAP-27</em></p>
 <p><strong>Asks.</strong> Which hash identifies this transaction, who paid the fee, and which subaccount received the payment?</p>
 <p><strong>The ledger&#39;s answer.</strong> three answers must be right at once: which hash, which payer, which subaccount.</p>
-<p><strong>Found at.</strong> <code>inner tx hash, fee_bump.fee_source, and the inner payment destination muxed id</code></p>
+<p><strong>Found at.</strong> <code>inner tx hash, tx_fee_bump.tx.fee_source, and the inner payment destination muxed id</code></p>
 <p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><code>b33cd0d39656e4bf6b2a304f65800a5df736a6aa30050eb22844fb7eaf134c5d</code></li><li><code>dc390a9a933a8232417e3659cce3fcb48bddfc6578c3469f1bfdf1b1509d42a8</code></li></ul>
@@ -460,7 +460,7 @@
 <p><em>CAP-38 + CAP-27</em></p>
 <p><strong>Asks.</strong> What route filled this payment, and which subaccount received it?</p>
 <p><strong>The ledger&#39;s answer.</strong> a pool filled the payment and the subaccount number survives only in the envelope.</p>
-<p><strong>Found at.</strong> <code>result path_payment offers_claimed -&gt; liquidity_pool, and the envelope destination muxed id</code></p>
+<p><strong>Found at.</strong> <code>result.tx_success[0].op_inner.path_payment_strict_send.success.offers -&gt; liquidity_pool, and the envelope destination muxed id</code></p>
 <p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><code>baadfd15b3e81d7325ce5e58d3ded6a94a149dba91995d167b1d8b2e3f2ef5de</code></li></ul>
