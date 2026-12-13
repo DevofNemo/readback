@@ -4,8 +4,13 @@ Everything here came out of running the corpus. Each item names the shape that p
 you can reproduce the failure before you fix it:
 
 ```
-npx readback run --shape H1
+git clone https://github.com/DevofNemo/readback && cd readback
+npm ci && node src/cli.mjs run --shape H1
 ```
+
+This kit is not published to a package registry, and the name `readback` on npm belongs to an
+unrelated project, so there is no `npx` shortcut and following one would run somebody else's
+code.
 
 The guide is organised the way the mistakes happen, not the way the protocol is documented. If
 you are hardening an existing indexer and want a reading order, start with the first three: they
@@ -23,14 +28,14 @@ indexer that ingests only successful transactions reports fees short and balance
 gap widens with every failure. Ingest failures, and charge their fees. `F1`
 
 **An account merge has no amount.** The operation names a destination. The amount transferred is
-in the result, as `accountMergeResult.success`, an int64 of stroops. A reader that walks
+in the result, as `account_merge.success`, an int64 of stroops. A reader that walks
 operations reports the transfer as zero, and the error equals the entire balance of the merged
 account. Horizon's own operation record carries no amount field at all, so an indexer built on
 that record inherits the gap. `H1`
 
 **A claimable balance gets its identity from the result.** The creating operation says who may
 claim it and under what conditions, but not which balance it is. The id is assigned in
-`createClaimableBalanceResult.success`. Nothing can be claimed without it, and Horizon's create
+`create_claimable_balance.success`. Nothing can be claimed without it, and Horizon's create
 record does not carry it. If you index claimable balances, take the id from the result or you
 have rows you cannot join. `H6`
 

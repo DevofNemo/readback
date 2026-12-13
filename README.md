@@ -19,10 +19,14 @@ that raises an error tells somebody. Software that reports a balance short by th
 fee, or an asset conflated with a different asset of the same code, tells nobody, and the error
 travels downstream into balances, reports and reconciliations.
 
+It runs from a clone. There is no package to install: this kit is not published to any
+registry, and the name `readback` on npm belongs to an unrelated project, so an `npx readback`
+would fetch somebody else's code rather than this.
+
 ## What it does
 
 ```
-git clone https://github.com/DevofNemo/readback && cd readback && npm install
+git clone https://github.com/DevofNemo/readback && cd readback && npm ci
 
 npm run list                   # the 51 shapes
 node src/cli.mjs subjects      # the readers this kit can test

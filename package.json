@@ -63,5 +63,6 @@
     "sdk1720": "npm:@stellar/stellar-sdk@17.2.0",
     "sdk1721": "npm:@stellar/stellar-sdk@17.2.1",
     "sdk1730": "npm:@stellar/stellar-sdk@17.3.0"
-  }
+  },
+  "private": true
 }
