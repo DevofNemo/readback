@@ -247,7 +247,201 @@ async function runHere() {
   $('live').disabled = false;
 }
 
+// ---------------------------------------------------------------- linting
+
+// The runtime shim and the build are both several megabytes, so neither is
+// fetched until somebody actually asks for a file to be read.
+let lintReady = null;
+function startLinter() {
+  if (lintReady) return lintReady;
+  lintReady = (async () => {
+    await loadScript('wasm_exec.js');
+    const go = new globalThis.Go();
+    // Streaming is the right way and refuses anything not served as
+    // application/wasm, which not every host does. Falling back to the bytes
+    // costs a little memory and works everywhere.
+    let source;
+    try {
+      source = await WebAssembly.instantiateStreaming(
+        fetch('readback-lint.wasm'), go.importObject);
+    } catch {
+      const bytes = await (await fetch('readback-lint.wasm')).arrayBuffer();
+      source = await WebAssembly.instantiate(bytes, go.importObject);
+    }
+    // run() does not resolve: the Go side parks in a select so its exported
+    // functions stay alive. Awaiting it would wait forever.
+    go.run(source.instance);
+    const until = Date.now() + 10000;
+    while (!globalThis.readbackLintReady) {
+      if (Date.now() > until) throw new Error('the linter did not start');
+      await new Promise((r) => setTimeout(r, 15));
+    }
+  })();
+  return lintReady;
+}
+
+const EXAMPLE = `package indexer
+
+// Every one of the three checks has something to say about this, which is the
+// point of it. None of it is a defect on its own: each is a place where being
+// right depends on something this file does not show.
+
+func participantsOf(tx Envelope) []string {
+\tvar who []string
+\tfor _, op := range tx.Tx.Operations {
+\t\twho = append(who, op.SourceAccount.Address())
+\t}
+\treturn who
+}
+
+func amountOf(op xdr.Operation) int64 {
+\treturn op.Body.MustPaymentOp().Amount
+}
+
+func walk(v xdr.ScVal) int {
+\tn := 1
+\tfor _, entry := range v.MustMap() {
+\t\tn += walk(entry.Val)
+\t}
+\treturn n
+}
+`;
+
+function renderLint(out, name, report) {
+  if (report.error) {
+    out.append(el('p', 'detail bad', `${name}: ${report.error}`));
+    return 0;
+  }
+  const byCheck = {};
+  const findings = report.findings ?? [];
+  for (const f of findings) (byCheck[f.check] ??= []).push(f);
+
+  if (!findings.length) {
+    out.append(el('p', 'detail', `${name}: nothing to look at. That is not the same as `
+      + 'nothing being wrong: these three checks are the three the request for proposals '
+      + 'names, and they are all this tool knows about.'));
+    return 0;
+  }
+
+  const head = el('div', 'vhead');
+  head.append(el('span', 'v crashed', `${findings.length} to look at`));
+  head.append(el('span', 'tags', name));
+  out.append(head);
+
+  for (const check of report.checks) {
+    const hits = byCheck[check.id] ?? [];
+    for (const f of hits) {
+      const item = el('div', 'lf');
+      const where = el('div');
+      where.append(el('span', 'lwhere', `${f.file}:${f.line}  in ${f.function}`));
+      where.append(el('span', 'lcheck', check.id));
+      item.append(where);
+      item.append(el('div', 'lsnip', f.snippet));
+      item.append(el('p', 'lsays', f.says));
+      const sure = el('p', 'lsure');
+      sure.append(el('b', null, 'to be sure: '));
+      sure.append(document.createTextNode(f.to_be_sure));
+      item.append(sure);
+      out.append(item);
+    }
+  }
+  return findings.length;
+}
+
+async function lintSources(files) {
+  const out = $('out-lint');
+  out.replaceChildren();
+  out.hidden = false;
+  out.append(el('p', 'detail', 'starting the linter, which is about four megabytes and is '
+    + 'fetched only now'));
+
+  try {
+    await startLinter();
+  } catch (e) {
+    out.replaceChildren();
+    out.append(el('p', 'detail bad', `could not start the linter: ${e.message}`));
+    return;
+  }
+
+  out.replaceChildren();
+  let total = 0;
+  for (const { name, source } of files) {
+    let report;
+    try {
+      report = JSON.parse(globalThis.readbackLint(name, source));
+    } catch (e) {
+      report = { error: e.message };
+    }
+    total += renderLint(out, name, report);
+  }
+
+  const note = el('p', 'lsure');
+  note.append(document.createTextNode('A finding is a place where correctness depends on an '
+    + 'assumption this tool cannot see established. It is not a defect, and it should not be '
+    + 'reported to a maintainer as one without reading the code first. Your source was read '
+    + 'in this page and was not sent anywhere.'));
+  out.append(note);
+  window.readbackLintCount = total;
+  document.documentElement.dataset.lintRun = 'done';
+}
+
+function setUpLinting() {
+  const drop = $('drop');
+  const input = $('gofile');
+  if (!drop || !input) return;
+
+  const readFiles = async (list) => {
+    const files = [];
+    for (const file of list) {
+      files.push({ name: file.name, source: await file.text() });
+    }
+    if (files.length) {
+      $('gosrc').value = files.length === 1 ? files[0].source : '';
+      lintSources(files);
+    }
+  };
+
+  $('pick').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => readFiles([...input.files]));
+
+  for (const type of ['dragenter', 'dragover']) {
+    drop.addEventListener(type, (e) => { e.preventDefault(); drop.classList.add('over'); });
+  }
+  for (const type of ['dragleave', 'drop']) {
+    drop.addEventListener(type, (e) => { e.preventDefault(); drop.classList.remove('over'); });
+  }
+  drop.addEventListener('drop', (e) => {
+    const list = [...(e.dataTransfer?.files ?? [])].filter((f) => f.name.endsWith('.go'));
+    if (!list.length) {
+      const out = $('out-lint');
+      out.replaceChildren();
+      out.hidden = false;
+      out.append(el('p', 'detail bad', 'it reads Go source and nothing else'));
+      return;
+    }
+    readFiles(list);
+  });
+
+  $('lint').addEventListener('click', () => {
+    const source = $('gosrc').value;
+    if (!source.trim()) {
+      const out = $('out-lint');
+      out.replaceChildren();
+      out.hidden = false;
+      out.append(el('p', 'detail bad', 'paste some Go first, or choose a file'));
+      return;
+    }
+    lintSources([{ name: 'pasted.go', source }]);
+  });
+
+  $('lintdemo').addEventListener('click', () => {
+    $('gosrc').value = EXAMPLE;
+    lintSources([{ name: 'example.go', source: EXAMPLE }]);
+  });
+}
+
 // ---------------------------------------------------------------- start
 
 setUpGrading().catch((e) => fail(`could not load the corpus: ${e.message}`));
 $('live').addEventListener('click', () => { runHere(); });
+setUpLinting();

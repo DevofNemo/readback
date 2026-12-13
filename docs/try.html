@@ -427,6 +427,25 @@
   .cmpv.no { color: var(--no); }
   .btn[disabled] { opacity: .5; cursor: default; }
 
+  /* ---- dropping source on the page ---- */
+  .drop {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem;
+    border: 1px dashed var(--line2); border-radius: var(--r); background: var(--term);
+    padding: .8rem .9rem; margin: 0 0 .9rem;
+  }
+  .drop.over { border-color: var(--acc); background: #141225; }
+  .dhint { font-family: var(--mono); font-size: .72rem; color: var(--faint); }
+  .lf { border-top: 1px solid var(--line); padding-top: .8rem; margin-top: .8rem; }
+  .lf:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+  .lf .lwhere { font-family: var(--mono); font-size: .74rem; color: var(--acc); }
+  .lf .lcheck { font-family: var(--mono); font-size: .67rem; color: var(--faint);
+                letter-spacing: .04em; text-transform: uppercase; margin-left: .5rem; }
+  .lf .lsnip { font-family: var(--mono); font-size: .76rem; color: var(--hi);
+               margin: .3rem 0 .35rem; overflow-wrap: anywhere; }
+  .lf .lsays { font-size: .86rem; color: #b9c1cf; margin: 0; max-width: 46rem; }
+  .lf .lsure { font-size: .82rem; color: var(--dim); margin: .3rem 0 0; max-width: 46rem; }
+  .lf .lsure b { color: var(--faint); font-weight: 500; }
+
   /* ---- the documents, in the same pane ---- */
   .pane h3 { font-size: .88rem; font-weight: 600; color: #dde3ec; margin: 1.5rem 0 .25rem; }
   .pane ul, .pane ol { padding-left: 1.2rem; max-width: 44rem; color: #b9c1cf; font-size: .9rem; }
@@ -584,6 +603,41 @@ own by <code>npm run check:browser</code>, which fails the release if the two di
 browser copy of the subject differs from the original in two forced and visible ways, the import
 specifier and a small stand-in for Node's Buffer, and that check is what stops either of them
 quietly changing an answer.</p>
+
+<h2>Lint Go source here, without it leaving your machine</h2>
+<p>
+  The linter looks for the three ingestion mistakes the request for proposals names: an XDR
+  union arm read without testing the discriminant, a walk over a structure whose depth the
+  sender chose and nothing bounds, and a list of who took part built from who was asked rather
+  than from whose balance moved. Drop a Go file on it and read what it says.
+</p>
+<p>
+  It is the same checks compiled to WebAssembly, so your code is read inside this page. There
+  is no upload and nothing to install, and <b>a finding is a question rather than a verdict</b>:
+  each one carries what it would take to be sure, because this tool reads one function at a time
+  with no type information and cannot know that a program is wrong.
+</p>
+
+<div class="card">
+  <div class="chead">
+    <p class="t">Your Go source</p>
+    <p class="d">nothing is sent anywhere; the file is read in this page</p>
+  </div>
+  <div class="cbody">
+    <div class="drop" id="drop">
+      <input type="file" id="gofile" accept=".go" multiple hidden>
+      <button class="btn" type="button" id="pick">choose .go files</button>
+      <span class="dhint">or drag them here, or paste below</span>
+    </div>
+    <label class="flab" for="gosrc">Go source</label>
+    <textarea id="gosrc" spellcheck="false" rows="8" placeholder="package main&#10;&#10;func participantsOf(tx Envelope) []string { ... }"></textarea>
+    <div class="row">
+      <button class="btn" type="button" id="lint">lint it</button>
+      <button class="btn" type="button" id="lintdemo">use an example</button>
+    </div>
+    <div id="out-lint" class="graded" hidden></div>
+  </div>
+</div>
 
     </main>
   </div>

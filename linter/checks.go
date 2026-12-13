@@ -38,6 +38,20 @@ type Finding struct {
 	ToBeSure   string `json:"to_be_sure"`
 }
 
+// report is one run of the checks over whatever it was given: a directory on
+// the command line, a single pasted file in a browser. It lives here rather
+// than beside either entry point because both of them produce one, and a
+// report shaped differently depending on where it came from would be a report
+// nobody could compare.
+type report struct {
+	Tool     string      `json:"tool"`
+	Checks   []CheckInfo `json:"checks"`
+	Scanned  int         `json:"files_scanned"`
+	Skipped  []string    `json:"files_skipped,omitempty"`
+	Findings []Finding   `json:"findings"`
+	Note     string      `json:"note"`
+}
+
 // CheckInfo describes a check to anyone reading the output rather than the code.
 type CheckInfo struct {
 	ID         string `json:"id"`

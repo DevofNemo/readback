@@ -21,11 +21,14 @@
 // the answer because the page showed it to the person typing is a person
 // fooling themselves, not a kit fooled.
 
+import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { STYLE, shellOpen, shellClose, panelState } from '../src/shell.mjs';
 
+const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const docs = path.join(root, 'docs');
 
@@ -132,6 +135,39 @@ try {
   console.log(`could not copy the browser SDK (${e.message}); the live run will not work`);
 }
 
+// The linter, compiled for the browser. Built here when Go is installed and
+// left alone when it is not: the built file is committed, because the pages
+// are served straight out of this directory and a visitor cannot run a
+// toolchain. Anyone changing the checks runs this script to rebuild it, and
+// the comparison in scripts/check-browser.mjs is what notices if they forget.
+let lintVersion = null;
+try {
+  const { stdout } = await run('go', ['version']);
+  lintVersion = stdout.trim();
+  await run('go', ['build', '-o', path.join(docs, 'readback-lint.wasm'), '.'], {
+    cwd: path.join(root, 'linter'),
+    env: { ...process.env, GOOS: 'js', GOARCH: 'wasm' },
+  });
+  const goroot = (await run('go', ['env', 'GOROOT'])).stdout.trim();
+  await fs.copyFile(path.join(goroot, 'lib', 'wasm', 'wasm_exec.js'),
+    path.join(docs, 'wasm_exec.js'));
+  await fs.copyFile(path.join(goroot, 'LICENSE'), path.join(docs, 'wasm_exec.LICENSE.txt'));
+  await fs.writeFile(path.join(docs, 'readback-lint.VENDORED.md'),
+    `# readback-lint.wasm is built, not written\n\n`
+    + `It is linter/ compiled with GOOS=js GOARCH=wasm by scripts/build-try.mjs, so that\n`
+    + `Go source dropped on the try page is read in the visitor's browser and never\n`
+    + `leaves it. Rebuild it by running that script with Go installed; do not edit it.\n\n`
+    + `wasm_exec.js beside it is part of the Go distribution (${lintVersion}), published\n`
+    + `by the Go authors under the BSD 3-clause licence in wasm_exec.LICENSE.txt. It is\n`
+    + `the runtime shim every Go WebAssembly build needs, and is copied from GOROOT\n`
+    + `rather than written here.\n`);
+  const size = (await fs.stat(path.join(docs, 'readback-lint.wasm'))).size;
+  console.log(`built docs/readback-lint.wasm (${(size / 1024 / 1024).toFixed(1)} MB) with ${lintVersion}`);
+} catch (e) {
+  console.log(`did not rebuild the linter for the browser (${e.message.split('\n')[0]}); `
+    + 'the committed build is still served');
+}
+
 const groups = [...new Set(shapes.shapes.map((s) => s.group))];
 const options = groups.map((g) => {
   const inGroup = shapes.shapes.filter((s) => s.group === g);
@@ -214,6 +250,41 @@ own by <code>npm run check:browser</code>, which fails the release if the two di
 browser copy of the subject differs from the original in two forced and visible ways, the import
 specifier and a small stand-in for Node's Buffer, and that check is what stops either of them
 quietly changing an answer.</p>
+
+<h2>Lint Go source here, without it leaving your machine</h2>
+<p>
+  The linter looks for the three ingestion mistakes the request for proposals names: an XDR
+  union arm read without testing the discriminant, a walk over a structure whose depth the
+  sender chose and nothing bounds, and a list of who took part built from who was asked rather
+  than from whose balance moved. Drop a Go file on it and read what it says.
+</p>
+<p>
+  It is the same checks compiled to WebAssembly, so your code is read inside this page. There
+  is no upload and nothing to install, and <b>a finding is a question rather than a verdict</b>:
+  each one carries what it would take to be sure, because this tool reads one function at a time
+  with no type information and cannot know that a program is wrong.
+</p>
+
+<div class="card">
+  <div class="chead">
+    <p class="t">Your Go source</p>
+    <p class="d">nothing is sent anywhere; the file is read in this page</p>
+  </div>
+  <div class="cbody">
+    <div class="drop" id="drop">
+      <input type="file" id="gofile" accept=".go" multiple hidden>
+      <button class="btn" type="button" id="pick">choose .go files</button>
+      <span class="dhint">or drag them here, or paste below</span>
+    </div>
+    <label class="flab" for="gosrc">Go source</label>
+    <textarea id="gosrc" spellcheck="false" rows="8" placeholder="package main&#10;&#10;func participantsOf(tx Envelope) []string { ... }"></textarea>
+    <div class="row">
+      <button class="btn" type="button" id="lint">lint it</button>
+      <button class="btn" type="button" id="lintdemo">use an example</button>
+    </div>
+    <div id="out-lint" class="graded" hidden></div>
+  </div>
+</div>
 
 ${shellClose(runState)}
 <script type="module" src="try.js"></script>

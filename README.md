@@ -89,6 +89,11 @@ linter/readback-lint --sarif ./path/to/your/indexer > readback.sarif
 npm run lint:checks            # what each check sees, and what it cannot
 ```
 
+The same checks run in a browser on the try page, compiled to WebAssembly, so a Go file
+dropped on the page is read there and never leaves the machine. `npm run check:browser`
+runs the WebAssembly build and the command line build over the same fixtures and fails if
+their findings differ.
+
 The SARIF file is what puts a finding on the pull request that introduced the line, beside
 the line. Run it from the root of the repository being scanned so the paths line up, and
 hand the file to `github/codeql-action/upload-sarif`. Findings are emitted at level `note`,

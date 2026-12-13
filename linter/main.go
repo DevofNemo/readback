@@ -11,6 +11,13 @@
 // It exits 0 when it found nothing, 1 when it found something, and 2 when it
 // could not read what it was given. A finding is not a defect: see checks.go
 // for why, and read the two lines each finding carries before believing it.
+//
+// Built for a browser this file is left out, because there is no command line
+// there and no files to walk. wasm.go is the entry point in its place, and the
+// checks themselves are shared between the two without modification.
+
+//go:build !js
+
 package main
 
 import (
@@ -26,15 +33,6 @@ import (
 	"sort"
 	"strings"
 )
-
-type report struct {
-	Tool     string      `json:"tool"`
-	Checks   []CheckInfo `json:"checks"`
-	Scanned  int         `json:"files_scanned"`
-	Skipped  []string    `json:"files_skipped,omitempty"`
-	Findings []Finding   `json:"findings"`
-	Note     string      `json:"note"`
-}
 
 func main() {
 	asJSON := flag.Bool("json", false, "write the report as JSON")

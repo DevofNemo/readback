@@ -427,6 +427,25 @@
   .cmpv.no { color: var(--no); }
   .btn[disabled] { opacity: .5; cursor: default; }
 
+  /* ---- dropping source on the page ---- */
+  .drop {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem;
+    border: 1px dashed var(--line2); border-radius: var(--r); background: var(--term);
+    padding: .8rem .9rem; margin: 0 0 .9rem;
+  }
+  .drop.over { border-color: var(--acc); background: #141225; }
+  .dhint { font-family: var(--mono); font-size: .72rem; color: var(--faint); }
+  .lf { border-top: 1px solid var(--line); padding-top: .8rem; margin-top: .8rem; }
+  .lf:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+  .lf .lwhere { font-family: var(--mono); font-size: .74rem; color: var(--acc); }
+  .lf .lcheck { font-family: var(--mono); font-size: .67rem; color: var(--faint);
+                letter-spacing: .04em; text-transform: uppercase; margin-left: .5rem; }
+  .lf .lsnip { font-family: var(--mono); font-size: .76rem; color: var(--hi);
+               margin: .3rem 0 .35rem; overflow-wrap: anywhere; }
+  .lf .lsays { font-size: .86rem; color: #b9c1cf; margin: 0; max-width: 46rem; }
+  .lf .lsure { font-size: .82rem; color: var(--dim); margin: .3rem 0 0; max-width: 46rem; }
+  .lf .lsure b { color: var(--faint); font-weight: 500; }
+
   /* ---- the documents, in the same pane ---- */
   .pane h3 { font-size: .88rem; font-weight: 600; color: #dde3ec; margin: 1.5rem 0 .25rem; }
   .pane ul, .pane ol { padding-left: 1.2rem; max-width: 44rem; color: #b9c1cf; font-size: .9rem; }

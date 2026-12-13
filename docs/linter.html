@@ -427,6 +427,25 @@
   .cmpv.no { color: var(--no); }
   .btn[disabled] { opacity: .5; cursor: default; }
 
+  /* ---- dropping source on the page ---- */
+  .drop {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem;
+    border: 1px dashed var(--line2); border-radius: var(--r); background: var(--term);
+    padding: .8rem .9rem; margin: 0 0 .9rem;
+  }
+  .drop.over { border-color: var(--acc); background: #141225; }
+  .dhint { font-family: var(--mono); font-size: .72rem; color: var(--faint); }
+  .lf { border-top: 1px solid var(--line); padding-top: .8rem; margin-top: .8rem; }
+  .lf:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+  .lf .lwhere { font-family: var(--mono); font-size: .74rem; color: var(--acc); }
+  .lf .lcheck { font-family: var(--mono); font-size: .67rem; color: var(--faint);
+                letter-spacing: .04em; text-transform: uppercase; margin-left: .5rem; }
+  .lf .lsnip { font-family: var(--mono); font-size: .76rem; color: var(--hi);
+               margin: .3rem 0 .35rem; overflow-wrap: anywhere; }
+  .lf .lsays { font-size: .86rem; color: #b9c1cf; margin: 0; max-width: 46rem; }
+  .lf .lsure { font-size: .82rem; color: var(--dim); margin: .3rem 0 0; max-width: 46rem; }
+  .lf .lsure b { color: var(--faint); font-weight: 500; }
+
   /* ---- the documents, in the same pane ---- */
   .pane h3 { font-size: .88rem; font-weight: 600; color: #dde3ec; margin: 1.5rem 0 .25rem; }
   .pane ul, .pane ol { padding-left: 1.2rem; max-width: 44rem; color: #b9c1cf; font-size: .9rem; }
@@ -554,6 +573,9 @@ return amount.String128(entries[0].Val.MustI128()), entries[1].Val.MustB(), entr
 <p>Three arm reads and three fixed indices, resting on a validation performed somewhere else. The author knew: the comment is there to say so. It is not a defect today. It is a place where correctness depends on an assumption that nothing in this function enforces, which is the whole of what the RFP calls trusting unvalidated fields.</p>
 <h2>What it still cannot see</h2>
 <p>Found while reading those results, recorded rather than quietly fixed: the example above also indexes <code>entries[0]</code>, <code>[1]</code> and <code>[2]</code> with no length test, and an SCMap arriving with fewer entries would panic before any arm check mattered. Indexing a decoded sequence without a length test is the same mistake as reading an arm without a discriminant test, and this tool does not look for it. It belongs in the next version rather than in a hurried fourth check with no measurements behind it.</p>
+<h2>Running it without installing it</h2>
+<p>Deciding to install a linter in order to find out whether it is worth installing is a circle most people do not walk round. The same checks are compiled to WebAssembly and served on <a href="try.html">the try page</a>: drop a Go file on it, or paste one, and read what it says. The file is parsed inside the page and is not sent anywhere, because there is nothing there to send it to.</p>
+<p>It is the same code. <code>linter/wasm.go</code> replaces the command line entry point and nothing else changes, and <code>npm run check:browser</code> runs both over the same fixtures and fails if their findings differ by so much as a line number.</p>
 <h2>Reading the findings where the code is</h2>
 <p>A linter that prints to a terminal is run once by whoever installed it. The same findings in SARIF appear on the pull request that introduced the line, beside the line, for everyone on the team, without anybody installing anything or learning a new tool.</p>
 <pre><code>readback-lint --sarif ./path/to/your/indexer &gt; readback.sarif</code></pre>

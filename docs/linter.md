@@ -119,6 +119,18 @@ without a length test is the same mistake as reading an arm without a discrimina
 and this tool does not look for it. It belongs in the next version rather than in a
 hurried fourth check with no measurements behind it.
 
+## Running it without installing it
+
+Deciding to install a linter in order to find out whether it is worth installing is a
+circle most people do not walk round. The same checks are compiled to WebAssembly and
+served on [the try page](try.html): drop a Go file on it, or paste one, and read what it
+says. The file is parsed inside the page and is not sent anywhere, because there is
+nothing there to send it to.
+
+It is the same code. `linter/wasm.go` replaces the command line entry point and nothing
+else changes, and `npm run check:browser` runs both over the same fixtures and fails if
+their findings differ by so much as a line number.
+
 ## Reading the findings where the code is
 
 A linter that prints to a terminal is run once by whoever installed it. The same findings
