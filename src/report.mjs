@@ -44,215 +44,313 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
 <title>Readback</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-  /* One idea runs through this page: agreement is quiet, and disagreement is
-     the only colour on it. A readback is checked by hearing the echo against
-     the original, so every measured value is set in the same monospace on the
-     same column, and a mismatch breaks the pattern rather than being
-     decorated. Nothing that agrees is green, because on an instrument a
-     correct reading is silence. */
+  /* An instrument panel, because the page is instrument output and because the
+     colours on one are a grammar rather than a decoration. Flight decks reserve
+     magenta for the commanded value, the thing the crew is flying towards;
+     cyan for data the system reports; amber for caution; red for warning; and
+     everything normal stays white and quiet.
+     That grammar maps onto this kit exactly. The ledger's own answer is the
+     commanded value and is the only magenta on the page. A reading that
+     matches it is white, and says nothing. A reading that disagrees is red,
+     because a confident wrong number is the warning this whole project exists
+     to raise. A crash is amber: a caution, visible to its operator, and by
+     this kit's argument the better failure. */
   :root {
-    --bg: #fbfbfc; --surface: #ffffff; --fg: #15181d; --soft: #5e636d;
-    --line: #dde0e6; --rule: #eceef2;
-    /* The only hue on the page, reserved for a reading that disagrees. */
-    --signal: #b5331c;
-    --warn: #8a5a12; --idle: #9aa0aa;
+    color-scheme: dark;
+    --panel: #0b0f15;
+    --raised: #121923;
+    --inset: #0e141c;
+    --rule: #1e2834;
+    --rule-bright: #2f3f52;
+    --fg: #dbe4ef;
+    --dim: #7a8a9d;
+    --faint: #4d5c6e;
+
+    --target: #e59ae0;   /* the ledger: the commanded value */
+    --data: #6cc9dd;     /* a figure a subject reported */
+    --normal: #cfe0d6;   /* a reading that agrees */
+    --caution: #f0a93c;  /* crashed */
+    --warning: #ff5f52;  /* wrong: the silent confident error */
+
     --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0d0f12; --surface: #14171c; --fg: #e7e9ef; --soft: #8c929d;
-      --line: #242931; --rule: #1b1f25;
-      --signal: #ff7f61; --warn: #d6a44a; --idle: #656b76;
-      color-scheme: dark;
+  /* A panel has one look. Readers who ask for light get a legible paper
+     version of the same grammar rather than a second design. */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      color-scheme: light;
+      --panel: #f6f7f9; --raised: #ffffff; --inset: #eef1f5;
+      --rule: #dde3ea; --rule-bright: #b9c4d0;
+      --fg: #11161d; --dim: #5a6673; --faint: #8b97a5;
+      --target: #a4329b; --data: #1a6f85; --normal: #2f4a3a;
+      --caution: #a1620a; --warning: #c0271c;
     }
   }
-  :root[data-theme="dark"] {
-    --bg: #0d0f12; --surface: #14171c; --fg: #e7e9ef; --soft: #8c929d;
-    --line: #242931; --rule: #1b1f25;
-    --signal: #ff7f61; --warn: #d6a44a; --idle: #656b76;
-    color-scheme: dark;
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --panel: #f6f7f9; --raised: #ffffff; --inset: #eef1f5;
+    --rule: #dde3ea; --rule-bright: #b9c4d0;
+    --fg: #11161d; --dim: #5a6673; --faint: #8b97a5;
+    --target: #a4329b; --data: #1a6f85; --normal: #2f4a3a;
+    --caution: #a1620a; --warning: #c0271c;
   }
+
   body {
-    background: var(--bg); color: var(--fg); font-family: var(--sans);
+    background: var(--panel); color: var(--fg); font-family: var(--sans);
     line-height: 1.6; font-variant-numeric: tabular-nums;
   }
   .wrap {
-    max-width: 68rem; margin: 0 auto;
+    max-width: 70rem; margin: 0 auto;
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
-    padding-block: 3rem 4rem;
+    padding-block: 2rem 4rem;
   }
 
-  /* Masthead. The name, then the one sentence that is the whole argument. */
-  .mast { border-bottom: 2px solid var(--fg); padding-bottom: 1rem; }
+  /* Panel legend: the small tracked capitals an instrument uses to name what
+     it is showing. Used for every section heading and every field label, so
+     the page reads as one device rather than as a document with headings. */
+  .legendtype {
+    font-family: var(--mono); font-size: .68rem; font-weight: 500;
+    letter-spacing: .16em; text-transform: uppercase; color: var(--dim);
+  }
+
+  /* The masthead is the panel's identification block. */
+  .mast {
+    border: 1px solid var(--rule); border-top: 2px solid var(--rule-bright);
+    background: var(--raised); padding: 1.4rem 1.5rem 1.2rem; margin-bottom: 1.3rem;
+  }
+  .mast .ident {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem;
+    margin-bottom: .9rem;
+  }
   h1 {
-    font-size: 2.1rem; font-weight: 600; letter-spacing: -0.03em;
-    margin: 0 0 .5rem; text-wrap: balance;
+    font-size: 1.9rem; font-weight: 600; letter-spacing: -0.03em; margin: 0;
+    text-wrap: balance;
   }
-  h2 {
-    font-size: 1rem; font-weight: 600; margin: 3rem 0 .8rem;
-    letter-spacing: .01em; padding-top: .9rem; border-top: 1px solid var(--line);
+  .mast .sub {
+    font-family: var(--mono); font-size: .7rem; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--target);
   }
-  p { margin: .75rem 0; max-width: 40rem; }
-  .lede { color: var(--soft); font-size: 1.02rem; max-width: 38rem; margin: 0; }
+  .lede { color: var(--dim); font-size: .95rem; max-width: 44rem; margin: 0; }
 
-  /* Run metadata, set as an instrument's readout strip rather than as pills. */
+  /* The data block: the run's vitals, in labelled cells with rules between
+     them, the way a flight deck groups a set of related readings. */
+  .vitals {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    border: 1px solid var(--rule); background: var(--inset);
+    margin: 1.3rem 0;
+  }
+  .vitals div {
+    padding: .7rem .9rem; border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule); min-width: 0;
+  }
+  .vitals div:last-child { border-right: 0; }
+  .vitals .k {
+    font-family: var(--mono); font-size: .62rem; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--faint); display: block;
+  }
+  .vitals .n {
+    font-family: var(--mono); font-size: 1.5rem; font-weight: 500; line-height: 1.25;
+    display: block; margin-top: .15rem; color: var(--fg);
+  }
+  .vitals .n.warn { color: var(--warning); }
+  .vitals .n.cau { color: var(--caution); }
+  .vitals .n.idle { color: var(--dim); }
+  .vitals .s {
+    font-family: var(--mono); font-size: .72rem; color: var(--dim);
+    display: block; margin-top: .2rem; overflow-wrap: anywhere;
+  }
+
+  h2 {
+    font-family: var(--mono); font-size: .76rem; font-weight: 600;
+    letter-spacing: .16em; text-transform: uppercase; color: var(--fg);
+    margin: 3rem 0 1rem; padding-bottom: .5rem;
+    border-bottom: 1px solid var(--rule-bright);
+  }
+  p { margin: .8rem 0; max-width: 42rem; color: var(--fg); }
   .runline {
-    display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; margin: 1.4rem 0 0;
-    font-family: var(--mono); font-size: .74rem; color: var(--soft);
+    display: flex; flex-wrap: wrap; gap: .25rem 1.3rem; margin: 0;
+    font-family: var(--mono); font-size: .7rem; color: var(--dim);
   }
   .runline span { white-space: nowrap; }
 
-  /* Figures on a rule, not in boxes. The number carries the weight. */
-  .tally {
-    display: flex; flex-wrap: wrap; gap: 0 2.2rem; margin: 1.8rem 0 0;
-    border-top: 1px solid var(--line);
-    padding: .9rem 0 0;
-  }
-  .tally div { min-width: 5.5rem; }
-  .tally b {
-    display: block; font-family: var(--mono); font-size: 1.7rem; font-weight: 500;
-    line-height: 1.1; letter-spacing: -0.02em;
-  }
-  .tally small {
-    display: block; color: var(--soft); font-size: .72rem; margin-top: .15rem;
-    letter-spacing: .02em;
-  }
-
-  .mwrap { overflow-x: auto; max-width: 100%; }
-  table.matrix { border-collapse: collapse; width: 100%; font-size: .8rem; }
-  table.matrix th, table.matrix td {
-    padding: .4rem .6rem; text-align: left; border-bottom: 1px solid var(--rule);
-  }
-  table.matrix thead th { border-bottom: 1px solid var(--line); }
-  table.matrix th {
-    font-weight: 500; font-size: .68rem; color: var(--soft);
-    text-transform: uppercase; letter-spacing: .07em;
-  }
-  td.sid { font-family: var(--mono); font-size: .74rem; white-space: nowrap; color: var(--soft); }
-  td.sname { color: var(--fg); }
-  tr.grp td {
-    border-bottom: 1px solid var(--line); padding-top: 1.1rem;
-    font-weight: 500; font-size: .68rem; letter-spacing: .09em;
-    text-transform: uppercase; color: var(--soft);
-  }
-
-  /* A verdict is a word, not a badge. Only the one that disagrees is coloured,
-     and only it is weighted, so the eye finds it without reading the table. */
-  .v { font-family: var(--mono); font-size: .72rem; white-space: nowrap; }
-  .v.handled { color: var(--soft); }
-  .v.wrong { color: var(--signal); font-weight: 500; }
-  .v.crashed { color: var(--warn); }
-  .v.undefined { color: var(--idle); }
-  .v.unmeasured { color: var(--idle); font-style: italic; }
-  .legend {
-    display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; font-size: .76rem;
-    color: var(--soft); margin: .7rem 0 1rem;
-  }
-
-  /* A finding is marked by a rule in the signal colour down its edge. */
-  .finding {
-    border-left: 2px solid var(--line); padding: .2rem 0 .2rem 1.1rem;
-    margin: 1.6rem 0;
-  }
-  .finding.alert { border-left-color: var(--signal); }
-  .finding .top {
-    display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: baseline;
-    margin-bottom: .55rem;
-  }
-  .fid { font-family: var(--mono); font-size: .76rem; font-weight: 500; }
-  .ftitle { font-weight: 600; }
-  .tags { font-family: var(--mono); font-size: .7rem; color: var(--soft); }
-  .finding dl {
-    display: grid; grid-template-columns: minmax(5.5rem, max-content) minmax(0, 1fr);
-    gap: .35rem 1rem; margin: 0; font-size: .86rem;
-  }
-  .finding dt {
-    color: var(--soft); font-size: .69rem; text-transform: uppercase;
-    letter-spacing: .07em; padding-top: .22rem;
-  }
-  .finding dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-  .finding p { max-width: 42rem; }
-  .hash {
-    font-family: var(--mono); font-size: .71rem; word-break: break-all;
-    overflow-wrap: anywhere; color: var(--soft);
-  }
-  .bad { color: var(--signal); }
-
-  .attest {
-    border-top: 1px solid var(--fg); padding: 1.1rem 0 0; margin-top: 3rem;
-    font-family: var(--mono); font-size: .73rem; color: var(--soft);
-    overflow-wrap: anywhere;
-  }
-  .attest b { color: var(--fg); font-weight: 500; }
-  footer { margin-top: 2rem; font-size: .76rem; color: var(--soft); }
-
-  nav.pages {
-    display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 1.3rem 0 0;
-    font-size: .8rem;
-  }
+  nav.pages { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1.1rem 0 0; }
   nav.pages a {
-    color: var(--soft); text-decoration: none;
-    border-bottom: 1px solid var(--line); padding-bottom: .1rem;
+    font-family: var(--mono); font-size: .68rem; letter-spacing: .08em;
+    text-transform: uppercase; text-decoration: none; color: var(--dim);
+    border: 1px solid var(--rule); padding: .3rem .65rem; background: var(--inset);
   }
-  nav.pages a:hover { color: var(--fg); border-bottom-color: var(--fg); }
+  nav.pages a:hover { color: var(--fg); border-color: var(--rule-bright); }
 
-  /* The readback itself. The ledger states a value; each reader echoes it. The
-     echoes are set on the same column in the same face, so one that disagrees
-     is visible as a break in the column before a word of it is read. */
-  .case { margin: 1.4rem 0 0; }
-  .case .q { font-size: 1.05rem; font-weight: 500; margin: 0 0 .25rem; max-width: 40rem; }
+  /* The readback readout. The commanded value on top in magenta, each echo
+     beneath it on the same column, and the one that cannot answer in red. */
+  .case { border: 1px solid var(--rule); background: var(--raised); margin: 1.2rem 0 0; }
+  .case .head { padding: 1rem 1.2rem; border-bottom: 1px solid var(--rule-bright); }
+  .case .q { font-size: 1.05rem; font-weight: 500; margin: 0 0 .35rem; max-width: 44rem; }
   .case .tx {
-    font-family: var(--mono); font-size: .69rem; color: var(--soft);
-    word-break: break-all; overflow-wrap: anywhere; margin-bottom: 1.2rem;
+    font-family: var(--mono); font-size: .67rem; color: var(--faint);
+    word-break: break-all; overflow-wrap: anywhere;
   }
-  .echo { border-top: 1px solid var(--line); }
   .echo .row {
-    display: grid; grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
-    gap: .2rem 1.2rem; padding: .75rem 0; border-bottom: 1px solid var(--rule);
+    display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+    gap: .2rem 1.4rem; padding: .85rem 1.2rem; border-bottom: 1px solid var(--rule);
     align-items: baseline;
   }
-  .echo .row.origin { border-bottom: 1px solid var(--line); }
+  .echo .row:last-child { border-bottom: 0; }
+  .echo .row.origin { background: var(--inset); border-bottom: 1px solid var(--rule-bright); }
   .echo .who {
-    font-family: var(--mono); font-size: .72rem; color: var(--soft);
-    overflow-wrap: anywhere;
+    font-family: var(--mono); font-size: .68rem; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--faint); overflow-wrap: anywhere;
   }
-  .echo .row.origin .who { color: var(--fg); }
+  .echo .row.origin .who { color: var(--target); }
   .echo .said {
-    font-family: var(--mono); font-size: 1.1rem; overflow-wrap: anywhere;
-    letter-spacing: -0.01em;
+    font-family: var(--mono); font-size: 1.15rem; font-weight: 500;
+    overflow-wrap: anywhere; color: var(--normal);
   }
-  .echo .row.origin .said { font-size: 1.45rem; font-weight: 500; }
-  .echo .said.off { color: var(--signal); font-weight: 500; }
-  .echo .note { grid-column: 2; font-size: .78rem; color: var(--soft); margin-top: .1rem; }
-  .echo .mark { font-family: var(--mono); font-size: .72rem; color: var(--soft); }
-  .echo .mark.off { color: var(--signal); }
-  /* On a narrow screen the two columns squeeze the value until the figure
-     wraps in the middle of itself, which destroys the one thing this layout is
-     for. Below that width the label sits above its value and the digits stay
-     together. */
-  @media (max-width: 34rem) {
-    .echo .row { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+  .echo .row.origin .said { font-size: 1.55rem; color: var(--target); }
+  .echo .said.off { color: var(--warning); }
+  .echo .note { grid-column: 2; font-size: .8rem; color: var(--dim); margin-top: .25rem; }
+  .echo .mark {
+    font-family: var(--mono); font-size: .66rem; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .echo .mark.off { color: var(--warning); }
+  @media (max-width: 36rem) {
+    .echo .row { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
     .echo .note { grid-column: 1; }
     .echo .said { font-size: 1rem; }
-    .echo .row.origin .said { font-size: 1.2rem; }
+    .echo .row.origin .said { font-size: 1.25rem; }
+  }
+
+  /* The matrix is the instrument's main display and is given the weight. */
+  .mwrap {
+    overflow-x: auto; max-width: 100%; border: 1px solid var(--rule);
+    background: var(--raised);
+  }
+  table.matrix { border-collapse: collapse; width: 100%; font-size: .78rem; }
+  table.matrix th, table.matrix td {
+    padding: .4rem .7rem; text-align: left; border-bottom: 1px solid var(--rule);
+    border-right: 1px solid var(--rule);
+  }
+  table.matrix th:last-child, table.matrix td:last-child { border-right: 0; }
+  table.matrix thead th {
+    background: var(--inset); border-bottom: 1px solid var(--rule-bright);
+    font-family: var(--mono); font-weight: 500; font-size: .64rem;
+    color: var(--dim); text-transform: uppercase; letter-spacing: .12em;
+    position: sticky; top: 0;
+  }
+  td.sid { font-family: var(--mono); font-size: .72rem; white-space: nowrap; color: var(--data); }
+  td.sname { color: var(--fg); }
+  tr.grp td {
+    background: var(--inset); border-bottom: 1px solid var(--rule-bright);
+    border-right: 0; font-family: var(--mono); font-weight: 500; font-size: .64rem;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+  }
+  tbody tr:hover td { background: color-mix(in srgb, var(--rule) 45%, transparent); }
+
+  /* Verdicts in the panel grammar. Normal is quiet; only a warning is loud. */
+  .v {
+    font-family: var(--mono); font-size: .68rem; letter-spacing: .06em;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  .v.handled { color: var(--normal); }
+  .v.wrong {
+    color: var(--warning); font-weight: 600;
+    border-bottom: 2px solid var(--warning); padding-bottom: 1px;
+  }
+  .v.crashed { color: var(--caution); font-weight: 500; }
+  .v.undefined { color: var(--faint); }
+  .v.unmeasured { color: var(--faint); font-style: italic; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; font-size: .74rem;
+    color: var(--dim); margin: .8rem 0 1rem;
+  }
+
+  /* A finding is a warning annunciator: a panel with a bar down its edge. */
+  .finding {
+    border: 1px solid var(--rule); border-left: 3px solid var(--rule-bright);
+    background: var(--raised); padding: .95rem 1.1rem; margin: 1rem 0;
+  }
+  .finding.alert { border-left-color: var(--warning); }
+  .finding .top {
+    display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: baseline;
+    margin-bottom: .65rem;
+  }
+  .fid {
+    font-family: var(--mono); font-size: .72rem; font-weight: 600;
+    letter-spacing: .08em; color: var(--data);
+  }
+  .finding.alert .fid { color: var(--warning); }
+  .ftitle { font-weight: 600; }
+  .tags {
+    font-family: var(--mono); font-size: .66rem; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .finding dl {
+    display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
+    gap: .35rem 1.1rem; margin: 0; font-size: .85rem;
+  }
+  .finding dt {
+    font-family: var(--mono); font-size: .62rem; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--faint); padding-top: .25rem;
+  }
+  .finding dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .finding p { max-width: 44rem; }
+  .hash {
+    font-family: var(--mono); font-size: .7rem; word-break: break-all;
+    overflow-wrap: anywhere; color: var(--dim);
+  }
+  .bad { color: var(--warning); }
+  a { color: var(--data); text-underline-offset: 3px; }
+
+  .tally {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    border: 1px solid var(--rule); background: var(--inset); margin: 1.2rem 0;
+  }
+  .tally div {
+    padding: .65rem .9rem; border-right: 1px solid var(--rule); min-width: 0;
+  }
+  .tally div:last-child { border-right: 0; }
+  .tally b {
+    display: block; font-family: var(--mono); font-size: 1.35rem; font-weight: 500;
+    line-height: 1.2;
+  }
+  .tally b.bad { color: var(--warning); }
+  .tally small {
+    display: block; font-family: var(--mono); font-size: .62rem; color: var(--faint);
+    letter-spacing: .1em; text-transform: uppercase; margin-top: .2rem;
+  }
+
+  .attest {
+    border: 1px solid var(--rule); border-top: 2px solid var(--rule-bright);
+    background: var(--inset); padding: 1.1rem 1.2rem; margin-top: 3rem;
+    font-family: var(--mono); font-size: .72rem; color: var(--dim);
+    overflow-wrap: anywhere; line-height: 1.9;
+  }
+  .attest b { color: var(--data); font-weight: 500; }
+  footer {
+    margin-top: 1.5rem; font-family: var(--mono); font-size: .66rem;
+    letter-spacing: .08em; color: var(--faint);
   }
 </style>
 <div class="wrap">
 
 <div class="mast">
-<h1>Readback</h1>
+<div class="ident">
+  <h1>Readback</h1>
+  <span class="sub">ledger conformance readout</span>
+</div>
 <p class="lede">
   In aviation a readback is the instruction repeated back to the controller, so that a
   misunderstanding surfaces before it matters. This asks each piece of ledger-reading software to
   read the Stellar ledger back, and checks the readback against what the ledger itself recorded.
-  A reading that agrees is left in silence. The only colour on this page marks one that does not.
+  The ledger's own answer is the commanded value and is the only magenta here. A reading that
+  matches it stays quiet. A reading that disagrees is in red, because a confident wrong number is
+  the warning this exists to raise.
 </p>
-</div>
-
 <nav class="pages">
   <a href="hardening.html">Hardening guide</a>
   <a href="corpus.html">The corpus, shape by shape</a>
@@ -264,17 +362,22 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
   <a href="security.html">Reporting a finding</a>
   <a href="result.json">result.json</a>
 </nav>
-
-<div class="runline">
-  <span>corpus ${esc(result.corpus_version)}</span>
-  <span>digest ${esc(result.corpus_digest ?? 'unknown')}</span>
-  <span>${result.shape_count} shapes</span>
-  <span>network ${esc(result.network)}</span>
-  <span>measured ${t.measured} of ${t.cells}</span>
-  <span>${esc(result.finished.slice(0, 19))}Z</span>
 </div>
 
-${!result.measurement ? '' : `<p style="color:var(--soft);font-size:.86rem;max-width:42rem">
+<div class="vitals">
+  <div><span class="k">shapes</span><span class="n">${result.shape_count}</span>
+       <span class="s">corpus ${esc(result.corpus_version)}</span></div>
+  <div><span class="k">measured</span><span class="n">${t.measured}</span>
+       <span class="s">of ${t.cells} cells</span></div>
+  <div><span class="k">subjects</span><span class="n">${result.subjects.length}</span>
+       <span class="s">${esc(result.subjects.map((x) => x.id).join(' '))}</span></div>
+  <div><span class="k">network</span><span class="n" style="font-size:1rem">${esc(result.network)}</span>
+       <span class="s">digest ${esc(result.corpus_digest ?? 'unknown')}</span></div>
+  <div><span class="k">run at</span><span class="n" style="font-size:1rem">${esc(result.finished.slice(11, 19))}Z</span>
+       <span class="s">${esc(result.finished.slice(0, 10))}</span></div>
+</div>
+
+${!result.measurement ? '' : `<p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   ${result.measurement.frozen} of these measurements read bytes frozen into this repository, and
   stay true for as long as those bytes do. ${result.measurement.live} were taken against a
   running service
@@ -313,8 +416,10 @@ ${(() => {
   const units = `${stroops / 10000000n}.${String(stroops % 10000000n).padStart(7, '0')}`;
   return `<h2>The clearance, and the readback</h2>
 <div class="case">
-  <p class="q">${esc(shape.question)}</p>
-  <div class="tx">${esc(cells[0].evidence)}</div>
+  <div class="head">
+    <p class="q">${esc(shape.question)}</p>
+    <div class="tx">${esc(cells[0].evidence)}</div>
+  </div>
   <div class="echo">
     <div class="row origin">
       <div class="who">the ledger</div>
@@ -497,7 +602,7 @@ ${(result.subjects_skipped ?? []).length === 0 ? '' : `<p style="color:var(--sof
   <span><span class="v handled">handled</span> agrees with the ledger</span>
   <span><span class="v crashed">crashed</span> raised an error</span>
   <span><span class="v wrong">wrong</span> disagrees, and says nothing</span>
-  <span><span class="v undefined">not covered</span> no surface for the question</span>
+  <span><span class="v undefined">&ndash;</span> not covered: no surface for the question</span>
   ${t.unmeasured ? '<span><span class="v unmeasured">not measured</span> the question could not be put</span>' : ''}
 </div>
 <div class="mwrap">
@@ -513,10 +618,19 @@ ${groups.map((g) => {
         // A crash this kit caused is labelled as this kit's, not the
         // subject's. The flag was being set and never shown, which left a
         // defect of ours sitting on somebody else's row.
-        const label = c?.adapter_fault ? 'kit fault' : VERDICT_LABEL[c?.verdict ?? 'undefined'];
+        const verdict = c?.verdict ?? 'undefined';
+        const label = c?.adapter_fault
+          ? 'kit fault'
+          // A cell with nothing to report is a dash, the way a test matrix
+          // shows absent data. Spelling it out filled the grid with the same
+          // two words two hundred times and buried the cells that matter.
+          : (verdict === 'undefined' ? '&ndash;' : VERDICT_LABEL[verdict]);
         const klass = c?.adapter_fault ? 'unmeasured' : (c?.verdict ?? 'undefined');
         const why = c?.adapter_fault ? ' title="a fault in this kit, not in the subject"' : '';
-        return `<td><span class="v ${esc(klass)}"${why}>${esc(label)}</span></td>`;
+        const title = verdict === 'undefined' && !c?.adapter_fault
+          ? ' title="not covered: this subject has no surface for the question"'
+          : why;
+        return `<td><span class="v ${esc(klass)}"${title}>${label === '&ndash;' ? label : esc(label)}</span></td>`;
       }).join('');
       const partial = corpus.fixtures[s.id]?.truth?.gap ? ' <span class="hash">partial</span>' : '';
       return `    <tr><td class="sid">${esc(s.id)}</td><td class="sname">${esc(s.name)}${partial}</td>${cells}</tr>`;

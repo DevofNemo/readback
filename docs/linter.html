@@ -5,85 +5,111 @@
 <title>The linter, and what it got wrong - Readback</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-  /* The same system as the report: hairlines rather than cards, one hue kept
-     for a reading that disagrees, and every measured value in the same
-     monospace so that a column of them can be compared by eye. */
+  /* The same panel grammar as the report, so the site reads as one device:
+     magenta for a commanded value, red for a warning, amber for a caution,
+     cyan for data, and everything normal quiet. */
   :root {
-    --bg: #fbfbfc; --surface: #ffffff; --fg: #15181d; --soft: #5e636d;
-    --line: #dde0e6; --rule: #eceef2; --signal: #b5331c;
+    color-scheme: dark;
+    --panel: #0b0f15; --raised: #121923; --inset: #0e141c;
+    --rule: #1e2834; --rule-bright: #2f3f52;
+    --fg: #dbe4ef; --dim: #7a8a9d; --faint: #4d5c6e;
+    --target: #e59ae0; --data: #6cc9dd; --warning: #ff5f52;
     --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0d0f12; --surface: #14171c; --fg: #e7e9ef; --soft: #8c929d;
-      --line: #242931; --rule: #1b1f25; --signal: #ff7f61; color-scheme: dark;
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      color-scheme: light;
+      --panel: #f6f7f9; --raised: #ffffff; --inset: #eef1f5;
+      --rule: #dde3ea; --rule-bright: #b9c4d0;
+      --fg: #11161d; --dim: #5a6673; --faint: #8b97a5;
+      --target: #a4329b; --data: #1a6f85; --warning: #c0271c;
     }
   }
-  :root[data-theme="dark"] {
-    --bg: #0d0f12; --surface: #14171c; --fg: #e7e9ef; --soft: #8c929d;
-    --line: #242931; --rule: #1b1f25; --signal: #ff7f61; color-scheme: dark;
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --panel: #f6f7f9; --raised: #ffffff; --inset: #eef1f5;
+    --rule: #dde3ea; --rule-bright: #b9c4d0;
+    --fg: #11161d; --dim: #5a6673; --faint: #8b97a5;
+    --target: #a4329b; --data: #1a6f85; --warning: #c0271c;
   }
   body {
-    background: var(--bg); color: var(--fg); font-family: var(--sans);
+    background: var(--panel); color: var(--fg); font-family: var(--sans);
     line-height: 1.65; font-variant-numeric: tabular-nums;
   }
   p, li { overflow-wrap: anywhere; }
   .wrap {
-    max-width: 52rem; margin: 0 auto;
+    max-width: 54rem; margin: 0 auto;
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
-    padding-block: 3rem 4rem;
+    padding-block: 2rem 4rem;
   }
+  nav { margin-bottom: 1.4rem; }
+  nav a {
+    font-family: var(--mono); font-size: .68rem; letter-spacing: .1em;
+    text-transform: uppercase; text-decoration: none; color: var(--dim);
+    border: 1px solid var(--rule); padding: .3rem .65rem; background: var(--inset);
+  }
+  nav a:hover { color: var(--fg); border-color: var(--rule-bright); }
   h1 {
-    font-size: 1.9rem; font-weight: 600; letter-spacing: -0.03em;
-    margin: 0 0 1.2rem; text-wrap: balance;
-    border-bottom: 2px solid var(--fg); padding-bottom: .9rem;
+    font-size: 1.8rem; font-weight: 600; letter-spacing: -0.03em;
+    margin: 0 0 1.4rem; text-wrap: balance;
+    border: 1px solid var(--rule); border-top: 2px solid var(--rule-bright);
+    background: var(--raised); padding: 1.2rem 1.3rem;
   }
   h2 {
-    font-size: 1rem; font-weight: 600; margin: 2.8rem 0 .7rem;
-    letter-spacing: .01em; padding-top: .9rem; border-top: 1px solid var(--line);
+    font-family: var(--mono); font-size: .74rem; font-weight: 600;
+    letter-spacing: .16em; text-transform: uppercase; color: var(--fg);
+    margin: 2.8rem 0 .9rem; padding-bottom: .5rem;
+    border-bottom: 1px solid var(--rule-bright);
   }
-  h3 { font-size: .92rem; font-weight: 600; margin: 1.8rem 0 .4rem; }
-  p { margin: .75rem 0; max-width: 40rem; }
+  h3 {
+    font-family: var(--mono); font-size: .7rem; font-weight: 500;
+    letter-spacing: .12em; text-transform: uppercase; color: var(--dim);
+    margin: 1.8rem 0 .4rem;
+  }
+  p { margin: .8rem 0; max-width: 42rem; }
   code {
-    font-family: var(--mono); font-size: .85em; color: var(--fg);
-    background: color-mix(in srgb, var(--soft) 10%, transparent);
-    border-radius: 3px; padding: .05em .3em; overflow-wrap: anywhere;
+    font-family: var(--mono); font-size: .85em; color: var(--data);
+    background: var(--inset); border: 1px solid var(--rule);
+    border-radius: 2px; padding: .05em .3em; overflow-wrap: anywhere;
   }
   pre {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
-    padding: .85rem 1rem; overflow-x: auto;
+    background: var(--inset); border: 1px solid var(--rule);
+    border-left: 3px solid var(--rule-bright);
+    padding: .9rem 1.1rem; overflow-x: auto;
   }
-  pre code { background: none; padding: 0; font-size: .8rem; }
-  a { color: var(--fg); text-decoration-color: var(--line); text-underline-offset: 3px; }
-  a:hover { text-decoration-color: var(--fg); }
+  pre code { background: none; border: 0; padding: 0; font-size: .8rem; color: var(--fg); }
+  a { color: var(--data); text-underline-offset: 3px; }
   table {
-    border-collapse: collapse; width: 100%; font-size: .85rem; margin: 1.1rem 0;
-    display: block; overflow-x: auto;
+    border-collapse: collapse; width: 100%; font-size: .82rem; margin: 1.2rem 0;
+    display: block; overflow-x: auto; border: 1px solid var(--rule);
+    background: var(--raised);
   }
-  th, td { text-align: left; padding: .4rem .7rem; border-bottom: 1px solid var(--rule); min-width: 0; }
-  thead th { border-bottom: 1px solid var(--line); }
-  th {
-    font-size: .68rem; font-weight: 500; text-transform: uppercase;
-    letter-spacing: .07em; color: var(--soft);
+  th, td {
+    text-align: left; padding: .45rem .75rem;
+    border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule);
+    min-width: 0;
   }
-  td code { background: none; padding: 0; color: var(--soft); }
-  ul, ol { padding-left: 1.3rem; max-width: 40rem; }
+  th:last-child, td:last-child { border-right: 0; }
+  thead th {
+    background: var(--inset); border-bottom: 1px solid var(--rule-bright);
+    font-family: var(--mono); font-size: .62rem; font-weight: 500;
+    text-transform: uppercase; letter-spacing: .12em; color: var(--dim);
+  }
+  td code { background: none; border: 0; padding: 0; }
+  ul, ol { padding-left: 1.3rem; max-width: 42rem; }
   li { margin: .3rem 0; }
-  hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+  hr { border: 0; border-top: 1px solid var(--rule-bright); margin: 2.2rem 0; }
   blockquote {
-    margin: 1.1rem 0; padding: .1rem 0 .1rem 1.1rem;
-    border-left: 2px solid var(--line); color: var(--soft);
+    margin: 1.2rem 0; padding: .7rem 1rem;
+    border: 1px solid var(--rule); border-left: 3px solid var(--target);
+    background: var(--inset); color: var(--dim);
   }
-  nav {
-    font-size: .8rem; margin-bottom: 1.8rem;
-  }
-  nav a { color: var(--soft); text-decoration: none; border-bottom: 1px solid var(--line); }
-  nav a:hover { color: var(--fg); border-bottom-color: var(--fg); }
-  strong { font-weight: 600; }
+  blockquote p { margin: .3rem 0; }
+  strong { font-weight: 600; color: var(--fg); }
   img { max-width: 100%; }
 </style>
 <div class="wrap">
