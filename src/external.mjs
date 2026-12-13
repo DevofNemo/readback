@@ -16,6 +16,7 @@
 // falls over is telling its operator something.
 
 import { spawn } from 'node:child_process';
+import { isReply } from './verdict.mjs';
 import fs from 'node:fs/promises';
 
 /** Whether a built binary is actually there and executable. */
@@ -57,9 +58,16 @@ export function ask(binaryPath, request, { timeoutMs = 20000 } = {}) {
       reject(new Error(`the reader did not answer within ${timeoutMs}ms`));
     }, timeoutMs);
 
-    child.stdout.on('data', (d) => { out += d; });
-    child.stderr.on('data', (d) => { err += d; });
+    // A reader that never stops talking should not take the process down with
+    // it, so the buffers are capped.
+    const CAP = 4 * 1024 * 1024;
+    child.stdout.on('data', (d) => { if (out.length < CAP) out += d; });
+    child.stderr.on('data', (d) => { if (err.length < CAP) err += d; });
     child.on('error', (e) => { clearTimeout(timer); reject(e); });
+    // A reader that exits before reading its input makes this pipe break. That
+    // is the child's problem and is reported by its exit code, not by an
+    // unhandled error event here.
+    child.stdin.on('error', () => {});
     child.on('close', (code) => {
       clearTimeout(timer);
       if (code !== 0) {
@@ -73,8 +81,11 @@ export function ask(binaryPath, request, { timeoutMs = 20000 } = {}) {
         reject(new Error(`the reader printed something that is not a reply: ${out.trim().slice(0, 160)}`));
         return;
       }
-      if (!('value' in reply) && !('absent' in reply) && !('unsupported' in reply)) {
-        reject(new Error('the reply names none of value, absent or unsupported'));
+      // Written this way because `'value' in null` is a TypeError, and a reader
+      // printing `null` is exactly the kind of thing this guard is for.
+      if (!isReply(reply)) {
+        reject(new Error(
+          `the reply names none of value, absent or unsupported: ${JSON.stringify(reply)?.slice(0, 120)}`));
         return;
       }
       resolve(reply);

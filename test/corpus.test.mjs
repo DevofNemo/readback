@@ -61,7 +61,7 @@ test('the corpus digest follows its content', () => {
 });
 
 test('the offline subject runs the whole corpus without crashing', async () => {
-  const subjects = await loadSubjects(['js-sdk']);
+  const { subjects } = await loadSubjects(['js-sdk']);
   assert.equal(subjects.length, 1);
   const result = await run({ subjects, corpus });
   assert.equal(result.tally.cells, corpus.shapes.length);
@@ -69,7 +69,7 @@ test('the offline subject runs the whole corpus without crashing', async () => {
 });
 
 test('the result hash ignores timestamps and follows verdicts', async () => {
-  const subjects = await loadSubjects(['js-sdk']);
+  const { subjects } = await loadSubjects(['js-sdk']);
   const a = await run({ subjects, corpus });
   await new Promise((r) => setTimeout(r, 1100));
   const b = await run({ subjects, corpus });
@@ -96,7 +96,7 @@ test('a withdrawn finding stays on the record', () => {
 test('the language decoders agree with each other where they both answer', async (t) => {
   // The external readers are separate binaries. If they are not built, this is
   // nothing to fail over; the check is skipped and CI says so.
-  const subjects = await loadSubjects(['js-sdk', 'go-sdk', 'rust-xdr']);
+  const { subjects } = await loadSubjects(['js-sdk', 'go-sdk', 'rust-xdr']);
   const external = subjects.filter((s) => s.id !== 'js-sdk');
   if (external.length === 0) {
     t.skip('no external reader is built; run npm run build:readers');

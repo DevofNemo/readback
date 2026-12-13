@@ -114,6 +114,19 @@ export function buildReport(result, corpus, sightings = null) {
     background: var(--card);
   }
   nav.pages a:hover { border-color: var(--accent); }
+  .case { border: 1px solid var(--line); border-radius: 12px; background: var(--card);
+          padding: 1.1rem 1.2rem; margin: 1.2rem 0 0; }
+  .case .q { font-size: 1rem; margin: 0 0 .2rem; }
+  .case .tx { font-family: var(--mono); font-size: .68rem; color: var(--soft);
+              word-break: break-all; overflow-wrap: anywhere; margin-bottom: 1rem; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .7rem; }
+  .col { border: 1px solid var(--line); border-radius: 9px; padding: .7rem .8rem; min-width: 0; }
+  .col .who { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em;
+              color: var(--soft); margin-bottom: .3rem; }
+  .col .val { font-family: var(--mono); font-size: 1.05rem; overflow-wrap: anywhere; }
+  .col .val.bad { color: var(--bad); font-size: .88rem; }
+  .col .val.good { color: var(--ok); }
+  .col .note { font-size: .76rem; color: var(--soft); margin-top: .35rem; }
 </style>
 <div class="wrap">
 
@@ -142,6 +155,15 @@ export function buildReport(result, corpus, sightings = null) {
   <span>${esc(result.finished.slice(0, 19))}Z</span>
 </div>
 
+${!result.measurement ? '' : `<p style="color:var(--soft);font-size:.86rem;max-width:42rem">
+  ${result.measurement.frozen} of these measurements read bytes frozen into this repository, and
+  stay true for as long as those bytes do. ${result.measurement.live} were taken against a
+  running service
+  ${result.measurement.live_subjects.length ? `(<code>${result.measurement.live_subjects.map(esc).join('</code>, <code>')}</code>)` : ''}
+  at the time above, and say nothing about that service afterwards. If a maintainer fixes
+  something tomorrow, this page will not know. Re-run it to find out.
+</p>`}
+
 <div class="tally">
   <div><b>${t.handled}</b><small>handled</small></div>
   <div><b class="${t.wrong ? 'bad' : ''}">${t.wrong}</b><small>wrong</small></div>
@@ -149,7 +171,50 @@ export function buildReport(result, corpus, sightings = null) {
   <div><b>${t.undefined}</b><small>not covered</small></div>
 </div>
 
-<h2>Where to start</h2>
+${(() => {
+  // One shape, told as a story, before any table. A visitor who reads nothing
+  // else should still leave knowing what this project is for.
+  const cells = result.cells.filter((c) => c.shape === 'H1');
+  if (!cells.length) return '';
+  const truth = corpus.fixtures.H1?.truth;
+  const shape = corpus.shapes.find((s) => s.id === 'H1');
+  const agreed = cells.filter((c) => c.verdict === 'handled');
+  const failed = cells.filter((c) => c.verdict === 'wrong');
+  if (!truth || !failed.length) return '';
+  const stroops = BigInt(truth.answer.amount_stroops ?? '0');
+  const units = `${stroops / 10000000n}.${String(stroops % 10000000n).padStart(7, '0')}`;
+  return `<h2>One transaction, two answers</h2>
+<div class="case">
+  <p class="q">${esc(shape.question)}</p>
+  <div class="tx">${esc(cells[0].evidence)}</div>
+  <div class="cols">
+    <div class="col">
+      <div class="who">What the ledger recorded</div>
+      <div class="val good">${esc(units)}</div>
+      <div class="note">XLM, read from the transaction result with the canonical decoder.</div>
+    </div>
+    <div class="col">
+      <div class="who">${esc(agreed.map((c) => c.subject).join(', '))}</div>
+      <div class="val good">${esc(units)}</div>
+      <div class="note">${agreed.length} decoder${agreed.length === 1 ? '' : 's'}, ${agreed.length === 1 ? 'it reaches' : 'all reach'} the amount in the result.</div>
+    </div>
+    <div class="col">
+      <div class="who">${esc(failed[0].subject)}</div>
+      <div class="val bad">no amount at all</div>
+      <div class="note">The record names an account and a destination. There is no amount field on it.</div>
+    </div>
+  </div>
+</div>
+<p>
+  An account merge moves an entire balance and the operation never says how much. The figure
+  exists only in the transaction result. Software that walks operations and stops there reports
+  this transfer as zero, and the error is the whole balance of the account that closed. Nothing
+  crashes. Nothing warns. That is the kind of failure this corpus is built to find, fifty-one
+  times over.
+</p>
+
+<h2>Where to start</h2>`;
+})()}
 <p>
   If you maintain something that reads the Stellar ledger, the
   <a href="hardening.html">hardening guide</a> is the page to read: every item in it came out of
@@ -293,6 +358,9 @@ ${findings.length === 0
     <dt>truth from</dt><dd>${esc(shape.truth)}</dd>
     <dt>evidence</dt><dd class="hash">${esc(c.evidence)}</dd>
     <dt>reproduce</dt><dd class="hash">${esc(c.reproduce)}</dd>
+    <dt>measured</dt><dd>${c.source === 'live'
+      ? `against a running service on ${esc(result.finished.slice(0, 10))}; true of it then, not necessarily now`
+      : 'against bytes frozen in this repository, so it does not go stale'}</dd>
     <dt>disclosure</dt><dd>${esc(c.disclosure ?? 'none')}${c.disclosure_note ? ` &middot; ${esc(c.disclosure_note)}` : ''}</dd>
   </dl>
 </div>`;

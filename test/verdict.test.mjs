@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { grade, crashed, sameValue } from '../src/verdict.mjs';
+import { grade, crashed, sameValue, isReply } from '../src/verdict.mjs';
 
 const shape = {
   id: 'H1',
@@ -42,7 +42,7 @@ test('no surface for the question is not graded at all', () => {
 });
 
 test('a crash is kept apart from a wrong answer', () => {
-  const r = crashed(shape, new Error('offset is out of bounds'));
+  const r = crashed(new Error('offset is out of bounds'));
   assert.equal(r.verdict, 'crashed');
   // A crash is visible to its operator, so it does not inherit the shape's
   // silent-failure severity.
@@ -86,4 +86,34 @@ test('null and absent are not the same as a value', () => {
   assert.ok(!sameValue(null, '0'));
   assert.ok(!sameValue(undefined, ''));
   assert.ok(sameValue(null, null));
+});
+
+test('a reply naming none of the three is the adapter\'s fault, not the subject\'s', () => {
+  // This is the distinction the whole project is about, turned on the kit
+  // itself: a mistake here must not become an accusation against somebody
+  // else's software.
+  for (const bad of [undefined, null, {}, 'ok', 42, { valu: 1 }, { Value: 1 }]) {
+    const r = grade(shape, truth, bad);
+    assert.equal(r.verdict, 'crashed', `${JSON.stringify(bad)} should be an adapter fault`);
+    assert.equal(r.adapter_fault, true);
+    assert.notEqual(r.verdict, 'wrong', 'a broken adapter must never accuse the subject');
+  }
+});
+
+test('the three real reply shapes are recognised', () => {
+  assert.ok(isReply({ value: {} }));
+  assert.ok(isReply({ absent: 'x' }));
+  assert.ok(isReply({ unsupported: 'x' }));
+  assert.ok(!isReply(null));
+  assert.ok(!isReply(undefined));
+  assert.ok(!isReply('value'));
+  assert.ok(!isReply({}));
+});
+
+test('an empty value object is still an answer, and a wrong one', () => {
+  // Distinct from the case above: the adapter did reply properly, it just
+  // answered nothing, which is the subject failing to produce the field.
+  const r = grade(shape, truth, { value: {} });
+  assert.equal(r.verdict, 'wrong');
+  assert.notEqual(r.adapter_fault, true);
 });

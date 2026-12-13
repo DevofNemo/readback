@@ -82,6 +82,19 @@
     background: var(--card);
   }
   nav.pages a:hover { border-color: var(--accent); }
+  .case { border: 1px solid var(--line); border-radius: 12px; background: var(--card);
+          padding: 1.1rem 1.2rem; margin: 1.2rem 0 0; }
+  .case .q { font-size: 1rem; margin: 0 0 .2rem; }
+  .case .tx { font-family: var(--mono); font-size: .68rem; color: var(--soft);
+              word-break: break-all; overflow-wrap: anywhere; margin-bottom: 1rem; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .7rem; }
+  .col { border: 1px solid var(--line); border-radius: 9px; padding: .7rem .8rem; min-width: 0; }
+  .col .who { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em;
+              color: var(--soft); margin-bottom: .3rem; }
+  .col .val { font-family: var(--mono); font-size: 1.05rem; overflow-wrap: anywhere; }
+  .col .val.bad { color: var(--bad); font-size: .88rem; }
+  .col .val.good { color: var(--ok); }
+  .col .note { font-size: .76rem; color: var(--soft); margin-top: .35rem; }
 </style>
 <div class="wrap">
 
@@ -107,8 +120,17 @@
   <span>51 shapes</span>
   <span>network testnet</span>
   <span>measured 110 of 204</span>
-  <span>2026-12-13T14:21:12Z</span>
+  <span>2026-12-13T14:28:40Z</span>
 </div>
+
+<p style="color:var(--soft);font-size:.86rem;max-width:42rem">
+  72 of these measurements read bytes frozen into this repository, and
+  stay true for as long as those bytes do. 38 were taken against a
+  running service
+  (<code>horizon</code>)
+  at the time above, and say nothing about that service afterwards. If a maintainer fixes
+  something tomorrow, this page will not know. Re-run it to find out.
+</p>
 
 <div class="tally">
   <div><b>106</b><small>handled</small></div>
@@ -116,6 +138,36 @@
   <div><b>0</b><small>crashed</small></div>
   <div><b>94</b><small>not covered</small></div>
 </div>
+
+<h2>One transaction, two answers</h2>
+<div class="case">
+  <p class="q">How much was transferred by this account merge?</p>
+  <div class="tx">e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f</div>
+  <div class="cols">
+    <div class="col">
+      <div class="who">What the ledger recorded</div>
+      <div class="val good">9999.9999900</div>
+      <div class="note">XLM, read from the transaction result with the canonical decoder.</div>
+    </div>
+    <div class="col">
+      <div class="who">go-sdk, js-sdk, rust-xdr</div>
+      <div class="val good">9999.9999900</div>
+      <div class="note">3 decoders, all reach the amount in the result.</div>
+    </div>
+    <div class="col">
+      <div class="who">horizon</div>
+      <div class="val bad">no amount at all</div>
+      <div class="note">The record names an account and a destination. There is no amount field on it.</div>
+    </div>
+  </div>
+</div>
+<p>
+  An account merge moves an entire balance and the operation never says how much. The figure
+  exists only in the transaction result. Software that walks operations and stops there reports
+  this transfer as zero, and the error is the whole balance of the account that closed. Nothing
+  crashes. Nothing warns. That is the kind of failure this corpus is built to find, fifty-one
+  times over.
+</p>
 
 <h2>Where to start</h2>
 <p>
@@ -325,6 +377,7 @@
     <dt>truth from</dt><dd>result.operations[0] -&gt; account_merge_result.success, an int64 of stroops</dd>
     <dt>evidence</dt><dd class="hash">e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f</dd>
     <dt>reproduce</dt><dd class="hash">readback run --shape H1 --subject horizon</dd>
+    <dt>measured</dt><dd>against a running service on 2026-12-13; true of it then, not necessarily now</dd>
     <dt>disclosure</dt><dd>none &middot; Not yet reported. The account merge record carries no amount field.</dd>
   </dl>
 </div>
@@ -341,6 +394,7 @@
     <dt>truth from</dt><dd>result.operations[0] -&gt; create_claimable_balance_result.balance_id, absent from the operation</dd>
     <dt>evidence</dt><dd class="hash">7251afc71eef698704990c478d42d0a9f7f858fde1164b5a6247ebc0027b879b</dd>
     <dt>reproduce</dt><dd class="hash">readback run --shape H6 --subject horizon</dd>
+    <dt>measured</dt><dd>against a running service on 2026-12-13; true of it then, not necessarily now</dd>
     <dt>disclosure</dt><dd>none &middot; Not yet reported. The create record carries no balance id, which the result assigned.</dd>
   </dl>
 </div>
@@ -357,6 +411,7 @@
     <dt>truth from</dt><dd>result path_payment offers_claimed -&gt; liquidity_pool, and the envelope destination muxed id</dd>
     <dt>evidence</dt><dd class="hash">baadfd15b3e81d7325ce5e58d3ded6a94a149dba91995d167b1d8b2e3f2ef5de</dd>
     <dt>reproduce</dt><dd class="hash">readback run --shape X3 --subject horizon</dd>
+    <dt>measured</dt><dd>against a running service on 2026-12-13; true of it then, not necessarily now</dd>
     <dt>disclosure</dt><dd>none &middot; Not yet reported. A payment filled by a liquidity pool shows an empty path and no trades.</dd>
   </dl>
 </div>
@@ -373,6 +428,7 @@
     <dt>truth from</dt><dd>result.operations[0] -&gt; change_trust_result: op_cannot_delete</dd>
     <dt>evidence</dt><dd class="hash">f2b9db6c5360f96c69e1cfd23cc0fb53bb8d2440a469d9c62b2e3a001d60e647</dd>
     <dt>reproduce</dt><dd class="hash">readback run --shape D5 --subject horizon</dd>
+    <dt>measured</dt><dd>against a running service on 2026-12-13; true of it then, not necessarily now</dd>
     <dt>disclosure</dt><dd>none &middot; Not yet reported. A stored failed transaction serves no operation result codes. The cause is recoverable from result_xdr, so this is the mildest of the four.</dd>
   </dl>
 </div>

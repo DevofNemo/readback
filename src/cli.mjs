@@ -18,15 +18,45 @@ const MARK = {
   undefined: '-   ',
 };
 
+/**
+ * Reading the command line.
+ *
+ * A kit whose subject is software that fails quietly should not fail quietly
+ * itself. A flag with no value, an unknown flag and a filter that matches
+ * nothing all stop here with a message, rather than running zero shapes and
+ * printing a confident "measured 0 of 0".
+ */
 function parse(argv) {
   const args = { command: argv[0] ?? 'help', shapes: null, subjects: null, out: null, json: false };
+  const fail = (message) => { console.error(`readback: ${message}`); process.exit(2); };
+
+  const takeValue = (flag, i) => {
+    const value = argv[i + 1];
+    if (value === undefined || value.startsWith('-')) fail(`${flag} needs a value`);
+    return value;
+  };
+
   for (let i = 1; i < argv.length; i += 1) {
     const a = argv[i];
-    if (a === '--shape' || a === '-s') args.shapes = (argv[++i] ?? '').split(',').filter(Boolean);
-    else if (a === '--subject') args.subjects = (argv[++i] ?? '').split(',').filter(Boolean);
-    else if (a === '--out' || a === '-o') args.out = argv[++i];
-    else if (a === '--json') args.json = true;
-    else if (a === '--group' || a === '-g') args.group = argv[++i];
+    if (a === '--shape' || a === '-s') {
+      args.shapes = takeValue(a, i).split(',').map((s) => s.trim()).filter(Boolean);
+      i += 1;
+      if (!args.shapes.length) fail(`${a} needs at least one shape id`);
+    } else if (a === '--subject') {
+      args.subjects = takeValue(a, i).split(',').map((s) => s.trim()).filter(Boolean);
+      i += 1;
+      if (!args.subjects.length) fail('--subject needs at least one subject id');
+    } else if (a === '--out' || a === '-o') {
+      args.out = takeValue(a, i);
+      i += 1;
+    } else if (a === '--group' || a === '-g') {
+      args.group = takeValue(a, i);
+      i += 1;
+    } else if (a === '--json') {
+      args.json = true;
+    } else {
+      fail(`unknown option ${a}. Run \`readback help\` for the list.`);
+    }
   }
   return args;
 }
@@ -73,11 +103,25 @@ if (args.command === 'list') {
   process.exit(0);
 }
 
-const subjects = await loadSubjects(args.subjects);
+const { subjects, skipped } = await loadSubjects(args.subjects);
+
+if (args.subjects) {
+  const found = subjects.map((s) => s.id);
+  const unknown = args.subjects.filter(
+    (id) => !found.includes(id) && !skipped.some((s) => s.id === id));
+  if (unknown.length) {
+    console.error(`readback: no such subject: ${unknown.join(', ')}`);
+    console.error(`available: ${found.concat(skipped.map((s) => s.id)).join(', ')}`);
+    process.exit(2);
+  }
+}
 
 if (args.command === 'subjects') {
   for (const s of subjects) {
     console.log(`${s.id.padEnd(12)} ${String(s.subject_class).padEnd(9)} ${s.describe}`);
+  }
+  for (const s of skipped) {
+    console.log(`${s.id.padEnd(12)} ${'skipped'.padEnd(9)} ${s.reason}`);
   }
   process.exit(0);
 }
@@ -93,6 +137,22 @@ if (!subjects.length) {
   process.exit(1);
 }
 
+if (args.shapes) {
+  const known = new Set(corpus.shapes.map((s) => s.id));
+  const unknown = args.shapes.filter((id) => !known.has(id));
+  if (unknown.length) {
+    console.error(`readback: no such shape: ${unknown.join(', ')}`);
+    console.error('run `readback list` for the corpus.');
+    process.exit(2);
+  }
+}
+
+if (args.group && !corpus.groups[args.group]) {
+  console.error(`readback: no such group: ${args.group}`);
+  console.error(`groups: ${Object.keys(corpus.groups).join(', ')}`);
+  process.exit(2);
+}
+
 let shapeIds = args.shapes;
 if (args.group) {
   const inGroup = corpus.shapes.filter((s) => s.group === args.group).map((s) => s.id);
@@ -102,10 +162,16 @@ if (args.group) {
 const printing = !args.json;
 let lastShape = null;
 
+if (shapeIds && shapeIds.length === 0) {
+  console.error('readback: that combination of filters selects no shapes.');
+  process.exit(2);
+}
+
 const result = await run({
   subjects,
   corpus,
   shapeIds,
+  skipped,
   onResult: printing ? (cell, shape) => {
     if (cell.shape !== lastShape) {
       console.log(`\n${shape.id}  ${shape.name}`);

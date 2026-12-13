@@ -8,6 +8,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { grade, crashed } from './verdict.mjs';
+import { pathToFileURL } from 'node:url';
 
 // The tool's own version, read from its manifest so the two cannot drift.
 const TOOL_VERSION = JSON.parse(
@@ -69,7 +70,8 @@ export async function loadSubjects(names) {
   const loaded = [];
   const skipped = [];
   for (const file of files) {
-    const mod = await import(path.join(dir, file));
+    // An absolute path has to be a file URL, or this fails on Windows.
+    const mod = await import(pathToFileURL(path.join(dir, file)).href);
     const subject = mod.default;
     if (!subject?.id) continue;
     if (names?.length && !names.includes(subject.id)) continue;
@@ -87,8 +89,9 @@ export async function loadSubjects(names) {
     loaded.push(subject);
   }
   loaded.sort((a, b) => a.id.localeCompare(b.id));
-  loaded.skipped = skipped;
-  return loaded;
+  // Returned as a pair rather than as a property hung on the array, so that a
+  // caller filtering the list does not silently drop the skipped record.
+  return { subjects: loaded, skipped };
 }
 
 /**
@@ -96,7 +99,7 @@ export async function loadSubjects(names) {
  * Returns a result document, which is what the report and the attestation hash
  * are both built from.
  */
-export async function run({ subjects, corpus, shapeIds = null, onResult = null }) {
+export async function run({ subjects, corpus, shapeIds = null, skipped = [], onResult = null }) {
   const started = new Date().toISOString();
   const cells = [];
 
@@ -111,7 +114,7 @@ export async function run({ subjects, corpus, shapeIds = null, onResult = null }
         const reply = await subject.answer(shape, fixture);
         outcome = grade(shape, fixture.truth.answer, reply);
       } catch (e) {
-        outcome = crashed(shape, e);
+        outcome = crashed(e);
       }
       const cell = {
         shape: shape.id,
@@ -120,6 +123,11 @@ export async function run({ subjects, corpus, shapeIds = null, onResult = null }
         subject_class: subject.subject_class,
         ...outcome,
         evidence: fixture.transactions[0]?.hash ?? null,
+        // A measurement against frozen bytes stays true for as long as the
+        // bytes do, which is forever. A measurement against a running service
+        // is true of that service at that moment and no longer, so the two are
+        // marked apart rather than averaged into one timestamp.
+        source: subject.needs_network ? 'live' : 'frozen',
         // A finding nobody can re-run is an assertion. This is the command.
         reproduce: `readback run --shape ${shape.id} --subject ${subject.id}`,
         gap: fixture.truth.gap ?? null,
@@ -152,7 +160,15 @@ export async function run({ subjects, corpus, shapeIds = null, onResult = null }
     subjects: subjects.map((s) => ({
       id: s.id, subject_class: s.subject_class, describe: s.describe, version: s.version ?? null,
     })),
-    subjects_skipped: subjects.skipped ?? [],
+    subjects_skipped: skipped,
+    measurement: {
+      frozen: cells.filter((c) => c.source === 'frozen' && c.verdict !== 'undefined').length,
+      live: cells.filter((c) => c.source === 'live' && c.verdict !== 'undefined').length,
+      live_subjects: subjects.filter((s) => s.needs_network).map((s) => s.id),
+      note: 'Frozen measurements read bytes captured once and stored in this repository; they '
+        + 'stay true as long as the bytes do. Live measurements were taken against a running '
+        + 'service at the time stated, and say nothing about that service afterwards.',
+    },
     tally: {
       handled: tally.handled ?? 0,
       crashed: tally.crashed ?? 0,

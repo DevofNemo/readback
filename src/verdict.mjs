@@ -26,6 +26,12 @@
 export const VERDICTS = ['handled', 'crashed', 'wrong', 'undefined'];
 export const SEVERITIES = ['critical', 'high', 'medium', 'low', 'none'];
 
+/** Whether a value is one of the three shapes a subject may reply with. */
+export function isReply(reply) {
+  return Boolean(reply) && typeof reply === 'object'
+    && ('value' in reply || 'absent' in reply || 'unsupported' in reply);
+}
+
 /** Values are compared as text, so that a BigInt, a number and a string agree. */
 export function sameValue(a, b) {
   if (a === null || a === undefined || b === null || b === undefined) {
@@ -72,8 +78,22 @@ export function grade(shape, truth, reply) {
     };
   }
 
+  // A reply that names none of the three is an adapter fault, not an answer.
+  // Grading it as wrong would turn a mistake in this kit into an accusation
+  // against somebody else's software, which is the failure this project exists
+  // to describe. It is reported as a fault of the adapter instead.
+  if (!reply || typeof reply !== 'object' || !('value' in reply)) {
+    return {
+      verdict: 'crashed',
+      severity: 'low',
+      detail: 'the adapter returned a reply naming none of value, absent or unsupported: '
+        + `${JSON.stringify(reply)?.slice(0, 120)}`,
+      adapter_fault: true,
+    };
+  }
+
   const expected = pick(truth, shape.primary);
-  const actual = reply?.value ?? {};
+  const actual = reply.value ?? {};
   const disagreements = shape.primary.filter((k) => !sameValue(expected[k], actual[k]));
 
   if (disagreements.length === 0) {
@@ -89,7 +109,7 @@ export function grade(shape, truth, reply) {
   };
 }
 
-export function crashed(shape, error) {
+export function crashed(error) {
   return {
     verdict: 'crashed',
     // A crash is visible, so it does not carry the shape's silent-failure
