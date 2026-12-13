@@ -24,6 +24,17 @@ jobs:
       # name the shape it claims, and every compared key must exist in the
       # captured answer. A corpus that fails this is making claims it cannot
       # support.
+      # The readers in other languages are separate programs. Building them here
+      # means the cross-language agreement check actually runs in CI rather
+      # than being skipped.
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: readers/go/go.sum
+
+      - name: build the external readers
+        run: npm run build:readers
+
       - name: unit tests
         run: npm test
 
@@ -33,12 +44,34 @@ jobs:
       # The offline subject needs no network, so the kit's own result is
       # reproducible on a clean runner. A changed verdict shows up here as a
       # changed result hash.
-      - name: run the offline subject
-        run: node src/cli.mjs run --subject js-sdk --json > /tmp/offline.json
+      - name: run the offline subjects
+        run: node src/cli.mjs run --subject js-sdk,go-sdk,rust-xdr --json > /tmp/offline.json
+
+      - name: the language decoders agree with each other
+        run: |
+          node -e "
+            const r = require('/tmp/offline.json');
+            const byShape = new Map();
+            for (const c of r.cells) {
+              if (c.verdict === 'undefined') continue;
+              if (!byShape.has(c.shape)) byShape.set(c.shape, []);
+              byShape.get(c.shape).push(c);
+            }
+            let compared = 0, bad = [];
+            for (const [shape, cells] of byShape) {
+              if (cells.length < 2) continue;
+              compared++;
+              if (new Set(cells.map(c => c.verdict)).size > 1) bad.push(shape);
+            }
+            console.log('shapes read by two or more decoders:', compared);
+            console.log('disagreements:', bad.length ? bad.join(', ') : 'none');
+            if (bad.length) process.exit(1);
+            if (compared === 0) { console.error('no shape was read by more than one decoder'); process.exit(1); }
+          "
 
       - name: the result hash is deterministic
         run: |
-          node src/cli.mjs run --subject js-sdk --json > /tmp/again.json
+          node src/cli.mjs run --subject js-sdk,go-sdk,rust-xdr --json > /tmp/again.json
           a=$(node -e "console.log(require('/tmp/offline.json').result_hash)")
           b=$(node -e "console.log(require('/tmp/again.json').result_hash)")
           echo "run 1: $a"

@@ -92,3 +92,32 @@ test('a withdrawn finding stays on the record', () => {
       `withdrawal ${w.id} is missing part of its record`);
   }
 });
+
+test('the language decoders agree with each other where they both answer', async (t) => {
+  // The external readers are separate binaries. If they are not built, this is
+  // nothing to fail over; the check is skipped and CI says so.
+  const subjects = await loadSubjects(['js-sdk', 'go-sdk', 'rust-xdr']);
+  const external = subjects.filter((s) => s.id !== 'js-sdk');
+  if (external.length === 0) {
+    t.skip('no external reader is built; run npm run build:readers');
+    return;
+  }
+
+  const result = await run({ subjects, corpus });
+  const byShape = new Map();
+  for (const cell of result.cells) {
+    if (cell.verdict === 'undefined') continue;
+    if (!byShape.has(cell.shape)) byShape.set(cell.shape, []);
+    byShape.get(cell.shape).push(cell);
+  }
+
+  let compared = 0;
+  for (const [shape, cells] of byShape) {
+    if (cells.length < 2) continue;
+    compared += 1;
+    const verdicts = new Set(cells.map((c) => c.verdict));
+    assert.equal(verdicts.size, 1,
+      `${shape} was read differently by ${cells.map((c) => `${c.subject}=${c.verdict}`).join(', ')}`);
+  }
+  assert.ok(compared > 0, 'no shape was answered by more than one decoder');
+});

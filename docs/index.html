@@ -89,15 +89,15 @@
   <span>digest 8420aa77b752ed08</span>
   <span>51 shapes</span>
   <span>network testnet</span>
-  <span>measured 88 of 102</span>
-  <span>2026-12-13T13:24:01Z</span>
+  <span>measured 110 of 204</span>
+  <span>2026-12-13T13:30:30Z</span>
 </div>
 
 <div class="tally">
-  <div><b>84</b><small>handled</small></div>
+  <div><b>106</b><small>handled</small></div>
   <div><b class="bad">4</b><small>wrong</small></div>
   <div><b>0</b><small>crashed</small></div>
-  <div><b>14</b><small>not covered</small></div>
+  <div><b>94</b><small>not covered</small></div>
 </div>
 
 <h2>How a verdict is reached</h2>
@@ -120,11 +120,29 @@
 <table class="matrix">
   <thead><tr><th>Subject</th><th>Class</th><th>What it is</th></tr></thead>
   <tbody>
+  <tr><td class="sid">go-sdk</td><td class="sid">sdk</td><td class="sname">github.com/stellar/go-stellar-sdk reading stored XDR, as a separate program <span class="hash">go-stellar-sdk v0.9.0</span></td></tr>
   <tr><td class="sid">horizon</td><td class="sid">api</td><td class="sname">Horizon REST API, read as an application developer reads it</td></tr>
   <tr><td class="sid">js-sdk</td><td class="sid">sdk</td><td class="sname">@stellar/stellar-sdk reading stored XDR <span class="hash">17.5.0</span></td></tr>
+  <tr><td class="sid">rust-xdr</td><td class="sid">sdk</td><td class="sname">the stellar-xdr crate reading stored XDR, as a separate program <span class="hash">stellar-xdr 30.0.0</span></td></tr>
   </tbody>
 </table>
 </div>
+
+<h2>Do the decoders agree with each other</h2>
+<p>
+  The expected answers in this corpus come from the canonical decoder, and the obvious question
+  is whether that decoder is right. 3 independent decoders in this
+  run read the same stored bytes in different languages:
+  <code>go-sdk</code>, <code>js-sdk</code>, <code>rust-xdr</code>.
+  11 shapes were answered by at least two of them.
+</p>
+<div class="tally">
+  <div><b>11</b><small>agreed</small></div>
+  <div><b class="">0</b><small>disagreed</small></div>
+</div>
+<p>Every shape read by more than one decoder produced the same verdict in each of them. An
+       expected answer that several implementations reproduce independently is an expected answer
+       rather than one library's opinion.</p>
 
 <h2>Conformance matrix</h2>
 <div class="legend">
@@ -136,69 +154,69 @@
 <div class="mwrap">
 <table class="matrix">
   <thead>
-    <tr><th>Shape</th><th>Name</th><th>horizon</th><th>js-sdk</th></tr>
+    <tr><th>Shape</th><th>Name</th><th>go-sdk</th><th>horizon</th><th>js-sdk</th><th>rust-xdr</th></tr>
   </thead>
   <tbody>
-    <tr class="grp"><td colspan="4">A &middot; Identity and address</td></tr>
-    <tr><td class="sid">A1</td><td class="sname">Payment to a muxed account</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">A2</td><td class="sname">Transfer to a muxed contract address</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">A3</td><td class="sname">Operation source differs from transaction source</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">A4</td><td class="sname">Fee paid by a different account</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">A5</td><td class="sname">Account merge into a muxed account</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">A6</td><td class="sname">Transaction signed by a non-source signer</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr class="grp"><td colspan="4">B &middot; Amount and precision</td></tr>
-    <tr><td class="sid">B1</td><td class="sname">Maximum amount</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">B2</td><td class="sname">A single stroop</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">B3</td><td class="sname">Offer price as a large ratio</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">B4</td><td class="sname">Path payment with a zero destination minimum</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">B5</td><td class="sname">Multi-operation transaction whose total overflows</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr class="grp"><td colspan="4">C &middot; Asset identity</td></tr>
-    <tr><td class="sid">C1</td><td class="sname">Five-character asset code</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">C2</td><td class="sname">Issued asset whose code is XLM</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">C3</td><td class="sname">Two assets with the same code in one transaction</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">C4</td><td class="sname">Pool share with no issuer</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">C5</td><td class="sname">Asset code of digits only</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr class="grp"><td colspan="4">D &middot; Authorization and trustlines</td></tr>
-    <tr><td class="sid">D1</td><td class="sname">Half-authorized trustline</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">D2</td><td class="sname">Clawback</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">D3</td><td class="sname">Clawback of a claimable balance</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">D4</td><td class="sname">Authorization revoked while offers are open</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">D5</td><td class="sname">Trustline that cannot be closed because a pool references it</td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">D6</td><td class="sname">Trustline created and authorized in one transaction</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr class="grp"><td colspan="4">E &middot; Sponsorship and set-aside balances</td></tr>
-    <tr><td class="sid">E1</td><td class="sname">Sponsored account creation</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">E2</td><td class="sname">Sponsorship revoked</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">E3</td><td class="sname">Claimable balance with several claimants and time conditions</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">E4</td><td class="sname">Claimable balance claimed by the second party</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">E5</td><td class="sname">Claimable balance with a nested predicate</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">E6</td><td class="sname">Trustline whose sponsor is later removed</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr class="grp"><td colspan="4">F &middot; Transaction level and new protocol</td></tr>
-    <tr><td class="sid">F1</td><td class="sname">Failed transaction that still consumed a fee</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">F2</td><td class="sname">Transaction with preconditions</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">F3</td><td class="sname">Transaction with one hundred operations</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">F4</td><td class="sname">Sequence number with a large jump</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">F5</td><td class="sname">Three distinct states of a memo</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">F6</td><td class="sname">Millisecond ledger close time</td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td></tr>
-    <tr><td class="sid">F7</td><td class="sname">Contract event with no matching operation</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">F8</td><td class="sname">Data entry that is not text</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr class="grp"><td colspan="4">G &middot; The Soroban seam</td></tr>
-    <tr><td class="sid">G1</td><td class="sname">One asset moving in both worlds</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">G2</td><td class="sname">Contract transfer made on behalf of another account</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">G3</td><td class="sname">Contract amount above the classic maximum</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">G4</td><td class="sname">Balance created with no classic operation</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">G5</td><td class="sname">Delegated authentication</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr class="grp"><td colspan="4">H &middot; What the operation does not say</td></tr>
-    <tr><td class="sid">H1</td><td class="sname">Merge amount lives only in the result</td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">H2</td><td class="sname">Inner result fee is always zero</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">H3</td><td class="sname">One offer operation, many trades of mixed types <span class="hash">partial</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">H4</td><td class="sname">Pool deposit that moves two balances at once</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">H5</td><td class="sname">One transaction under two identities</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">H6</td><td class="sname">Set-aside balance whose identity is only in the result</td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr class="grp"><td colspan="4">X &middot; Compositions</td></tr>
-    <tr><td class="sid">X1</td><td class="sname">Fee-bumped payment to a muxed account</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">X2</td><td class="sname">Clawback through a sponsored trustline</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">X3</td><td class="sname">Path payment through a pool to a muxed account</td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td></tr>
-    <tr><td class="sid">X4</td><td class="sname">Claimable balance created by a differing source, then clawed back</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr class="grp"><td colspan="6">A &middot; Identity and address</td></tr>
+    <tr><td class="sid">A1</td><td class="sname">Payment to a muxed account</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">A2</td><td class="sname">Transfer to a muxed contract address</td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">A3</td><td class="sname">Operation source differs from transaction source</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">A4</td><td class="sname">Fee paid by a different account</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">A5</td><td class="sname">Account merge into a muxed account</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">A6</td><td class="sname">Transaction signed by a non-source signer</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr class="grp"><td colspan="6">B &middot; Amount and precision</td></tr>
+    <tr><td class="sid">B1</td><td class="sname">Maximum amount</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">B2</td><td class="sname">A single stroop</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">B3</td><td class="sname">Offer price as a large ratio</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">B4</td><td class="sname">Path payment with a zero destination minimum</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">B5</td><td class="sname">Multi-operation transaction whose total overflows</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr class="grp"><td colspan="6">C &middot; Asset identity</td></tr>
+    <tr><td class="sid">C1</td><td class="sname">Five-character asset code</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">C2</td><td class="sname">Issued asset whose code is XLM</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">C3</td><td class="sname">Two assets with the same code in one transaction</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">C4</td><td class="sname">Pool share with no issuer</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">C5</td><td class="sname">Asset code of digits only</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr class="grp"><td colspan="6">D &middot; Authorization and trustlines</td></tr>
+    <tr><td class="sid">D1</td><td class="sname">Half-authorized trustline</td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">D2</td><td class="sname">Clawback</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">D3</td><td class="sname">Clawback of a claimable balance</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">D4</td><td class="sname">Authorization revoked while offers are open</td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">D5</td><td class="sname">Trustline that cannot be closed because a pool references it</td><td><span class="v undefined">not covered</span></td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">D6</td><td class="sname">Trustline created and authorized in one transaction</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr class="grp"><td colspan="6">E &middot; Sponsorship and set-aside balances</td></tr>
+    <tr><td class="sid">E1</td><td class="sname">Sponsored account creation</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">E2</td><td class="sname">Sponsorship revoked</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">E3</td><td class="sname">Claimable balance with several claimants and time conditions</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">E4</td><td class="sname">Claimable balance claimed by the second party</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">E5</td><td class="sname">Claimable balance with a nested predicate</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">E6</td><td class="sname">Trustline whose sponsor is later removed</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr class="grp"><td colspan="6">F &middot; Transaction level and new protocol</td></tr>
+    <tr><td class="sid">F1</td><td class="sname">Failed transaction that still consumed a fee</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">F2</td><td class="sname">Transaction with preconditions</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">F3</td><td class="sname">Transaction with one hundred operations</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">F4</td><td class="sname">Sequence number with a large jump</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">F5</td><td class="sname">Three distinct states of a memo</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">F6</td><td class="sname">Millisecond ledger close time</td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">F7</td><td class="sname">Contract event with no matching operation</td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">F8</td><td class="sname">Data entry that is not text</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr class="grp"><td colspan="6">G &middot; The Soroban seam</td></tr>
+    <tr><td class="sid">G1</td><td class="sname">One asset moving in both worlds</td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">G2</td><td class="sname">Contract transfer made on behalf of another account</td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">G3</td><td class="sname">Contract amount above the classic maximum</td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">G4</td><td class="sname">Balance created with no classic operation</td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">G5</td><td class="sname">Delegated authentication</td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr class="grp"><td colspan="6">H &middot; What the operation does not say</td></tr>
+    <tr><td class="sid">H1</td><td class="sname">Merge amount lives only in the result</td><td><span class="v handled">handled</span></td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">H2</td><td class="sname">Inner result fee is always zero</td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">H3</td><td class="sname">One offer operation, many trades of mixed types <span class="hash">partial</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">H4</td><td class="sname">Pool deposit that moves two balances at once</td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">H5</td><td class="sname">One transaction under two identities</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">H6</td><td class="sname">Set-aside balance whose identity is only in the result</td><td><span class="v handled">handled</span></td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr class="grp"><td colspan="6">X &middot; Compositions</td></tr>
+    <tr><td class="sid">X1</td><td class="sname">Fee-bumped payment to a muxed account</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">X2</td><td class="sname">Clawback through a sponsored trustline</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">X3</td><td class="sname">Path payment through a pool to a muxed account</td><td><span class="v undefined">not covered</span></td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">X4</td><td class="sname">Claimable balance created by a differing source, then clawed back</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td><td><span class="v undefined">not covered</span></td></tr>
   </tbody>
 </table>
 </div>
@@ -289,7 +307,7 @@
 <div class="attest">
   corpus_version &nbsp;&nbsp; <b>0.1.0</b><br>
   corpus_digest &nbsp;&nbsp;&nbsp; <b>8420aa77b752ed08</b><br>
-  result_hash &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>c973c4b4628fa479c7e195eccb5a84b4d0cb17a3f3222c4616d61b16a28bacaf</b><br>
+  result_hash &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>25adb40603896c36b9d2c0a845f3f8b4ad713d4ebfe594db4b48a3edb7e5021e</b><br>
   derived_by &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)<br>
   <br>
   The result hash covers the verdicts alone, sorted, with no timestamps, so two runs of the same

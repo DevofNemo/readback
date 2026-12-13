@@ -157,7 +157,31 @@ export function buildReport(result, corpus) {
 </table>
 </div>
 
-<h2>Conformance matrix</h2>
+${(() => {
+  const x = crossLanguage(result);
+  if (!x) return '';
+  return `<h2>Do the decoders agree with each other</h2>
+<p>
+  The expected answers in this corpus come from the canonical decoder, and the obvious question
+  is whether that decoder is right. ${esc(String(x.decoders.length))} independent decoders in this
+  run read the same stored bytes in different languages:
+  ${x.decoders.map((d) => `<code>${esc(d)}</code>`).join(', ')}.
+  ${esc(String(x.shapes))} shapes were answered by at least two of them.
+</p>
+<div class="tally">
+  <div><b>${x.agreed}</b><small>agreed</small></div>
+  <div><b class="${x.disagreed.length ? 'bad' : ''}">${x.disagreed.length}</b><small>disagreed</small></div>
+</div>
+${x.disagreed.length === 0
+    ? `<p>Every shape read by more than one decoder produced the same verdict in each of them. An
+       expected answer that several implementations reproduce independently is an expected answer
+       rather than one library's opinion.</p>`
+    : `<p>These shapes were read differently depending on the decoder, which is a question about
+       this corpus before it is a question about anybody's software:</p>
+       <div class="mwrap"><table class="matrix"><tbody>${x.disagreed.map((d) => `<tr><td class="sid">${esc(d.shape)}</td><td class="sname">${esc(JSON.stringify(d.verdicts))}</td></tr>`).join('')}</tbody></table></div>`}
+
+<h2>Conformance matrix</h2>`;
+})()}
 <div class="legend">
   <span><span class="v handled">handled</span> agrees with the ledger</span>
   <span><span class="v crashed">crashed</span> raised an error</span>
@@ -253,6 +277,40 @@ ${shapes.filter((s) => corpus.fixtures[s.id]?.truth?.gap).length === 0
 
 </div>
 `;
+}
+
+/**
+ * Shapes answered by more than one decoder, and whether they agreed.
+ *
+ * This is the kit's own evidence about itself. An expected answer that three
+ * decoders in three languages independently reproduce is an expected answer. A
+ * disagreement between them means the ground truth needs looking at before
+ * anybody else's software does.
+ */
+function crossLanguage(result) {
+  const decoders = result.subjects.filter((s) => s.subject_class === 'sdk').map((s) => s.id);
+  if (decoders.length < 2) return null;
+
+  const byShape = new Map();
+  for (const cell of result.cells) {
+    if (!decoders.includes(cell.subject)) continue;
+    if (cell.verdict === 'undefined') continue;
+    if (!byShape.has(cell.shape)) byShape.set(cell.shape, []);
+    byShape.get(cell.shape).push(cell);
+  }
+
+  const multi = [...byShape.entries()].filter(([, cells]) => cells.length >= 2);
+  const disagreed = multi.filter(([, cells]) => new Set(cells.map((c) => c.verdict)).size > 1);
+
+  return {
+    decoders,
+    shapes: multi.length,
+    agreed: multi.length - disagreed.length,
+    disagreed: disagreed.map(([shape, cells]) => ({
+      shape,
+      verdicts: Object.fromEntries(cells.map((c) => [c.subject, c.verdict])),
+    })),
+  };
 }
 
 function severityRank(s) {

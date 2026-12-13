@@ -1,0 +1,253 @@
+//! A Readback subject written in Rust.
+//!
+//! It reads one fixture on stdin and prints one reply on stdout, so the
+//! language boundary is a process boundary and this decoder is genuinely the
+//! thing being measured.
+//!
+//! It covers the groups where the answer depends on how a language carries
+//! numbers: 64-bit amounts, a price held as two integers, a sum that overflows,
+//! and a 128-bit contract amount. For everything else it says so plainly rather
+//! than guessing.
+
+use serde::{Deserialize, Serialize};
+use stellar_xdr::{
+    AccountMergeResult, ClaimableBalanceId, HostFunction, Limits, MuxedAccount, OperationBody,
+    OperationResult, OperationResultTr, ReadXdr, ScVal, TransactionEnvelope, TransactionResult,
+    TransactionResultResult,
+};
+
+#[derive(Deserialize)]
+struct Transaction {
+    #[allow(dead_code)]
+    hash: String,
+    envelope: String,
+    result: String,
+    #[allow(dead_code)]
+    #[serde(default)]
+    meta: String,
+}
+
+#[derive(Deserialize)]
+struct Request {
+    shape: String,
+    transactions: Vec<Transaction>,
+}
+
+#[derive(Serialize, Default)]
+struct Reply {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    value: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    absent: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unsupported: Option<String>,
+}
+
+fn value(v: serde_json::Value) -> Reply {
+    Reply { value: Some(v), ..Default::default() }
+}
+fn absent(why: &str) -> Reply {
+    Reply { absent: Some(why.to_string()), ..Default::default() }
+}
+fn unsupported(why: &str) -> Reply {
+    Reply { unsupported: Some(why.to_string()), ..Default::default() }
+}
+
+fn envelope(t: &Transaction) -> TransactionEnvelope {
+    TransactionEnvelope::from_xdr_base64(&t.envelope, Limits::none()).expect("envelope")
+}
+
+fn result(t: &Transaction) -> TransactionResult {
+    TransactionResult::from_xdr_base64(&t.result, Limits::none()).expect("result")
+}
+
+/// The operations of a transaction, through whichever envelope arm it uses.
+fn operations(env: &TransactionEnvelope) -> Vec<OperationBody> {
+    let ops = match env {
+        TransactionEnvelope::Tx(e) => e.tx.operations.to_vec(),
+        TransactionEnvelope::TxV0(e) => e.tx.operations.to_vec(),
+        TransactionEnvelope::TxFeeBump(e) => match &e.tx.inner_tx {
+            stellar_xdr::FeeBumpTransactionInnerTx::Tx(inner) => inner.tx.operations.to_vec(),
+        },
+    };
+    ops.into_iter().map(|o| o.body).collect()
+}
+
+fn first_op_result(res: &TransactionResult) -> Option<OperationResultTr> {
+    let ops = match &res.result {
+        TransactionResultResult::TxSuccess(ops) | TransactionResultResult::TxFailed(ops) => ops,
+        _ => return None,
+    };
+    match ops.first()? {
+        OperationResult::OpInner(tr) => Some(tr.clone()),
+        _ => None,
+    }
+}
+
+fn muxed_id(m: &MuxedAccount) -> Option<u64> {
+    match m {
+        MuxedAccount::MuxedEd25519(inner) => Some(inner.id),
+        MuxedAccount::Ed25519(_) => None,
+    }
+}
+
+/// The value of an i128, assembled from its signed high half and unsigned low
+/// half. Reading the low half alone loses everything above 64 bits.
+fn i128_value(v: &ScVal) -> Option<i128> {
+    match v {
+        ScVal::I128(parts) => Some(((parts.hi as i128) << 64) | (parts.lo as i128)),
+        _ => None,
+    }
+}
+
+fn answer(req: &Request) -> Reply {
+    let txs = &req.transactions;
+    if txs.is_empty() {
+        return unsupported("the request carries no transactions");
+    }
+
+    match req.shape.as_str() {
+        "A1" => {
+            let ops = operations(&envelope(&txs[0]));
+            match &ops[0] {
+                OperationBody::Payment(p) => match muxed_id(&p.destination) {
+                    Some(id) => value(serde_json::json!({ "subaccount_id": id.to_string() })),
+                    None => absent("the destination does not decode as a muxed account"),
+                },
+                _ => absent("this operation is not a payment"),
+            }
+        }
+
+        "A5" => {
+            let ops = operations(&envelope(&txs[0]));
+            match &ops[0] {
+                OperationBody::AccountMerge(dest) => match muxed_id(dest) {
+                    Some(id) => value(serde_json::json!({ "subaccount_id": id.to_string() })),
+                    None => absent("the merge destination does not decode as a muxed account"),
+                },
+                _ => absent("this operation is not an account merge"),
+            }
+        }
+
+        "B1" | "B2" => {
+            let ops = operations(&envelope(&txs[0]));
+            match &ops[0] {
+                OperationBody::Payment(p) => {
+                    value(serde_json::json!({ "stroops": p.amount.to_string() }))
+                }
+                _ => absent("this operation is not a payment"),
+            }
+        }
+
+        "B3" => {
+            let ops = operations(&envelope(&txs[0]));
+            match &ops[0] {
+                OperationBody::ManageSellOffer(o) => value(serde_json::json!({
+                    "price_n": o.price.n,
+                    "price_d": o.price.d,
+                })),
+                _ => absent("this operation is not a sell offer"),
+            }
+        }
+
+        "B5" => {
+            // i64 is not wide enough for the sum, which is the point of the
+            // shape. i128 carries it without a wider-arithmetic library.
+            let mut total: i128 = 0;
+            for op in operations(&envelope(&txs[0])) {
+                match op {
+                    OperationBody::Payment(p) => total += p.amount as i128,
+                    _ => return absent("an operation in this transaction is not a payment"),
+                }
+            }
+            value(serde_json::json!({ "total_stroops": total.to_string() }))
+        }
+
+        "G3" => {
+            let ops = operations(&envelope(&txs[0]));
+            let invoke = match &ops[0] {
+                OperationBody::InvokeHostFunction(op) => op,
+                _ => return absent("this operation is not a host function invocation"),
+            };
+            let args = match &invoke.host_function {
+                HostFunction::InvokeContract(args) => &args.args,
+                _ => return absent("this invocation does not call a contract"),
+            };
+            for arg in args.iter() {
+                if let Some(v) = i128_value(arg) {
+                    return value(serde_json::json!({ "amount": v.to_string() }));
+                }
+            }
+            absent("no i128 argument in this contract call")
+        }
+
+        "H1" => match first_op_result(&result(&txs[0])) {
+            Some(OperationResultTr::AccountMerge(AccountMergeResult::Success(balance))) => {
+                value(serde_json::json!({ "amount_stroops": balance.to_string() }))
+            }
+            Some(other) => absent(&format!("the result arm is {other:?}")),
+            None => absent("the result carries no operation results"),
+        },
+
+        "H2" => {
+            let res = result(&txs[0]);
+            match &res.result {
+                TransactionResultResult::TxFeeBumpInnerSuccess(pair)
+                | TransactionResultResult::TxFeeBumpInnerFailed(pair) => value(serde_json::json!({
+                    "inner_fee_charged": pair.result.fee_charged.to_string()
+                })),
+                other => absent(&format!("the result arm is {other:?}, not a fee bump")),
+            }
+        }
+
+        "H3" => match first_op_result(&result(&txs[0])) {
+            Some(OperationResultTr::PathPaymentStrictSend(r)) => match r {
+                stellar_xdr::PathPaymentStrictSendResult::Success(s) => {
+                    value(serde_json::json!({ "trade_count": s.offers.len() }))
+                }
+                other => absent(&format!("the path payment did not succeed: {other:?}")),
+            },
+            Some(OperationResultTr::PathPaymentStrictReceive(r)) => match r {
+                stellar_xdr::PathPaymentStrictReceiveResult::Success(s) => {
+                    value(serde_json::json!({ "trade_count": s.offers.len() }))
+                }
+                other => absent(&format!("the path payment did not succeed: {other:?}")),
+            },
+            Some(OperationResultTr::ManageSellOffer(r)) => match r {
+                stellar_xdr::ManageSellOfferResult::Success(s) => {
+                    value(serde_json::json!({ "trade_count": s.offers_claimed.len() }))
+                }
+                other => absent(&format!("the offer did not succeed: {other:?}")),
+            },
+            Some(other) => absent(&format!("the result arm {other:?} exposes no claimed-trade list")),
+            None => absent("the result carries no operation results"),
+        },
+
+        "H6" => match first_op_result(&result(&txs[0])) {
+            Some(OperationResultTr::CreateClaimableBalance(r)) => match r {
+                stellar_xdr::CreateClaimableBalanceResult::Success(id) => {
+                    let ClaimableBalanceId::ClaimableBalanceIdTypeV0(hash) = id;
+                    let encoded: String = format!("{}", stellar_strkey::ClaimableBalance::V0(hash.0));
+                    value(serde_json::json!({ "balance_id": encoded }))
+                }
+                other => absent(&format!("the creation did not succeed: {other:?}")),
+            },
+            Some(other) => absent(&format!("the result arm is {other:?}")),
+            None => absent("the result carries no operation results"),
+        },
+
+        _ => unsupported("this reader covers the amount and result groups only"),
+    }
+}
+
+fn main() {
+    let req: Request = match serde_json::from_reader(std::io::stdin()) {
+        Ok(r) => r,
+        Err(e) => {
+            println!("{}", serde_json::to_string(&unsupported(&format!("could not read the request: {e}"))).unwrap());
+            return;
+        }
+    };
+    let reply = answer(&req);
+    println!("{}", serde_json::to_string(&reply).unwrap());
+}

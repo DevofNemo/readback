@@ -95,6 +95,28 @@ the protocol from the start. The CAP status of each was checked against Stellar'
 repository, which is how two earlier shapes were removed: one rested on a rejected CAP and one
 on a draft.
 
+## Subjects in this repository
+
+| subject | class | what it is |
+| --- | --- | --- |
+| `horizon` | api | the Horizon REST API, read as an application developer reads it |
+| `js-sdk` | sdk | `@stellar/stellar-sdk` decoding the stored XDR |
+| `go-sdk` | sdk | `github.com/stellar/go-stellar-sdk`, as a separate program |
+| `rust-xdr` | sdk | the `stellar-xdr` crate, as a separate program |
+
+The two external readers live in `readers/` and are built with
+`npm run build:readers`. Each is a program that takes one fixture as JSON on stdin and prints
+one reply on stdout, so the language boundary is a real process boundary and the Go decoder is
+measured as the Go decoder. A reader that is not built is skipped rather than filling the matrix
+with cells nobody ran.
+
+They cover the groups where the answer depends on how a language carries numbers: 64-bit
+amounts, a price held as two integers, a sum that overflows, a 128-bit contract amount. That is
+deliberate. Having three decoders in three languages read the same bytes is how this project
+checks its own ground truth: an expected answer that several implementations reproduce
+independently is an expected answer, and a disagreement between them is a question about this
+corpus before it is a question about anybody's software.
+
 ## Writing an adapter for your own software
 
 A subject is one file in `src/subjects/` exporting an object with an `answer` method. It
@@ -161,6 +183,7 @@ src/canonical.mjs       the canonical decoder, the only source of expected answe
 src/verdict.mjs         the verdict model
 src/runner.mjs          loads the corpus, runs subjects, grades replies
 src/subjects/           one file per piece of software under test
+readers/go, readers/rust  the external readers, built as separate programs
 src/subjects/template.mjs.example  a starting point for your own adapter
 test/                   unit tests, run with node --test
 generate/capture.mjs    rebuilds the corpus from the network

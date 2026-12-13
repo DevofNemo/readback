@@ -57,14 +57,28 @@ export async function loadSubjects(names) {
   const dir = path.join(root, 'src', 'subjects');
   const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.mjs') && f !== 'index.mjs');
   const loaded = [];
+  const skipped = [];
   for (const file of files) {
     const mod = await import(path.join(dir, file));
     const subject = mod.default;
     if (!subject?.id) continue;
     if (names?.length && !names.includes(subject.id)) continue;
+
+    // A subject may need something that is not there, such as a binary that
+    // has not been built. Skipping it is honest; filling the matrix with
+    // not-covered cells for a reader nobody ran is not.
+    if (typeof subject.available === 'function') {
+      const state = await subject.available();
+      if (state !== true) {
+        skipped.push({ id: subject.id, reason: state?.reason ?? 'not available' });
+        continue;
+      }
+    }
     loaded.push(subject);
   }
-  return loaded.sort((a, b) => a.id.localeCompare(b.id));
+  loaded.sort((a, b) => a.id.localeCompare(b.id));
+  loaded.skipped = skipped;
+  return loaded;
 }
 
 /**
@@ -120,6 +134,7 @@ export async function run({ subjects, corpus, shapeIds = null, onResult = null }
     subjects: subjects.map((s) => ({
       id: s.id, subject_class: s.subject_class, describe: s.describe, version: s.version ?? null,
     })),
+    subjects_skipped: subjects.skipped ?? [],
     tally: {
       handled: tally.handled ?? 0,
       crashed: tally.crashed ?? 0,

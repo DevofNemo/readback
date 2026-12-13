@@ -5,9 +5,15 @@
   "shape_count": 51,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-13T13:23:59.143Z",
-  "finished": "2026-12-13T13:24:01.138Z",
+  "started": "2026-12-13T13:30:27.797Z",
+  "finished": "2026-12-13T13:30:30.524Z",
   "subjects": [
+    {
+      "id": "go-sdk",
+      "subject_class": "sdk",
+      "describe": "github.com/stellar/go-stellar-sdk reading stored XDR, as a separate program",
+      "version": "go-stellar-sdk v0.9.0"
+    },
     {
       "id": "horizon",
       "subject_class": "api",
@@ -19,17 +25,40 @@
       "subject_class": "sdk",
       "describe": "@stellar/stellar-sdk reading stored XDR",
       "version": "17.5.0"
+    },
+    {
+      "id": "rust-xdr",
+      "subject_class": "sdk",
+      "describe": "the stellar-xdr crate reading stored XDR, as a separate program",
+      "version": "stellar-xdr 30.0.0"
     }
   ],
+  "subjects_skipped": [],
   "tally": {
-    "handled": 84,
+    "handled": 106,
     "crashed": 0,
     "wrong": 4,
-    "undefined": 14,
-    "measured": 88,
-    "cells": 102
+    "undefined": 94,
+    "measured": 110,
+    "cells": 204
   },
   "cells": [
+    {
+      "shape": "A1",
+      "group": "A",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "subaccount_id": "9876543210"
+      },
+      "actual": {
+        "subaccount_id": "9876543210"
+      },
+      "evidence": "c2587220fa05c62027b9dd902c1f3b1fc3c02a6bf126e545d482d00e43e82fbe",
+      "gap": null
+    },
     {
       "shape": "A1",
       "group": "A",
@@ -60,6 +89,33 @@
         "subaccount_id": "9876543210"
       },
       "evidence": "c2587220fa05c62027b9dd902c1f3b1fc3c02a6bf126e545d482d00e43e82fbe",
+      "gap": null
+    },
+    {
+      "shape": "A1",
+      "group": "A",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "subaccount_id": "9876543210"
+      },
+      "actual": {
+        "subaccount_id": "9876543210"
+      },
+      "evidence": "c2587220fa05c62027b9dd902c1f3b1fc3c02a6bf126e545d482d00e43e82fbe",
+      "gap": null
+    },
+    {
+      "shape": "A2",
+      "group": "A",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "89094374d65fe6b80f4d817c43fc5b9d8d2264e2c0a59ca35838c7e2ad140e72",
       "gap": null
     },
     {
@@ -90,6 +146,28 @@
       "gap": null
     },
     {
+      "shape": "A2",
+      "group": "A",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "89094374d65fe6b80f4d817c43fc5b9d8d2264e2c0a59ca35838c7e2ad140e72",
+      "gap": null
+    },
+    {
+      "shape": "A3",
+      "group": "A",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "28eee3cef02eb657600fc47cf0d32e7a2823fda1db2800a8b4778abc166bb56b",
+      "gap": null
+    },
+    {
       "shape": "A3",
       "group": "A",
       "subject": "horizon",
@@ -142,6 +220,28 @@
       "gap": null
     },
     {
+      "shape": "A3",
+      "group": "A",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "28eee3cef02eb657600fc47cf0d32e7a2823fda1db2800a8b4778abc166bb56b",
+      "gap": null
+    },
+    {
+      "shape": "A4",
+      "group": "A",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "gap": null
+    },
+    {
       "shape": "A4",
       "group": "A",
       "subject": "horizon",
@@ -178,6 +278,33 @@
       "gap": null
     },
     {
+      "shape": "A4",
+      "group": "A",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "gap": null
+    },
+    {
+      "shape": "A5",
+      "group": "A",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "subaccount_id": "555000111"
+      },
+      "actual": {
+        "subaccount_id": "555000111"
+      },
+      "evidence": "27b59a2633e035b1f33c4239145b78a52cdf09fd844f59f29d4e4fd60e0ab903",
+      "gap": null
+    },
+    {
       "shape": "A5",
       "group": "A",
       "subject": "horizon",
@@ -207,6 +334,33 @@
         "subaccount_id": "555000111"
       },
       "evidence": "27b59a2633e035b1f33c4239145b78a52cdf09fd844f59f29d4e4fd60e0ab903",
+      "gap": null
+    },
+    {
+      "shape": "A5",
+      "group": "A",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "subaccount_id": "555000111"
+      },
+      "actual": {
+        "subaccount_id": "555000111"
+      },
+      "evidence": "27b59a2633e035b1f33c4239145b78a52cdf09fd844f59f29d4e4fd60e0ab903",
+      "gap": null
+    },
+    {
+      "shape": "A6",
+      "group": "A",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "664b0cd9a74c154e22dd4dc945f37f3ee2d2a29e3f0d07e4fb1d11767a4bc7e5",
       "gap": null
     },
     {
@@ -242,6 +396,33 @@
       "gap": null
     },
     {
+      "shape": "A6",
+      "group": "A",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "664b0cd9a74c154e22dd4dc945f37f3ee2d2a29e3f0d07e4fb1d11767a4bc7e5",
+      "gap": null
+    },
+    {
+      "shape": "B1",
+      "group": "B",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "stroops": "9223372036854775807"
+      },
+      "actual": {
+        "stroops": "9223372036854775807"
+      },
+      "evidence": "2261d8744447cc8f0d540811221774d10767ff70152e5337028fa3837275646e",
+      "gap": null
+    },
+    {
       "shape": "B1",
       "group": "B",
       "subject": "horizon",
@@ -274,6 +455,38 @@
       "gap": null
     },
     {
+      "shape": "B1",
+      "group": "B",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "stroops": "9223372036854775807"
+      },
+      "actual": {
+        "stroops": "9223372036854775807"
+      },
+      "evidence": "2261d8744447cc8f0d540811221774d10767ff70152e5337028fa3837275646e",
+      "gap": null
+    },
+    {
+      "shape": "B2",
+      "group": "B",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "stroops": "1"
+      },
+      "actual": {
+        "stroops": "1"
+      },
+      "evidence": "b8c75ee382081418b05e335434d097a565a066fd2c225025b8cf9b89465e2d19",
+      "gap": null
+    },
+    {
       "shape": "B2",
       "group": "B",
       "subject": "horizon",
@@ -303,6 +516,40 @@
         "stroops": "1"
       },
       "evidence": "b8c75ee382081418b05e335434d097a565a066fd2c225025b8cf9b89465e2d19",
+      "gap": null
+    },
+    {
+      "shape": "B2",
+      "group": "B",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "stroops": "1"
+      },
+      "actual": {
+        "stroops": "1"
+      },
+      "evidence": "b8c75ee382081418b05e335434d097a565a066fd2c225025b8cf9b89465e2d19",
+      "gap": null
+    },
+    {
+      "shape": "B3",
+      "group": "B",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "price_n": 2147483647,
+        "price_d": 2147483646
+      },
+      "actual": {
+        "price_d": 2147483646,
+        "price_n": 2147483647
+      },
+      "evidence": "daf5c7f410e4f667af1d6a4b03e8cfee172f3c001e2fe5a502caab2b2b6a65c0",
       "gap": null
     },
     {
@@ -342,6 +589,35 @@
       "gap": null
     },
     {
+      "shape": "B3",
+      "group": "B",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "price_n": 2147483647,
+        "price_d": 2147483646
+      },
+      "actual": {
+        "price_d": 2147483646,
+        "price_n": 2147483647
+      },
+      "evidence": "daf5c7f410e4f667af1d6a4b03e8cfee172f3c001e2fe5a502caab2b2b6a65c0",
+      "gap": null
+    },
+    {
+      "shape": "B4",
+      "group": "B",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "a68653e9badf3e130132ccb2909afac90e4a4660e2b05abc57ad7040535f9b04",
+      "gap": null
+    },
+    {
       "shape": "B4",
       "group": "B",
       "subject": "horizon",
@@ -374,6 +650,33 @@
       "gap": null
     },
     {
+      "shape": "B4",
+      "group": "B",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "a68653e9badf3e130132ccb2909afac90e4a4660e2b05abc57ad7040535f9b04",
+      "gap": null
+    },
+    {
+      "shape": "B5",
+      "group": "B",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "total_stroops": "10000000000000000000"
+      },
+      "actual": {
+        "total_stroops": "10000000000000000000"
+      },
+      "evidence": "641ab5d7b67b8e3aef6fbcd744c8432a38aed1461a603fc9b532e36d29ba552f",
+      "gap": null
+    },
+    {
       "shape": "B5",
       "group": "B",
       "subject": "horizon",
@@ -403,6 +706,33 @@
         "total_stroops": "10000000000000000000"
       },
       "evidence": "641ab5d7b67b8e3aef6fbcd744c8432a38aed1461a603fc9b532e36d29ba552f",
+      "gap": null
+    },
+    {
+      "shape": "B5",
+      "group": "B",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "total_stroops": "10000000000000000000"
+      },
+      "actual": {
+        "total_stroops": "10000000000000000000"
+      },
+      "evidence": "641ab5d7b67b8e3aef6fbcd744c8432a38aed1461a603fc9b532e36d29ba552f",
+      "gap": null
+    },
+    {
+      "shape": "C1",
+      "group": "C",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "9890385ec5d24bcbc1750e985ed649b1ffe715b6a93d4bb871016f26205c4de3",
       "gap": null
     },
     {
@@ -442,6 +772,28 @@
       "gap": null
     },
     {
+      "shape": "C1",
+      "group": "C",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "9890385ec5d24bcbc1750e985ed649b1ffe715b6a93d4bb871016f26205c4de3",
+      "gap": null
+    },
+    {
+      "shape": "C2",
+      "group": "C",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "9b10c091dbd62c4182fe3ebc7e5eab0e728f1c0273bc31f614c92f7a77cc126b",
+      "gap": null
+    },
+    {
       "shape": "C2",
       "group": "C",
       "subject": "horizon",
@@ -475,6 +827,28 @@
         "is_native": false
       },
       "evidence": "9b10c091dbd62c4182fe3ebc7e5eab0e728f1c0273bc31f614c92f7a77cc126b",
+      "gap": null
+    },
+    {
+      "shape": "C2",
+      "group": "C",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "9b10c091dbd62c4182fe3ebc7e5eab0e728f1c0273bc31f614c92f7a77cc126b",
+      "gap": null
+    },
+    {
+      "shape": "C3",
+      "group": "C",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "2b43aa157e89bf38b3bcdac268d63877b860eea3b0a7c627aa1dfef6af86ce9b",
       "gap": null
     },
     {
@@ -522,6 +896,28 @@
       "gap": null
     },
     {
+      "shape": "C3",
+      "group": "C",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "2b43aa157e89bf38b3bcdac268d63877b860eea3b0a7c627aa1dfef6af86ce9b",
+      "gap": null
+    },
+    {
+      "shape": "C4",
+      "group": "C",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "35061396d91e652cbcb0dcb4fc9c20962db8f9bcbc351e379e34446018f58a85",
+      "gap": null
+    },
+    {
       "shape": "C4",
       "group": "C",
       "subject": "horizon",
@@ -551,6 +947,28 @@
         "asset_type": "pool_share"
       },
       "evidence": "35061396d91e652cbcb0dcb4fc9c20962db8f9bcbc351e379e34446018f58a85",
+      "gap": null
+    },
+    {
+      "shape": "C4",
+      "group": "C",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "35061396d91e652cbcb0dcb4fc9c20962db8f9bcbc351e379e34446018f58a85",
+      "gap": null
+    },
+    {
+      "shape": "C5",
+      "group": "C",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "2af22e32a2f6d3c2dacff4ae1c874262d1e1ecdcaa3584def0a352ea7f12c221",
       "gap": null
     },
     {
@@ -595,6 +1013,28 @@
         ]
       },
       "evidence": "2af22e32a2f6d3c2dacff4ae1c874262d1e1ecdcaa3584def0a352ea7f12c221",
+      "gap": null
+    },
+    {
+      "shape": "C5",
+      "group": "C",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "2af22e32a2f6d3c2dacff4ae1c874262d1e1ecdcaa3584def0a352ea7f12c221",
+      "gap": null
+    },
+    {
+      "shape": "D1",
+      "group": "D",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "73aa1d003ab7f52166226d89f4ea23637263becc45bf6e140a5998949a1f1bde",
       "gap": null
     },
     {
@@ -625,6 +1065,28 @@
       "gap": null
     },
     {
+      "shape": "D1",
+      "group": "D",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "73aa1d003ab7f52166226d89f4ea23637263becc45bf6e140a5998949a1f1bde",
+      "gap": null
+    },
+    {
+      "shape": "D2",
+      "group": "D",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "416ea8937e1d8ec2396579b273018c1e5a67c495da1c8781b23c5be3058bbb25",
+      "gap": null
+    },
+    {
       "shape": "D2",
       "group": "D",
       "subject": "horizon",
@@ -661,6 +1123,28 @@
       "gap": null
     },
     {
+      "shape": "D2",
+      "group": "D",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "416ea8937e1d8ec2396579b273018c1e5a67c495da1c8781b23c5be3058bbb25",
+      "gap": null
+    },
+    {
+      "shape": "D3",
+      "group": "D",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "74474efa719819b346179593359c964432aeb48012e8556bd04897ff2e9bd5c2",
+      "gap": null
+    },
+    {
       "shape": "D3",
       "group": "D",
       "subject": "horizon",
@@ -694,6 +1178,28 @@
         "claimed": false
       },
       "evidence": "74474efa719819b346179593359c964432aeb48012e8556bd04897ff2e9bd5c2",
+      "gap": null
+    },
+    {
+      "shape": "D3",
+      "group": "D",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "74474efa719819b346179593359c964432aeb48012e8556bd04897ff2e9bd5c2",
+      "gap": null
+    },
+    {
+      "shape": "D4",
+      "group": "D",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "1c40d2de8b0dd856b46d3df504a60f79fe3dfe161d2649d745beb0a9f89d60b7",
       "gap": null
     },
     {
@@ -721,6 +1227,28 @@
         "offers_removed": 1
       },
       "evidence": "1c40d2de8b0dd856b46d3df504a60f79fe3dfe161d2649d745beb0a9f89d60b7",
+      "gap": null
+    },
+    {
+      "shape": "D4",
+      "group": "D",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "1c40d2de8b0dd856b46d3df504a60f79fe3dfe161d2649d745beb0a9f89d60b7",
+      "gap": null
+    },
+    {
+      "shape": "D5",
+      "group": "D",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "f2b9db6c5360f96c69e1cfd23cc0fb53bb8d2440a469d9c62b2e3a001d60e647",
       "gap": null
     },
     {
@@ -755,6 +1283,28 @@
       "gap": null
     },
     {
+      "shape": "D5",
+      "group": "D",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "f2b9db6c5360f96c69e1cfd23cc0fb53bb8d2440a469d9c62b2e3a001d60e647",
+      "gap": null
+    },
+    {
+      "shape": "D6",
+      "group": "D",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "56d807084d9db71a1b811a4d99e746bb88c57b52376a2b739991a9587d77f2d5",
+      "gap": null
+    },
+    {
       "shape": "D6",
       "group": "D",
       "subject": "horizon",
@@ -799,6 +1349,28 @@
       "gap": null
     },
     {
+      "shape": "D6",
+      "group": "D",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "56d807084d9db71a1b811a4d99e746bb88c57b52376a2b739991a9587d77f2d5",
+      "gap": null
+    },
+    {
+      "shape": "E1",
+      "group": "E",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "fed1bd777daf007fc551708649fb02517247d97c8f11a1461bbac588816e957c",
+      "gap": null
+    },
+    {
       "shape": "E1",
       "group": "E",
       "subject": "horizon",
@@ -835,6 +1407,28 @@
       "gap": null
     },
     {
+      "shape": "E1",
+      "group": "E",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "fed1bd777daf007fc551708649fb02517247d97c8f11a1461bbac588816e957c",
+      "gap": null
+    },
+    {
+      "shape": "E2",
+      "group": "E",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "104d2c5bfb9978c7b7f1863c70e0d8efb9e036d240c230acea2993c69a3ac927",
+      "gap": null
+    },
+    {
       "shape": "E2",
       "group": "E",
       "subject": "horizon",
@@ -864,6 +1458,28 @@
         "payment_present": false
       },
       "evidence": "104d2c5bfb9978c7b7f1863c70e0d8efb9e036d240c230acea2993c69a3ac927",
+      "gap": null
+    },
+    {
+      "shape": "E2",
+      "group": "E",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "104d2c5bfb9978c7b7f1863c70e0d8efb9e036d240c230acea2993c69a3ac927",
+      "gap": null
+    },
+    {
+      "shape": "E3",
+      "group": "E",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "0f51ed88029596387e64936eb24a7d57f7422ff2ca8a906c7b05d9f0b51520e1",
       "gap": null
     },
     {
@@ -915,6 +1531,28 @@
       "gap": null
     },
     {
+      "shape": "E3",
+      "group": "E",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "0f51ed88029596387e64936eb24a7d57f7422ff2ca8a906c7b05d9f0b51520e1",
+      "gap": null
+    },
+    {
+      "shape": "E4",
+      "group": "E",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "eb3170473327bf0730f324cdd6c142a68879239d6f1ed74abfde2da4d4f4bea9",
+      "gap": null
+    },
+    {
       "shape": "E4",
       "group": "E",
       "subject": "horizon",
@@ -944,6 +1582,28 @@
         "balance_id": "BAAIQWXXHBD33FHTINE7AGIN65Z54O3OKBUSSKGWYOUB65TQG5DOKFPNXM"
       },
       "evidence": "eb3170473327bf0730f324cdd6c142a68879239d6f1ed74abfde2da4d4f4bea9",
+      "gap": null
+    },
+    {
+      "shape": "E4",
+      "group": "E",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "eb3170473327bf0730f324cdd6c142a68879239d6f1ed74abfde2da4d4f4bea9",
+      "gap": null
+    },
+    {
+      "shape": "E5",
+      "group": "E",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "c9290fadad0d7f21e7a1e9360f113e88f84400103198eef038d5efe7c025bc60",
       "gap": null
     },
     {
@@ -979,6 +1639,28 @@
       "gap": null
     },
     {
+      "shape": "E5",
+      "group": "E",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "c9290fadad0d7f21e7a1e9360f113e88f84400103198eef038d5efe7c025bc60",
+      "gap": null
+    },
+    {
+      "shape": "E6",
+      "group": "E",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "957ef2d54eca11ac4614f4b3a0c08804c54ce7b059892a674bf89d5fad9b322a",
+      "gap": null
+    },
+    {
       "shape": "E6",
       "group": "E",
       "subject": "horizon",
@@ -1008,6 +1690,28 @@
         "revoked_entry": "trust_line"
       },
       "evidence": "957ef2d54eca11ac4614f4b3a0c08804c54ce7b059892a674bf89d5fad9b322a",
+      "gap": null
+    },
+    {
+      "shape": "E6",
+      "group": "E",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "957ef2d54eca11ac4614f4b3a0c08804c54ce7b059892a674bf89d5fad9b322a",
+      "gap": null
+    },
+    {
+      "shape": "F1",
+      "group": "F",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "8cce6067a7546763a34fd3936f02f187f36a9ad669627d99ce12c6ab429428e9",
       "gap": null
     },
     {
@@ -1044,6 +1748,28 @@
         "fee_charged_stroops": "100"
       },
       "evidence": "8cce6067a7546763a34fd3936f02f187f36a9ad669627d99ce12c6ab429428e9",
+      "gap": null
+    },
+    {
+      "shape": "F1",
+      "group": "F",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "8cce6067a7546763a34fd3936f02f187f36a9ad669627d99ce12c6ab429428e9",
+      "gap": null
+    },
+    {
+      "shape": "F2",
+      "group": "F",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "405b175d799b4b7d370f9eef64ec702ec3eaad59d664735958d04c1f36f7854c",
       "gap": null
     },
     {
@@ -1087,6 +1813,28 @@
       "gap": null
     },
     {
+      "shape": "F2",
+      "group": "F",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "405b175d799b4b7d370f9eef64ec702ec3eaad59d664735958d04c1f36f7854c",
+      "gap": null
+    },
+    {
+      "shape": "F3",
+      "group": "F",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "8fd65907a2ec4627df8d27581117996bd3617ab1eee49b0b0bf2fd830ecdcaa7",
+      "gap": null
+    },
+    {
       "shape": "F3",
       "group": "F",
       "subject": "horizon",
@@ -1119,6 +1867,28 @@
       "gap": null
     },
     {
+      "shape": "F3",
+      "group": "F",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "8fd65907a2ec4627df8d27581117996bd3617ab1eee49b0b0bf2fd830ecdcaa7",
+      "gap": null
+    },
+    {
+      "shape": "F4",
+      "group": "F",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "1e80b84702c58643fa772b099aa022b2e4f1828d9d2e1db3b2d2b7f826836ab5",
+      "gap": null
+    },
+    {
       "shape": "F4",
       "group": "F",
       "subject": "horizon",
@@ -1148,6 +1918,28 @@
         "to": "26749146218833923"
       },
       "evidence": "1e80b84702c58643fa772b099aa022b2e4f1828d9d2e1db3b2d2b7f826836ab5",
+      "gap": null
+    },
+    {
+      "shape": "F4",
+      "group": "F",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "1e80b84702c58643fa772b099aa022b2e4f1828d9d2e1db3b2d2b7f826836ab5",
+      "gap": null
+    },
+    {
+      "shape": "F5",
+      "group": "F",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "35a88ac2f1141738ba50fed19bc451afd584048bb6a34575b0c8e2b6c1cb8bf9",
       "gap": null
     },
     {
@@ -1244,6 +2036,28 @@
         ]
       },
       "evidence": "35a88ac2f1141738ba50fed19bc451afd584048bb6a34575b0c8e2b6c1cb8bf9",
+      "gap": null
+    },
+    {
+      "shape": "F5",
+      "group": "F",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "35a88ac2f1141738ba50fed19bc451afd584048bb6a34575b0c8e2b6c1cb8bf9",
+      "gap": null
+    },
+    {
+      "shape": "F6",
+      "group": "F",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "the request carries no transactions",
+      "evidence": null,
       "gap": null
     },
     {
@@ -1269,6 +2083,28 @@
       "gap": null
     },
     {
+      "shape": "F6",
+      "group": "F",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "the request carries no transactions",
+      "evidence": null,
+      "gap": null
+    },
+    {
+      "shape": "F7",
+      "group": "F",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "fa8d0443411b0bdc92388f2363bc5edf25deaa03796288627f01614596131166",
+      "gap": null
+    },
+    {
       "shape": "F7",
       "group": "F",
       "subject": "horizon",
@@ -1293,6 +2129,28 @@
         "transfer_events": 1
       },
       "evidence": "fa8d0443411b0bdc92388f2363bc5edf25deaa03796288627f01614596131166",
+      "gap": null
+    },
+    {
+      "shape": "F7",
+      "group": "F",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "fa8d0443411b0bdc92388f2363bc5edf25deaa03796288627f01614596131166",
+      "gap": null
+    },
+    {
+      "shape": "F8",
+      "group": "F",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "54e4f31501ecf88beaa071a2885b8fef4b40fa77f0f3f914f56098c9ba8724bd",
       "gap": null
     },
     {
@@ -1328,6 +2186,28 @@
       "gap": null
     },
     {
+      "shape": "F8",
+      "group": "F",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "54e4f31501ecf88beaa071a2885b8fef4b40fa77f0f3f914f56098c9ba8724bd",
+      "gap": null
+    },
+    {
+      "shape": "G1",
+      "group": "G",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "068a857ad5f75231b1af760ad937f07d11edf272a9de1f8099037a7dc3535d46",
+      "gap": null
+    },
+    {
       "shape": "G1",
       "group": "G",
       "subject": "horizon",
@@ -1352,6 +2232,28 @@
         "transfer_events": 1
       },
       "evidence": "068a857ad5f75231b1af760ad937f07d11edf272a9de1f8099037a7dc3535d46",
+      "gap": null
+    },
+    {
+      "shape": "G1",
+      "group": "G",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "068a857ad5f75231b1af760ad937f07d11edf272a9de1f8099037a7dc3535d46",
+      "gap": null
+    },
+    {
+      "shape": "G2",
+      "group": "G",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "ef01500ef06d788144cb521f32a87ffaa0bd69a08b2300ea8a63a534931b9911",
       "gap": null
     },
     {
@@ -1379,6 +2281,33 @@
         "authorized_by": "GBCDYC76QGG7DRNE5MWDLZ6BFRVQJLO76UNUFZXA622PUJOTC3GLADYI"
       },
       "evidence": "ef01500ef06d788144cb521f32a87ffaa0bd69a08b2300ea8a63a534931b9911",
+      "gap": null
+    },
+    {
+      "shape": "G2",
+      "group": "G",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "ef01500ef06d788144cb521f32a87ffaa0bd69a08b2300ea8a63a534931b9911",
+      "gap": null
+    },
+    {
+      "shape": "G3",
+      "group": "G",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "amount": "9223372036854775808"
+      },
+      "actual": {
+        "amount": "9223372036854775808"
+      },
+      "evidence": "eb1c55f889f311a87c3ea253e8cad6eccb622ca5a212e78c3c84645be1f07934",
       "gap": null
     },
     {
@@ -1409,6 +2338,33 @@
       "gap": null
     },
     {
+      "shape": "G3",
+      "group": "G",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "amount": "9223372036854775808"
+      },
+      "actual": {
+        "amount": "9223372036854775808"
+      },
+      "evidence": "eb1c55f889f311a87c3ea253e8cad6eccb622ca5a212e78c3c84645be1f07934",
+      "gap": null
+    },
+    {
+      "shape": "G4",
+      "group": "G",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "f9af7f02e73ec276a566ab20b8f969d93e9c922bd79808535ec872c3ecfb1fff",
+      "gap": null
+    },
+    {
       "shape": "G4",
       "group": "G",
       "subject": "horizon",
@@ -1433,6 +2389,28 @@
         "entries_created": 1
       },
       "evidence": "f9af7f02e73ec276a566ab20b8f969d93e9c922bd79808535ec872c3ecfb1fff",
+      "gap": null
+    },
+    {
+      "shape": "G4",
+      "group": "G",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "f9af7f02e73ec276a566ab20b8f969d93e9c922bd79808535ec872c3ecfb1fff",
+      "gap": null
+    },
+    {
+      "shape": "G5",
+      "group": "G",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "e7211bd1e78e5431179fa1ca1a8a8f22aa727761d822ce99f025213a3055fc56",
       "gap": null
     },
     {
@@ -1474,6 +2452,33 @@
         ]
       },
       "evidence": "e7211bd1e78e5431179fa1ca1a8a8f22aa727761d822ce99f025213a3055fc56",
+      "gap": null
+    },
+    {
+      "shape": "G5",
+      "group": "G",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "e7211bd1e78e5431179fa1ca1a8a8f22aa727761d822ce99f025213a3055fc56",
+      "gap": null
+    },
+    {
+      "shape": "H1",
+      "group": "H",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "amount_stroops": "99999999900"
+      },
+      "actual": {
+        "amount_stroops": "99999999900"
+      },
+      "evidence": "e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f",
       "gap": null
     },
     {
@@ -1508,6 +2513,38 @@
       "gap": null
     },
     {
+      "shape": "H1",
+      "group": "H",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "amount_stroops": "99999999900"
+      },
+      "actual": {
+        "amount_stroops": "99999999900"
+      },
+      "evidence": "e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f",
+      "gap": null
+    },
+    {
+      "shape": "H2",
+      "group": "H",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "inner_fee_charged": "0"
+      },
+      "actual": {
+        "inner_fee_charged": "0"
+      },
+      "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "gap": null
+    },
+    {
       "shape": "H2",
       "group": "H",
       "subject": "horizon",
@@ -1533,6 +2570,38 @@
       },
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
       "gap": null
+    },
+    {
+      "shape": "H2",
+      "group": "H",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "inner_fee_charged": "0"
+      },
+      "actual": {
+        "inner_fee_charged": "0"
+      },
+      "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "gap": null
+    },
+    {
+      "shape": "H3",
+      "group": "H",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "trade_count": 1
+      },
+      "actual": {
+        "trade_count": 1
+      },
+      "evidence": "9111818282fa7ffc18433fde73460dfbc8d179513598d66f625566d8b4fa4cc9",
+      "gap": "This capture carries a single atom type. A liquidity pool does not cross against the order book, so filling one operation from both at once needs a path whose hops differ in kind. The list structure and its union type are demonstrated; the mixed-type case is not yet captured."
     },
     {
       "shape": "H3",
@@ -1562,6 +2631,33 @@
       "gap": "This capture carries a single atom type. A liquidity pool does not cross against the order book, so filling one operation from both at once needs a path whose hops differ in kind. The list structure and its union type are demonstrated; the mixed-type case is not yet captured."
     },
     {
+      "shape": "H3",
+      "group": "H",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "trade_count": 1
+      },
+      "actual": {
+        "trade_count": 1
+      },
+      "evidence": "9111818282fa7ffc18433fde73460dfbc8d179513598d66f625566d8b4fa4cc9",
+      "gap": "This capture carries a single atom type. A liquidity pool does not cross against the order book, so filling one operation from both at once needs a path whose hops differ in kind. The list structure and its union type are demonstrated; the mixed-type case is not yet captured."
+    },
+    {
+      "shape": "H4",
+      "group": "H",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "d9941fd5939257417d1f4271a71743e3a8cc186baf6d0352bc2b208ef61f9969",
+      "gap": null
+    },
+    {
       "shape": "H4",
       "group": "H",
       "subject": "horizon",
@@ -1589,6 +2685,28 @@
       "gap": null
     },
     {
+      "shape": "H4",
+      "group": "H",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "d9941fd5939257417d1f4271a71743e3a8cc186baf6d0352bc2b208ef61f9969",
+      "gap": null
+    },
+    {
+      "shape": "H5",
+      "group": "H",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "gap": null
+    },
+    {
       "shape": "H5",
       "group": "H",
       "subject": "horizon",
@@ -1622,6 +2740,33 @@
         "inner_hash": "35c9d253d48d1da6411fd106460663cd484af37169f580c710bffdcab1c0bcc3"
       },
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "gap": null
+    },
+    {
+      "shape": "H5",
+      "group": "H",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "gap": null
+    },
+    {
+      "shape": "H6",
+      "group": "H",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "balance_id": "BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6DGYDZWSZXQ6MPFPIBTPNE"
+      },
+      "actual": {
+        "balance_id": "BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6DGYDZWSZXQ6MPFPIBTPNE"
+      },
+      "evidence": "7251afc71eef698704990c478d42d0a9f7f858fde1164b5a6247ebc0027b879b",
       "gap": null
     },
     {
@@ -1656,6 +2801,33 @@
       "gap": null
     },
     {
+      "shape": "H6",
+      "group": "H",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "balance_id": "BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6DGYDZWSZXQ6MPFPIBTPNE"
+      },
+      "actual": {
+        "balance_id": "BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6DGYDZWSZXQ6MPFPIBTPNE"
+      },
+      "evidence": "7251afc71eef698704990c478d42d0a9f7f858fde1164b5a6247ebc0027b879b",
+      "gap": null
+    },
+    {
+      "shape": "X1",
+      "group": "X",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "b33cd0d39656e4bf6b2a304f65800a5df736a6aa30050eb22844fb7eaf134c5d",
+      "gap": null
+    },
+    {
       "shape": "X1",
       "group": "X",
       "subject": "horizon",
@@ -1696,6 +2868,28 @@
       "gap": null
     },
     {
+      "shape": "X1",
+      "group": "X",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "b33cd0d39656e4bf6b2a304f65800a5df736a6aa30050eb22844fb7eaf134c5d",
+      "gap": null
+    },
+    {
+      "shape": "X2",
+      "group": "X",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "d4c9312239f0435a7a1864467d20d38d10e2583a7ecd7f7cccb7576ccc3f50a7",
+      "gap": null
+    },
+    {
       "shape": "X2",
       "group": "X",
       "subject": "horizon",
@@ -1725,6 +2919,28 @@
         "amount_stroops": "4000000000"
       },
       "evidence": "d4c9312239f0435a7a1864467d20d38d10e2583a7ecd7f7cccb7576ccc3f50a7",
+      "gap": null
+    },
+    {
+      "shape": "X2",
+      "group": "X",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "d4c9312239f0435a7a1864467d20d38d10e2583a7ecd7f7cccb7576ccc3f50a7",
+      "gap": null
+    },
+    {
+      "shape": "X3",
+      "group": "X",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "baadfd15b3e81d7325ce5e58d3ded6a94a149dba91995d167b1d8b2e3f2ef5de",
       "gap": null
     },
     {
@@ -1768,6 +2984,28 @@
       "gap": null
     },
     {
+      "shape": "X3",
+      "group": "X",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "baadfd15b3e81d7325ce5e58d3ded6a94a149dba91995d167b1d8b2e3f2ef5de",
+      "gap": null
+    },
+    {
+      "shape": "X4",
+      "group": "X",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "7560093579fe036c858f136527c7e7e08264fcfddcc0bdc940b9efce0be077f5",
+      "gap": null
+    },
+    {
       "shape": "X4",
       "group": "X",
       "subject": "horizon",
@@ -1798,7 +3036,18 @@
       },
       "evidence": "7560093579fe036c858f136527c7e7e08264fcfddcc0bdc940b9efce0be077f5",
       "gap": null
+    },
+    {
+      "shape": "X4",
+      "group": "X",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "7560093579fe036c858f136527c7e7e08264fcfddcc0bdc940b9efce0be077f5",
+      "gap": null
     }
   ],
-  "result_hash": "c973c4b4628fa479c7e195eccb5a84b4d0cb17a3f3222c4616d61b16a28bacaf"
+  "result_hash": "25adb40603896c36b9d2c0a845f3f8b4ad713d4ebfe594db4b48a3edb7e5021e"
 }

@@ -1,0 +1,243 @@
+// A Readback subject written in Go.
+//
+// It reads one fixture on stdin and prints one reply on stdout, so the language
+// boundary is a process boundary and the Go decoder is genuinely the thing
+// being measured rather than a Node library pretending to be one.
+//
+// It covers the groups where the answer depends on how a language carries
+// numbers: 64-bit amounts, a price held as two integers, a sum that overflows,
+// and a 128-bit contract amount. For everything else it says so plainly rather
+// than guessing.
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"math/big"
+	"os"
+
+	"github.com/stellar/go-stellar-sdk/strkey"
+	"github.com/stellar/go-stellar-sdk/xdr"
+)
+
+type transaction struct {
+	Hash     string `json:"hash"`
+	Envelope string `json:"envelope"`
+	Result   string `json:"result"`
+	Meta     string `json:"meta"`
+}
+
+type request struct {
+	Shape        string        `json:"shape"`
+	Transactions []transaction `json:"transactions"`
+}
+
+type reply struct {
+	Value       map[string]any `json:"value,omitempty"`
+	Absent      string         `json:"absent,omitempty"`
+	Unsupported string         `json:"unsupported,omitempty"`
+}
+
+func main() {
+	var req request
+	if err := json.NewDecoder(os.Stdin).Decode(&req); err != nil {
+		emit(reply{Unsupported: fmt.Sprintf("could not read the request: %v", err)})
+		return
+	}
+	defer func() {
+		// A panic in a decoder is a crash, and the runner wants to hear about
+		// it as a crash rather than as a silent nothing.
+		if r := recover(); r != nil {
+			fmt.Fprintf(os.Stderr, "panic: %v\n", r)
+			os.Exit(2)
+		}
+	}()
+	emit(answer(req))
+}
+
+func emit(r reply) {
+	out, _ := json.Marshal(r)
+	fmt.Println(string(out))
+}
+
+func envelope(t transaction) xdr.TransactionEnvelope {
+	var env xdr.TransactionEnvelope
+	if err := xdr.SafeUnmarshalBase64(t.Envelope, &env); err != nil {
+		panic(fmt.Sprintf("envelope: %v", err))
+	}
+	return env
+}
+
+func result(t transaction) xdr.TransactionResult {
+	var res xdr.TransactionResult
+	if err := xdr.SafeUnmarshalBase64(t.Result, &res); err != nil {
+		panic(fmt.Sprintf("result: %v", err))
+	}
+	return res
+}
+
+func firstOpResult(res xdr.TransactionResult) (xdr.OperationResultTr, bool) {
+	rs, ok := res.Result.GetResults()
+	if !ok || len(rs) == 0 {
+		return xdr.OperationResultTr{}, false
+	}
+	return rs[0].MustTr(), true
+}
+
+func muxedID(m xdr.MuxedAccount) (string, bool) {
+	if m.Type != xdr.CryptoKeyTypeKeyTypeMuxedEd25519 {
+		return "", false
+	}
+	return fmt.Sprintf("%d", uint64(m.Med25519.Id)), true
+}
+
+func answer(req request) reply {
+	txs := req.Transactions
+	if len(txs) == 0 {
+		return reply{Unsupported: "the request carries no transactions"}
+	}
+
+	switch req.Shape {
+
+	case "A1":
+		op := envelope(txs[0]).Operations()[0]
+		id, ok := muxedID(op.Body.MustPaymentOp().Destination)
+		if !ok {
+			return reply{Absent: "the destination does not decode as a muxed account"}
+		}
+		return reply{Value: map[string]any{"subaccount_id": id}}
+
+	case "A5":
+		op := envelope(txs[0]).Operations()[0]
+		id, ok := muxedID(op.Body.MustDestination())
+		if !ok {
+			return reply{Absent: "the merge destination does not decode as a muxed account"}
+		}
+		return reply{Value: map[string]any{"subaccount_id": id}}
+
+	case "B1", "B2":
+		op := envelope(txs[0]).Operations()[0]
+		amount := op.Body.MustPaymentOp().Amount
+		return reply{Value: map[string]any{"stroops": fmt.Sprintf("%d", int64(amount))}}
+
+	case "B3":
+		op := envelope(txs[0]).Operations()[0]
+		price := op.Body.MustManageSellOfferOp().Price
+		return reply{Value: map[string]any{
+			"price_n": int32(price.N),
+			"price_d": int32(price.D),
+		}}
+
+	case "B5":
+		// Int64 is not wide enough for the sum, which is the point of the
+		// shape. big.Int is the honest way to add them in Go.
+		total := new(big.Int)
+		for _, op := range envelope(txs[0]).Operations() {
+			pay, ok := op.Body.GetPaymentOp()
+			if !ok {
+				return reply{Absent: "an operation in this transaction is not a payment"}
+			}
+			total.Add(total, big.NewInt(int64(pay.Amount)))
+		}
+		return reply{Value: map[string]any{"total_stroops": total.String()}}
+
+	case "G3":
+		op := envelope(txs[0]).Operations()[0]
+		invoke, ok := op.Body.GetInvokeHostFunctionOp()
+		if !ok {
+			return reply{Absent: "this operation is not a host function invocation"}
+		}
+		args := invoke.HostFunction.MustInvokeContract().Args
+		for _, arg := range args {
+			parts, ok := arg.GetI128()
+			if !ok {
+				continue
+			}
+			// Hi is signed, Lo is unsigned, and the value is Hi<<64 + Lo. An
+			// implementation that reads Lo alone loses everything above the
+			// 64-bit boundary.
+			hi := big.NewInt(int64(parts.Hi))
+			lo := new(big.Int).SetUint64(uint64(parts.Lo))
+			value := new(big.Int).Add(new(big.Int).Lsh(hi, 64), lo)
+			return reply{Value: map[string]any{"amount": value.String()}}
+		}
+		return reply{Absent: "no i128 argument in this contract call"}
+
+	case "H1":
+		res := result(txs[0])
+		tr, ok := firstOpResult(res)
+		if !ok {
+			return reply{Absent: "the result carries no operation results"}
+		}
+		merge, ok := tr.GetAccountMergeResult()
+		if !ok {
+			return reply{Absent: fmt.Sprintf("the result arm is %v", tr.Type)}
+		}
+		balance, ok := merge.GetSourceAccountBalance()
+		if !ok {
+			return reply{Absent: "the merge result carries no transferred amount"}
+		}
+		return reply{Value: map[string]any{"amount_stroops": fmt.Sprintf("%d", int64(balance))}}
+
+	case "H2":
+		res := result(txs[0])
+		pair, ok := res.Result.GetInnerResultPair()
+		if !ok {
+			return reply{Absent: fmt.Sprintf("the result arm is %v, not a fee bump", res.Result.Code)}
+		}
+		return reply{Value: map[string]any{
+			"inner_fee_charged": fmt.Sprintf("%d", int64(pair.Result.FeeCharged)),
+		}}
+
+	case "H3":
+		res := result(txs[0])
+		tr, ok := firstOpResult(res)
+		if !ok {
+			return reply{Absent: "the result carries no operation results"}
+		}
+		if send, ok := tr.GetPathPaymentStrictSendResult(); ok {
+			if success, ok := send.GetSuccess(); ok {
+				return reply{Value: map[string]any{"trade_count": len(success.Offers)}}
+			}
+		}
+		if recv, ok := tr.GetPathPaymentStrictReceiveResult(); ok {
+			if success, ok := recv.GetSuccess(); ok {
+				return reply{Value: map[string]any{"trade_count": len(success.Offers)}}
+			}
+		}
+		if offer, ok := tr.GetManageSellOfferResult(); ok {
+			if success, ok := offer.GetSuccess(); ok {
+				return reply{Value: map[string]any{"trade_count": len(success.OffersClaimed)}}
+			}
+		}
+		return reply{Absent: fmt.Sprintf("the result arm %v exposes no claimed-trade list", tr.Type)}
+
+	case "H6":
+		res := result(txs[0])
+		tr, ok := firstOpResult(res)
+		if !ok {
+			return reply{Absent: "the result carries no operation results"}
+		}
+		create, ok := tr.GetCreateClaimableBalanceResult()
+		if !ok {
+			return reply{Absent: fmt.Sprintf("the result arm is %v", tr.Type)}
+		}
+		id, ok := create.GetBalanceId()
+		if !ok {
+			return reply{Absent: "the result carries no balance id"}
+		}
+		raw, err := id.MarshalBinary()
+		if err != nil {
+			panic(fmt.Sprintf("balance id: %v", err))
+		}
+		// The strkey payload is the one-byte id type followed by the hash,
+		// while the XDR discriminant is four bytes wide.
+		encoded, err := strkey.Encode(strkey.VersionByteClaimableBalance, append([]byte{0}, raw[4:]...))
+		if err != nil {
+			panic(fmt.Sprintf("strkey: %v", err))
+		}
+		return reply{Value: map[string]any{"balance_id": encoded}}
+	}
+
+	return reply{Unsupported: "this reader covers the amount and result groups only"}
+}
