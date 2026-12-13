@@ -1,0 +1,65 @@
+{
+  "note": "What this project does not do, kept as data so that the published page and the repository cannot drift apart. A limit is removed from this file only when the thing it describes has actually been built, and every entry says where the reader can check the claim for themselves. Figures that can be derived from a run are not repeated here; the page computes those.",
+  "limits": [
+    {
+      "id": "no-replay-harness",
+      "heading": "It does not replay the corpus into a running indexer",
+      "detail": "The request for proposals asks for a harness that feeds ledgers to an indexer and inspects the rows it wrote. This kit has a subject that drives the ingestion library those indexers call and reads what it returned, which is narrower: it exercises the same code, and it says nothing about what an indexer then stores, deduplicates or joins. Calling it a replay harness would be claiming the part that is missing.",
+      "where": "src/subjects/ingest-sdk.mjs"
+    },
+    {
+      "id": "no-generator",
+      "heading": "It cannot rebuild the corpus from nothing",
+      "detail": "Each of the shapes was constructed on purpose, by creating and funding an account and building a transaction to produce exactly that shape. The scripts that did it are not in this repository. What the repository can do is verify: capture re-reads each transaction and runs the shape's own check before writing a fixture, so no fixture can assert something the ledger does not carry. Regenerating the corpus from scratch is not among the things it can do.",
+      "where": "corpus/sources.json"
+    },
+    {
+      "id": "valid-input-only",
+      "heading": "It only holds valid ledger data, so a whole class of defect is out of reach",
+      "detail": "Every fixture is bytes a real network really emitted. Several of the sightings the request for proposals lists are defects against hostile input instead: a length or a depth taken from the message and trusted, which crashes or exhausts memory on data no network would produce. A corpus of valid transactions cannot reach those at all. The linter looks for the pattern in source code, which is not the same as exercising it.",
+      "where": "sightings-catalogue.html"
+    },
+    {
+      "id": "attribution-out-of-reach",
+      "heading": "It measures what a reader returns, not what it attributes",
+      "detail": "A shape asks a question with one right answer and compares the answer. Some of the worst ingestion defects are not wrong answers but wrong attribution: whose history a transaction is written into, which is a judgement an indexer makes rather than a value the ledger holds. No shape in this corpus can express that, and the one check this project has for it reads source code instead.",
+      "where": "linter.html"
+    },
+    {
+      "id": "nothing-attested",
+      "heading": "No run has been recorded on the ledger",
+      "detail": "The contract exists on testnet and the tools to write to it and to check it without a key both work, but no result hash has been written. Until one is, the hashes at the foot of this page are a claim this page makes about itself and nothing more.",
+      "where": "generate/attest.mjs"
+    },
+    {
+      "id": "undisclosed",
+      "heading": "The findings have not been reported to the maintainers",
+      "detail": "This project's own policy is to report a finding to the software's maintainers before publishing it. These were published first. The disclosure status of each is printed with it, and it currently reads none for every one.",
+      "where": "security.html"
+    },
+    {
+      "id": "linter-residual",
+      "heading": "Most of the linter's findings are correct code",
+      "detail": "The unvalidated-field check reads one function at a time with no type information, so it cannot see a guard established by a caller, and on a real indexer most of what it reports is exactly that. Each finding says so in its own words. Three corrections and what they cost are published rather than hidden.",
+      "where": "linter.html"
+    },
+    {
+      "id": "no-core-goldens",
+      "heading": "It does not check itself against stellar-core's own golden data",
+      "detail": "stellar-core gained a --check-lcm mode for verifying captured LedgerCloseMeta golden data, and the request for proposals' first acceptance check leans on it. This kit does not use it, so every expected answer here rests on one canonical decoder rather than on two independent authorities. Another project answering the same request does use it.",
+      "where": "candidates.html"
+    },
+    {
+      "id": "sightings-unestablished",
+      "heading": "Eight of the eighteen listed sightings were not verified first-hand",
+      "detail": "Each was looked for in its own repository's history rather than read off an issue page. Eight left no trace there, because GitHub numbers issues and pull requests in one sequence and several of these projects do not cite issues in commit messages. One names a repository that could not be identified at all. They are listed as unestablished rather than filled in from somebody else's reading.",
+      "where": "sightings-catalogue.html"
+    },
+    {
+      "id": "testnet-reset",
+      "heading": "The network can remove the transactions this corpus names",
+      "detail": "Testnet is cleared to the genesis ledger a few times a year. The fixtures survive it, because they hold the bytes, but the ability to ask the network about these transactions does not. After a reset every shape in the service column reports as not measured rather than as a finding, which is the honest outcome and not a working kit.",
+      "where": "#provenance"
+    }
+  ]
+}

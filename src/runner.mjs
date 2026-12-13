@@ -31,6 +31,13 @@ export async function loadCorpus() {
     const raw = await fs.readFile(path.join(root, 'corpus', 'disclosures.json'), 'utf8');
     disclosures = JSON.parse(raw).disclosures ?? {};
   } catch { /* nothing disclosed yet */ }
+  // What this project does not do, kept as data so that the published page and
+  // the repository cannot drift apart.
+  let limits = [];
+  try {
+    const raw = await fs.readFile(path.join(root, 'corpus', 'limits.json'), 'utf8');
+    limits = JSON.parse(raw).limits ?? [];
+  } catch { /* the page simply makes no claim about its own limits */ }
   // The permanent register of finding identifiers. Kept out of the report's
   // hands on purpose: an identifier counted off the page moves whenever a
   // finding above it is fixed, and a reader who cited the old number is left
@@ -83,6 +90,7 @@ export async function loadCorpus() {
     withdrawn,
     disclosures,
     findingIds,
+    limits,
     provenance,
     missing,
     corpus_digest: missing.length ? null : digest.digest('hex').slice(0, 16),

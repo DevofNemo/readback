@@ -8,7 +8,8 @@ A conformance test kit for software that reads the Stellar ledger.
 [Coverage](docs/coverage.md) &middot;
 [Next version candidates](docs/candidates.md) &middot;
 [The eighteen sightings](docs/sightings-catalogue.md) &middot;
-[Reporting what this kit finds](SECURITY.md)
+[Reporting what this kit finds](SECURITY.md) &middot;
+[What this does not do](corpus/limits.json)
 
 Indexers, wallet backends, accounting systems and block explorers all answer questions about
 the ledger. Most of them are tested against the transactions they expect. Readback tests them

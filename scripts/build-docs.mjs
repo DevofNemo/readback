@@ -92,11 +92,15 @@ console.log(`wrote docs/corpus.md (${lines.length} lines)`);
 // SECURITY.md lives at the repository root because that is where GitHub looks
 // for it, and is copied in here because only docs/ is published.
 await fs.copyFile(path.join(root, 'SECURITY.md'), path.join(docs, 'security.md'));
+// The linter's measurements are kept beside its code and published from there,
+// so the page and the repository cannot drift apart.
+await fs.copyFile(path.join(root, 'linter', 'MEASURED.md'), path.join(docs, 'linter.md'));
 
 const PAGES = [
   ['hardening.md', 'Indexer hardening guide'],
   ['candidates.md', 'Next version candidates'],
   ['sightings-catalogue.md', 'The eighteen sightings the RFP names'],
+  ['linter.md', 'The linter, and what it got wrong'],
   ['corpus.md', 'The corpus'],
   ['coverage.md', 'Coverage'],
   ['security.md', 'Reporting what this kit finds'],

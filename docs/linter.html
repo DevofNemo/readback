@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The linter, and what it got wrong - Readback</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --fg: #1a1a1c; --soft: #6b6b73; --line: #e3e0d9;
+    --card: #ffffff; --accent: #1f5c4d;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+      --card: #1a1a1e; --accent: #66c2a5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+    --card: #1a1a1e; --accent: #66c2a5; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.65; }
+  p, li { overflow-wrap: anywhere; }
+  .wrap {
+    max-width: 48rem; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 2.5rem 4rem;
+  }
+  h1 { font-size: 1.8rem; letter-spacing: -0.02em; margin: 0 0 1.2rem; text-wrap: balance; }
+  h2 { font-size: 1.15rem; margin: 2.4rem 0 .6rem; letter-spacing: -0.01em;
+       padding-top: .9rem; border-top: 1px solid var(--line); }
+  h3 { font-size: .98rem; margin: 1.6rem 0 .4rem; }
+  p { margin: .7rem 0; }
+  code { font-family: var(--mono); font-size: .85em; background: var(--card);
+         border: 1px solid var(--line); border-radius: 4px; padding: .05em .3em;
+         overflow-wrap: anywhere; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+        padding: .8rem 1rem; overflow-x: auto; }
+  pre code { background: none; border: 0; padding: 0; font-size: .82rem; }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 1rem 0;
+          display: block; overflow-x: auto; }
+  th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--line); min-width: 0; }
+  th { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); }
+  ul, ol { padding-left: 1.3rem; }
+  li { margin: .25rem 0; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+  nav { font-size: .82rem; color: var(--soft); margin-bottom: 1.6rem; }
+  img { max-width: 100%; }
+</style>
+<div class="wrap">
+<nav><a href="index.html">&larr; the latest report</a></nav>
+<h1>What this linter was measured against</h1>
+<p>A linter is worth exactly its false-positive rate. One that reports a hundred things teaches its operator to ignore all of them, and a check nobody reads finds nothing. So this was not written and shipped. It was written, pointed at a real indexer, and then corrected twice because the real indexer showed it was wrong.</p>
+<p>Everything below is reproducible:</p>
+<pre><code>git clone --depth 1 https://github.com/stellar/wallet-backend /tmp/wallet-backend
+cd linter &amp;&amp; go build -o readback-lint . &amp;&amp; ./readback-lint /tmp/wallet-backend</code></pre>
+<h2>The three runs</h2>
+<table><thead><tr><th></th><th>findings</th><th>what changed</th></tr></thead><tbody><tr><td>First</td><td>136</td><td>as first written</td></tr><tr><td>Second</td><td>130</td><td>the discriminant is not always called <code>Type</code></td></tr><tr><td>Third</td><td>29</td><td>a package constructor is not a union read; a guard on an ancestor counts</td></tr><tr><td>Fourth</td><td>27</td><td>a function that tests the outcome, or that only enumerates and delegates, is not deriving participants from the envelope</td></tr></tbody></table>
+<p>219 Go files scanned, none unparseable.</p>
+<p><strong>The first correction.</strong> Stellar&#39;s XDR does not spell its discriminant one way. Most unions carry <code>Type</code>, the versioned transaction metas carry <code>V</code>. The check knew only <code>Type</code>, so every guarded read of a <code>TransactionMeta</code> in the indexer came back as suspect, including this, which is correct:</p>
+<pre><code>switch tx.UnsafeMeta.V {
+case 1:
+    meta := tx.UnsafeMeta.MustV1()</code></pre>
+<p><strong>The second correction, which was two mistakes.</strong> <code>xdr.MustAddress(&quot;G...&quot;)</code> is a constructor that panics on bad input, not a union arm read; its receiver is a package, not a value. And a guard written on an ancestor of the subject counts, which real code does constantly:</p>
+<pre><code>if change.Type != xdr.LedgerEntryTypeAccount {
+    continue
+}
+beforeAccount := change.Pre.Data.MustAccount()</code></pre>
+<p>The test names <code>change</code>; the read names <code>change.Pre.Data</code>. Requiring the two to be spelled identically reported working code throughout the processors.</p>
+<h2>The third correction, which is the one worth reading</h2>
+<p>The second run flagged two functions in <code>internal/indexer/processors/participants.go</code>, named <code>GetOperationsParticipants</code> and <code>GetOperationParticipants</code>. That looked like the check doing exactly what it is for, on exactly the file where it would matter.</p>
+<p>It was wrong, and the way it was wrong is the useful part.</p>
+<p>Reading the history of that file turned up a commit from 2026-09-25, <code>9538b3c</code>, whose subject is <code>fix(indexer): derive Soroban participants from executed meta, not the auth tree</code>. Its message describes the defect better than any linter could:</p>
+<p>&gt; The declared authorization tree is submitter input. The host never checks entries that no &gt; require_auth call matched, so any address in it can be planted in a victim&#39;s history for a &gt; fraction of a cent.</p>
+<p>and, further down, the other half:</p>
+<p>&gt; A failed transaction changes no state beyond its fee, but operation participants were &gt; still read from the envelope, so a failed payment or RevokeSponsorship attributed any &gt; named account at base-fee cost.</p>
+<p>So the mistake the RFP names was real in this indexer, was found by its own maintainers, and was fixed three months before this tool existed. The current code carries the reasoning in a comment and attributes only the source and the fee-bump source when a transaction failed. The two findings were against the fix.</p>
+<p>The check now stands down on two signals, both learned from that code. A function that distinguishes a failed transaction from a successful one has engaged with the exact question, because the mistake is attributing what the envelope names whatever the outcome. And a function that enumerates the operations and hands each to another is not the one deciding anything: reading the envelope to find out which operations exist is not optional.</p>
+<p>One detail of that correction is worth keeping. The first attempt watched only for a method call, which is how the real indexer writes its delegation, and so it still flagged a fixture that delegated to a plain function. Go writes the same thing two ways and the check has to know both.</p>
+<h2>What the 27 are</h2>
+<p>They are all <code>unvalidated-field</code>, and they fall into two kinds, which the output distinguishes for the reader rather than for the count.</p>
+<p>Most are a <code>Must</code> accessor whose guard is in the caller, typically a dispatcher that switches on the operation type before calling the handler. That is correct code, and no check that reads one function at a time can see it. Each finding says so in its own words.</p>
+<p>Some are worth the reader&#39;s time. The sharpest found so far is this, and its own comment is the evidence:</p>
+<pre><code>// SDK&#39;s ContractBalanceFromContractData already validated: map[0]=amount(i128), ...
+entries := *val.MustMap()
+return amount.String128(entries[0].Val.MustI128()), entries[1].Val.MustB(), entries[2].Val.MustB()</code></pre>
+<p>Three arm reads and three fixed indices, resting on a validation performed somewhere else. The author knew: the comment is there to say so. It is not a defect today. It is a place where correctness depends on an assumption that nothing in this function enforces, which is the whole of what the RFP calls trusting unvalidated fields.</p>
+<h2>What it still cannot see</h2>
+<p>Found while reading those results, recorded rather than quietly fixed: the example above also indexes <code>entries[0]</code>, <code>[1]</code> and <code>[2]</code> with no length test, and an SCMap arriving with fewer entries would panic before any arm check mattered. Indexing a decoded sequence without a length test is the same mistake as reading an arm without a discriminant test, and this tool does not look for it. It belongs in the next version rather than in a hurried fourth check with no measurements behind it.</p>
+<h2>Not a defect report</h2>
+<p>Nothing here has been reported to the wallet-backend maintainers, and nothing here should be, in this form. The one finding that did look like a real defect turned out to be a reading of their fix, which is the clearest argument available for the rule. These are the output of a tool reading one function at a time with no type information. Confirming any of them means reading the callers, and this project does not publish a finding it has not confirmed.</p>
+</div>
+</html>

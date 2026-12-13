@@ -151,6 +151,8 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
   <a href="corpus.html">The corpus, shape by shape</a>
   <a href="coverage.html">Coverage</a>
   <a href="sightings-catalogue.html">The eighteen sightings</a>
+  <a href="linter.html">The linter</a>
+  <a href="#limits">What this does not do</a>
   <a href="candidates.html">Next version</a>
   <a href="security.html">Reporting a finding</a>
   <a href="result.json">result.json</a>
@@ -340,6 +342,30 @@ ${x.disagreed.length === 0
     : `<p>These shapes were read differently depending on the decoder, which is a question about
        this corpus before it is a question about anybody's software:</p>
        <div class="mwrap"><table class="matrix"><tbody>${x.disagreed.map((d) => `<tr><td class="sid">${esc(d.shape)}</td><td class="sname">${esc(JSON.stringify(d.verdicts))}</td></tr>`).join('')}</tbody></table></div>`}
+
+<h2 id="linter">A linter, for the mistakes that are in the code rather than in the bytes</h2>
+<p>
+  Some ingestion defects do not need a transaction to find them. They are visible in the source:
+  a union arm read without testing the discriminant, a walk over a structure whose depth the
+  sender chose and nothing bounds, a list of who took part built from who was asked rather than
+  from whose balance moved. This repository carries a linter for exactly those three, which are
+  the three the request for proposals names, and no others.
+</p>
+<p>
+  It reads Go with the standard library alone, so it needs no build, no module resolution and no
+  network, and it runs over a repository it has never seen or over code that does not compile. A
+  finding is a place where correctness rests on an assumption the tool cannot see established.
+  It is not a defect, and every finding carries what it would take to be sure.
+</p>
+<p>
+  What is worth reading is not the checks but the three times a real indexer proved them wrong.
+  Pointed at stellar/wallet-backend it reported 136 findings, then 27, after it turned out not
+  to know that a discriminant is not always spelled the same way, that a package constructor is
+  not a union read, that a guard written on an ancestor counts, and that its one finding which
+  looked like a real defect was a reading of the maintainers' own fix for that very defect,
+  committed three months before the tool existed.
+  <a href="linter.html">All three corrections are published</a>, with what each cost.
+</p>
 
 <h2>Conformance matrix</h2>`;
 })()}
@@ -575,6 +601,58 @@ ${shapes.filter((s) => corpus.fixtures[s.id]?.truth?.gap).length === 0
   <p>${esc(corpus.fixtures[s.id].truth.gap)}</p>
 </div>`).join('\n')}
 
+${(() => {
+  // Everything this project does not do, in one place, on the page people
+  // actually read. A gap recorded only in a file in the repository is a gap
+  // nobody sees, and a project whose argument is honesty cannot keep its
+  // honesty in a folder.
+  const limits = corpus.limits ?? [];
+  if (!limits.length) return '';
+
+  // The derived figures, computed from this run rather than written down, so
+  // they cannot go stale while the prose around them stays the same.
+  const answeredBySomething = new Set(result.cells
+    .filter((c) => c.verdict === 'handled' || c.verdict === 'wrong')
+    .map((c) => c.shape));
+  const unanswered = corpus.shapes.filter((sh) => !answeredBySomething.has(sh.id));
+  const undisclosed = findings.filter((c) => (c.disclosure ?? 'none') === 'none').length;
+  const partial = corpus.shapes.filter((sh) => corpus.fixtures[sh.id]?.truth?.gap).length;
+
+  return `<h2 id="limits">What this does not do</h2>
+<p>
+  Read this part first if you are looking for the weak points, because it is where they are.
+  Everything below is either computed from the run above or kept as data in the repository
+  beside the thing it describes, so it cannot quietly fall out of step with the rest of the
+  page. Nothing here is phrased as a plan.
+</p>
+<div class="tally">
+  <div><b class="${unanswered.length ? 'bad' : ''}">${unanswered.length}</b><small>shape${unanswered.length === 1 ? '' : 's'} no subject answers</small></div>
+  <div><b>${partial}</b><small>shape${partial === 1 ? '' : 's'} captured in part</small></div>
+  <div><b class="${undisclosed ? 'bad' : ''}">${undisclosed}</b><small>finding${undisclosed === 1 ? '' : 's'} not reported</small></div>
+  <div><b>${limits.length}</b><small>limits recorded below</small></div>
+</div>
+${unanswered.length === 0 ? '' : `<p>
+  ${unanswered.length === 1 ? 'One' : unanswered.length} of the ${corpus.shapes.length} shapes
+  ${unanswered.length === 1 ? 'was' : 'were'} answered by no subject at all in this run:
+  ${unanswered.map((sh) => `<span class="hash">${esc(sh.id)}</span>`).join(', ')}. A shape nothing
+  answers measures nothing. They are kept because the question is real and because
+  a corpus that quietly dropped them would report a better score for having less in it.
+</p>`}
+${limits.map((l) => `<div class="finding">
+  <div class="top">
+    <span class="fid">${esc(l.id)}</span>
+    <span class="ftitle">${esc(l.heading)}</span>
+  </div>
+  <p>${esc(l.detail)}</p>
+  <dl><dt>check it</dt><dd>${l.where.startsWith('#')
+    ? `<a href="${esc(l.where)}">on this page</a>`
+    : (l.where.endsWith('.html')
+      ? `<a href="${esc(l.where)}">${esc(l.where)}</a>`
+      : `<span class="hash">${esc(l.where)}</span>`)}</dd></dl>
+</div>`).join('\n')}
+
+`;
+})()}
 <div class="attest">
   corpus_version &nbsp;&nbsp; <b>${esc(result.corpus_version)}</b><br>
   corpus_digest &nbsp;&nbsp;&nbsp; <b>${esc(result.corpus_digest ?? 'unknown')}</b><br>

@@ -112,6 +112,8 @@
   <a href="corpus.html">The corpus, shape by shape</a>
   <a href="coverage.html">Coverage</a>
   <a href="sightings-catalogue.html">The eighteen sightings</a>
+  <a href="linter.html">The linter</a>
+  <a href="#limits">What this does not do</a>
   <a href="candidates.html">Next version</a>
   <a href="security.html">Reporting a finding</a>
   <a href="result.json">result.json</a>
@@ -123,7 +125,7 @@
   <span>51 shapes</span>
   <span>network testnet</span>
   <span>measured 119 of 255</span>
-  <span>2026-12-13T17:22:11Z</span>
+  <span>2026-12-13T17:27:06Z</span>
 </div>
 
 <p style="color:var(--soft);font-size:.86rem;max-width:42rem">
@@ -304,6 +306,30 @@
 <p>Every shape read by more than one decoder produced the same verdict in each of them. An
        expected answer that several implementations reproduce independently is an expected answer
        rather than one library's opinion.</p>
+
+<h2 id="linter">A linter, for the mistakes that are in the code rather than in the bytes</h2>
+<p>
+  Some ingestion defects do not need a transaction to find them. They are visible in the source:
+  a union arm read without testing the discriminant, a walk over a structure whose depth the
+  sender chose and nothing bounds, a list of who took part built from who was asked rather than
+  from whose balance moved. This repository carries a linter for exactly those three, which are
+  the three the request for proposals names, and no others.
+</p>
+<p>
+  It reads Go with the standard library alone, so it needs no build, no module resolution and no
+  network, and it runs over a repository it has never seen or over code that does not compile. A
+  finding is a place where correctness rests on an assumption the tool cannot see established.
+  It is not a defect, and every finding carries what it would take to be sure.
+</p>
+<p>
+  What is worth reading is not the checks but the three times a real indexer proved them wrong.
+  Pointed at stellar/wallet-backend it reported 136 findings, then 27, after it turned out not
+  to know that a discriminant is not always spelled the same way, that a package constructor is
+  not a union read, that a guard written on an ancestor counts, and that its one finding which
+  looked like a real defect was a reading of the maintainers' own fix for that very defect,
+  committed three months before the tool existed.
+  <a href="linter.html">All three corrections are published</a>, with what each cost.
+</p>
 
 <h2>Conformance matrix</h2>
 
@@ -614,6 +640,108 @@
   <div class="top"><span class="fid">H3</span><span class="ftitle">One offer operation, many trades of mixed types</span></div>
   <p>This capture carries a single atom type. A liquidity pool does not cross against the order book, so filling one operation from both at once needs a path whose hops differ in kind. The list structure and its union type are demonstrated; the mixed-type case is not yet captured.</p>
 </div>
+
+<h2 id="limits">What this does not do</h2>
+<p>
+  Read this part first if you are looking for the weak points, because it is where they are.
+  Everything below is either computed from the run above or kept as data in the repository
+  beside the thing it describes, so it cannot quietly fall out of step with the rest of the
+  page. Nothing here is phrased as a plan.
+</p>
+<div class="tally">
+  <div><b class="bad">1</b><small>shape no subject answers</small></div>
+  <div><b>1</b><small>shape captured in part</small></div>
+  <div><b class="bad">4</b><small>findings not reported</small></div>
+  <div><b>10</b><small>limits recorded below</small></div>
+</div>
+<p>
+  One of the 51 shapes
+  was answered by no subject at all in this run:
+  <span class="hash">F6</span>. A shape nothing
+  answers measures nothing. They are kept because the question is real and because
+  a corpus that quietly dropped them would report a better score for having less in it.
+</p>
+<div class="finding">
+  <div class="top">
+    <span class="fid">no-replay-harness</span>
+    <span class="ftitle">It does not replay the corpus into a running indexer</span>
+  </div>
+  <p>The request for proposals asks for a harness that feeds ledgers to an indexer and inspects the rows it wrote. This kit has a subject that drives the ingestion library those indexers call and reads what it returned, which is narrower: it exercises the same code, and it says nothing about what an indexer then stores, deduplicates or joins. Calling it a replay harness would be claiming the part that is missing.</p>
+  <dl><dt>check it</dt><dd><span class="hash">src/subjects/ingest-sdk.mjs</span></dd></dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">no-generator</span>
+    <span class="ftitle">It cannot rebuild the corpus from nothing</span>
+  </div>
+  <p>Each of the shapes was constructed on purpose, by creating and funding an account and building a transaction to produce exactly that shape. The scripts that did it are not in this repository. What the repository can do is verify: capture re-reads each transaction and runs the shape&#39;s own check before writing a fixture, so no fixture can assert something the ledger does not carry. Regenerating the corpus from scratch is not among the things it can do.</p>
+  <dl><dt>check it</dt><dd><span class="hash">corpus/sources.json</span></dd></dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">valid-input-only</span>
+    <span class="ftitle">It only holds valid ledger data, so a whole class of defect is out of reach</span>
+  </div>
+  <p>Every fixture is bytes a real network really emitted. Several of the sightings the request for proposals lists are defects against hostile input instead: a length or a depth taken from the message and trusted, which crashes or exhausts memory on data no network would produce. A corpus of valid transactions cannot reach those at all. The linter looks for the pattern in source code, which is not the same as exercising it.</p>
+  <dl><dt>check it</dt><dd><a href="sightings-catalogue.html">sightings-catalogue.html</a></dd></dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">attribution-out-of-reach</span>
+    <span class="ftitle">It measures what a reader returns, not what it attributes</span>
+  </div>
+  <p>A shape asks a question with one right answer and compares the answer. Some of the worst ingestion defects are not wrong answers but wrong attribution: whose history a transaction is written into, which is a judgement an indexer makes rather than a value the ledger holds. No shape in this corpus can express that, and the one check this project has for it reads source code instead.</p>
+  <dl><dt>check it</dt><dd><a href="linter.html">linter.html</a></dd></dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">nothing-attested</span>
+    <span class="ftitle">No run has been recorded on the ledger</span>
+  </div>
+  <p>The contract exists on testnet and the tools to write to it and to check it without a key both work, but no result hash has been written. Until one is, the hashes at the foot of this page are a claim this page makes about itself and nothing more.</p>
+  <dl><dt>check it</dt><dd><span class="hash">generate/attest.mjs</span></dd></dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">undisclosed</span>
+    <span class="ftitle">The findings have not been reported to the maintainers</span>
+  </div>
+  <p>This project&#39;s own policy is to report a finding to the software&#39;s maintainers before publishing it. These were published first. The disclosure status of each is printed with it, and it currently reads none for every one.</p>
+  <dl><dt>check it</dt><dd><a href="security.html">security.html</a></dd></dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">linter-residual</span>
+    <span class="ftitle">Most of the linter&#39;s findings are correct code</span>
+  </div>
+  <p>The unvalidated-field check reads one function at a time with no type information, so it cannot see a guard established by a caller, and on a real indexer most of what it reports is exactly that. Each finding says so in its own words. Three corrections and what they cost are published rather than hidden.</p>
+  <dl><dt>check it</dt><dd><a href="linter.html">linter.html</a></dd></dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">no-core-goldens</span>
+    <span class="ftitle">It does not check itself against stellar-core&#39;s own golden data</span>
+  </div>
+  <p>stellar-core gained a --check-lcm mode for verifying captured LedgerCloseMeta golden data, and the request for proposals&#39; first acceptance check leans on it. This kit does not use it, so every expected answer here rests on one canonical decoder rather than on two independent authorities. Another project answering the same request does use it.</p>
+  <dl><dt>check it</dt><dd><a href="candidates.html">candidates.html</a></dd></dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">sightings-unestablished</span>
+    <span class="ftitle">Eight of the eighteen listed sightings were not verified first-hand</span>
+  </div>
+  <p>Each was looked for in its own repository&#39;s history rather than read off an issue page. Eight left no trace there, because GitHub numbers issues and pull requests in one sequence and several of these projects do not cite issues in commit messages. One names a repository that could not be identified at all. They are listed as unestablished rather than filled in from somebody else&#39;s reading.</p>
+  <dl><dt>check it</dt><dd><a href="sightings-catalogue.html">sightings-catalogue.html</a></dd></dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">testnet-reset</span>
+    <span class="ftitle">The network can remove the transactions this corpus names</span>
+  </div>
+  <p>Testnet is cleared to the genesis ledger a few times a year. The fixtures survive it, because they hold the bytes, but the ability to ask the network about these transactions does not. After a reset every shape in the service column reports as not measured rather than as a finding, which is the honest outcome and not a working kit.</p>
+  <dl><dt>check it</dt><dd><a href="#provenance">on this page</a></dd></dl>
+</div>
+
 
 <div class="attest">
   corpus_version &nbsp;&nbsp; <b>0.1.0</b><br>
