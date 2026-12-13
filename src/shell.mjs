@@ -146,6 +146,26 @@ export const STYLE = `<link rel="preconnect" href="https://fonts.googleapis.com"
   nav.pages a[aria-current="page"] .dot { background: var(--acc); }
   nav.pages a em { margin-left: auto; font-family: var(--mono); font-size: .68rem;
                    color: var(--faint); font-style: normal; }
+  nav.pages a.cta { color: var(--fg); }
+  nav.pages a.cta .dot { background: var(--acc); box-shadow: 0 0 7px rgba(169, 150, 245, .5); }
+  nav.pages a.cta em { color: var(--acc); }
+
+  /* The doorway on the report, where somebody is already watching a run. */
+  .doorway {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem;
+    background: linear-gradient(180deg, #171427 0%, var(--sunk) 100%);
+    border: 1px solid #2e2947; border-left: 3px solid var(--acc);
+    border-radius: var(--r); padding: .9rem 1rem; margin: 0 0 1.8rem;
+  }
+  .doorway .dtext { min-width: 14rem; flex: 1 1 22rem; }
+  .doorway .dtext b { display: block; font-size: .95rem; color: #eef1f6; font-weight: 600; }
+  .doorway .dtext span { display: block; font-size: .85rem; color: var(--dim); margin-top: .15rem; }
+  .doorway .dgo {
+    font-family: var(--mono); font-size: .78rem; text-decoration: none; white-space: nowrap;
+    color: var(--acc); border: 1px solid #3c3660; border-radius: var(--r);
+    padding: .35rem .7rem; background: #14121f;
+  }
+  .doorway .dgo:hover { border-color: var(--acc); color: #cabdff; }
 
   /* On a narrow screen the panel would fill the first screen before the
      console, so it moves below the pane and reads as a status footer. */
@@ -456,7 +476,7 @@ export const STYLE = `<link rel="preconnect" href="https://fonts.googleapis.com"
 export const PAGES = [
   { href: 'index.html', label: 'conformance run' },
   { href: 'hardening.html', label: 'hardening guide' },
-  { href: 'try.html', label: 'try it here' },
+  { href: 'try.html', label: 'grade an answer', cta: true },
   { href: 'adapters.html', label: 'measure your own' },
   { href: 'corpus.html', label: 'corpus' },
   { href: 'coverage.html', label: 'coverage' },
@@ -487,8 +507,10 @@ export function panelState(result) {
 function sidebar(current, st) {
   const pages = PAGES.map((p) => {
     const here = p.href === current;
-    return `    <a href="${esc(p.href)}"${here ? ' aria-current="page"' : ''}>`
-      + `<i class="dot${here ? '' : ''}"></i><span>${esc(p.label)}</span></a>`;
+    const cls = p.cta ? ' class="cta"' : '';
+    return `    <a href="${esc(p.href)}"${cls}${here ? ' aria-current="page"' : ''}>`
+      + `<i class="dot"></i><span>${esc(p.label)}</span>`
+      + `${p.cta ? '<em>run it</em>' : ''}</a>`;
   }).join('\n');
 
   if (!st) {
