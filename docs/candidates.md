@@ -96,3 +96,12 @@ because a check shipped without measurements behind it is how a linter loses its
   into something that needs the code to build.
 - **Recursion through two functions that call each other.** The depth check sees direct
   self-calls only, so a walk split across `walkVal` and `walkMap` passes it unnoticed.
+
+## Checking the corpus against stellar-core's own goldens
+
+`stellar-core#5435`, one of the eighteen sightings the RFP lists, added a `--check-lcm` mode
+that verifies captured LedgerCloseMeta golden data. The RFP's first acceptance check leans
+on it: corpus entries should match those goldens. This kit does not use it, and another
+project answering the same request does. Comparing decoded field paths and values for the
+shapes this corpus shares with stellar-core's goldens would put a second, independent
+authority behind every expected answer here, rather than the one canonical decoder.

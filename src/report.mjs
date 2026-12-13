@@ -150,6 +150,7 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
   <a href="hardening.html">Hardening guide</a>
   <a href="corpus.html">The corpus, shape by shape</a>
   <a href="coverage.html">Coverage</a>
+  <a href="sightings-catalogue.html">The eighteen sightings</a>
   <a href="candidates.html">Next version</a>
   <a href="security.html">Reporting a finding</a>
   <a href="result.json">result.json</a>

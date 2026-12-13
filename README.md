@@ -7,6 +7,7 @@ A conformance test kit for software that reads the Stellar ledger.
 [The corpus, shape by shape](docs/corpus.md) &middot;
 [Coverage](docs/coverage.md) &middot;
 [Next version candidates](docs/candidates.md) &middot;
+[The eighteen sightings](docs/sightings-catalogue.md) &middot;
 [Reporting what this kit finds](SECURITY.md)
 
 Indexers, wallet backends, accounting systems and block explorers all answer questions about

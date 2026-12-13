@@ -96,6 +96,7 @@ await fs.copyFile(path.join(root, 'SECURITY.md'), path.join(docs, 'security.md')
 const PAGES = [
   ['hardening.md', 'Indexer hardening guide'],
   ['candidates.md', 'Next version candidates'],
+  ['sightings-catalogue.md', 'The eighteen sightings the RFP names'],
   ['corpus.md', 'The corpus'],
   ['coverage.md', 'Coverage'],
   ['security.md', 'Reporting what this kit finds'],

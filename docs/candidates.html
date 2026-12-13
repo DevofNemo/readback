@@ -82,5 +82,7 @@
 <p><code>unvalidated-field</code> check are correct code whose guard sits one frame up. Following a call graph would separate them from the rest, and would turn the check from structural into something that needs the code to build.</p>
 <ul><li><strong>Recursion through two functions that call each other.</strong> The depth check sees direct</li></ul>
 <p>self-calls only, so a walk split across <code>walkVal</code> and <code>walkMap</code> passes it unnoticed.</p>
+<h2>Checking the corpus against stellar-core&#39;s own goldens</h2>
+<p><code>stellar-core#5435</code>, one of the eighteen sightings the RFP lists, added a <code>--check-lcm</code> mode that verifies captured LedgerCloseMeta golden data. The RFP&#39;s first acceptance check leans on it: corpus entries should match those goldens. This kit does not use it, and another project answering the same request does. Comparing decoded field paths and values for the shapes this corpus shares with stellar-core&#39;s goldens would put a second, independent authority behind every expected answer here, rather than the one canonical decoder.</p>
 </div>
 </html>
