@@ -238,11 +238,21 @@ ${!pipeline.length ? '' : `<p>
 <h2>Where to start</h2>`;
 })()}
 <p>
-  If you maintain something that reads the Stellar ledger, the
-  <a href="hardening.html">hardening guide</a> is the page to read: every item in it came out of
-  running this corpus and names the shape that produced it, so you can reproduce the failure
-  before changing anything. If you want to measure your own software instead, the corpus is
-  static and an adapter is about twenty lines.
+  If you maintain something that reads the Stellar ledger, there are two ways in and they lead
+  to different places.
+</p>
+<p>
+  <b>Read what this run found.</b> The <a href="hardening.html">hardening guide</a> is organised
+  the way the mistakes happen rather than the way the protocol is documented, and every item
+  names the shape that produced it, so you can reproduce the failure before changing anything.
+</p>
+<p>
+  <b>Put your own reader on this matrix.</b> The corpus needs no network and no account, because
+  the fixtures carry the raw XDR and the answer the ledger recorded. So measuring your own
+  software is a local run on a laptop, and the first shape is about twenty lines:
+  <a href="adapters.html">measuring your own reader</a> is the whole of what it takes. Your
+  verdicts come back carrying the transaction hash each one was measured from, the same as the
+  ones below.
 </p>
 
 <h2>How a verdict is reached</h2>
@@ -274,10 +284,8 @@ ${!pipeline.length ? '' : `<p>
 </div>
 
 <p>
-  These are the readers wired up here, and they are not the point. The software you maintain is.
-  The corpus needs no network and no account, so putting your own reader on this matrix is a
-  local run on a laptop: <a href="adapters.html">measuring your own reader</a> is the whole of
-  what it takes, and the first shape takes about twenty lines.
+  These are the readers wired up here, and they are not the point. The software you maintain is:
+  <a href="adapters.html">put it on this matrix</a>.
 </p>
 
 ${(() => {
@@ -345,6 +353,13 @@ ${x.disagreed.length === 0
   sender chose and nothing bounds, a list of who took part built from who was asked rather than
   from whose balance moved. This repository carries a linter for exactly those three, which are
   the three the request for proposals names, and no others.
+</p>
+<p>
+  It writes SARIF as well as text, so the findings arrive on the pull request that introduced the
+  line, beside the line, without anybody installing anything. Every one of them is emitted at
+  note level rather than warning, and that is a decision rather than modesty: this tool cannot
+  know a program is wrong, and a linter that puts red marks on correct code in somebody else's
+  repository is switched off, after which it finds nothing at all.
 </p>
 <p>
   It reads Go with the standard library alone, so it needs no build, no module resolution and no
