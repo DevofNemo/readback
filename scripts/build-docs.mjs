@@ -1,0 +1,97 @@
+// Builds the published pages: the corpus reference and the latest report.
+//
+// The reference is generated from the register rather than written beside it,
+// so the two cannot drift apart. Running this is part of preparing a release.
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const docs = path.join(root, 'docs');
+await fs.mkdir(docs, { recursive: true });
+
+const doc = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
+const sources = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'sources.json'), 'utf8'));
+
+const fixtures = {};
+for (const shape of doc.shapes) {
+  fixtures[shape.id] = JSON.parse(await fs.readFile(
+    path.join(root, 'corpus', 'fixtures', `${shape.id}.json`), 'utf8'));
+}
+
+const lines = [];
+lines.push('# The corpus');
+lines.push('');
+lines.push(`${doc.shapes.length} transaction shapes in ${Object.keys(doc.groups).length} groups.`);
+lines.push('Every one is valid, every one has been constructed on a live network, and every one is');
+lines.push('a place where a reasonable assumption about the ledger turns out to be false.');
+lines.push('');
+lines.push('This page is generated from `corpus/shapes.json` and the captured fixtures. Each entry');
+lines.push("gives the question a reader is asked, where the canonical answer lives, and the");
+lines.push('transaction it was captured from.');
+lines.push('');
+lines.push('| | |');
+lines.push('| --- | --- |');
+lines.push(`| shapes | ${doc.shapes.length} |`);
+lines.push(`| network | ${sources.network} |`);
+lines.push(`| decoder | ${fixtures[doc.shapes[0].id].derived_by} |`);
+lines.push('');
+
+const SEVERITY_NOTE = {
+  critical: 'a wrong answer here moves money to the wrong place or reports the wrong balance',
+  high: 'a wrong answer here misattributes an action or loses a field that identifies one',
+  medium: 'a wrong answer here misleads a user or a downstream report',
+  low: 'a wrong answer here is visible to whoever is looking',
+};
+
+for (const [letter, title] of Object.entries(doc.groups)) {
+  const inGroup = doc.shapes.filter((s) => s.group === letter);
+  if (!inGroup.length) continue;
+  lines.push(`## ${letter}. ${title}`);
+  lines.push('');
+  for (const shape of inGroup) {
+    const fx = fixtures[shape.id];
+    lines.push(`### ${shape.id}. ${shape.name}`);
+    lines.push('');
+    lines.push(`*${shape.basis}*`);
+    lines.push('');
+    lines.push(`**Asks.** ${shape.question}`);
+    lines.push('');
+    lines.push(`**The ledger's answer.** ${fx.truth.evidence}.`);
+    lines.push('');
+    lines.push(`**Found at.** \`${shape.truth}\``);
+    lines.push('');
+    lines.push(`**If a reader gets this wrong.** ${SEVERITY_NOTE[shape.severity_if_wrong] ?? shape.severity_if_wrong}.`);
+    lines.push('');
+    if (fx.truth.gap) {
+      lines.push(`**Partial coverage.** ${fx.truth.gap}`);
+      lines.push('');
+    }
+    const hashes = (sources.sources[shape.id] ?? []);
+    if (hashes.length) {
+      lines.push('**Captured from.**');
+      lines.push('');
+      for (const h of hashes) lines.push(`- \`${h}\``);
+      lines.push('');
+    } else {
+      lines.push('**Captured from.** the ledger header, not a transaction.');
+      lines.push('');
+    }
+  }
+}
+
+await fs.writeFile(path.join(docs, 'corpus.md'), `${lines.join('\n')}\n`);
+console.log(`wrote docs/corpus.md (${lines.length} lines)`);
+
+// The report, if one has been generated, becomes the published page.
+try {
+  const report = await fs.readFile(path.join(root, 'out', 'index.html'), 'utf8');
+  await fs.writeFile(path.join(docs, 'index.html'), report);
+  await fs.writeFile(path.join(docs, '.nojekyll'), '');
+  const result = await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8');
+  await fs.writeFile(path.join(docs, 'result.json'), result);
+  console.log('wrote docs/index.html, docs/result.json, docs/.nojekyll');
+} catch {
+  console.log('no report in out/ yet; run `readback report` first to publish one');
+}

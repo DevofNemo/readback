@@ -1,0 +1,53 @@
+{
+  "name": "readback",
+  "version": "0.1.0",
+  "description": "A conformance test kit for software that reads the Stellar ledger",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "readback": "./src/cli.mjs"
+  },
+  "scripts": {
+    "capture": "node generate/capture.mjs",
+    "run": "node src/cli.mjs run",
+    "list": "node src/cli.mjs list",
+    "report": "node src/cli.mjs report",
+    "attest": "node generate/attest.mjs",
+    "verify": "node generate/attest.mjs --verify",
+    "check": "node scripts/check-corpus.mjs",
+    "docs": "node scripts/build-docs.mjs",
+    "release": "node src/cli.mjs report && node scripts/build-docs.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "files": [
+    "src",
+    "corpus",
+    "generate",
+    "scripts",
+    "README.md",
+    "SECURITY.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "keywords": [
+    "stellar",
+    "conformance",
+    "xdr",
+    "indexer",
+    "testing",
+    "soroban"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DevofNemo/readback.git"
+  },
+  "homepage": "https://devofnemo.github.io/readback/",
+  "bugs": {
+    "url": "https://github.com/DevofNemo/readback/issues"
+  }
+}

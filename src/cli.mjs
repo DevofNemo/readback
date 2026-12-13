@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+// readback: ask a piece of software to read the Stellar ledger back, and check
+// the readback against what the ledger itself recorded.
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadCorpus, loadSubjects, run, resultHash } from './runner.mjs';
+import { buildReport } from './report.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '..');
+
+const MARK = {
+  handled: 'ok  ',
+  wrong: 'WRONG',
+  crashed: 'crash',
+  undefined: '-   ',
+};
+
+function parse(argv) {
+  const args = { command: argv[0] ?? 'help', shapes: null, subjects: null, out: null, json: false };
+  for (let i = 1; i < argv.length; i += 1) {
+    const a = argv[i];
+    if (a === '--shape' || a === '-s') args.shapes = (argv[++i] ?? '').split(',').filter(Boolean);
+    else if (a === '--subject') args.subjects = (argv[++i] ?? '').split(',').filter(Boolean);
+    else if (a === '--out' || a === '-o') args.out = argv[++i];
+    else if (a === '--json') args.json = true;
+    else if (a === '--group' || a === '-g') args.group = argv[++i];
+  }
+  return args;
+}
+
+const HELP = `readback - a conformance test kit for software that reads the Stellar ledger
+
+  readback list                     the shapes in the corpus
+  readback subjects                 the readers this kit can test
+  readback run [options]            run subjects against the corpus
+  readback report [options]         run, then write an HTML and JSON report
+
+Options
+  -s, --shape A1,H1       only these shapes
+      --subject js-sdk    only these subjects
+  -g, --group H           only this group
+  -o, --out DIR           where the report is written (default: ./out)
+      --json              print the result document instead of a table
+
+The corpus is static. Running it needs no network and no testnet account.
+Regenerating it does, and that is what generate/capture.mjs is for.
+`;
+
+const args = parse(process.argv.slice(2));
+
+if (args.command === 'help' || args.command === '--help' || args.command === '-h') {
+  process.stdout.write(HELP);
+  process.exit(0);
+}
+
+const corpus = await loadCorpus();
+if (corpus.missing.length) {
+  console.error(`corpus incomplete, no fixture for: ${corpus.missing.join(', ')}`);
+  console.error('run generate/capture.mjs to rebuild it.');
+  process.exit(1);
+}
+
+if (args.command === 'list') {
+  for (const s of corpus.shapes) {
+    if (args.group && s.group !== args.group) continue;
+    const gap = corpus.fixtures[s.id].truth.gap ? '  [partial]' : '';
+    console.log(`${s.id.padEnd(4)} ${s.basis.padEnd(16)} ${s.name}${gap}`);
+  }
+  console.log(`\n${corpus.shapes.length} shapes in ${Object.keys(corpus.groups).length} groups`);
+  process.exit(0);
+}
+
+const subjects = await loadSubjects(args.subjects);
+
+if (args.command === 'subjects') {
+  for (const s of subjects) {
+    console.log(`${s.id.padEnd(12)} ${String(s.subject_class).padEnd(9)} ${s.describe}`);
+  }
+  process.exit(0);
+}
+
+if (args.command !== 'run' && args.command !== 'report') {
+  console.error(`unknown command: ${args.command}\n`);
+  process.stdout.write(HELP);
+  process.exit(2);
+}
+
+if (!subjects.length) {
+  console.error('no subjects to run');
+  process.exit(1);
+}
+
+let shapeIds = args.shapes;
+if (args.group) {
+  const inGroup = corpus.shapes.filter((s) => s.group === args.group).map((s) => s.id);
+  shapeIds = shapeIds ? shapeIds.filter((id) => inGroup.includes(id)) : inGroup;
+}
+
+const printing = !args.json;
+let lastShape = null;
+
+const result = await run({
+  subjects,
+  corpus,
+  shapeIds,
+  onResult: printing ? (cell, shape) => {
+    if (cell.shape !== lastShape) {
+      console.log(`\n${shape.id}  ${shape.name}`);
+      console.log(`    asks: ${shape.question}`);
+      lastShape = cell.shape;
+    }
+    const detail = cell.detail ? `  ${cell.detail}` : '';
+    console.log(`    ${MARK[cell.verdict]} ${cell.subject.padEnd(10)}${detail}`);
+  } : null,
+});
+
+result.result_hash = await resultHash(result);
+
+if (args.json) {
+  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+} else {
+  const t = result.tally;
+  console.log('\n--------------------------------------------------');
+  console.log(`handled ${t.handled}   wrong ${t.wrong}   crashed ${t.crashed}   not covered ${t.undefined}`);
+  console.log(`measured ${t.measured} of ${t.cells} cells`);
+  console.log(`result hash ${result.result_hash}`);
+}
+
+if (args.command === 'report') {
+  const outDir = path.resolve(args.out ?? path.join(root, 'out'));
+  await fs.mkdir(outDir, { recursive: true });
+  await fs.writeFile(path.join(outDir, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
+  const html = buildReport(result, corpus);
+  await fs.writeFile(path.join(outDir, 'index.html'), html);
+  console.log(`\nwrote ${path.join(outDir, 'index.html')}`);
+  console.log(`wrote ${path.join(outDir, 'result.json')}`);
+}
+
+if (result.tally.wrong > 0) process.exitCode = 1;

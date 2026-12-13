@@ -1,0 +1,286 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Readback</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --fg: #1a1a1c; --soft: #6b6b73; --line: #e3e0d9;
+    --card: #ffffff; --accent: #1f5c4d;
+    --ok: #1f6f4a; --bad: #a3321f; --warn: #8a5a12; --idle: #8b8b93;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+      --card: #1a1a1e; --accent: #66c2a5;
+      --ok: #5fbd8c; --bad: #e0795f; --warn: #d6a44a; --idle: #6c6c76;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+    --card: #1a1a1e; --accent: #66c2a5;
+    --ok: #5fbd8c; --bad: #e0795f; --warn: #d6a44a; --idle: #6c6c76;
+    color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.6; }
+  .wrap {
+    max-width: 58rem; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 2.5rem 4rem;
+  }
+  h1 { font-size: 1.9rem; letter-spacing: -0.02em; margin: 0 0 .3rem; text-wrap: balance; }
+  h2 { font-size: 1.15rem; margin: 2.6rem 0 .8rem; letter-spacing: -0.01em; }
+  p { margin: .7rem 0; max-width: 42rem; }
+  .lede { color: var(--soft); font-size: 1rem; max-width: 40rem; }
+  .runline {
+    display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin: 1.3rem 0 0;
+    font-family: var(--mono); font-size: .76rem; color: var(--soft);
+  }
+  .runline span { border: 1px solid var(--line); border-radius: 999px; padding: .15rem .6rem; }
+  .tally { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.6rem 0; }
+  .tally div {
+    border: 1px solid var(--line); border-radius: 10px; padding: .6rem .9rem;
+    background: var(--card); min-width: 7rem;
+  }
+  .tally b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .tally small { color: var(--soft); font-size: .76rem; }
+  .mwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  table.matrix { border-collapse: collapse; width: 100%; font-size: .8rem; }
+  table.matrix th, table.matrix td { padding: .35rem .5rem; text-align: left; border-bottom: 1px solid var(--line); }
+  table.matrix th { font-weight: 600; font-size: .72rem; color: var(--soft); text-transform: uppercase; letter-spacing: .04em; }
+  td.sid { font-family: var(--mono); font-size: .74rem; white-space: nowrap; }
+  td.sname { color: var(--fg); }
+  tr.grp td { background: color-mix(in srgb, var(--accent) 7%, transparent); font-weight: 600; font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; color: var(--soft); }
+  .v { font-family: var(--mono); font-size: .68rem; padding: .1rem .4rem; border-radius: 4px; white-space: nowrap; }
+  .v.handled { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .v.wrong { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+  .v.crashed { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+  .v.undefined { color: var(--idle); background: color-mix(in srgb, var(--idle) 10%, transparent); }
+  .legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .78rem; color: var(--soft); margin: .6rem 0 .9rem; }
+  .finding { border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; margin: 1rem 0; background: var(--card); }
+  .finding .top { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: baseline; margin-bottom: .6rem; }
+  .fid { font-family: var(--mono); font-size: .74rem; color: var(--accent); }
+  .ftitle { font-weight: 600; }
+  .tags { font-family: var(--mono); font-size: .7rem; color: var(--soft); }
+  .finding dl { display: grid; grid-template-columns: minmax(6rem, max-content) 1fr; gap: .3rem .9rem; margin: 0; font-size: .85rem; }
+  .finding dt { color: var(--soft); font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; padding-top: .12rem; }
+  .finding dd { margin: 0; min-width: 0; }
+  .hash { font-family: var(--mono); font-size: .7rem; word-break: break-all; color: var(--soft); }
+  .bad { color: var(--bad); }
+  .attest { border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; margin-top: 2.5rem;
+            font-family: var(--mono); font-size: .74rem; color: var(--soft); background: var(--card); }
+  .attest b { color: var(--fg); }
+  footer { margin-top: 2rem; font-size: .78rem; color: var(--soft); }
+</style>
+<div class="wrap">
+
+<h1>Readback</h1>
+<p class="lede">
+  In aviation a readback is the instruction repeated back to the controller, so that a
+  misunderstanding surfaces before it matters. This asks each piece of ledger-reading software to
+  read the Stellar ledger back, and checks the readback against what the ledger itself recorded.
+</p>
+
+<div class="runline">
+  <span>corpus 0.1.0</span>
+  <span>digest 8420aa77b752ed08</span>
+  <span>51 shapes</span>
+  <span>network testnet</span>
+  <span>measured 88 of 102</span>
+  <span>2026-12-13T13:08:23Z</span>
+</div>
+
+<div class="tally">
+  <div><b>84</b><small>handled</small></div>
+  <div><b class="bad">4</b><small>wrong</small></div>
+  <div><b>0</b><small>crashed</small></div>
+  <div><b>14</b><small>not covered</small></div>
+</div>
+
+<h2>How a verdict is reached</h2>
+<p>
+  Every expected answer comes from the canonical decoder, the same Rust implementation the network
+  runs, and is frozen into the corpus alongside the raw XDR. No subject is ever its own authority.
+  A subject is then asked the shape's question and graded on its reply.
+</p>
+<p>
+  The distinction that matters is between <span class="v crashed">crashed</span> and
+  <span class="v wrong">wrong</span>. Software that stops tells somebody. Software that returns a
+  confident wrong number tells nobody, and the error travels downstream into balances and
+  reconciliations. A field that a service simply does not carry counts as wrong, because the
+  omission is silent. <span class="v undefined">not covered</span> means the subject has no surface
+  for the question at all, so there is nothing to grade.
+</p>
+
+<h2>Subjects</h2>
+<div class="mwrap">
+<table class="matrix">
+  <thead><tr><th>Subject</th><th>Class</th><th>What it is</th></tr></thead>
+  <tbody>
+  <tr><td class="sid">horizon</td><td class="sid">api</td><td class="sname">Horizon REST API, read as an application developer reads it</td></tr>
+  <tr><td class="sid">js-sdk</td><td class="sid">sdk</td><td class="sname">@stellar/stellar-sdk reading stored XDR <span class="hash">17.5.0</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Conformance matrix</h2>
+<div class="legend">
+  <span><span class="v handled">handled</span> agrees with the ledger</span>
+  <span><span class="v crashed">crashed</span> raised an error</span>
+  <span><span class="v wrong">wrong</span> disagrees, and says nothing</span>
+  <span><span class="v undefined">not covered</span> no surface for the question</span>
+</div>
+<div class="mwrap">
+<table class="matrix">
+  <thead>
+    <tr><th>Shape</th><th>Name</th><th>horizon</th><th>js-sdk</th></tr>
+  </thead>
+  <tbody>
+    <tr class="grp"><td colspan="4">A &middot; Identity and address</td></tr>
+    <tr><td class="sid">A1</td><td class="sname">Payment to a muxed account</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">A2</td><td class="sname">Transfer to a muxed contract address</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">A3</td><td class="sname">Operation source differs from transaction source</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">A4</td><td class="sname">Fee paid by a different account</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">A5</td><td class="sname">Account merge into a muxed account</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">A6</td><td class="sname">Transaction signed by a non-source signer</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr class="grp"><td colspan="4">B &middot; Amount and precision</td></tr>
+    <tr><td class="sid">B1</td><td class="sname">Maximum amount</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">B2</td><td class="sname">A single stroop</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">B3</td><td class="sname">Offer price as a large ratio</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">B4</td><td class="sname">Path payment with a zero destination minimum</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">B5</td><td class="sname">Multi-operation transaction whose total overflows</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr class="grp"><td colspan="4">C &middot; Asset identity</td></tr>
+    <tr><td class="sid">C1</td><td class="sname">Five-character asset code</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">C2</td><td class="sname">Issued asset whose code is XLM</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">C3</td><td class="sname">Two assets with the same code in one transaction</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">C4</td><td class="sname">Pool share with no issuer</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">C5</td><td class="sname">Asset code of digits only</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr class="grp"><td colspan="4">D &middot; Authorization and trustlines</td></tr>
+    <tr><td class="sid">D1</td><td class="sname">Half-authorized trustline</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">D2</td><td class="sname">Clawback</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">D3</td><td class="sname">Clawback of a claimable balance</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">D4</td><td class="sname">Authorization revoked while offers are open</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">D5</td><td class="sname">Trustline that cannot be closed because a pool references it</td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">D6</td><td class="sname">Trustline created and authorized in one transaction</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr class="grp"><td colspan="4">E &middot; Sponsorship and set-aside balances</td></tr>
+    <tr><td class="sid">E1</td><td class="sname">Sponsored account creation</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">E2</td><td class="sname">Sponsorship revoked</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">E3</td><td class="sname">Claimable balance with several claimants and time conditions</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">E4</td><td class="sname">Claimable balance claimed by the second party</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">E5</td><td class="sname">Claimable balance with a nested predicate</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">E6</td><td class="sname">Trustline whose sponsor is later removed</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr class="grp"><td colspan="4">F &middot; Transaction level and new protocol</td></tr>
+    <tr><td class="sid">F1</td><td class="sname">Failed transaction that still consumed a fee</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">F2</td><td class="sname">Transaction with preconditions</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">F3</td><td class="sname">Transaction with one hundred operations</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">F4</td><td class="sname">Sequence number with a large jump</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">F5</td><td class="sname">Three distinct states of a memo</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">F6</td><td class="sname">Millisecond ledger close time</td><td><span class="v undefined">not covered</span></td><td><span class="v undefined">not covered</span></td></tr>
+    <tr><td class="sid">F7</td><td class="sname">Contract event with no matching operation</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">F8</td><td class="sname">Data entry that is not text</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr class="grp"><td colspan="4">G &middot; The Soroban seam</td></tr>
+    <tr><td class="sid">G1</td><td class="sname">One asset moving in both worlds</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">G2</td><td class="sname">Contract transfer made on behalf of another account</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">G3</td><td class="sname">Contract amount above the classic maximum</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">G4</td><td class="sname">Balance created with no classic operation</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">G5</td><td class="sname">Delegated authentication</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr class="grp"><td colspan="4">H &middot; What the operation does not say</td></tr>
+    <tr><td class="sid">H1</td><td class="sname">Merge amount lives only in the result</td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">H2</td><td class="sname">Inner result fee is always zero</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">H3</td><td class="sname">One offer operation, many trades of mixed types <span class="hash">partial</span></td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">H4</td><td class="sname">Pool deposit that moves two balances at once</td><td><span class="v undefined">not covered</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">H5</td><td class="sname">One transaction under two identities</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">H6</td><td class="sname">Set-aside balance whose identity is only in the result</td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr class="grp"><td colspan="4">X &middot; Compositions</td></tr>
+    <tr><td class="sid">X1</td><td class="sname">Fee-bumped payment to a muxed account</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">X2</td><td class="sname">Clawback through a sponsored trustline</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">X3</td><td class="sname">Path payment through a pool to a muxed account</td><td><span class="v wrong">wrong</span></td><td><span class="v handled">handled</span></td></tr>
+    <tr><td class="sid">X4</td><td class="sname">Claimable balance created by a differing source, then clawed back</td><td><span class="v handled">handled</span></td><td><span class="v handled">handled</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Findings</h2>
+<div class="finding">
+  <div class="top">
+    <span class="fid">F-001</span>
+    <span class="ftitle">Merge amount lives only in the result</span>
+    <span class="tags">H1 &middot; horizon &middot; critical</span>
+  </div>
+  <dl>
+    <dt>asked</dt><dd>How much was transferred by this account merge?</dd>
+    <dt>the ledger says</dt><dd>{&quot;amount_stroops&quot;:&quot;99999999900&quot;}</dd>
+    <dt>the subject says</dt><dd class="bad">the account merge record names an account and a destination and carries no amount field at all, so the transferred balance cannot be read from it</dd>
+    <dt>truth from</dt><dd>result.operations[0] -&gt; account_merge_result.success, an int64 of stroops</dd>
+    <dt>evidence</dt><dd class="hash">e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f</dd>
+  </dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">F-002</span>
+    <span class="ftitle">Set-aside balance whose identity is only in the result</span>
+    <span class="tags">H6 &middot; horizon &middot; high</span>
+  </div>
+  <dl>
+    <dt>asked</dt><dd>What is the identity of the balance this operation set aside?</dd>
+    <dt>the ledger says</dt><dd>{&quot;balance_id&quot;:&quot;BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6DGYDZWSZXQ6MPFPIBTPNE&quot;}</dd>
+    <dt>the subject says</dt><dd class="bad">the create record carries no balance id, which the result assigned</dd>
+    <dt>truth from</dt><dd>result.operations[0] -&gt; create_claimable_balance_result.balance_id, absent from the operation</dd>
+    <dt>evidence</dt><dd class="hash">7251afc71eef698704990c478d42d0a9f7f858fde1164b5a6247ebc0027b879b</dd>
+  </dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">F-003</span>
+    <span class="ftitle">Path payment through a pool to a muxed account</span>
+    <span class="tags">X3 &middot; horizon &middot; high</span>
+  </div>
+  <dl>
+    <dt>asked</dt><dd>What route filled this payment, and which subaccount received it?</dd>
+    <dt>the ledger says</dt><dd>{&quot;subaccount_id&quot;:&quot;1844674407370955161&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</dd>
+    <dt>the subject says</dt><dd class="bad">the operation record reports path [] and the trades endpoint returns no records, so the liquidity pool that filled this payment is not served anywhere</dd>
+    <dt>truth from</dt><dd>result path_payment offers_claimed -&gt; liquidity_pool, and the envelope destination muxed id</dd>
+    <dt>evidence</dt><dd class="hash">baadfd15b3e81d7325ce5e58d3ded6a94a149dba91995d167b1d8b2e3f2ef5de</dd>
+  </dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">F-004</span>
+    <span class="ftitle">Trustline that cannot be closed because a pool references it</span>
+    <span class="tags">D5 &middot; horizon &middot; medium</span>
+  </div>
+  <dl>
+    <dt>asked</dt><dd>Can this zero-balance trustline be closed?</dd>
+    <dt>the ledger says</dt><dd>{&quot;closable&quot;:false}</dd>
+    <dt>the subject says</dt><dd class="bad">the stored record serves successful:false and result_codes:null, so a reader of the JSON cannot learn which operation failed or why without decoding result_xdr itself</dd>
+    <dt>truth from</dt><dd>result.operations[0] -&gt; change_trust_result: op_cannot_delete</dd>
+    <dt>evidence</dt><dd class="hash">f2b9db6c5360f96c69e1cfd23cc0fb53bb8d2440a469d9c62b2e3a001d60e647</dd>
+  </dl>
+</div>
+
+<h2>Shapes with partial coverage</h2>
+<div class="finding">
+  <div class="top"><span class="fid">H3</span><span class="ftitle">One offer operation, many trades of mixed types</span></div>
+  <p>This capture carries a single atom type. A liquidity pool does not cross against the order book, so filling one operation from both at once needs a path whose hops differ in kind. The list structure and its union type are demonstrated; the mixed-type case is not yet captured.</p>
+</div>
+
+<div class="attest">
+  corpus_version &nbsp;&nbsp; <b>0.1.0</b><br>
+  corpus_digest &nbsp;&nbsp;&nbsp; <b>8420aa77b752ed08</b><br>
+  result_hash &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>c973c4b4628fa479c7e195eccb5a84b4d0cb17a3f3222c4616d61b16a28bacaf</b><br>
+  derived_by &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)<br>
+  <br>
+  The result hash covers the verdicts alone, sorted, with no timestamps, so two runs of the same
+  corpus against the same software produce the same hash. Every figure above is traceable to the
+  transaction hash beside it.
+</div>
+
+<footer>
+  Readback is released under the Apache License 2.0. The corpus, the generated fixtures and the
+  findings above carry the same terms as the code.
+</footer>
+
+</div>

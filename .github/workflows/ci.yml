@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  corpus:
+    name: corpus integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+
+      # Every shape in the register must have a fixture, every fixture must
+      # name the shape it claims, and every compared key must exist in the
+      # captured answer. A corpus that fails this is making claims it cannot
+      # support.
+      - name: corpus is complete and self-consistent
+        run: node scripts/check-corpus.mjs
+
+      # The offline subject needs no network, so the kit's own result is
+      # reproducible on a clean runner. A changed verdict shows up here as a
+      # changed result hash.
+      - name: run the offline subject
+        run: node src/cli.mjs run --subject js-sdk --json > /tmp/offline.json
+
+      - name: the result hash is deterministic
+        run: |
+          node src/cli.mjs run --subject js-sdk --json > /tmp/again.json
+          a=$(node -e "console.log(require('/tmp/offline.json').result_hash)")
+          b=$(node -e "console.log(require('/tmp/again.json').result_hash)")
+          echo "run 1: $a"
+          echo "run 2: $b"
+          test "$a" = "$b"
+
+      - name: no subject crashed
+        run: |
+          crashed=$(node -e "console.log(require('/tmp/offline.json').tally.crashed)")
+          echo "crashed: $crashed"
+          test "$crashed" -eq 0
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offline-result
+          path: /tmp/offline.json

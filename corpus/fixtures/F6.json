@@ -1,0 +1,26 @@
+{
+  "shape": "F6",
+  "name": "Millisecond ledger close time",
+  "group": "F",
+  "basis": "CAP-88",
+  "question": "At what time did the ledger holding this transaction close?",
+  "network": "testnet",
+  "captured_at": "2026-12-13T12:54:00.255Z",
+  "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+  "truth": {
+    "answer": {
+      "ledger": 6227312,
+      "close_time_ms": "1797160212533",
+      "close_time_seconds": "1797160212",
+      "ext_arm": "signed_ms"
+    },
+    "evidence": "the effective close time is the millisecond field; the legacy field is it truncated",
+    "located_at": "ledger header scp_value.ext -> signed_ms.close_time_ms, in milliseconds",
+    "gap": null
+  },
+  "transactions": [],
+  "ledger_header": {
+    "sequence": 6227312,
+    "xdr": "0UbiPQLOxIlObrhYuOJOwGGTeoRdFPF+fZhP8uTM7XgAAAAedeqXv5RCYavsHynzcZ8Lv9414bW/3usDKpZqrOMKLKqnwJP4EwAzZABpIJKVi6fP8eDrLiJiWTY+8b0f1yO1zAAAAABrHn0UAAAAAAAAAAMAAAGibxiYNQAAAAC1XRCyu30oTtXAOkel4bWQyQ9Xg1VHHMRQe76CBNI8iwAAAEA96Y9Gwc4Xv+zcVFQOsfyyTk/xS6os4XMA0fH9aRgCQc9x277oPEAeNVngP1UukyCsVtuEc5RVYl7E3GvbrXgCt96MTzJFs7clRxxOY80vjV65KuPzfXZBkBEjR29zPf45QJODLTAYr6fubraltpVry7Jzu+SViDT/20Qa/Zd05QBfBXAN4Lazp2QAAAAALsnBgJPTAAAAAAAAAAAAEk/QAAAAZABMS0AAAADIECGQgBUhl2to+5mWDsBsAQd4LqMvMcRQG+rUUFPwRb/rOI1Jr0MCf2RiPmS183gqFMAufMOO70UIf35XrJCnFMd5WjgjEDwcLJrtMHkY5uW853zo0r6tpW0XxS6j5PA61qAuvfSDAfJmqtl4nONHiHEmdiPV+qkLjxyWK0W6f1UAAAAAAAAAAA=="
+  }
+}

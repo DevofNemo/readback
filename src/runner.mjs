@@ -1,0 +1,143 @@
+// The runner. Loads the frozen corpus, asks each subject each shape's
+// question, and grades the answer against the canonical truth in the fixture.
+//
+// No network, no testnet account, no funding. The corpus is static by design,
+// so that the cost of testing a reader is reading files from disk.
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { grade, crashed } from './verdict.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '..');
+
+export async function loadCorpus() {
+  const doc = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
+  const fixtures = {};
+  const missing = [];
+  const { createHash } = await import('node:crypto');
+  const digest = createHash('sha256');
+
+  for (const shape of doc.shapes) {
+    const file = path.join(root, 'corpus', 'fixtures', `${shape.id}.json`);
+    try {
+      const raw = await fs.readFile(file, 'utf8');
+      fixtures[shape.id] = JSON.parse(raw);
+      // The corpus identity covers the shape and the transactions it was
+      // captured from, not the capture timestamp, so re-running an unchanged
+      // corpus is the same corpus while a re-capture of different transactions
+      // is a different one.
+      const fx = fixtures[shape.id];
+      digest.update(`${shape.id}\n`);
+      for (const tx of fx.transactions) digest.update(`${tx.hash}\n`);
+      digest.update(`${JSON.stringify(fx.truth.answer)}\n`);
+    } catch {
+      missing.push(shape.id);
+    }
+  }
+
+  return {
+    ...doc,
+    fixtures,
+    missing,
+    corpus_digest: missing.length ? null : digest.digest('hex').slice(0, 16),
+  };
+}
+
+export async function loadSubjects(names) {
+  const dir = path.join(root, 'src', 'subjects');
+  const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.mjs') && f !== 'index.mjs');
+  const loaded = [];
+  for (const file of files) {
+    const mod = await import(path.join(dir, file));
+    const subject = mod.default;
+    if (!subject?.id) continue;
+    if (names?.length && !names.includes(subject.id)) continue;
+    loaded.push(subject);
+  }
+  return loaded.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/**
+ * Run subjects over shapes.
+ * Returns a result document, which is what the report and the attestation hash
+ * are both built from.
+ */
+export async function run({ subjects, corpus, shapeIds = null, onResult = null }) {
+  const started = new Date().toISOString();
+  const cells = [];
+
+  const shapes = corpus.shapes.filter(
+    (s) => (!shapeIds || shapeIds.includes(s.id)) && corpus.fixtures[s.id]);
+
+  for (const shape of shapes) {
+    const fixture = corpus.fixtures[shape.id];
+    for (const subject of subjects) {
+      let outcome;
+      try {
+        const reply = await subject.answer(shape, fixture);
+        outcome = grade(shape, fixture.truth.answer, reply);
+      } catch (e) {
+        outcome = crashed(shape, e);
+      }
+      const cell = {
+        shape: shape.id,
+        group: shape.group,
+        subject: subject.id,
+        subject_class: subject.subject_class,
+        ...outcome,
+        evidence: fixture.transactions[0]?.hash ?? null,
+        gap: fixture.truth.gap ?? null,
+      };
+      cells.push(cell);
+      if (onResult) onResult(cell, shape, subject);
+    }
+  }
+
+  const tally = cells.reduce((acc, c) => {
+    acc[c.verdict] = (acc[c.verdict] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  return {
+    kit: 'readback',
+    corpus_version: corpus.version,
+    corpus_digest: corpus.corpus_digest,
+    shape_count: corpus.shapes.length,
+    network: Object.values(corpus.fixtures)[0]?.network ?? null,
+    derived_by: Object.values(corpus.fixtures)[0]?.derived_by ?? null,
+    started,
+    finished: new Date().toISOString(),
+    subjects: subjects.map((s) => ({
+      id: s.id, subject_class: s.subject_class, describe: s.describe, version: s.version ?? null,
+    })),
+    tally: {
+      handled: tally.handled ?? 0,
+      crashed: tally.crashed ?? 0,
+      wrong: tally.wrong ?? 0,
+      undefined: tally.undefined ?? 0,
+      measured: cells.filter((c) => c.verdict !== 'undefined').length,
+      cells: cells.length,
+    },
+    cells,
+  };
+}
+
+/**
+ * The hash a run is attested by.
+ *
+ * Deliberately computed over the verdicts alone, sorted, with no timestamps:
+ * two runs of the same corpus against the same software must produce the same
+ * hash, or the attestation would record the clock rather than the result.
+ */
+export async function resultHash(result) {
+  const { createHash } = await import('node:crypto');
+  const canonical = result.cells
+    .map((c) => `${c.shape}\t${c.subject}\t${c.verdict}\t${c.severity}`)
+    .sort()
+    .join('\n');
+  return createHash('sha256')
+    .update(`readback/${result.corpus_version}/${result.corpus_digest}\n${canonical}\n`)
+    .digest('hex');
+}

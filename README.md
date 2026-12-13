@@ -1,0 +1,168 @@
+# Readback
+
+A conformance test kit for software that reads the Stellar ledger.
+
+[Latest report](https://devofnemo.github.io/readback/) &middot;
+[The corpus, shape by shape](docs/corpus.md) &middot;
+[Reporting what this kit finds](SECURITY.md)
+
+Indexers, wallet backends, accounting systems and block explorers all answer questions about
+the ledger. Most of them are tested against the transactions they expect. Readback tests them
+against the ones they do not: 51 rare but entirely valid transaction shapes, each captured from
+a real network, each carrying the canonical answer to a specific question.
+
+The failure this is built to catch is not the crash. It is the confident wrong number. Software
+that raises an error tells somebody. Software that reports a balance short by the amount of a
+fee, or an asset conflated with a different asset of the same code, tells nobody, and the error
+travels downstream into balances, reports and reconciliations.
+
+## What it does
+
+```
+npx readback list              # the 51 shapes
+npx readback subjects          # the readers this kit can test
+npx readback run               # run every subject over every shape
+npx readback report            # run, then write out/index.html and out/result.json
+```
+
+Running the corpus needs no network and no testnet account. The fixtures are frozen: each one
+carries the raw XDR of a real transaction together with the canonical answer, so testing a
+reader costs a read from disk.
+
+Regenerating the corpus does need the network, and that is a separate step:
+
+```
+node generate/capture.mjs      # re-fetch, re-derive and re-verify every fixture
+```
+
+## Where the expected answers come from
+
+From the canonical decoder, which is the same Rust implementation the network runs, invoked
+through the Stellar CLI. Never from a convenience library.
+
+This is the rule the kit is built around. A library cannot be both the subject under test and
+the authority that decides whether it is right. During development this rule caught a bug in
+our own test harness that would otherwise have been published as a defect in someone else's
+library, which is exactly the mistake it exists to prevent.
+
+Each fixture records the decoder version that produced its answer.
+
+## What a verdict means
+
+| verdict | meaning |
+| --- | --- |
+| `handled` | the subject's answer matches the ledger |
+| `crashed` | the subject raised an error, which at least its operator sees |
+| `wrong` | the subject answered, the answer disagrees, and nothing says so |
+| `not covered` | the subject has no surface for the question, so there is nothing to grade |
+
+A field a service simply does not carry counts as `wrong`, because the omission is silent. A
+service that has no endpoint for the question at all counts as `not covered`, because grading
+it would be unfair.
+
+## The corpus
+
+51 shapes in nine groups. Every one of them is valid, every one has been constructed on a live
+network, and every one is a place where a reasonable assumption about the ledger turns out to
+be false.
+
+| group | subject | shapes |
+| --- | --- | --- |
+| A | Identity and address | 6 |
+| B | Amount and precision | 5 |
+| C | Asset identity | 5 |
+| D | Authorization and trustlines | 6 |
+| E | Sponsorship and set-aside balances | 6 |
+| F | Transaction level and new protocol | 8 |
+| G | The Soroban seam | 5 |
+| H | What the operation does not say | 6 |
+| X | Compositions | 4 |
+
+Three examples, to show the kind of thing this is:
+
+- **H1.** An account merge moves an entire balance. The operation names a destination and no
+  amount. The amount exists only in the transaction result. Software that walks operations and
+  never opens the result reports the transfer as zero.
+- **C3.** Two assets with the same four-character code and different issuers, in one
+  transaction. They are two assets. Software keyed on the code alone merges them, which is not
+  a display bug but a way to credit someone with the wrong money.
+- **B5.** One hundred payments, each individually valid, whose total passes the signed 64-bit
+  ceiling. No single balance can exceed that limit and the ledger checks it, but nothing stores
+  a transaction's total, so nothing checks that.
+
+Every shape carries a citation: a CAP number, a SEP, or `core` for behaviour that has been in
+the protocol from the start. The CAP status of each was checked against Stellar's own protocol
+repository, which is how two earlier shapes were removed: one rested on a rejected CAP and one
+on a draft.
+
+## Writing an adapter for your own software
+
+A subject is one file in `src/subjects/` exporting an object with an `answer` method. It
+receives the shape and the fixture, and reports one of four things:
+
+```js
+export default {
+  id: 'my-indexer',
+  subject_class: 'indexer',
+  describe: 'what this is',
+
+  async answer(shape, fixture) {
+    if (shape.id === 'H1') {
+      const row = await myIndexer.getOperation(fixture.transactions[0].hash);
+      if (row.amount === undefined) {
+        return { absent: 'our operation row has no amount column for account merges' };
+      }
+      return { value: { amount_stroops: row.amount } };
+    }
+    return { unsupported: 'no adapter written for this shape' };
+  },
+};
+```
+
+`value` is graded against the fixture. `absent` means you serve a record here and the field is
+not in it. `unsupported` means you have no surface for this at all. Throwing is recorded as a
+crash.
+
+Answer with the keys listed in the shape's `primary` field; those are the ones compared.
+
+## Reporting what you find
+
+If a run turns up a defect in software you do not own, the finding needs a single transaction
+hash, a minimal reproduction, and an expected answer derived from the canonical decoder rather
+than from another library. Report it to the maintainers before publishing. Anything that looks
+exploitable is held until it has been reported and acknowledged.
+
+## Continuous integration
+
+The offline subject needs no network, so CI runs the whole corpus against it on a clean runner
+and checks three things: that the corpus is complete and self-consistent, that no subject
+crashed, and that the result hash is the same on two consecutive runs. A verdict that changes
+shows up as a changed hash.
+
+## Layout
+
+```
+corpus/shapes.json      the shape register: question, citation, severity, compared keys
+corpus/sources.json     which transactions each shape was captured from
+corpus/checks.mjs       one check per shape, proving the shape is present in the capture
+corpus/fixtures/        51 frozen fixtures, raw XDR plus canonical answer
+src/canonical.mjs       the canonical decoder, the only source of expected answers
+src/verdict.mjs         the verdict model
+src/runner.mjs          loads the corpus, runs subjects, grades replies
+src/subjects/           one file per piece of software under test
+generate/capture.mjs    rebuilds the corpus from the network
+generate/attest.mjs     records a run's result hash on the ledger
+scripts/check-corpus.mjs  corpus integrity, run in CI
+scripts/build-docs.mjs    regenerates docs/ from the register and the latest run
+docs/                   the published report and the generated corpus reference
+```
+
+## Requirements
+
+Node 20 or newer. Regenerating the corpus also needs the Stellar CLI, version 30 or newer, on
+`PATH`.
+
+## Licence
+
+Apache License 2.0. The corpus, the generated fixtures and the findings carry the same terms as
+the code.

@@ -1,0 +1,7 @@
+node_modules/
+out/
+*.log
+
+# Account secrets from corpus generation. Never committed.
+*-secrets.json
+.stellar/

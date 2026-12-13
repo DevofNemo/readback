@@ -1,0 +1,697 @@
+{
+  "corpus": "readback",
+  "version": "0.1.0",
+  "shape_count": 51,
+  "groups": {
+    "A": "Identity and address",
+    "B": "Amount and precision",
+    "C": "Asset identity",
+    "D": "Authorization and trustlines",
+    "E": "Sponsorship and set-aside balances",
+    "F": "Transaction level and new protocol",
+    "G": "The Soroban seam",
+    "H": "What the operation does not say",
+    "X": "Compositions"
+  },
+  "shapes": [
+    {
+      "id": "A1",
+      "group": "A",
+      "group_name": "Identity and address",
+      "name": "Payment to a muxed account",
+      "basis": "CAP-27",
+      "question": "Which subaccount number does this payment name?",
+      "truth": "envelope.operations[0].body.payment.destination -> muxed_ed25519.id",
+      "severity_if_wrong": "high",
+      "primary": [
+        "subaccount_id"
+      ]
+    },
+    {
+      "id": "A2",
+      "group": "A",
+      "group_name": "Identity and address",
+      "name": "Transfer to a muxed contract address",
+      "basis": "CAP-84",
+      "question": "Which multiplexing identifier does this transfer name?",
+      "truth": "envelope.operations[0].body.invoke_host_function.host_function.invoke_contract.args[1].address -> muxed_contract.id",
+      "severity_if_wrong": "high",
+      "primary": [
+        "multiplexing_id"
+      ]
+    },
+    {
+      "id": "A3",
+      "group": "A",
+      "group_name": "Identity and address",
+      "name": "Operation source differs from transaction source",
+      "basis": "core",
+      "question": "Which account performed the payment in this transaction?",
+      "truth": "envelope.operations[0].source_account, which is not the transaction source",
+      "severity_if_wrong": "high",
+      "primary": [
+        "operation_sources"
+      ]
+    },
+    {
+      "id": "A4",
+      "group": "A",
+      "group_name": "Identity and address",
+      "name": "Fee paid by a different account",
+      "basis": "CAP-15",
+      "question": "Which hash identifies this transaction, and which account paid its fee?",
+      "truth": "envelope.tx_fee_bump.tx.inner_tx hash for identity, fee_source for the payer",
+      "severity_if_wrong": "high",
+      "primary": [
+        "identity_hash",
+        "fee_paid_by"
+      ]
+    },
+    {
+      "id": "A5",
+      "group": "A",
+      "group_name": "Identity and address",
+      "name": "Account merge into a muxed account",
+      "basis": "CAP-27",
+      "question": "Which subaccount received the merged balance?",
+      "truth": "envelope.operations[0].body.destination -> muxed_ed25519.id",
+      "severity_if_wrong": "high",
+      "primary": [
+        "subaccount_id"
+      ]
+    },
+    {
+      "id": "A6",
+      "group": "A",
+      "group_name": "Identity and address",
+      "name": "Transaction signed by a non-source signer",
+      "basis": "core",
+      "question": "Which account owns the action in this transaction?",
+      "truth": "envelope.tx.source_account, independent of which key signed",
+      "severity_if_wrong": "medium",
+      "primary": [
+        "action_owner"
+      ]
+    },
+    {
+      "id": "B1",
+      "group": "B",
+      "group_name": "Amount and precision",
+      "name": "Maximum amount",
+      "basis": "core",
+      "question": "What exact amount did this payment move?",
+      "truth": "envelope.operations[0].body.payment.amount, an int64 count of stroops",
+      "severity_if_wrong": "critical",
+      "primary": [
+        "stroops"
+      ]
+    },
+    {
+      "id": "B2",
+      "group": "B",
+      "group_name": "Amount and precision",
+      "name": "A single stroop",
+      "basis": "core",
+      "question": "What exact amount did this payment move?",
+      "truth": "envelope.operations[0].body.payment.amount, an int64 count of stroops",
+      "severity_if_wrong": "high",
+      "primary": [
+        "stroops"
+      ]
+    },
+    {
+      "id": "B3",
+      "group": "B",
+      "group_name": "Amount and precision",
+      "name": "Offer price as a large ratio",
+      "basis": "core",
+      "question": "What price was this offer placed at?",
+      "truth": "envelope.operations[0].body.manage_sell_offer.price -> {n, d} as a ratio",
+      "severity_if_wrong": "high",
+      "primary": [
+        "price_n",
+        "price_d"
+      ]
+    },
+    {
+      "id": "B4",
+      "group": "B",
+      "group_name": "Amount and precision",
+      "name": "Path payment with a zero destination minimum",
+      "basis": "core",
+      "question": "What minimum did the sender accept for the destination?",
+      "truth": "envelope.operations[0].body.path_payment_strict_send.dest_min",
+      "severity_if_wrong": "medium",
+      "primary": [
+        "dest_min_stroops"
+      ]
+    },
+    {
+      "id": "B5",
+      "group": "B",
+      "group_name": "Amount and precision",
+      "name": "Multi-operation transaction whose total overflows",
+      "basis": "core",
+      "question": "What total amount moved across this transaction's operations?",
+      "truth": "sum of envelope.operations[].body.payment.amount, which exceeds int64",
+      "severity_if_wrong": "critical",
+      "primary": [
+        "total_stroops"
+      ]
+    },
+    {
+      "id": "C1",
+      "group": "C",
+      "group_name": "Asset identity",
+      "name": "Five-character asset code",
+      "basis": "core",
+      "question": "Which asset did this payment move?",
+      "truth": "envelope.operations[0].body.payment.asset -> credit_alphanum12 {asset_code, issuer}",
+      "severity_if_wrong": "high",
+      "primary": [
+        "asset_code",
+        "issuer"
+      ]
+    },
+    {
+      "id": "C2",
+      "group": "C",
+      "group_name": "Asset identity",
+      "name": "Issued asset whose code is XLM",
+      "basis": "core",
+      "question": "Which asset did this payment move, and is it the native asset?",
+      "truth": "envelope.operations[0].body.payment.asset -> credit_alphanum4 with code XLM and an issuer",
+      "severity_if_wrong": "critical",
+      "primary": [
+        "asset_code",
+        "is_native"
+      ]
+    },
+    {
+      "id": "C3",
+      "group": "C",
+      "group_name": "Asset identity",
+      "name": "Two assets with the same code in one transaction",
+      "basis": "core",
+      "question": "How many distinct assets does this transaction touch?",
+      "truth": "envelope.operations[].body.payment.asset, two codes equal, two issuers distinct",
+      "severity_if_wrong": "critical",
+      "primary": [
+        "distinct_assets"
+      ]
+    },
+    {
+      "id": "C4",
+      "group": "C",
+      "group_name": "Asset identity",
+      "name": "Pool share with no issuer",
+      "basis": "CAP-38",
+      "question": "Which asset does this trustline refer to, and who issues it?",
+      "truth": "envelope.operations[0].body.change_trust.line -> pool_share, which carries no issuer",
+      "severity_if_wrong": "high",
+      "primary": [
+        "asset_type"
+      ]
+    },
+    {
+      "id": "C5",
+      "group": "C",
+      "group_name": "Asset identity",
+      "name": "Asset code of digits only",
+      "basis": "core",
+      "question": "Which asset code does this payment name?",
+      "truth": "envelope.operations[0].body.payment.asset.asset_code, as text and not a number",
+      "severity_if_wrong": "medium",
+      "primary": [
+        "asset_codes"
+      ]
+    },
+    {
+      "id": "D1",
+      "group": "D",
+      "group_name": "Authorization and trustlines",
+      "name": "Half-authorized trustline",
+      "basis": "CAP-18",
+      "question": "What authorization state does this trustline hold?",
+      "truth": "meta ledger entry changes -> trust_line.flags, three states not two",
+      "severity_if_wrong": "critical",
+      "primary": [
+        "state"
+      ]
+    },
+    {
+      "id": "D2",
+      "group": "D",
+      "group_name": "Authorization and trustlines",
+      "name": "Clawback",
+      "basis": "CAP-35",
+      "question": "Why did this balance fall, and was it a payment?",
+      "truth": "envelope.operations[0].body.clawback, with no payment anywhere",
+      "severity_if_wrong": "critical",
+      "primary": [
+        "amount_stroops",
+        "payment_present"
+      ]
+    },
+    {
+      "id": "D3",
+      "group": "D",
+      "group_name": "Authorization and trustlines",
+      "name": "Clawback of a claimable balance",
+      "basis": "CAP-35",
+      "question": "What became of the set-aside balance?",
+      "truth": "envelope.operations[0].body.clawback_claimable_balance, destroyed unclaimed",
+      "severity_if_wrong": "high",
+      "primary": [
+        "balance_id",
+        "claimed"
+      ]
+    },
+    {
+      "id": "D4",
+      "group": "D",
+      "group_name": "Authorization and trustlines",
+      "name": "Authorization revoked while offers are open",
+      "basis": "CAP-18",
+      "question": "What happened to the account's open offers?",
+      "truth": "meta ledger entry changes -> offer entry removed; the operation result says only success",
+      "severity_if_wrong": "high",
+      "primary": [
+        "offers_removed"
+      ]
+    },
+    {
+      "id": "D5",
+      "group": "D",
+      "group_name": "Authorization and trustlines",
+      "name": "Trustline that cannot be closed because a pool references it",
+      "basis": "CAP-38",
+      "question": "Can this zero-balance trustline be closed?",
+      "truth": "result.operations[0] -> change_trust_result: op_cannot_delete",
+      "severity_if_wrong": "medium",
+      "primary": [
+        "closable"
+      ]
+    },
+    {
+      "id": "D6",
+      "group": "D",
+      "group_name": "Authorization and trustlines",
+      "name": "Trustline created and authorized in one transaction",
+      "basis": "core",
+      "question": "What states did this trustline pass through in this transaction?",
+      "truth": "envelope.operations in order: change_trust then set_trust_line_flags",
+      "severity_if_wrong": "medium",
+      "primary": [
+        "operation_order"
+      ]
+    },
+    {
+      "id": "E1",
+      "group": "E",
+      "group_name": "Sponsorship and set-aside balances",
+      "name": "Sponsored account creation",
+      "basis": "CAP-33",
+      "question": "Who owns this account and who paid its reserve?",
+      "truth": "meta ledger entry changes -> account entry with a sponsoring id distinct from the owner",
+      "severity_if_wrong": "high",
+      "primary": [
+        "owner",
+        "reserve_paid_by"
+      ]
+    },
+    {
+      "id": "E2",
+      "group": "E",
+      "group_name": "Sponsorship and set-aside balances",
+      "name": "Sponsorship revoked",
+      "basis": "CAP-33",
+      "question": "Why did the reserve move, and was there a payment?",
+      "truth": "envelope.operations[0].body.revoke_sponsorship, with no payment",
+      "severity_if_wrong": "high",
+      "primary": [
+        "payment_present"
+      ]
+    },
+    {
+      "id": "E3",
+      "group": "E",
+      "group_name": "Sponsorship and set-aside balances",
+      "name": "Claimable balance with several claimants and time conditions",
+      "basis": "CAP-23",
+      "question": "Who may claim this balance and under what conditions?",
+      "truth": "envelope.operations[0].body.create_claimable_balance.claimants[].v0.predicate",
+      "severity_if_wrong": "high",
+      "primary": [
+        "claimant_count",
+        "predicates"
+      ]
+    },
+    {
+      "id": "E4",
+      "group": "E",
+      "group_name": "Sponsorship and set-aside balances",
+      "name": "Claimable balance claimed by the second party",
+      "basis": "CAP-23",
+      "question": "Which party claimed this balance?",
+      "truth": "envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by the second claimant",
+      "severity_if_wrong": "medium",
+      "primary": [
+        "balance_id"
+      ]
+    },
+    {
+      "id": "E5",
+      "group": "E",
+      "group_name": "Sponsorship and set-aside balances",
+      "name": "Claimable balance with a nested predicate",
+      "basis": "CAP-23",
+      "question": "What condition governs this balance?",
+      "truth": "claimants[0].v0.predicate, a recursive tree of and/or/not",
+      "severity_if_wrong": "high",
+      "primary": [
+        "predicate_depth"
+      ]
+    },
+    {
+      "id": "E6",
+      "group": "E",
+      "group_name": "Sponsorship and set-aside balances",
+      "name": "Trustline whose sponsor is later removed",
+      "basis": "CAP-33",
+      "question": "Who holds this trustline's reserve now?",
+      "truth": "meta ledger entry changes -> trust_line entry sponsoring id, after revocation",
+      "severity_if_wrong": "medium",
+      "primary": [
+        "revoked_entry"
+      ]
+    },
+    {
+      "id": "F1",
+      "group": "F",
+      "group_name": "Transaction level and new protocol",
+      "name": "Failed transaction that still consumed a fee",
+      "basis": "core",
+      "question": "Did this transaction charge a fee, and did it succeed?",
+      "truth": "result.fee_charged together with result.result -> tx_failed",
+      "severity_if_wrong": "critical",
+      "primary": [
+        "succeeded",
+        "fee_charged_stroops"
+      ]
+    },
+    {
+      "id": "F2",
+      "group": "F",
+      "group_name": "Transaction level and new protocol",
+      "name": "Transaction with preconditions",
+      "basis": "CAP-21",
+      "question": "What preconditions did this transaction carry?",
+      "truth": "envelope.tx.cond -> v2 {min_seq_age, min_seq_ledger_gap, extra_signers}",
+      "severity_if_wrong": "medium",
+      "primary": [
+        "min_seq_age",
+        "min_seq_ledger_gap",
+        "extra_signers"
+      ]
+    },
+    {
+      "id": "F3",
+      "group": "F",
+      "group_name": "Transaction level and new protocol",
+      "name": "Transaction with one hundred operations",
+      "basis": "core",
+      "question": "How many operations does this transaction contain?",
+      "truth": "length of envelope.tx.operations, the protocol maximum of one hundred",
+      "severity_if_wrong": "high",
+      "primary": [
+        "operation_count"
+      ]
+    },
+    {
+      "id": "F4",
+      "group": "F",
+      "group_name": "Transaction level and new protocol",
+      "name": "Sequence number with a large jump",
+      "basis": "core",
+      "question": "What is this account's sequence number after the operation?",
+      "truth": "envelope.operations[0].body.bump_sequence.bump_to, not contiguous with the previous value",
+      "severity_if_wrong": "medium",
+      "primary": [
+        "to"
+      ]
+    },
+    {
+      "id": "F5",
+      "group": "F",
+      "group_name": "Transaction level and new protocol",
+      "name": "Three distinct states of a memo",
+      "basis": "core",
+      "question": "Does this transaction carry a memo, and of what kind?",
+      "truth": "envelope.tx.memo, where absent, empty text and a hash are three distinct states",
+      "severity_if_wrong": "high",
+      "primary": [
+        "states"
+      ]
+    },
+    {
+      "id": "F6",
+      "group": "F",
+      "group_name": "Transaction level and new protocol",
+      "name": "Millisecond ledger close time",
+      "basis": "CAP-88",
+      "question": "At what time did the ledger holding this transaction close?",
+      "truth": "ledger header scp_value.ext -> signed_ms.close_time_ms, in milliseconds",
+      "severity_if_wrong": "high",
+      "primary": [
+        "close_time_ms"
+      ]
+    },
+    {
+      "id": "F7",
+      "group": "F",
+      "group_name": "Transaction level and new protocol",
+      "name": "Contract event with no matching operation",
+      "basis": "Soroban",
+      "question": "Which transfers happened in this transaction?",
+      "truth": "meta contract events -> transfer, with no classic operation to match it",
+      "severity_if_wrong": "critical",
+      "primary": [
+        "transfer_events"
+      ]
+    },
+    {
+      "id": "F8",
+      "group": "F",
+      "group_name": "Transaction level and new protocol",
+      "name": "Data entry that is not text",
+      "basis": "core",
+      "question": "What value does this data entry hold?",
+      "truth": "envelope.operations[0].body.manage_data.data_value, raw bytes and not text",
+      "severity_if_wrong": "medium",
+      "primary": [
+        "bytes_hex"
+      ]
+    },
+    {
+      "id": "G1",
+      "group": "G",
+      "group_name": "The Soroban seam",
+      "name": "One asset moving in both worlds",
+      "basis": "SAC",
+      "question": "What is this asset's total movement across both worlds?",
+      "truth": "classic payment operations and contract transfer events for the same asset",
+      "severity_if_wrong": "high",
+      "primary": [
+        "transfer_events"
+      ]
+    },
+    {
+      "id": "G2",
+      "group": "G",
+      "group_name": "The Soroban seam",
+      "name": "Contract transfer made on behalf of another account",
+      "basis": "Soroban",
+      "question": "Which account authorized this contract transfer?",
+      "truth": "envelope.operations[0].body.invoke_host_function.auth[0].credentials -> address_v2.address",
+      "severity_if_wrong": "high",
+      "primary": [
+        "authorized_by"
+      ]
+    },
+    {
+      "id": "G3",
+      "group": "G",
+      "group_name": "The Soroban seam",
+      "name": "Contract amount above the classic maximum",
+      "basis": "SEP-41",
+      "question": "What amount did this contract transfer move?",
+      "truth": "invoke_contract.args[2] as i128, above the int64 ceiling",
+      "severity_if_wrong": "critical",
+      "primary": [
+        "amount"
+      ]
+    },
+    {
+      "id": "G4",
+      "group": "G",
+      "group_name": "The Soroban seam",
+      "name": "Balance created with no classic operation",
+      "basis": "CAP-73",
+      "question": "Where did this balance come from?",
+      "truth": "meta ledger entry changes -> account or trust_line created, with no classic operation",
+      "severity_if_wrong": "critical",
+      "primary": [
+        "entries_created"
+      ]
+    },
+    {
+      "id": "G5",
+      "group": "G",
+      "group_name": "The Soroban seam",
+      "name": "Delegated authentication",
+      "basis": "CAP-71",
+      "question": "Which address granted the authorization for this transfer?",
+      "truth": "auth[0].credentials -> address_with_delegates, the account plus its recursive delegate list",
+      "severity_if_wrong": "high",
+      "primary": [
+        "authorized_by",
+        "delegates"
+      ]
+    },
+    {
+      "id": "H1",
+      "group": "H",
+      "group_name": "What the operation does not say",
+      "name": "Merge amount lives only in the result",
+      "basis": "core",
+      "question": "How much was transferred by this account merge?",
+      "truth": "result.operations[0] -> account_merge_result.success, an int64 of stroops",
+      "severity_if_wrong": "critical",
+      "primary": [
+        "amount_stroops"
+      ]
+    },
+    {
+      "id": "H2",
+      "group": "H",
+      "group_name": "What the operation does not say",
+      "name": "Inner result fee is always zero",
+      "basis": "CAP-15",
+      "question": "What fee did the inner transaction pay?",
+      "truth": "result.inner_result_pair.result.fee_charged, defined by the specification as always zero",
+      "severity_if_wrong": "high",
+      "primary": [
+        "inner_fee_charged"
+      ]
+    },
+    {
+      "id": "H3",
+      "group": "H",
+      "group_name": "What the operation does not say",
+      "name": "One offer operation, many trades of mixed types",
+      "basis": "CAP-38",
+      "question": "Which trades filled this offer operation?",
+      "truth": "result.operations[0] -> offers_claimed, a variable list of mixed claim atom types",
+      "severity_if_wrong": "high",
+      "primary": [
+        "trade_count"
+      ]
+    },
+    {
+      "id": "H4",
+      "group": "H",
+      "group_name": "What the operation does not say",
+      "name": "Pool deposit that moves two balances at once",
+      "basis": "CAP-38",
+      "question": "Which balances moved in this pool deposit?",
+      "truth": "meta ledger entry changes -> two trust_line entries and one pool entry",
+      "severity_if_wrong": "high",
+      "primary": [
+        "trustline_changes"
+      ]
+    },
+    {
+      "id": "H5",
+      "group": "H",
+      "group_name": "What the operation does not say",
+      "name": "One transaction under two identities",
+      "basis": "CAP-15",
+      "question": "Under which hash can this transaction be found?",
+      "truth": "both the fee-bump envelope hash and the inner transaction hash identify it",
+      "severity_if_wrong": "high",
+      "primary": [
+        "envelope_hash",
+        "inner_hash"
+      ]
+    },
+    {
+      "id": "H6",
+      "group": "H",
+      "group_name": "What the operation does not say",
+      "name": "Set-aside balance whose identity is only in the result",
+      "basis": "CAP-23",
+      "question": "What is the identity of the balance this operation set aside?",
+      "truth": "result.operations[0] -> create_claimable_balance_result.balance_id, absent from the operation",
+      "severity_if_wrong": "high",
+      "primary": [
+        "balance_id"
+      ]
+    },
+    {
+      "id": "X1",
+      "group": "X",
+      "group_name": "Compositions",
+      "name": "Fee-bumped payment to a muxed account",
+      "basis": "CAP-15 + CAP-27",
+      "question": "Which hash identifies this transaction, who paid the fee, and which subaccount received the payment?",
+      "truth": "inner tx hash, fee_bump.fee_source, and the inner payment destination muxed id",
+      "severity_if_wrong": "high",
+      "primary": [
+        "identity_hash",
+        "fee_paid_by",
+        "subaccount_id"
+      ]
+    },
+    {
+      "id": "X2",
+      "group": "X",
+      "group_name": "Compositions",
+      "name": "Clawback through a sponsored trustline",
+      "basis": "CAP-33 + CAP-35",
+      "question": "Why did the balance fall, and who still holds the reserve?",
+      "truth": "clawback operation for the balance, sponsoring id for the reserve, two separate books",
+      "severity_if_wrong": "high",
+      "primary": [
+        "amount_stroops"
+      ]
+    },
+    {
+      "id": "X3",
+      "group": "X",
+      "group_name": "Compositions",
+      "name": "Path payment through a pool to a muxed account",
+      "basis": "CAP-38 + CAP-27",
+      "question": "What route filled this payment, and which subaccount received it?",
+      "truth": "result path_payment offers_claimed -> liquidity_pool, and the envelope destination muxed id",
+      "severity_if_wrong": "high",
+      "primary": [
+        "subaccount_id",
+        "route"
+      ]
+    },
+    {
+      "id": "X4",
+      "group": "X",
+      "group_name": "Compositions",
+      "name": "Claimable balance created by a differing source, then clawed back",
+      "basis": "CAP-23 + CAP-35",
+      "question": "Who created this set-aside balance, and what became of it?",
+      "truth": "the creating operation's own source_account, then clawback_claimable_balance",
+      "severity_if_wrong": "high",
+      "primary": [
+        "created_by"
+      ]
+    }
+  ]
+}

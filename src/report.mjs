@@ -1,0 +1,240 @@
+// The report page, generated from a run rather than written by hand.
+//
+// Every figure on it comes out of result.json, and every row carries the
+// transaction hash its verdict was measured from, so that a reader who
+// distrusts the page can go and check the ledger instead.
+
+const ESCAPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPE[c]);
+
+const VERDICT_LABEL = {
+  handled: 'handled',
+  crashed: 'crashed',
+  wrong: 'wrong',
+  undefined: 'not covered',
+};
+
+export function buildReport(result, corpus) {
+  const subjects = result.subjects;
+  const byShape = new Map();
+  for (const cell of result.cells) {
+    if (!byShape.has(cell.shape)) byShape.set(cell.shape, new Map());
+    byShape.get(cell.shape).set(cell.subject, cell);
+  }
+
+  const findings = result.cells
+    .filter((c) => c.verdict === 'wrong')
+    .sort((a, b) => severityRank(a.severity) - severityRank(b.severity));
+
+  const shapes = corpus.shapes.filter((s) => byShape.has(s.id));
+  const groups = [...new Set(shapes.map((s) => s.group))];
+  const t = result.tally;
+
+  return `<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Readback</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --fg: #1a1a1c; --soft: #6b6b73; --line: #e3e0d9;
+    --card: #ffffff; --accent: #1f5c4d;
+    --ok: #1f6f4a; --bad: #a3321f; --warn: #8a5a12; --idle: #8b8b93;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+      --card: #1a1a1e; --accent: #66c2a5;
+      --ok: #5fbd8c; --bad: #e0795f; --warn: #d6a44a; --idle: #6c6c76;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+    --card: #1a1a1e; --accent: #66c2a5;
+    --ok: #5fbd8c; --bad: #e0795f; --warn: #d6a44a; --idle: #6c6c76;
+    color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.6; }
+  .wrap {
+    max-width: 58rem; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 2.5rem 4rem;
+  }
+  h1 { font-size: 1.9rem; letter-spacing: -0.02em; margin: 0 0 .3rem; text-wrap: balance; }
+  h2 { font-size: 1.15rem; margin: 2.6rem 0 .8rem; letter-spacing: -0.01em; }
+  p { margin: .7rem 0; max-width: 42rem; }
+  .lede { color: var(--soft); font-size: 1rem; max-width: 40rem; }
+  .runline {
+    display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin: 1.3rem 0 0;
+    font-family: var(--mono); font-size: .76rem; color: var(--soft);
+  }
+  .runline span { border: 1px solid var(--line); border-radius: 999px; padding: .15rem .6rem; }
+  .tally { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.6rem 0; }
+  .tally div {
+    border: 1px solid var(--line); border-radius: 10px; padding: .6rem .9rem;
+    background: var(--card); min-width: 7rem;
+  }
+  .tally b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .tally small { color: var(--soft); font-size: .76rem; }
+  .mwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  table.matrix { border-collapse: collapse; width: 100%; font-size: .8rem; }
+  table.matrix th, table.matrix td { padding: .35rem .5rem; text-align: left; border-bottom: 1px solid var(--line); }
+  table.matrix th { font-weight: 600; font-size: .72rem; color: var(--soft); text-transform: uppercase; letter-spacing: .04em; }
+  td.sid { font-family: var(--mono); font-size: .74rem; white-space: nowrap; }
+  td.sname { color: var(--fg); }
+  tr.grp td { background: color-mix(in srgb, var(--accent) 7%, transparent); font-weight: 600; font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; color: var(--soft); }
+  .v { font-family: var(--mono); font-size: .68rem; padding: .1rem .4rem; border-radius: 4px; white-space: nowrap; }
+  .v.handled { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .v.wrong { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+  .v.crashed { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+  .v.undefined { color: var(--idle); background: color-mix(in srgb, var(--idle) 10%, transparent); }
+  .legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .78rem; color: var(--soft); margin: .6rem 0 .9rem; }
+  .finding { border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; margin: 1rem 0; background: var(--card); }
+  .finding .top { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: baseline; margin-bottom: .6rem; }
+  .fid { font-family: var(--mono); font-size: .74rem; color: var(--accent); }
+  .ftitle { font-weight: 600; }
+  .tags { font-family: var(--mono); font-size: .7rem; color: var(--soft); }
+  .finding dl { display: grid; grid-template-columns: minmax(6rem, max-content) 1fr; gap: .3rem .9rem; margin: 0; font-size: .85rem; }
+  .finding dt { color: var(--soft); font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; padding-top: .12rem; }
+  .finding dd { margin: 0; min-width: 0; }
+  .hash { font-family: var(--mono); font-size: .7rem; word-break: break-all; color: var(--soft); }
+  .bad { color: var(--bad); }
+  .attest { border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; margin-top: 2.5rem;
+            font-family: var(--mono); font-size: .74rem; color: var(--soft); background: var(--card); }
+  .attest b { color: var(--fg); }
+  footer { margin-top: 2rem; font-size: .78rem; color: var(--soft); }
+</style>
+<div class="wrap">
+
+<h1>Readback</h1>
+<p class="lede">
+  In aviation a readback is the instruction repeated back to the controller, so that a
+  misunderstanding surfaces before it matters. This asks each piece of ledger-reading software to
+  read the Stellar ledger back, and checks the readback against what the ledger itself recorded.
+</p>
+
+<div class="runline">
+  <span>corpus ${esc(result.corpus_version)}</span>
+  <span>digest ${esc(result.corpus_digest ?? 'unknown')}</span>
+  <span>${result.shape_count} shapes</span>
+  <span>network ${esc(result.network)}</span>
+  <span>measured ${t.measured} of ${t.cells}</span>
+  <span>${esc(result.finished.slice(0, 19))}Z</span>
+</div>
+
+<div class="tally">
+  <div><b>${t.handled}</b><small>handled</small></div>
+  <div><b class="${t.wrong ? 'bad' : ''}">${t.wrong}</b><small>wrong</small></div>
+  <div><b>${t.crashed}</b><small>crashed</small></div>
+  <div><b>${t.undefined}</b><small>not covered</small></div>
+</div>
+
+<h2>How a verdict is reached</h2>
+<p>
+  Every expected answer comes from the canonical decoder, the same Rust implementation the network
+  runs, and is frozen into the corpus alongside the raw XDR. No subject is ever its own authority.
+  A subject is then asked the shape's question and graded on its reply.
+</p>
+<p>
+  The distinction that matters is between <span class="v crashed">crashed</span> and
+  <span class="v wrong">wrong</span>. Software that stops tells somebody. Software that returns a
+  confident wrong number tells nobody, and the error travels downstream into balances and
+  reconciliations. A field that a service simply does not carry counts as wrong, because the
+  omission is silent. <span class="v undefined">not covered</span> means the subject has no surface
+  for the question at all, so there is nothing to grade.
+</p>
+
+<h2>Subjects</h2>
+<div class="mwrap">
+<table class="matrix">
+  <thead><tr><th>Subject</th><th>Class</th><th>What it is</th></tr></thead>
+  <tbody>
+  ${subjects.map((s) => `<tr><td class="sid">${esc(s.id)}</td><td class="sid">${esc(s.subject_class)}</td><td class="sname">${esc(s.describe)}${s.version ? ` <span class="hash">${esc(s.version)}</span>` : ''}</td></tr>`).join('\n  ')}
+  </tbody>
+</table>
+</div>
+
+<h2>Conformance matrix</h2>
+<div class="legend">
+  <span><span class="v handled">handled</span> agrees with the ledger</span>
+  <span><span class="v crashed">crashed</span> raised an error</span>
+  <span><span class="v wrong">wrong</span> disagrees, and says nothing</span>
+  <span><span class="v undefined">not covered</span> no surface for the question</span>
+</div>
+<div class="mwrap">
+<table class="matrix">
+  <thead>
+    <tr><th>Shape</th><th>Name</th>${subjects.map((s) => `<th>${esc(s.id)}</th>`).join('')}</tr>
+  </thead>
+  <tbody>
+${groups.map((g) => {
+    const rows = shapes.filter((s) => s.group === g).map((s) => {
+      const cells = subjects.map((sub) => {
+        const c = byShape.get(s.id).get(sub.id);
+        const label = VERDICT_LABEL[c?.verdict ?? 'undefined'];
+        return `<td><span class="v ${esc(c?.verdict ?? 'undefined')}">${esc(label)}</span></td>`;
+      }).join('');
+      const partial = corpus.fixtures[s.id]?.truth?.gap ? ' <span class="hash">partial</span>' : '';
+      return `    <tr><td class="sid">${esc(s.id)}</td><td class="sname">${esc(s.name)}${partial}</td>${cells}</tr>`;
+    }).join('\n');
+    return `    <tr class="grp"><td colspan="${2 + subjects.length}">${esc(g)} &middot; ${esc(corpus.groups[g])}</td></tr>\n${rows}`;
+  }).join('\n')}
+  </tbody>
+</table>
+</div>
+
+<h2>Findings</h2>
+${findings.length === 0
+    ? '<p>No subject disagreed with the ledger in this run.</p>'
+    : findings.map((c, i) => {
+      const shape = corpus.shapes.find((s) => s.id === c.shape);
+      return `<div class="finding">
+  <div class="top">
+    <span class="fid">F-${String(i + 1).padStart(3, '0')}</span>
+    <span class="ftitle">${esc(shape.name)}</span>
+    <span class="tags">${esc(c.shape)} &middot; ${esc(c.subject)} &middot; ${esc(c.severity)}</span>
+  </div>
+  <dl>
+    <dt>asked</dt><dd>${esc(shape.question)}</dd>
+    <dt>the ledger says</dt><dd>${esc(JSON.stringify(c.expected))}</dd>
+    <dt>the subject says</dt><dd class="bad">${esc(c.detail ?? JSON.stringify(c.actual))}</dd>
+    <dt>truth from</dt><dd>${esc(shape.truth)}</dd>
+    <dt>evidence</dt><dd class="hash">${esc(c.evidence)}</dd>
+  </dl>
+</div>`;
+    }).join('\n')}
+
+<h2>Shapes with partial coverage</h2>
+${shapes.filter((s) => corpus.fixtures[s.id]?.truth?.gap).length === 0
+    ? '<p>Every shape in this run is captured in full.</p>'
+    : shapes.filter((s) => corpus.fixtures[s.id]?.truth?.gap).map((s) => `<div class="finding">
+  <div class="top"><span class="fid">${esc(s.id)}</span><span class="ftitle">${esc(s.name)}</span></div>
+  <p>${esc(corpus.fixtures[s.id].truth.gap)}</p>
+</div>`).join('\n')}
+
+<div class="attest">
+  corpus_version &nbsp;&nbsp; <b>${esc(result.corpus_version)}</b><br>
+  corpus_digest &nbsp;&nbsp;&nbsp; <b>${esc(result.corpus_digest ?? 'unknown')}</b><br>
+  result_hash &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>${esc(result.result_hash ?? 'not computed')}</b><br>
+  derived_by &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${esc(result.derived_by)}<br>
+  <br>
+  The result hash covers the verdicts alone, sorted, with no timestamps, so two runs of the same
+  corpus against the same software produce the same hash. Every figure above is traceable to the
+  transaction hash beside it.
+</div>
+
+<footer>
+  Readback is released under the Apache License 2.0. The corpus, the generated fixtures and the
+  findings above carry the same terms as the code.
+</footer>
+
+</div>
+`;
+}
+
+function severityRank(s) {
+  return ['critical', 'high', 'medium', 'low', 'none'].indexOf(s);
+}

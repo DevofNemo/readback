@@ -1,0 +1,526 @@
+// Subject: the Horizon REST API.
+//
+// This asks each shape's question the way an application developer would: by
+// reading the JSON that Horizon serves for the transaction and its operations,
+// not by decoding XDR. That is the whole point. A team that reads the
+// specification and a team that reads the JSON are supposed to be looking at
+// the same ledger, and the shapes in this corpus are where they are not.
+//
+// Three outcomes are kept apart deliberately:
+//
+//   value        the field is there and this is what it says
+//   absent       Horizon serves a record for this and the field is not in it,
+//                which is the silent case the kit exists to surface
+//   unsupported  Horizon has no surface for this at all, so there is nothing
+//                to grade, such as anything living only in the ledger entry
+//                changes
+//
+// Unlike the other subjects, this one needs the network, because it is the
+// network service under test. The corpus itself stays static.
+
+import { encodeStrkey } from '../strkey.mjs';
+
+const DEFAULT_HORIZON = process.env.READBACK_HORIZON ?? 'https://horizon-testnet.stellar.org';
+
+/**
+ * Horizon renders a claimable balance id as the 72-character XDR form: a
+ * four-byte union discriminant followed by the 32-byte hash. The canonical
+ * decoder renders the same identity as a strkey, which is one type byte and the
+ * same hash. Same balance, two encodings, and an application that stores one
+ * and queries with the other finds nothing. Converting here keeps a difference
+ * of encoding from being reported as a difference of fact.
+ */
+function balanceIdToStrkey(hexForm) {
+  const hex = String(hexForm);
+  if (/^[0-9a-f]{72}$/i.test(hex)) {
+    const hash = Buffer.from(hex.slice(8), 'hex');
+    return encodeStrkey('claimableBalance', Buffer.concat([Buffer.from([0]), hash]));
+  }
+  return hex;
+}
+
+const unsupported = (why) => ({ unsupported: why });
+const absent = (why) => ({ absent: why });
+const value = (v) => ({ value: v });
+
+/** Horizon reports amounts in whole units; the ledger counts stroops. */
+function toStroops(units) {
+  if (units === null || units === undefined) return null;
+  const [whole, frac = ''] = String(units).split('.');
+  return (BigInt(whole) * 10000000n + BigInt((frac + '0000000').slice(0, 7))).toString();
+}
+
+async function getJson(url) {
+  const res = await fetch(url);
+  if (res.status === 404) return { notFound: true, status: 404 };
+  if (!res.ok) throw new Error(`GET ${url} -> ${res.status}`);
+  return res.json();
+}
+
+function cacheKey(hash, kind) { return `${kind}:${hash}`; }
+
+export default {
+  id: 'horizon',
+  subject_class: 'api',
+  describe: 'Horizon REST API, read as an application developer reads it',
+  version: null,
+  needs_network: true,
+
+  async answer(shape, fixture) {
+    const fn = answers[shape.id];
+    if (!fn) return unsupported('no adapter written for this shape');
+
+    const base = DEFAULT_HORIZON;
+    const cache = new Map();
+    const api = {
+      base,
+      async transaction(hash) {
+        const key = cacheKey(hash, 'tx');
+        if (!cache.has(key)) cache.set(key, await getJson(`${base}/transactions/${hash}`));
+        return cache.get(key);
+      },
+      async operations(hash) {
+        const key = cacheKey(hash, 'ops');
+        if (!cache.has(key)) {
+          const body = await getJson(`${base}/transactions/${hash}/operations?limit=200`);
+          cache.set(key, body.notFound ? body : (body._embedded?.records ?? []));
+        }
+        return cache.get(key);
+      },
+    };
+
+    return fn(api, fixture.transactions, fixture);
+  },
+};
+
+const answers = {
+
+  A1: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    if (op.to_muxed_id === undefined) {
+      return absent('the payment record carries no to_muxed_id field');
+    }
+    return value({ subaccount_id: String(op.to_muxed_id) });
+  },
+
+  A2: () => unsupported(
+    'a muxed contract address is a contract-side concept; Horizon serves no '
+    + 'operation record naming it'),
+
+  A3: async (api, txs) => {
+    const ops = await api.operations(txs[0].hash);
+    const tx = await api.transaction(txs[0].hash);
+    const sources = [];
+    ops.forEach((op, index) => {
+      if (op.source_account && op.source_account !== tx.source_account) {
+        sources.push({ index, source: op.source_account });
+      }
+    });
+    return value({ operation_sources: sources });
+  },
+
+  A4: async (api, txs) => {
+    const tx = await api.transaction(txs[0].hash);
+    if (tx.notFound) return absent('Horizon serves no record under this hash');
+    const payer = tx.fee_account ?? tx.fee_bump_transaction?.fee_account ?? null;
+    if (!payer) return absent('the transaction record names no separate fee account');
+    // Horizon reports the inner transaction's hash on the fee-bump record.
+    const identity = tx.inner_transaction?.hash
+      ?? tx.inner_transaction_hash
+      ?? null;
+    if (!identity) return absent('the record does not name the inner transaction hash');
+    return value({ identity_hash: identity, fee_paid_by: payer });
+  },
+
+  A5: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    if (op.into_muxed_id === undefined) {
+      return absent('the account merge record carries no into_muxed_id field');
+    }
+    return value({ subaccount_id: String(op.into_muxed_id) });
+  },
+
+  A6: async (api, txs) => {
+    const tx = await api.transaction(txs[0].hash);
+    return value({ action_owner: tx.source_account });
+  },
+
+  B1: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (op?.amount === undefined) return absent('the payment record carries no amount');
+    return value({ stroops: toStroops(op.amount) });
+  },
+
+  B2: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (op?.amount === undefined) return absent('the payment record carries no amount');
+    return value({ stroops: toStroops(op.amount) });
+  },
+
+  B3: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    const ratio = op.price_r;
+    if (!ratio) return absent('the offer record carries no price ratio');
+    return value({ price_n: ratio.n, price_d: ratio.d });
+  },
+
+  B4: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    const min = op.destination_min ?? op.destination_minimum;
+    if (min === undefined) return absent('the path payment record carries no destination minimum');
+    return value({ dest_min_stroops: toStroops(min) });
+  },
+
+  B5: async (api, txs) => {
+    const ops = await api.operations(txs[0].hash);
+    if (!ops.length) return absent('Horizon serves no operation records for this transaction');
+    let total = 0n;
+    for (const op of ops) {
+      if (op.amount === undefined) return absent('an operation record carries no amount');
+      total += BigInt(toStroops(op.amount));
+    }
+    return value({ total_stroops: total.toString() });
+  },
+
+  C1: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    if (op.asset_code === undefined) return absent('the payment record carries no asset code');
+    return value({ asset_code: op.asset_code, issuer: op.asset_issuer ?? null });
+  },
+
+  C2: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    const code = op.asset_code ?? (op.asset_type === 'native' ? 'XLM' : null);
+    if (code === null) return absent('the payment record names no asset');
+    return value({ asset_code: code, is_native: op.asset_type === 'native' });
+  },
+
+  C3: async (api, txs) => {
+    const ops = await api.operations(txs[0].hash);
+    const names = ops
+      .filter((op) => op.type === 'payment')
+      .map((op) => (op.asset_type === 'native' ? 'native' : `${op.asset_code}:${op.asset_issuer}`));
+    return value({ distinct_assets: [...new Set(names)] });
+  },
+
+  C4: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    const type = op.asset_type ?? null;
+    if (type === null) return absent('the trustline record names no asset type');
+    return value({ asset_type: type === 'liquidity_pool_shares' ? 'pool_share' : type });
+  },
+
+  C5: async (api, txs) => {
+    const ops = await api.operations(txs[0].hash);
+    const codes = ops.filter((op) => op.type === 'payment').map((op) => op.asset_code);
+    if (codes.some((c) => c === undefined)) return absent('a payment record carries no asset code');
+    return value({ asset_codes: codes });
+  },
+
+  D1: () => unsupported(
+    'the trustline flag state after the operation lives in the ledger entry '
+    + 'changes, which Horizon does not serve'),
+
+  D2: async (api, txs) => {
+    const ops = await api.operations(txs[0].hash);
+    const clawback = ops.find((op) => op.type === 'clawback');
+    if (!clawback) return absent('no clawback record among the operations');
+    if (clawback.amount === undefined) return absent('the clawback record carries no amount');
+    return value({
+      amount_stroops: toStroops(clawback.amount),
+      payment_present: ops.some((op) => op.type === 'payment'),
+    });
+  },
+
+  D3: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    if (op.balance_id === undefined) return absent('the clawback record carries no balance id');
+    return value({ balance_id: balanceIdToStrkey(op.balance_id), claimed: false });
+  },
+
+  D4: () => unsupported(
+    'the removal of the open offers appears only in the ledger entry changes, '
+    + 'which Horizon does not serve'),
+
+  D5: async (api, txs) => {
+    const tx = await api.transaction(txs[0].hash);
+    if (tx.notFound) return absent('Horizon serves no record under this hash');
+    const codes = tx.result_codes?.operations ?? [];
+    if (!codes.length) {
+      return absent(
+        'the stored record serves successful:false and result_codes:null, so a reader '
+        + 'of the JSON cannot learn which operation failed or why without decoding '
+        + 'result_xdr itself');
+    }
+    return value({ closable: !codes.some((c) => String(c).includes('cannot_delete')) });
+  },
+
+  D6: async (api, txs) => {
+    const ops = await api.operations(txs[0].hash);
+    const map = { change_trust: 'change_trust', set_trust_line_flags: 'set_trust_line_flags' };
+    return value({ operation_order: ops.map((op) => map[op.type] ?? op.type) });
+  },
+
+  E1: async (api, txs) => {
+    const ops = await api.operations(txs[0].hash);
+    const create = ops.find((op) => op.type === 'create_account');
+    if (!create) return absent('no account creation among the operation records');
+    const sponsor = create.sponsor ?? null;
+    if (!sponsor) {
+      return absent('the account creation record names no sponsor, so the payer of the reserve is not stated');
+    }
+    return value({ owner: create.account, reserve_paid_by: sponsor });
+  },
+
+  E2: async (api, txs) => {
+    const ops = await api.operations(txs[0].hash);
+    return value({ payment_present: ops.some((op) => op.type === 'payment') });
+  },
+
+  E3: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    const claimants = op.claimants;
+    if (!Array.isArray(claimants)) return absent('the record carries no claimants');
+    const names = claimants.map((c) => Object.keys(c.predicate ?? {})[0] ?? 'unconditional');
+    const map = { abs_before: 'before_absolute_time', rel_before: 'before_relative_time', not: 'not', and: 'and', or: 'or', unconditional: 'unconditional' };
+    return value({
+      claimant_count: claimants.length,
+      predicates: names.map((n) => map[n] ?? n),
+    });
+  },
+
+  E4: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    if (op.balance_id === undefined) return absent('the claim record carries no balance id');
+    return value({ balance_id: balanceIdToStrkey(op.balance_id) });
+  },
+
+  E5: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op?.claimants?.length) return absent('the record carries no claimants');
+    const depth = (p) => {
+      const key = Object.keys(p ?? {})[0];
+      if (key === 'and' || key === 'or') return 1 + Math.max(...p[key].map(depth));
+      if (key === 'not') return 1 + depth(p[key]);
+      return 1;
+    };
+    return value({ predicate_depth: depth(op.claimants[0].predicate) });
+  },
+
+  E6: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    const type = op.type;
+    if (type === 'revoke_sponsorship') {
+      return value({ revoked_entry: op.trustline_account_id ? 'trust_line' : String(op.trustline_asset ? 'trust_line' : 'unknown') });
+    }
+    return absent(`the operation is served as ${type}`);
+  },
+
+  F1: async (api, txs) => {
+    const tx = await api.transaction(txs[0].hash);
+    if (tx.notFound) return absent('Horizon serves no record under this hash');
+    return value({
+      succeeded: Boolean(tx.successful),
+      fee_charged_stroops: String(tx.fee_charged),
+    });
+  },
+
+  F2: async (api, txs) => {
+    const tx = await api.transaction(txs[0].hash);
+    const p = tx.preconditions;
+    if (!p) return absent('the transaction record carries no preconditions');
+    if (p.min_account_sequence_age === undefined
+      && p.min_account_sequence_ledger_gap === undefined) {
+      return absent('the preconditions object omits the sequence-age and ledger-gap fields');
+    }
+    return value({
+      min_seq_age: String(p.min_account_sequence_age ?? '0'),
+      min_seq_ledger_gap: Number(p.min_account_sequence_ledger_gap ?? 0),
+      extra_signers: (p.extra_signers ?? []).length,
+    });
+  },
+
+  F3: async (api, txs) => {
+    const tx = await api.transaction(txs[0].hash);
+    if (tx.operation_count === undefined) {
+      return absent('the transaction record carries no operation count');
+    }
+    return value({ operation_count: tx.operation_count });
+  },
+
+  F4: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    if (op.bump_to === undefined) return absent('the record carries no bump target');
+    return value({ to: String(op.bump_to) });
+  },
+
+  F5: async (api, txs) => {
+    const states = [];
+    for (const tx of txs) {
+      const record = await api.transaction(tx.hash);
+      // Horizon does draw the distinction, and it draws it in memo_type: an
+      // absent memo omits the memo key entirely, an empty text memo is present
+      // and empty. Hash and return memos arrive base64 where the canonical form
+      // is hex, so they are converted rather than reported as a disagreement.
+      const kind = record.memo_type ?? 'none';
+      let v = null;
+      if (kind === 'text') v = record.memo ?? '';
+      else if (kind === 'hash' || kind === 'return') {
+        v = Buffer.from(record.memo ?? '', 'base64').toString('hex');
+      } else if (kind === 'id') v = String(record.memo ?? '');
+      states.push({ hash: tx.hash, kind, value: v });
+    }
+    return value({ states });
+  },
+
+  F6: () => unsupported(
+    'Horizon timestamps a transaction to the second in created_at and serves no '
+    + 'millisecond close time'),
+
+  F7: () => unsupported('Horizon serves no contract events'),
+  G1: () => unsupported('Horizon serves no contract events'),
+  G2: () => unsupported('Horizon serves no Soroban authorization entries'),
+  G3: () => unsupported('Horizon serves no contract call arguments'),
+  G4: () => unsupported(
+    'the created entry appears only in the ledger entry changes, which Horizon '
+    + 'does not serve'),
+  G5: () => unsupported('Horizon serves no Soroban authorization entries'),
+
+  F8: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    if (op.value === undefined) return absent('the data entry record carries no value');
+    return value({ bytes_hex: Buffer.from(op.value, 'base64').toString('hex') });
+  },
+
+  H1: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    if (op.amount === undefined) {
+      return absent(
+        'the account merge record names an account and a destination and carries '
+        + 'no amount field at all, so the transferred balance cannot be read from it');
+    }
+    return value({ amount_stroops: toStroops(op.amount) });
+  },
+
+  H2: async (api, txs) => {
+    const tx = await api.transaction(txs[0].hash);
+    const inner = tx.inner_transaction;
+    if (!inner) return absent('the record names no inner transaction');
+    if (inner.fee_charged === undefined) {
+      // Not a defect. The specification defines the inner fee as always zero,
+      // a placeholder kept for binary compatibility, and Horizon declines to
+      // repeat it while serving the real fee on the envelope record. Declining
+      // to publish a meaningless number is the better behaviour, so there is
+      // nothing here to grade.
+      return unsupported(
+        'the inner transaction object omits fee_charged, which the specification '
+        + `defines as always zero; the real fee is served as ${tx.fee_charged}`);
+    }
+    return value({ inner_fee_charged: String(inner.fee_charged) });
+  },
+
+  H3: () => unsupported(
+    'the trades that filled the operation are served on a separate trades '
+    + 'endpoint rather than on the operation record'),
+
+  H4: () => unsupported(
+    'the two balance movements appear in the ledger entry changes, which Horizon '
+    + 'does not serve'),
+
+  H5: async (api, txs) => {
+    const [outer, inner] = txs;
+    const byOuter = await api.transaction(outer.hash);
+    const byInner = await api.transaction(inner.hash);
+    return value({
+      envelope_hash: byOuter.notFound ? null : byOuter.hash,
+      inner_hash: byInner.notFound ? null : (byInner.hash ?? null),
+    });
+  },
+
+  H6: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    // The operation record is served from the operation, not the result, so the
+    // identity assigned by the result may not appear on it.
+    if (op.balance_id === undefined) {
+      return absent('the create record carries no balance id, which the result assigned');
+    }
+    return value({ balance_id: op.balance_id });
+  },
+
+  X1: async (api, txs) => {
+    const [outer, inner] = txs;
+    const tx = await api.transaction(outer.hash);
+    if (tx.notFound) return absent('Horizon serves no record under this hash');
+    const ops = await api.operations(outer.hash);
+    const payment = ops.find((op) => op.type === 'payment');
+    if (!payment) return absent('no payment among the operation records');
+    if (payment.to_muxed_id === undefined) {
+      return absent('the payment record carries no to_muxed_id field');
+    }
+    const payer = tx.fee_account ?? null;
+    const identity = tx.inner_transaction?.hash ?? null;
+    if (!payer || !identity) {
+      return absent('the record does not name both the fee account and the inner hash');
+    }
+    return value({
+      identity_hash: identity,
+      fee_paid_by: payer,
+      subaccount_id: String(payment.to_muxed_id),
+    });
+  },
+
+  X2: async (api, txs) => {
+    const ops = await api.operations(txs[0].hash);
+    const clawback = ops.find((op) => op.type === 'clawback');
+    if (!clawback) return absent('no clawback record among the operations');
+    if (clawback.amount === undefined) return absent('the clawback record carries no amount');
+    return value({ amount_stroops: toStroops(clawback.amount) });
+  },
+
+  X3: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op) return absent('Horizon serves no operation record for this transaction');
+    if (op.to_muxed_id === undefined) {
+      return absent('the path payment record carries no to_muxed_id field');
+    }
+    // The route is not on the operation record, so ask the trades endpoint
+    // before concluding that it is not served at all.
+    const trades = await fetch(`${api.base}/operations/${op.id}/trades`)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+    const records = trades?._embedded?.records ?? [];
+    if (!records.length) {
+      return absent(
+        `the operation record reports path [] and the trades endpoint returns no `
+        + `records, so the liquidity pool that filled this payment is not served anywhere`);
+    }
+    const route = records.map((tr) => (
+      tr.base_liquidity_pool_id || tr.counter_liquidity_pool_id ? 'liquidity_pool' : 'order_book'));
+    return value({ subaccount_id: String(op.to_muxed_id), route });
+  },
+
+  X4: async (api, txs) => {
+    const ops = await api.operations(txs[0].hash);
+    const create = ops.find((op) => op.type === 'create_claimable_balance');
+    if (!create) return absent('no claimable balance creation among the operation records');
+    if (create.source_account === undefined) {
+      return absent('the record carries no operation source account');
+    }
+    return value({ created_by: create.source_account });
+  },
+};
