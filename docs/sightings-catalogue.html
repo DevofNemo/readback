@@ -5,91 +5,105 @@
 <title>The eighteen sightings the RFP names - Readback</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <style>
-  /* The same terminal as the report. Long prose in monospace needs a short
-     measure and a generous line height, which is what the body rules do. */
+  /* The report's system, carried to the documents. Prose is set in the text
+     serif, and everything a machine produced or names keeps the monospace it
+     was printed in: code, tables, identifiers, paths. */
   :root {
-    color-scheme: dark;
-    --bg: #0c0d10; --panel: #121419; --sunken: #0f1115;
-    --line: #22252c; --line-bright: #333845;
-    --fg: #d6dae0; --dim: #8b93a1; --faint: #5b6270;
-    --ok: #8fd98f; --no: #ff6b63; --hi: #e6c86e; --acc: #7fd1a0;
+    color-scheme: light;
+    --bg: #faf9fc; --panel: #ffffff; --sunken: #f3f2f7;
+    --line: #e5e2ee; --line-bright: #d0cbe0;
+    --fg: #17161c; --dim: #5c586b; --faint: #8a8699;
+    --acc: #6e56cf; --ok: #1b7f4f; --no: #bf3329; --hi: #875706;
     --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --r: 6px;
+    --serif: "Source Serif 4", Charter, "Iowan Old Style", Georgia, serif;
+    --r: 4px;
   }
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]) {
-      color-scheme: light;
-      --bg: #fbfaf7; --panel: #ffffff; --sunken: #f4f2ee;
-      --line: #e2ded5; --line-bright: #cfc9bc;
-      --fg: #1c1d20; --dim: #5f6470; --faint: #8b8f99;
-      --ok: #1f7a46; --no: #c0362c; --hi: #8a6512; --acc: #1f7a5c;
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #101016; --panel: #16161f; --sunken: #13131b;
+      --line: #272634; --line-bright: #3b3950;
+      --fg: #dcdae5; --dim: #9a96ab; --faint: #6e6a81;
+      --acc: #a996f5; --ok: #7fd6a0; --no: #ff7a70; --hi: #e8c46e;
     }
   }
-  :root[data-theme="light"] {
-    color-scheme: light;
-    --bg: #fbfaf7; --panel: #ffffff; --sunken: #f4f2ee;
-    --line: #e2ded5; --line-bright: #cfc9bc;
-    --fg: #1c1d20; --dim: #5f6470; --faint: #8b8f99;
-    --ok: #1f7a46; --no: #c0362c; --hi: #8a6512; --acc: #1f7a5c;
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #101016; --panel: #16161f; --sunken: #13131b;
+    --line: #272634; --line-bright: #3b3950;
+    --fg: #dcdae5; --dim: #9a96ab; --faint: #6e6a81;
+    --acc: #a996f5; --ok: #7fd6a0; --no: #ff7a70; --hi: #e8c46e;
   }
   body {
-    background: var(--bg); color: var(--fg); font-family: var(--mono);
-    font-size: 15px; line-height: 1.8; -webkit-font-smoothing: antialiased;
+    background: var(--bg); color: var(--fg); font-family: var(--serif);
+    font-size: 17px; line-height: 1.65; -webkit-font-smoothing: antialiased;
   }
   p, li { overflow-wrap: anywhere; }
   .wrap {
-    max-width: 50rem; margin: 0 auto;
+    max-width: 42rem; margin: 0 auto;
     padding-left: max(18px, env(safe-area-inset-left, 0px));
     padding-right: max(18px, env(safe-area-inset-right, 0px));
-    padding-block: 2rem 4rem;
+    padding-block: 2.6rem 4.5rem;
   }
-  nav { margin-bottom: 1.8rem; font-size: .84rem; }
+  nav { margin-bottom: 2.2rem; font-family: var(--mono); font-size: .78rem; }
   nav a {
     color: var(--dim); text-decoration: none; background: var(--panel);
     border: 1px solid var(--line); border-radius: var(--r);
-    padding: .25rem .6rem; display: inline-block;
+    padding: .3rem .6rem; display: inline-block;
   }
-  nav a:hover { color: var(--fg); border-color: var(--line-bright); }
+  nav a:hover { color: var(--acc); border-color: var(--line-bright); }
   h1 {
-    font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 1.3rem;
-    line-height: 1.3; text-wrap: balance;
+    font-size: 2.2rem; font-weight: 700; letter-spacing: -0.021em; margin: 0 0 1.4rem;
+    line-height: 1.15; text-wrap: balance;
   }
-  h1::before { content: "$ "; color: var(--acc); font-weight: 400; }
-  h2 { font-size: 1.02rem; font-weight: 600; margin: 2.6rem 0 .6rem; }
-  h2::before { content: "## "; color: var(--acc); font-weight: 400; }
-  h3 { font-size: .95rem; font-weight: 600; margin: 1.8rem 0 .3rem; color: var(--dim); }
-  h3::before { content: "### "; color: var(--faint); font-weight: 400; }
-  p { margin: .8rem 0; max-width: 44rem; font-size: .92rem; }
-  code { font-size: .92em; color: var(--hi); overflow-wrap: anywhere; }
+  h2 {
+    font-size: 1.4rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25;
+    margin: 3rem 0 .7rem; padding-top: 1.4rem; border-top: 1px solid var(--line);
+    text-wrap: balance;
+  }
+  h2::before {
+    content: "§ "; font-family: var(--mono); font-size: .72em; font-weight: 400;
+    color: var(--acc); letter-spacing: 0;
+  }
+  h3 { font-size: 1.08rem; font-weight: 600; margin: 1.9rem 0 .35rem; }
+  p { margin: .9rem 0; }
+  code { font-family: var(--mono); font-size: .86em; color: var(--fg);
+         background: var(--sunken); padding: .08em .35em; border-radius: 3px;
+         overflow-wrap: anywhere; }
   pre {
-    background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
-    padding: .9rem 1rem; overflow-x: auto;
+    background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r);
+    padding: .95rem 1.05rem; overflow-x: auto; margin: 1.1rem 0;
   }
-  pre code { color: var(--fg); font-size: .86rem; }
+  pre code { color: var(--fg); font-size: .8rem; background: none; padding: 0;
+             line-height: 1.75; }
   a { color: var(--acc); text-underline-offset: 3px; }
-  table {
-    border-collapse: collapse; width: 100%; font-size: .84rem; margin: 1.2rem 0;
-    display: block; overflow-x: auto;
-    background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
+  .twrap {
+    margin: 1.3rem 0; overflow-x: auto; background: var(--panel);
+    border: 1px solid var(--line); border-radius: var(--r);
   }
-  th, td { text-align: left; padding: .4rem .8rem; border-bottom: 1px solid var(--line);
+  table {
+    border-collapse: collapse; width: 100%; font-family: var(--mono); font-size: .78rem;
+  }
+  th, td { text-align: left; padding: .45rem .8rem; border-bottom: 1px solid var(--line);
            min-width: 0; }
-  thead th { background: var(--sunken); border-bottom: 1px solid var(--line-bright);
-             font-size: .8rem; font-weight: 500; color: var(--dim); }
+  thead tr { background: var(--sunken); }
+  thead th { border-bottom: 1px solid var(--line-bright);
+             font-size: .74rem; font-weight: 500; color: var(--dim); letter-spacing: .02em; }
+  thead th:empty { padding-block: .2rem; }
   tbody tr:last-child td { border-bottom: 0; }
-  td code { color: var(--hi); }
-  ul, ol { padding-left: 1.4rem; max-width: 44rem; }
-  li { margin: .3rem 0; font-size: .92rem; }
-  hr { border: 0; border-top: 1px solid var(--line); margin: 2.2rem 0; }
+  td code { background: none; padding: 0; color: var(--acc); }
+  ul, ol { padding-left: 1.3rem; }
+  li { margin: .35rem 0; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2.4rem 0; }
   blockquote {
-    margin: 1.2rem 0; padding: .7rem 1rem; background: var(--panel);
-    border: 1px solid var(--line); border-left: 3px solid var(--hi);
+    margin: 1.3rem 0; padding: .8rem 1.1rem; background: var(--sunken);
+    border: 1px solid var(--line); border-left: 3px solid var(--acc);
     border-radius: var(--r); color: var(--dim);
   }
   blockquote p { margin: .3rem 0; }
-  strong { font-weight: 700; color: var(--fg); }
+  strong { font-weight: 600; color: var(--fg); }
   img { max-width: 100%; }
 </style>
 <div class="wrap">
@@ -99,7 +113,7 @@
 <p>The method matters more than the list. Another project answering the same request publishes a catalogue of the same eighteen, and copying a reading of an issue from somebody else&#39;s document would be assembling evidence out of hearsay. So nothing here comes from an issue page. Each entry was looked for in the repository&#39;s own history, by cloning it and finding the commit that references the number, and what could not be established that way is recorded as not established rather than filled in.</p>
 <p>That method has a limit worth stating first, because it shapes the whole table. GitHub numbers issues and pull requests in one sequence. A number that names a merged pull request appears in the commit that merged it and resolves immediately; a number that names an issue appears only if the fixing commit happens to cite it, and several of these projects do not cite issues in commit messages. Eight of the eighteen are therefore unresolved here. That is a property of how those projects write commit messages, not evidence that the sightings are not real.</p>
 <h2>Established from the repository&#39;s own history</h2>
-<table><thead><tr><th>Sighting</th><th>Commit</th><th>Date</th><th>What it was</th></tr></thead><tbody><tr><td><code>stellar-core#5435</code></td><td><code>1b9d421f</code></td><td>2026-09-25</td><td><code>--check-lcm</code> mode, to verify captured LedgerCloseMeta golden data in CI</td></tr><tr><td><code>rs-stellar-xdr#581</code></td><td><code>7b7d39f</code></td><td>2026-09-10</td><td>capacity reserved when decoding a <code>VecM</code> was taken from the declared length</td></tr><tr><td><code>rs-stellar-xdr#598</code></td><td><code>a7018f6</code></td><td>2026-09-29</td><td>the same class again, on the serde path: <code>VecM</code> max length not enforced on deserialize (fixes <code>#594</code>)</td></tr><tr><td><code>rs-soroban-sdk#2099</code></td><td><code>5ad4708</code></td><td>2026-09-29</td><td><code>MuxedAddress</code> panicked on an <code>ScVal</code> that is not an address</td></tr><tr><td><code>js-stellar-sdk#1766</code></td><td><code>c103c9b</code></td><td>2026-09-30</td><td>asset issuers and <code>ScVal</code> map keys ordered as text rather than as the network orders them</td></tr><tr><td><code>wallet-backend#729</code></td><td><code>2c87335</code></td><td>2026-09-08</td><td>CAP-40 signed-payload signers not handled in ingestion</td></tr></tbody></table>
+<div class="twrap"><table><thead><tr><th>Sighting</th><th>Commit</th><th>Date</th><th>What it was</th></tr></thead><tbody><tr><td><code>stellar-core#5435</code></td><td><code>1b9d421f</code></td><td>2026-09-25</td><td><code>--check-lcm</code> mode, to verify captured LedgerCloseMeta golden data in CI</td></tr><tr><td><code>rs-stellar-xdr#581</code></td><td><code>7b7d39f</code></td><td>2026-09-10</td><td>capacity reserved when decoding a <code>VecM</code> was taken from the declared length</td></tr><tr><td><code>rs-stellar-xdr#598</code></td><td><code>a7018f6</code></td><td>2026-09-29</td><td>the same class again, on the serde path: <code>VecM</code> max length not enforced on deserialize (fixes <code>#594</code>)</td></tr><tr><td><code>rs-soroban-sdk#2099</code></td><td><code>5ad4708</code></td><td>2026-09-29</td><td><code>MuxedAddress</code> panicked on an <code>ScVal</code> that is not an address</td></tr><tr><td><code>js-stellar-sdk#1766</code></td><td><code>c103c9b</code></td><td>2026-09-30</td><td>asset issuers and <code>ScVal</code> map keys ordered as text rather than as the network orders them</td></tr><tr><td><code>wallet-backend#729</code></td><td><code>2c87335</code></td><td>2026-09-08</td><td>CAP-40 signed-payload signers not handled in ingestion</td></tr></tbody></table></div>
 <p><code>stellar-core#5435</code> is the odd one, and the most useful. It is not a defect at all: it is stellar-core gaining a mode that verifies golden LedgerCloseMeta data. The request for proposals lists it as a supporting signal and its own first acceptance check leans on it, asking that corpus entries match those goldens. This kit does not use <code>--check-lcm</code>, and the honest reading of that is a gap in this project rather than a point against the sighting. It is in the candidate queue.</p>
 <h2>Established from the code, without the number resolving</h2>
 <p>One sighting was found by reading the file rather than the number, and it is the one worth reading in full.</p>
@@ -108,14 +122,14 @@
 <p>It is also the sighting this project has the most direct experience of. The linter in this repository checks for exactly this mistake, was pointed at this indexer, and reported two functions in the file that commit touched. Both reports were against the fix, not against the defect. What that cost and what it taught is in <a href="https://github.com/DevofNemo/readback/blob/main/linter/MEASURED.md">linter/MEASURED.md</a>.</p>
 <h2>Reproduced rather than read</h2>
 <p>Three of the eighteen are not taken on anyone&#39;s word, including the maintainers&#39;. They are reproduced on pinned builds, on the release before each fix and on the release that carries it, and the output is compared against the behaviour the issue describes.</p>
-<table><thead><tr><th>Sighting</th><th>Affected through</th><th>Fixed in</th><th>Reproduced</th></tr></thead><tbody><tr><td><code>js-stellar-sdk#1766</code></td><td>17.2.0</td><td>17.2.1</td><td>yes</td></tr><tr><td><code>js-stellar-sdk#1785</code></td><td>17.2.1</td><td>17.3.0</td><td>yes</td></tr><tr><td><code>js-stellar-sdk#1789</code></td><td>17.2.1</td><td>17.3.0</td><td>yes</td></tr></tbody></table>
+<div class="twrap"><table><thead><tr><th>Sighting</th><th>Affected through</th><th>Fixed in</th><th>Reproduced</th></tr></thead><tbody><tr><td><code>js-stellar-sdk#1766</code></td><td>17.2.0</td><td>17.2.1</td><td>yes</td></tr><tr><td><code>js-stellar-sdk#1785</code></td><td>17.2.1</td><td>17.3.0</td><td>yes</td></tr><tr><td><code>js-stellar-sdk#1789</code></td><td>17.2.1</td><td>17.3.0</td><td>yes</td></tr></tbody></table></div>
 <p>These are the three the request for proposals names in its conformance-runner acceptance check. <code>npm run sightings</code> re-runs them from scratch.</p>
 <h2>Not established</h2>
 <p>Eight sightings could not be verified first-hand, and are listed so that the count above is not mistaken for the whole list.</p>
-<table><thead><tr><th>Sighting</th><th>Why not</th></tr></thead><tbody><tr><td><code>rs-stellar-xdr#604</code></td><td>no commit in the repository references it; the project does cite pull request numbers, so this is an issue number</td></tr><tr><td><code>js-xdr#165</code></td><td>as above</td></tr><tr><td><code>stellar-etl#454</code></td><td>as above</td></tr><tr><td><code>stellar-etl#460</code></td><td>as above</td></tr><tr><td><code>stellar-etl#470</code></td><td>as above</td></tr><tr><td><code>js-stellar-sdk#1823</code></td><td>as above</td></tr><tr><td><code>wallet-backend#716</code>, <code>#731</code>, <code>#753</code></td><td>one of the three is almost certainly <code>9538b3c</code>; the other two are unresolved, and no claim is made about which is which</td></tr><tr><td><code>henyey#3941</code></td><td>the repository could not be identified at all. No <code>henyey</code> project was found in the Stellar organisation or by search, so this entry is recorded as unidentified rather than guessed at</td></tr></tbody></table>
+<div class="twrap"><table><thead><tr><th>Sighting</th><th>Why not</th></tr></thead><tbody><tr><td><code>rs-stellar-xdr#604</code></td><td>no commit in the repository references it; the project does cite pull request numbers, so this is an issue number</td></tr><tr><td><code>js-xdr#165</code></td><td>as above</td></tr><tr><td><code>stellar-etl#454</code></td><td>as above</td></tr><tr><td><code>stellar-etl#460</code></td><td>as above</td></tr><tr><td><code>stellar-etl#470</code></td><td>as above</td></tr><tr><td><code>js-stellar-sdk#1823</code></td><td>as above</td></tr><tr><td><code>wallet-backend#716</code>, <code>#731</code>, <code>#753</code></td><td>one of the three is almost certainly <code>9538b3c</code>; the other two are unresolved, and no claim is made about which is which</td></tr><tr><td><code>henyey#3941</code></td><td>the repository could not be identified at all. No <code>henyey</code> project was found in the Stellar organisation or by search, so this entry is recorded as unidentified rather than guessed at</td></tr></tbody></table></div>
 <h2>What this says about the corpus</h2>
 <p>The point of a catalogue is not the list. It is what the list says about the thing being built, so each class is set against what this corpus does and does not reach.</p>
-<table><thead><tr><th>Class of defect</th><th>Sightings</th><th>In this corpus</th></tr></thead><tbody><tr><td>A value read from the wrong place, so the number is wrong and nothing says so</td><td><code>#1766</code>, <code>#5435</code> as a check on it</td><td>the whole of it. This is what the fifty-one shapes are for</td></tr><tr><td>An arm read without its discriminant tested</td><td><code>rs-soroban-sdk#2099</code></td><td>covered as a hazard, and now also by the linter&#39;s first check</td></tr><tr><td>Length or depth taken from the input</td><td><code>rs-stellar-xdr#581</code>, <code>#598</code></td><td><strong>not covered by any shape.</strong> The corpus holds valid transactions, and these are defects against hostile ones. The linter&#39;s second check looks for the pattern in source, which is not the same as exercising it</td></tr><tr><td>Participants derived from the envelope</td><td><code>wallet-backend</code> <code>9538b3c</code></td><td><strong>not covered by any shape</strong>, because a shape measures what a reader returns and this is about what it attributes. The linter&#39;s third check looks for it</td></tr><tr><td>A signer type not handled in ingestion</td><td><code>wallet-backend#729</code></td><td>partially: CAP-40 signed payloads are a candidate, not a shape</td></tr></tbody></table>
+<div class="twrap"><table><thead><tr><th>Class of defect</th><th>Sightings</th><th>In this corpus</th></tr></thead><tbody><tr><td>A value read from the wrong place, so the number is wrong and nothing says so</td><td><code>#1766</code>, <code>#5435</code> as a check on it</td><td>the whole of it. This is what the fifty-one shapes are for</td></tr><tr><td>An arm read without its discriminant tested</td><td><code>rs-soroban-sdk#2099</code></td><td>covered as a hazard, and now also by the linter&#39;s first check</td></tr><tr><td>Length or depth taken from the input</td><td><code>rs-stellar-xdr#581</code>, <code>#598</code></td><td><strong>not covered by any shape.</strong> The corpus holds valid transactions, and these are defects against hostile ones. The linter&#39;s second check looks for the pattern in source, which is not the same as exercising it</td></tr><tr><td>Participants derived from the envelope</td><td><code>wallet-backend</code> <code>9538b3c</code></td><td><strong>not covered by any shape</strong>, because a shape measures what a reader returns and this is about what it attributes. The linter&#39;s third check looks for it</td></tr><tr><td>A signer type not handled in ingestion</td><td><code>wallet-backend#729</code></td><td>partially: CAP-40 signed payloads are a candidate, not a shape</td></tr></tbody></table></div>
 <p>Two gaps there are real and are stated as such on the coverage page: this corpus is built from valid transactions, and a whole class of these sightings is about what happens when the input is hostile rather than merely rare. A corpus of valid ledger data cannot reach it, and saying so is more useful than a coverage number that implies otherwise.</p>
 <h2>How to repeat any of this</h2>
 <pre><code>git clone --filter=blob:none https://github.com/stellar/rs-stellar-xdr /tmp/x
