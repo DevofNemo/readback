@@ -14,6 +14,15 @@ node src/cli.mjs subjects          # the readers currently wired up
 node src/cli.mjs list              # the 51 shapes and what each one asks
 ```
 
+## Before you write anything
+
+If you only want to know whether this is worth an afternoon, you do not have to clone it.
+Run your indexer, take what it answered for one shape, and paste it into
+[the try page](try.html): it grades the answer with this kit's own grader, in your browser,
+and shows you what the ledger recorded beside it. The same page will run the JavaScript
+subject over the frozen corpus in front of you, which is the quickest way to see what a
+subject actually does.
+
 ## Two ways in
 
 If your reader is reachable from JavaScript, write a subject file. Copy

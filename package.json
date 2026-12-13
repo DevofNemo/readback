@@ -19,7 +19,7 @@
     "verify": "node generate/attest.mjs --verify",
     "check": "node scripts/check-corpus.mjs",
     "docs": "node scripts/build-docs.mjs",
-    "release": "node sightings/run.mjs && node crosscheck/run.mjs && node scripts/coverage.mjs && node src/cli.mjs report && node scripts/build-docs.mjs",
+    "release": "node sightings/run.mjs && node crosscheck/run.mjs && node scripts/coverage.mjs && node src/cli.mjs report && node scripts/build-docs.mjs && node scripts/check-layout.mjs && node scripts/check-browser.mjs",
     "test": "node --test test/*.test.mjs",
     "build:readers": "node scripts/build-readers.mjs",
     "sightings": "node sightings/run.mjs",
@@ -28,7 +28,9 @@
     "crosscheck": "node crosscheck/run.mjs",
     "build:lint": "cd linter && go build -o readback-lint .",
     "lint:checks": "cd linter && go run . --checks",
-    "test:lint": "cd linter && go test ./..."
+    "test:lint": "cd linter && go test ./...",
+    "build:try": "node scripts/build-try.mjs",
+    "check:browser": "node scripts/check-browser.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

@@ -254,6 +254,12 @@ ${!pipeline.length ? '' : `<p>
   verdicts come back carrying the transaction hash each one was measured from, the same as the
   ones below.
 </p>
+<p>
+  <b>Or try it without installing anything.</b> Run your indexer, paste what it answered for one
+  shape, and <a href="try.html">get the verdict this kit would have given it</a>, from this
+  page's copy of the same grader. The JavaScript subject will also run in your browser over the
+  frozen corpus, so you can watch what a subject does before writing one.
+</p>
 
 <h2>How a verdict is reached</h2>
 <p>

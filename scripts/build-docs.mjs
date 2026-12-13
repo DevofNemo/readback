@@ -140,3 +140,8 @@ try {
 } catch {
   console.log('no report in out/ yet; run `readback report` first to publish one');
 }
+
+// The try page is built from the same corpus and shares the shell, so it is
+// part of building the docs rather than a separate command somebody has to
+// remember.
+await import('./build-try.mjs');

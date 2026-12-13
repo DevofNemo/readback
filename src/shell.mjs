@@ -376,6 +376,48 @@ export const STYLE = `<link rel="preconnect" href="https://fonts.googleapis.com"
   .attest b { color: var(--fg); font-weight: 600; }
   footer { margin-top: 1.1rem; font-size: .76rem; color: var(--faint); }
 
+  /* ---- the try page: a form that looks like the panel it sits in ---- */
+  .sel {
+    font: inherit; font-family: var(--mono); font-size: .78rem; color: var(--fg);
+    background: var(--term); border: 1px solid var(--line2); border-radius: var(--r);
+    padding: .4rem .5rem; width: 100%; max-width: 32rem;
+  }
+  .ask { margin: .9rem 0 1rem; }
+  .ask .q { font-size: .95rem; color: #e6eaf1; margin: 0 0 .6rem; max-width: 44rem; }
+  .ask dl.meta {
+    display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
+    gap: .25rem .9rem; margin: 0;
+  }
+  .ask dl.meta dt { font-family: var(--mono); font-size: .67rem; color: var(--faint);
+                    letter-spacing: .04em; text-transform: uppercase; padding-top: .25em; }
+  .ask dl.meta dd { margin: 0; min-width: 0; font-family: var(--mono); font-size: .74rem;
+                    color: var(--dim); overflow-wrap: anywhere; }
+  .flab { display: block; font-family: var(--mono); font-size: .67rem; color: var(--faint);
+          letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .3rem; }
+  textarea {
+    font: inherit; font-family: var(--mono); font-size: .76rem; line-height: 1.7;
+    color: var(--fg); background: var(--term); border: 1px solid var(--line2);
+    border-radius: var(--r); padding: .6rem .7rem; width: 100%; resize: vertical;
+  }
+  textarea:focus-visible, .sel:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+  .row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; }
+  .graded { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .9rem; }
+  .vhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem .9rem; }
+  .vhead .v { font-size: .86rem; }
+  .graded .detail { font-size: .86rem; color: var(--dim); margin: .5rem 0 0; max-width: 44rem; }
+  .graded .detail.bad { color: var(--no); }
+  .graded .detail em { color: var(--dim); font-style: italic; }
+  .cmp {
+    display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
+    gap: .3rem .9rem; margin: .8rem 0 0; font-family: var(--mono); font-size: .76rem;
+  }
+  .cmpk { color: var(--faint); }
+  .cmpv { overflow-wrap: anywhere; color: var(--fg); }
+  .cmpv.hi { color: var(--hi); }
+  .cmpv.ok { color: var(--ok); }
+  .cmpv.no { color: var(--no); }
+  .btn[disabled] { opacity: .5; cursor: default; }
+
   /* ---- the documents, in the same pane ---- */
   .pane h3 { font-size: .88rem; font-weight: 600; color: #dde3ec; margin: 1.5rem 0 .25rem; }
   .pane ul, .pane ol { padding-left: 1.2rem; max-width: 44rem; color: #b9c1cf; font-size: .9rem; }
@@ -414,6 +456,7 @@ export const STYLE = `<link rel="preconnect" href="https://fonts.googleapis.com"
 export const PAGES = [
   { href: 'index.html', label: 'conformance run' },
   { href: 'hardening.html', label: 'hardening guide' },
+  { href: 'try.html', label: 'try it here' },
   { href: 'adapters.html', label: 'measure your own' },
   { href: 'corpus.html', label: 'corpus' },
   { href: 'coverage.html', label: 'coverage' },
