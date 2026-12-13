@@ -152,5 +152,11 @@ case CLAIMABLE_BALANCE_ID_TYPE_V0:
     Hash v0;
 };
 
+#ifdef TEST_FEATURE
+struct TestNextType
+{
+    int32 value;
+};
+#endif
 
 }

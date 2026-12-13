@@ -520,6 +520,7 @@
     <a href="adapters.html"><i class="dot"></i><span>measure your own</span></a>
     <a href="corpus.html"><i class="dot"></i><span>corpus</span></a>
     <a href="coverage.html"><i class="dot"></i><span>coverage</span></a>
+    <a href="protocol.html"><i class="dot"></i><span>protocol diff</span></a>
     <a href="sightings-catalogue.html"><i class="dot"></i><span>sightings</span></a>
     <a href="linter.html"><i class="dot"></i><span>linter</span></a>
     <a href="candidates.html" aria-current="page"><i class="dot"></i><span>next version</span></a>
@@ -565,6 +566,9 @@
 <p><code>unvalidated-field</code> check are correct code whose guard sits one frame up. Following a call graph would separate them from the rest, and would turn the check from structural into something that needs the code to build.</p>
 <ul><li><strong>Recursion through two functions that call each other.</strong> The depth check sees direct</li></ul>
 <p>self-calls only, so a walk split across <code>walkVal</code> and <code>walkMap</code> passes it unnoticed.</p>
+<h2>Arms the last protocol added that nothing here meets</h2>
+<p><code>node scripts/protocol-diff.mjs --from v28.0 --to v30.0</code> reports two union arms added since v28.0 and reached by no fixture: <code>STELLAR_VALUE_SIGNED_MS</code> and <code>STELLAR_VALUE_EMPTY_TX_SET_MS</code>, both arms of the <code>StellarValueType</code> union in the ledger header.</p>
+<p>This is worth noticing because F6 already covers the millisecond close time that CAP-88 introduced, and covers it from the header field rather than from these arms. A fixture whose ledger header carries one of them would close the gap, and until one does the coverage number is honest about not reaching them. Neither is a defect in anybody&#39;s software; they are shapes this corpus has not been given.</p>
 <h2>Checking the corpus against stellar-core&#39;s own goldens</h2>
 <p><code>stellar-core#5435</code>, one of the eighteen sightings the RFP lists, added a <code>--check-lcm</code> mode that verifies captured LedgerCloseMeta golden data. The RFP&#39;s first acceptance check leans on it: corpus entries should match those goldens. This kit does not use it, and another project answering the same request does. Comparing decoded field paths and values for the shapes this corpus shares with stellar-core&#39;s goldens would put a second, independent authority behind every expected answer here, rather than the one canonical decoder.</p>
 <h2>A crash found while building the ingestion subject</h2>

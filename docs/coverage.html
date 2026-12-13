@@ -520,6 +520,7 @@
     <a href="adapters.html"><i class="dot"></i><span>measure your own</span></a>
     <a href="corpus.html"><i class="dot"></i><span>corpus</span></a>
     <a href="coverage.html" aria-current="page"><i class="dot"></i><span>coverage</span></a>
+    <a href="protocol.html"><i class="dot"></i><span>protocol diff</span></a>
     <a href="sightings-catalogue.html"><i class="dot"></i><span>sightings</span></a>
     <a href="linter.html"><i class="dot"></i><span>linter</span></a>
     <a href="candidates.html"><i class="dot"></i><span>next version</span></a>
@@ -543,10 +544,11 @@
 <h2>Other bases</h2>
 <div class="twrap"><table><thead><tr><th>basis</th><th>shapes</th></tr></thead><tbody><tr><td>SAC</td><td>1 shapes</td></tr><tr><td>SEP-41</td><td>1 shapes</td></tr><tr><td>Soroban</td><td>2 shapes</td></tr><tr><td>core</td><td>18 shapes</td></tr></tbody></table></div>
 <h2>XDR union arms</h2>
-<p><strong>121 of 493</strong> arms that a transaction corpus could reach are reached by at least one fixture. Across every XDR definition in the protocol, including the ones no corpus of transactions can reach, it is 127 of 582.</p>
+<p><strong>121 of 493</strong> arms that a transaction corpus could reach are reached by at least one fixture. Across every XDR definition in the protocol, including the ones no corpus of transactions can reach, it is 127 of 583.</p>
 <p>A union arm is a case in an XDR union: a payment operation, a pool-share trustline, a muxed account. Most readers break on an arm they have never seen, so the arms a corpus never exercises are an honest statement of what it does not test. Fifty-one transactions cannot reach most of the protocol, and the number is published so that is visible rather than implied.</p>
-<p>&gt; Arms are matched by the field name the canonical decoder renders them under, which is how a &gt; reader actually meets them. The narrower figure leaves out these definitions, which &gt; describe things no transaction corpus can reach: Stellar-overlay.x, Stellar-SCP.x, Stellar-internal.x, Stellar-exporter.x, Stellar-contract-config-setting.x, Stellar-contract-spec.x, Stellar-contract-meta.x.</p>
+<p>&gt; Arms are matched by the field name the canonical decoder renders them under, which is how a &gt; reader actually meets them. The narrower figure leaves out these definitions, which &gt; describe things no transaction corpus can reach: Stellar-overlay.x, Stellar-SCP.x, Stellar-internal.x, Stellar-exporter.x, Stellar-contract-config-setting.x, Stellar-contract-spec.x, Stellar-contract-meta.x, Stellar-contract-env-meta.x.</p>
 <p>&gt; As a check on the denominator: XDRProof, a separate project answering the same request for &gt; proposals, publishes 499 union arms reachable from LedgerCloseMeta at v30.0, counted by a &gt; parser of its own. This one counts 493. The two are not &gt; measuring quite the same thing, since that count starts at LedgerCloseMeta and this one &gt; starts by excluding the definitions listed above, so the gap of six is not a disagreement to &gt; be resolved. What it does say is that two parsers written independently put the reachable &gt; protocol at roughly five hundred arms rather than three hundred or eight hundred, which is &gt; the only outside check available on a denominator this project computes itself.</p>
+<p>&gt; Where the denominator comes from: the <code>.x</code> files vendored in <code>schema-xdr/</code>, which &gt; <code>node scripts/protocol-diff.mjs --to v30.0 --verify</code> compares with the tagged release, &gt; file by file. That check found two differences the first time it was run. One file, &gt; Stellar-contract-env-meta.x, was missing here entirely, and Stellar-types.x was short a &gt; test-only struct. Neither changed the reachable figure, and the wider one moved from 582 &gt; to 583. A denominator taken from a directory nobody checked is a number with a story &gt; rather than a source, so the check is now part of the release.</p>
 <p>&gt; The first version of this script used a regular expression that required a union to be &gt; named, which silently skipped every anonymous union, including the one holding every &gt; operation type. It reported 292 arms where there are 582. The denominator of a coverage &gt; number has to be right or the number is worse than no number, so it walks the braces now.</p>
     </main>
   </div>

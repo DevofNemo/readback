@@ -22,61 +22,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeStdin } from '../src/canonical.mjs';
+import { declaredArms, snake, armId, armReached, UNREACHABLE_FILES } from '../src/arms.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCHEMA = path.join(root, 'schema-xdr');
-
-/**
- * Every union arm in the XDR, as {union, case, field}.
- *
- * Found by matching braces rather than by regex. The first version of this used
- * a regex that required `union NAME switch`, which silently skipped every
- * anonymous union, including the one that holds every operation type. The
- * denominator of a coverage number has to be right or the number is worse than
- * no number, so this walks the braces.
- */
-async function declaredArms() {
-  const files = (await fs.readdir(SCHEMA)).filter((f) => f.endsWith('.x'));
-  const arms = [];
-
-  for (const file of files) {
-    const raw = await fs.readFile(path.join(SCHEMA, file), 'utf8');
-    const text = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-
-    // Each `union ... switch (...)` opens a block; take it to its matching
-    // brace, whether or not the union is named, and read the cases inside it.
-    const opener = /union\s*([A-Za-z0-9_]*)\s*switch\s*\(([^)]*)\)\s*\{/g;
-    for (const match of text.matchAll(opener)) {
-      const name = match[1] || `anonymous(${match[2].trim().split(/\s+/)[0]})`;
-      let depth = 1;
-      let i = match.index + match[0].length;
-      const start = i;
-      while (i < text.length && depth > 0) {
-        if (text[i] === '{') depth += 1;
-        else if (text[i] === '}') depth -= 1;
-        i += 1;
-      }
-      const body = text.slice(start, i - 1);
-
-      // Only cases at this union's own depth, not ones inside a nested union.
-      let nested = 0;
-      for (const line of body.split('\n')) {
-        const opens = (line.match(/\{/g) ?? []).length;
-        const closes = (line.match(/\}/g) ?? []).length;
-        const caseAt = nested === 0 ? line.match(/^\s*case\s+([A-Za-z0-9_]+)\s*:(.*)$/) : null;
-        if (caseAt) {
-          const decl = caseAt[2].replace(/;.*$/, '').trim();
-          const field = !decl || decl === 'void'
-            ? null
-            : decl.split(/\s+/).pop().replace(/[<>\[\]0-9]+$/, '');
-          arms.push({ union: name, case: caseAt[1], field, file });
-        }
-        nested += opens - closes;
-      }
-    }
-  }
-  return arms;
-}
 
 /** Every key the canonical decoder used, anywhere in a decoded value. */
 function keysIn(node, seen = new Set()) {
@@ -89,9 +38,6 @@ function keysIn(node, seen = new Set()) {
   if (typeof node === 'string') seen.add(node);
   return seen;
 }
-
-/** snake_case, as the canonical decoder renders field names. */
-const snake = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
 
 const shapes = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
 
@@ -109,7 +55,7 @@ const caps = [...byBasis.entries()]
 const others = [...byBasis.entries()].filter(([k]) => !k.startsWith('CAP-')).sort();
 
 // ---- union-arm coverage ----------------------------------------------------
-const arms = await declaredArms();
+const arms = await declaredArms(SCHEMA);
 const observed = new Set();
 for (const shape of shapes.shapes) {
   const fx = JSON.parse(await fs.readFile(
@@ -129,27 +75,8 @@ for (const shape of shapes.shapes) {
   }
 }
 
-const reachedArms = arms.filter((a) => {
-  const field = a.field ? snake(a.field) : null;
-  // A void arm is rendered as the arm's own name, lowercased without its prefix.
-  const voidName = a.case.replace(/^[A-Z0-9_]*?_(?=[A-Z])/, '').toLowerCase();
-  return (field && observed.has(field)) || observed.has(voidName);
-});
+const reachedArms = arms.filter((a) => armReached(a, observed));
 
-// Some files describe things no transaction corpus can reach: peer-to-peer
-// overlay messages, consensus messages, network configuration, contract spec
-// metadata. Counting their arms in the denominator makes the coverage number
-// look worse than it is in a way that is not informative, so a second, narrower
-// denominator leaves them out and is stated alongside the first.
-const UNREACHABLE_FILES = new Set([
-  'Stellar-overlay.x',
-  'Stellar-SCP.x',
-  'Stellar-internal.x',
-  'Stellar-exporter.x',
-  'Stellar-contract-config-setting.x',
-  'Stellar-contract-spec.x',
-  'Stellar-contract-meta.x',
-]);
 const ledgerArms = arms.filter((a) => !UNREACHABLE_FILES.has(a.file));
 const ledgerReached = reachedArms.filter((a) => !UNREACHABLE_FILES.has(a.file));
 
@@ -174,6 +101,10 @@ const report = {
     unions_declared: totalByUnion.size,
     unions_touched: reachedByUnion.size,
     excluded_files: [...UNREACHABLE_FILES],
+    // The arms themselves, not only how many. The protocol diff reads this to
+    // answer the question that matters when a new protocol lands: of what it
+    // added, what does this corpus already reach.
+    reached_arms: reachedArms.map(armId).sort(),
     note: 'Arms are matched by the field name the canonical decoder renders them under. '
       + 'The ledger figures leave out overlay, consensus, configuration and contract-spec '
       + 'definitions, which no transaction corpus can reach. A corpus of fifty-one '
@@ -216,6 +147,14 @@ lines.push('', '## XDR union arms', '',
   '> be resolved. What it does say is that two parsers written independently put the reachable',
   '> protocol at roughly five hundred arms rather than three hundred or eight hundred, which is',
   '> the only outside check available on a denominator this project computes itself.',
+  '',
+  '> Where the denominator comes from: the `.x` files vendored in `schema-xdr/`, which',
+  '> `node scripts/protocol-diff.mjs --to v30.0 --verify` compares with the tagged release,',
+  '> file by file. That check found two differences the first time it was run. One file,',
+  '> Stellar-contract-env-meta.x, was missing here entirely, and Stellar-types.x was short a',
+  '> test-only struct. Neither changed the reachable figure, and the wider one moved from 582',
+  '> to 583. A denominator taken from a directory nobody checked is a number with a story',
+  '> rather than a source, so the check is now part of the release.',
   '',
   '> The first version of this script used a regular expression that required a union to be',
   '> named, which silently skipped every anonymous union, including the one holding every',

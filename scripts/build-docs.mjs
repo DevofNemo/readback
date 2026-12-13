@@ -110,6 +110,7 @@ const PAGES = [
   ['adapters.md', 'Measuring your own reader'],
   ['candidates.md', 'Next version candidates'],
   ['sightings-catalogue.md', 'The eighteen sightings the RFP names'],
+  ['protocol.md', 'What the last protocol added'],
   ['linter.md', 'The linter, and what it got wrong'],
   ['corpus.md', 'The corpus'],
   ['coverage.md', 'Coverage'],

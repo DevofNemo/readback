@@ -499,6 +499,7 @@ export const PAGES = [
   { href: 'adapters.html', label: 'measure your own' },
   { href: 'corpus.html', label: 'corpus' },
   { href: 'coverage.html', label: 'coverage' },
+  { href: 'protocol.html', label: 'protocol diff' },
   { href: 'sightings-catalogue.html', label: 'sightings' },
   { href: 'linter.html', label: 'linter' },
   { href: 'candidates.html', label: 'next version' },

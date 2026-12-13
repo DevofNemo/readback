@@ -36,7 +36,7 @@ Stellar's own protocol repository by hand.
 **121 of 493** arms that a
 transaction corpus could reach are reached by at least one fixture.
 Across every XDR definition in the protocol, including the ones no corpus of transactions
-can reach, it is 127 of 582.
+can reach, it is 127 of 583.
 
 A union arm is a case in an XDR union: a payment operation, a pool-share trustline, a muxed
 account. Most readers break on an arm they have never seen, so the arms a corpus never
@@ -46,7 +46,7 @@ implied.
 
 > Arms are matched by the field name the canonical decoder renders them under, which is how a
 > reader actually meets them. The narrower figure leaves out these definitions, which
-> describe things no transaction corpus can reach: Stellar-overlay.x, Stellar-SCP.x, Stellar-internal.x, Stellar-exporter.x, Stellar-contract-config-setting.x, Stellar-contract-spec.x, Stellar-contract-meta.x.
+> describe things no transaction corpus can reach: Stellar-overlay.x, Stellar-SCP.x, Stellar-internal.x, Stellar-exporter.x, Stellar-contract-config-setting.x, Stellar-contract-spec.x, Stellar-contract-meta.x, Stellar-contract-env-meta.x.
 
 > As a check on the denominator: XDRProof, a separate project answering the same request for
 > proposals, publishes 499 union arms reachable from LedgerCloseMeta at v30.0, counted by a
@@ -56,6 +56,14 @@ implied.
 > be resolved. What it does say is that two parsers written independently put the reachable
 > protocol at roughly five hundred arms rather than three hundred or eight hundred, which is
 > the only outside check available on a denominator this project computes itself.
+
+> Where the denominator comes from: the `.x` files vendored in `schema-xdr/`, which
+> `node scripts/protocol-diff.mjs --to v30.0 --verify` compares with the tagged release,
+> file by file. That check found two differences the first time it was run. One file,
+> Stellar-contract-env-meta.x, was missing here entirely, and Stellar-types.x was short a
+> test-only struct. Neither changed the reachable figure, and the wider one moved from 582
+> to 583. A denominator taken from a directory nobody checked is a number with a story
+> rather than a source, so the check is now part of the release.
 
 > The first version of this script used a regular expression that required a union to be
 > named, which silently skipped every anonymous union, including the one holding every

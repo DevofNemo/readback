@@ -97,6 +97,19 @@ because a check shipped without measurements behind it is how a linter loses its
 - **Recursion through two functions that call each other.** The depth check sees direct
   self-calls only, so a walk split across `walkVal` and `walkMap` passes it unnoticed.
 
+## Arms the last protocol added that nothing here meets
+
+`node scripts/protocol-diff.mjs --from v28.0 --to v30.0` reports two union arms added since
+v28.0 and reached by no fixture: `STELLAR_VALUE_SIGNED_MS` and
+`STELLAR_VALUE_EMPTY_TX_SET_MS`, both arms of the `StellarValueType` union in the ledger
+header.
+
+This is worth noticing because F6 already covers the millisecond close time that CAP-88
+introduced, and covers it from the header field rather than from these arms. A fixture whose
+ledger header carries one of them would close the gap, and until one does the coverage number
+is honest about not reaching them. Neither is a defect in anybody's software; they are shapes
+this corpus has not been given.
+
 ## Checking the corpus against stellar-core's own goldens
 
 `stellar-core#5435`, one of the eighteen sightings the RFP lists, added a `--check-lcm` mode

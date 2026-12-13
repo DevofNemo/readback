@@ -13,3 +13,4 @@ readers/rust/target/
 # The linter binary, built by `npm run build:lint`.
 linter/readback-lint
 readers/ingest/readback-ingest
+.schema-cache/
