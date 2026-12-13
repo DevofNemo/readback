@@ -43,6 +43,13 @@ export function requestFor(shape, fixture) {
       envelope: t.xdr.envelope,
       result: t.xdr.result,
       meta: t.xdr.meta ?? '',
+      // The two below are for a reader that works at the ingestion layer rather
+      // than on raw bytes: that layer reads the enclosing ledger for its
+      // sequence and close time, and charges fees out of the fee meta. A reader
+      // that does not need them ignores them, which is why they are added here
+      // rather than given a protocol of their own.
+      fee_meta: t.xdr.fee_meta ?? '',
+      ledger: t.ledger ?? 0,
     })),
   };
 }

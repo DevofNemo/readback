@@ -105,3 +105,21 @@ on it: corpus entries should match those goldens. This kit does not use it, and 
 project answering the same request does. Comparing decoded field paths and values for the
 shapes this corpus shares with stellar-core's goldens would put a second, independent
 authority behind every expected answer here, rather than the one canonical decoder.
+
+## A crash found while building the ingestion subject
+
+`ingest.LedgerTransaction` has every field exported, which invites a caller to build one by
+hand, and the kit's own ingestion reader does exactly that. Leaving the `Ledger` field at its
+zero value makes the layer dereference a nil union arm and take the process down with a
+segmentation fault rather than return an error: `FeeCharged`, and the token transfer
+processor through `NewEventMetaFromTx`, both reach `LedgerCloseMeta.LedgerSequence()`, which
+calls `MustV0()` on a union whose arm was never set. The struct documents `FeeChanges` and
+`UnsafeMeta` as low-level values to be left alone, and says of `Ledger` only that it is
+read-only, so nothing warns a caller that it is required.
+
+This is a crash rather than a wrong answer, which by this kit's own argument is the better
+failure: it is visible. It is recorded here rather than published as a finding because the
+reader avoids it by constructing a minimal real ledger, so the kit has not measured the
+behaviour of any software but its own misuse of an API. Turning it into a finding would mean
+a shape that deliberately hands the layer an empty ledger, and a judgement about whether a
+panic on a half-built struct is a defect at all.

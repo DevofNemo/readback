@@ -200,8 +200,26 @@ on a draft.
 | `js-sdk` | sdk | `@stellar/stellar-sdk` decoding the stored XDR |
 | `go-sdk` | sdk | `github.com/stellar/go-stellar-sdk`, as a separate program |
 | `rust-xdr` | sdk | the `stellar-xdr` crate, as a separate program |
+| `ingest-sdk` | pipeline | `go-stellar-sdk/ingest`, the layer indexers are built on |
 
-The two external readers live in `readers/` and are built with
+`ingest-sdk` is the one that is not a decoder. The other four read XDR and report what the
+bytes say; this one drives the ingestion layer that wallet-backend, stellar-etl and most of the
+ecosystem's own pipelines call, and reports what that layer *derives*: entry changes paired
+into befores and afters, contract events, the fee actually charged, and the token transfer
+events that answer who paid whom what. A question answered correctly by the decoder and wrongly
+by the layer above it is the shape of nearly every ingestion defect ever filed.
+
+It also changes what three of the four findings mean. Horizon's operation record for an account
+merge carries no amount; the ingestion library from the same organisation derives the transfer
+with the amount in it. So the figure was never unavailable, and the comparison is no longer this
+kit's reading against theirs. It is one of their surfaces against another.
+
+It is the nearest thing here to replaying the corpus into an indexer, and it is not that. A
+replay harness feeds ledgers to a running indexer and reads the rows it wrote; this feeds
+transactions to the library that indexer calls and reads what it returned. Narrower, and it
+needs no database, no service and no credentials, which is why it runs in CI.
+
+The three external readers live in `readers/` and are built with
 `npm run build:readers`. Each is a program that takes one fixture as JSON on stdin and prints
 one reply on stdout, so the language boundary is a real process boundary and the Go decoder is
 measured as the Go decoder. A reader that is not built is skipped rather than filling the matrix

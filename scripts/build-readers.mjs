@@ -22,6 +22,12 @@ const READERS = [
     args: ['build', '-o', 'readback-go', '.'],
   },
   {
+    name: 'ingest',
+    tool: 'go',
+    cwd: path.join(root, 'readers', 'ingest'),
+    args: ['build', '-o', 'readback-ingest', '.'],
+  },
+  {
     name: 'rust',
     tool: 'cargo',
     cwd: path.join(root, 'readers', 'rust'),

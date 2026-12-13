@@ -193,6 +193,12 @@ ${(() => {
   const shape = corpus.shapes.find((s) => s.id === 'H1');
   const agreed = cells.filter((c) => c.verdict === 'handled');
   const failed = cells.filter((c) => c.verdict === 'wrong');
+  // The ingestion layer is called out by itself. A decoder getting this right
+  // says the bytes are readable; the layer the ecosystem's own indexers are
+  // built on getting it right says the answer was available all along to the
+  // very organisation whose API omits it, which is a different argument.
+  const pipeline = cells.filter((c) => c.subject_class === 'pipeline' && c.verdict === 'handled');
+  const decoders = agreed.filter((c) => c.subject_class === 'sdk');
   if (!truth || !failed.length) return '';
   const stroops = BigInt(truth.answer.amount_stroops ?? '0');
   const units = `${stroops / 10000000n}.${String(stroops % 10000000n).padStart(7, '0')}`;
@@ -207,10 +213,15 @@ ${(() => {
       <div class="note">XLM, read from the transaction result with the canonical decoder.</div>
     </div>
     <div class="col">
-      <div class="who">${esc(agreed.map((c) => c.subject).join(', '))}</div>
+      <div class="who">${esc(decoders.map((c) => c.subject).join(', '))}</div>
       <div class="val good">${esc(units)}</div>
-      <div class="note">${agreed.length} decoder${agreed.length === 1 ? '' : 's'}, ${agreed.length === 1 ? 'it reaches' : 'all reach'} the amount in the result.</div>
+      <div class="note">${decoders.length} decoder${decoders.length === 1 ? '' : 's'}, ${decoders.length === 1 ? 'it reaches' : 'all reach'} the amount in the result.</div>
     </div>
+    ${!pipeline.length ? '' : `<div class="col">
+      <div class="who">${esc(pipeline.map((c) => c.subject).join(', '))}</div>
+      <div class="val good">${esc(units)}</div>
+      <div class="note">The ingestion layer the ecosystem's indexers are built on derives the transfer, amount included.</div>
+    </div>`}
     <div class="col">
       <div class="who">${esc(failed[0].subject)}</div>
       <div class="val bad">no amount at all</div>
@@ -225,6 +236,14 @@ ${(() => {
   crashes. Nothing warns. That is the kind of failure this corpus is built to find, fifty-one
   times over.
 </p>
+${!pipeline.length ? '' : `<p>
+  The third column is the one worth a second look. ${esc(pipeline.map((c) => c.subject).join(', '))}
+  is not a third-party decoder: it is the ingestion library the same organisation publishes, the
+  one wallet-backend and stellar-etl and most of the ecosystem's pipelines are built on. It
+  derives this merge as a transfer and puts the amount in it. So the figure was never
+  unavailable, and this is not a reading of ours against theirs. It is one of their surfaces
+  against another.
+</p>`}
 
 <h2>Where to start</h2>`;
 })()}
