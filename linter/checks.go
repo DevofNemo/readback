@@ -138,6 +138,17 @@ func rootOf(expr ast.Expr) string {
 	return ""
 }
 
+// calleeName is the final name in a call's callee, whichever way it is written.
+func calleeName(fun ast.Expr) string {
+	switch t := fun.(type) {
+	case *ast.Ident:
+		return t.Name
+	case *ast.SelectorExpr:
+		return t.Sel.Name
+	}
+	return ""
+}
+
 // isPackageLike reports whether a receiver is a package rather than a value: a
 // single lower-case identifier with no field path. Go's own convention is the
 // only thing available here, since this tool deliberately does no type
@@ -172,6 +183,14 @@ type funcScan struct {
 	nilTested       map[string]bool // roots compared against nil
 	touchesMeta     bool
 	touchesEnvelope bool
+	// Two signals that a function has already thought about this, learned from
+	// reading the code of an indexer that had: a program which distinguishes a
+	// failed transaction from a successful one has engaged with the exact
+	// question, since the mistake is attributing accounts the envelope names
+	// whatever the outcome; and a function that enumerates the operations and
+	// hands each to another function is not the one deciding anything.
+	testsOutcome bool
+	delegates    bool
 	mustCalls       []*ast.CallExpr
 	derefs          []*ast.StarExpr
 	selfCalls       []*ast.CallExpr
@@ -226,6 +245,15 @@ func scanFunc(fn *ast.FuncDecl) *funcScan {
 				strings.Contains(lower, "sourceaccount") {
 				s.touchesEnvelope = true
 			}
+			if strings.Contains(lower, "successful") || strings.Contains(lower, "succeeded") ||
+				strings.Contains(lower, "isfailed") || strings.Contains(lower, "resultcode") {
+				s.testsOutcome = true
+			}
+			// A call out to something that speaks of participants itself: this
+			// function is enumerating, not deciding.
+			if strings.Contains(lower, "participant") {
+				s.delegates = true
+			}
 
 		case *ast.SwitchStmt:
 			// Switching on anything belonging to a subject establishes
@@ -274,6 +302,15 @@ func scanFunc(fn *ast.FuncDecl) *funcScan {
 			}
 			if id, ok := node.Fun.(*ast.Ident); ok && id.Name == fn.Name.Name {
 				s.selfCalls = append(s.selfCalls, node)
+			}
+			// Delegation, in either form Go writes it: a method call reads as a
+			// selector and a package-local call reads as a bare identifier.
+			// Watching only the selector form meant a legitimate enumerator
+			// calling a plain function still looked like the mistake.
+			if callee := calleeName(node.Fun); callee != "" && callee != fn.Name.Name {
+				if strings.Contains(strings.ToLower(callee), "participant") {
+					s.delegates = true
+				}
 			}
 
 		case *ast.StarExpr:
@@ -353,7 +390,8 @@ func Analyse(fset *token.FileSet, file *ast.File, filename string) []Finding {
 		speaksOfParticipants := strings.Contains(lower, "participant") ||
 			strings.Contains(lower, "accountsinvolved") || strings.Contains(lower, "involved") ||
 			strings.Contains(lower, "addresses") || strings.Contains(lower, "affected")
-		if speaksOfParticipants && s.touchesEnvelope && !s.touchesMeta {
+		if speaksOfParticipants && s.touchesEnvelope && !s.touchesMeta &&
+			!s.testsOutcome && !s.delegates {
 			out = append(out, Finding{
 				Check:      "participants-from-envelope",
 				Confidence: "naming",

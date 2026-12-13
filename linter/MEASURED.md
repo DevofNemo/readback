@@ -19,6 +19,7 @@ cd linter && go build -o readback-lint . && ./readback-lint /tmp/wallet-backend
 | First | 136 | as first written |
 | Second | 130 | the discriminant is not always called `Type` |
 | Third | 29 | a package constructor is not a union read; a guard on an ancestor counts |
+| Fourth | 27 | a function that tests the outcome, or that only enumerates and delegates, is not deriving participants from the envelope |
 
 219 Go files scanned, none unparseable.
 
@@ -48,13 +49,47 @@ beforeAccount := change.Pre.Data.MustAccount()
 The test names `change`; the read names `change.Pre.Data`. Requiring the two to be spelled
 identically reported working code throughout the processors.
 
-## What the 29 are
+## The third correction, which is the one worth reading
 
-Two are the `participants-from-envelope` check, on functions named
-`GetOperationsParticipants` and `GetOperationParticipants`. That is the check doing exactly
-what it is for, on the file where it matters.
+The second run flagged two functions in `internal/indexer/processors/participants.go`,
+named `GetOperationsParticipants` and `GetOperationParticipants`. That looked like the check
+doing exactly what it is for, on exactly the file where it would matter.
 
-The other 27 are `unvalidated-field`, and they fall into two kinds, which the output
+It was wrong, and the way it was wrong is the useful part.
+
+Reading the history of that file turned up a commit from 2026-09-25, `9538b3c`, whose
+subject is `fix(indexer): derive Soroban participants from executed meta, not the auth
+tree`. Its message describes the defect better than any linter could:
+
+> The declared authorization tree is submitter input. The host never checks entries that no
+> require_auth call matched, so any address in it can be planted in a victim's history for a
+> fraction of a cent.
+
+and, further down, the other half:
+
+> A failed transaction changes no state beyond its fee, but operation participants were
+> still read from the envelope, so a failed payment or RevokeSponsorship attributed any
+> named account at base-fee cost.
+
+So the mistake the RFP names was real in this indexer, was found by its own maintainers, and
+was fixed three months before this tool existed. The current code carries the reasoning in a
+comment and attributes only the source and the fee-bump source when a transaction failed.
+The two findings were against the fix.
+
+The check now stands down on two signals, both learned from that code. A function that
+distinguishes a failed transaction from a successful one has engaged with the exact
+question, because the mistake is attributing what the envelope names whatever the outcome.
+And a function that enumerates the operations and hands each to another is not the one
+deciding anything: reading the envelope to find out which operations exist is not optional.
+
+One detail of that correction is worth keeping. The first attempt watched only for a method
+call, which is how the real indexer writes its delegation, and so it still flagged a fixture
+that delegated to a plain function. Go writes the same thing two ways and the check has to
+know both.
+
+## What the 27 are
+
+They are all `unvalidated-field`, and they fall into two kinds, which the output
 distinguishes for the reader rather than for the count.
 
 Most are a `Must` accessor whose guard is in the caller, typically a dispatcher that
@@ -87,6 +122,7 @@ hurried fourth check with no measurements behind it.
 ## Not a defect report
 
 Nothing here has been reported to the wallet-backend maintainers, and nothing here should
-be, in this form. These are the output of a tool reading one function at a time with no
+be, in this form. The one finding that did look like a real defect turned out to be a
+reading of their fix, which is the clearest argument available for the rule. These are the output of a tool reading one function at a time with no
 type information. Confirming any of them means reading the callers, and this project does
 not publish a finding it has not confirmed.

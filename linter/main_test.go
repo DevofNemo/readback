@@ -62,6 +62,10 @@ func TestEachCheckStaysQuietOnCorrectCode(t *testing.T) {
 		{"unvalidated_good.go", "unvalidated-field"},
 		{"recursion_good.go", "uncapped-recursion"},
 		{"participants_good.go", "participants-from-envelope"},
+		// Added after the check fired on a real indexer's corrected code. Two
+		// functions here: one that tests the outcome before attributing, and one
+		// that only enumerates and delegates. Neither is the mistake.
+		{"participants_good_outcome.go", "participants-from-envelope"},
 	}
 	for _, c := range cases {
 		if got := countOf(analyse(t, c.file), c.check); got != 0 {

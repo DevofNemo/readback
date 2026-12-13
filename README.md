@@ -95,11 +95,13 @@ established. It is not a defect, and every finding carries what it would take to
 Two of the checks are structural and one rests on naming, which each finding says of
 itself.
 
-It was corrected twice by being pointed at a real indexer: 136 findings on the first run
-against stellar/wallet-backend, 29 on the third, after the tool turned out not to know that
-a discriminant is not always called `Type`, that a package constructor is not a union read,
-and that a guard written on an ancestor counts. Those runs, what the remaining findings
-are, and what the tool still cannot see are in [linter/MEASURED.md](linter/MEASURED.md).
+It was corrected three times by being pointed at a real indexer: 136 findings on the first
+run against stellar/wallet-backend, 27 on the fourth. The tool turned out not to know that a
+discriminant is not always called `Type`, that a package constructor is not a union read,
+that a guard written on an ancestor counts, and that the one finding which looked like a
+real defect was a reading of the maintainers' own fix for exactly that defect, committed
+three months before this tool existed. Those runs, what the remaining findings are, and what
+the tool still cannot see are in [linter/MEASURED.md](linter/MEASURED.md).
 
 ## Does this hold on the public network
 
