@@ -99,7 +99,3 @@ export async function ledgerHeaderXdr(sequence, { rpc }) {
   return { sequence: first.sequence, header: first.headerXdr };
 }
 
-export async function latestLedger({ rpc }) {
-  const r = await rpcCall(rpc, 'getLatestLedger');
-  return r.sequence;
-}

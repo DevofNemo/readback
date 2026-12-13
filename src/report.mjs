@@ -106,6 +106,13 @@ export function buildReport(result, corpus, sightings = null) {
             font-family: var(--mono); font-size: .74rem; color: var(--soft); background: var(--card); }
   .attest b { color: var(--fg); }
   footer { margin-top: 2rem; font-size: .78rem; color: var(--soft); }
+  nav.pages { display: flex; flex-wrap: wrap; gap: .4rem .5rem; margin: 1.1rem 0 0; }
+  nav.pages a {
+    font-size: .8rem; text-decoration: none; color: var(--accent);
+    border: 1px solid var(--line); border-radius: 999px; padding: .2rem .7rem;
+    background: var(--card);
+  }
+  nav.pages a:hover { border-color: var(--accent); }
 </style>
 <div class="wrap">
 
@@ -115,6 +122,15 @@ export function buildReport(result, corpus, sightings = null) {
   misunderstanding surfaces before it matters. This asks each piece of ledger-reading software to
   read the Stellar ledger back, and checks the readback against what the ledger itself recorded.
 </p>
+
+<nav class="pages">
+  <a href="hardening.html">Hardening guide</a>
+  <a href="corpus.html">The corpus, shape by shape</a>
+  <a href="coverage.html">Coverage</a>
+  <a href="candidates.html">Next version</a>
+  <a href="security.html">Reporting a finding</a>
+  <a href="result.json">result.json</a>
+</nav>
 
 <div class="runline">
   <span>corpus ${esc(result.corpus_version)}</span>
@@ -131,6 +147,15 @@ export function buildReport(result, corpus, sightings = null) {
   <div><b>${t.crashed}</b><small>crashed</small></div>
   <div><b>${t.undefined}</b><small>not covered</small></div>
 </div>
+
+<h2>Where to start</h2>
+<p>
+  If you maintain something that reads the Stellar ledger, the
+  <a href="hardening.html">hardening guide</a> is the page to read: every item in it came out of
+  running this corpus and names the shape that produced it, so you can reproduce the failure
+  before changing anything. If you want to measure your own software instead, the corpus is
+  static and an adapter is about twenty lines.
+</p>
 
 <h2>How a verdict is reached</h2>
 <p>

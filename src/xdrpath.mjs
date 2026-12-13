@@ -45,11 +45,6 @@ export function opKinds(envelope) {
   return operations(envelope).map((op) => opArm(op).kind);
 }
 
-/** The source of one operation, falling back to the transaction's own source. */
-export function opSource(envelope, index) {
-  const op = operations(envelope)[index];
-  return op?.source_account ?? txBody(envelope).source_account;
-}
 
 /** The single-key arm of any decoded union, as {kind, value}. */
 export function arm(union, what = 'union') {
@@ -75,12 +70,9 @@ export function opResultArm(opResult) {
   return arm(inner, 'operation result');
 }
 
-export function txResultKind(result) {
-  return arm(result?.result, 'transaction result').kind;
-}
 
 /** Every ledger entry change in the meta, flattened, with its kind. */
-export function ledgerChanges(meta) {
+function ledgerChanges(meta) {
   if (!meta) return [];
   const out = [];
   const visit = (node) => {
@@ -160,7 +152,7 @@ export function assetName(asset) {
 }
 
 /** Depth-first search for every value under a key name, at any depth. */
-export function collect(node, key, out = []) {
+function collect(node, key, out = []) {
   if (Array.isArray(node)) { node.forEach((n) => collect(n, key, out)); return out; }
   if (!node || typeof node !== 'object') return out;
   for (const [k, v] of Object.entries(node)) {
