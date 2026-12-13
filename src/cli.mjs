@@ -205,7 +205,15 @@ if (args.command === 'report') {
   try {
     sightings = JSON.parse(await fs.readFile(path.join(root, 'out', 'sightings.json'), 'utf8'));
   } catch { /* no sightings run yet */ }
-  const html = buildReport(result, corpus, sightings);
+  // The public-network cross-check is likewise run separately, because it needs
+  // the network and the corpus does not. If a measurement exists, the report
+  // shows it; if not, the page simply makes no claim about the public network.
+  let crosscheck = null;
+  try {
+    crosscheck = JSON.parse(
+      await fs.readFile(path.join(root, 'crosscheck', 'result.json'), 'utf8'));
+  } catch { /* no cross-check run yet */ }
+  const html = buildReport(result, corpus, sightings, crosscheck);
   await fs.writeFile(path.join(outDir, 'index.html'), html);
   console.log(`\nwrote ${path.join(outDir, 'index.html')}`);
   console.log(`wrote ${path.join(outDir, 'result.json')}`);

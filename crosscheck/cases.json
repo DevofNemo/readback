@@ -1,0 +1,36 @@
+{
+  "purpose": "The corpus is built on testnet, because constructing fifty-one deliberate edge cases on a live network would mean spending real money and writing junk into a ledger other people depend on. That raises a fair objection: a defect seen on testnet might already be fixed on the network that matters. These cases answer it by measurement. Each one takes a transaction that occurred naturally on the public network, derives the ledger's own answer with the canonical decoder, and asks the public Horizon the same question through the same adapter the kit uses for testnet. A case does not reproduce a whole shape, which would require the transaction to have been constructed on purpose. It reproduces the mechanism the finding rests on.",
+  "network": "public",
+  "cases": [
+    {
+      "shape": "H1",
+      "mechanism": "The amount transferred by an account merge exists only in the operation result. Horizon builds its operation record from the operation, so the record names the source and the destination and carries no amount field.",
+      "hash": "f37b48b01203c4123cf61f43ee442a9c2dd97f25592cd17d74446651adf6b8cc",
+      "asks": "How much was transferred by this account merge?",
+      "ledger_answer_from": "result.operations[0] -> account_merge_result.success",
+      "operation_field": "amount"
+    },
+    {
+      "shape": "H6",
+      "mechanism": "The identity of a claimable balance is assigned by the operation result, not stated in the operation. Horizon's operation record therefore carries the amount, the asset and the claimants, and not the identity by which the balance must later be claimed.",
+      "hash": "18f30891d778c4026ca9fa144d6e43ec5779e0c278c64a5a2204c8427dc1b5c9",
+      "asks": "What is the identity of the balance this operation set aside?",
+      "ledger_answer_from": "result.operations[*] -> create_claimable_balance_result.success",
+      "operation_field": "balance_id"
+    },
+    {
+      "shape": "D5",
+      "mechanism": "When a transaction fails, the result names which operation failed and with which code. Horizon serves result_codes as null on the stored transaction record, so a reader of the JSON learns that the transaction failed and nothing about why.",
+      "hash": "8723dedd422bdb6fbca8cd26dc73be870b2cbb4b4ec4c569520b5dd61ae7e457",
+      "asks": "Which operation failed, and why?",
+      "ledger_answer_from": "result.operations[*] -> the per-operation result codes",
+      "operation_field": "result_codes"
+    }
+  ],
+  "not_reproduced": [
+    {
+      "shape": "X3",
+      "reason": "A path payment filled through a liquidity pool and addressed to a muxed account did not occur in the twelve thousand most recent public-network operations scanned on 2026-12-13. The shape was constructed on testnet precisely because it is rare. No public-network case is claimed for it."
+    }
+  ]
+}

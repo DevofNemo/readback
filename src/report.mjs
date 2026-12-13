@@ -14,7 +14,7 @@ const VERDICT_LABEL = {
   undefined: 'not covered',
 };
 
-export function buildReport(result, corpus, sightings = null) {
+export function buildReport(result, corpus, sightings = null, crosscheck = null) {
   const subjects = result.subjects;
   const byShape = new Map();
   for (const cell of result.cells) {
@@ -162,6 +162,8 @@ ${!result.measurement ? '' : `<p style="color:var(--soft);font-size:.86rem;max-w
   ${result.measurement.live_subjects.length ? `(<code>${result.measurement.live_subjects.map(esc).join('</code>, <code>')}</code>)` : ''}
   at the time above, and say nothing about that service afterwards. If a maintainer fixes
   something tomorrow, this page will not know. Re-run it to find out.
+  ${crosscheck ? 'The corpus is testnet; whether the findings hold on the public network is'
+    + ' <a href="#public">measured separately</a> rather than assumed.' : ''}
 </p>`}
 
 <div class="tally">
@@ -340,6 +342,83 @@ ${groups.map((g) => {
 </table>
 </div>
 
+${!crosscheck ? '' : (() => {
+  const b = crosscheck.builds ?? {};
+  const held = crosscheck.cases.filter((c) => c.reproduced === true);
+  const fixed = crosscheck.cases.filter((c) => c.reproduced === false);
+  const broken = crosscheck.cases.filter((c) => c.error);
+  return `<h2 id="public">Does this hold on the public network?</h2>
+<p>
+  Everything above was measured on testnet. That is a deliberate choice: constructing fifty-one
+  edge cases on the public network would mean spending real money and writing junk into a ledger
+  other people depend on. It also invites a fair objection, which is that a defect seen on testnet
+  might already be fixed on the network that matters. Two measurements answer it.
+</p>
+<p>
+  First, both networks are served by the same software. Each Horizon deployment publishes the
+  commit it was built from at its own root, and on
+  ${esc(String(crosscheck.measured_at).slice(0, 10))} they reported this:
+</p>
+<div class="mwrap">
+<table class="matrix">
+  <thead><tr><th>Network</th><th>Horizon build</th><th>Core</th><th>Protocol</th></tr></thead>
+  <tbody>
+  ${Object.entries(b).map(([name, d]) => `<tr><td class="sid">${esc(name)}</td><td class="sname"><span class="hash">${esc(d.horizon_version)}</span></td><td class="sname">${esc(d.core_version)}</td><td class="sid">${esc(String(d.current_protocol_version))}</td></tr>`).join('\n  ')}
+  </tbody>
+</table>
+</div>
+<p>
+  ${crosscheck.same_build
+    ? 'The build identifiers match down to the commit, so the two deployments are not two versions'
+      + ' of Horizon. They are one build serving two ledgers. A behaviour of the code is therefore'
+      + ' a behaviour of both, and the only thing testnet changes is which transactions exist.'
+    : 'The build identifiers differ, so nothing measured on one network transfers to the other by'
+      + ' assumption. Each case below is measured on the public network directly.'}
+</p>
+<p>
+  Second, the mechanism behind each finding was looked for in real public-network traffic. These
+  are transactions nobody constructed: ordinary activity, picked out of recent ledgers. For each
+  one the ledger&rsquo;s own answer comes from the canonical decoder, and the public Horizon is
+  then asked the same question the same way.
+</p>
+<div class="tally">
+  <div><b class="${held.length ? 'bad' : ''}">${held.length}</b><small>still hold</small></div>
+  <div><b>${fixed.length}</b><small>no longer reproduce</small></div>
+  <div><b class="${broken.length ? 'bad' : ''}">${broken.length}</b><small>could not be measured</small></div>
+</div>
+${crosscheck.cases.map((c) => c.error
+    ? `<div class="finding"><div class="top"><span class="fid">${esc(c.shape)}</span><span class="ftitle">could not be measured</span></div><dl><dt>reason</dt><dd>${esc(c.error)}</dd></dl></div>`
+    : `<div class="finding">
+  <div class="top">
+    <span class="fid">${esc(c.shape)}</span>
+    <span class="ftitle">${esc(c.asks)}</span>
+    <span class="tags">public network &middot; ledger ${esc(String(c.ledger))} &middot; ${esc(String(c.created_at).slice(0, 10))}</span>
+  </div>
+  <dl>
+    <dt>transaction</dt><dd><span class="hash">${esc(c.hash)}</span></dd>
+    <dt>the ledger says</dt><dd>${esc(summarise(c.shape, c.ledger_answer))}</dd>
+    <dt>Horizon serves</dt><dd${c.reproduced ? ' class="bad"' : ''}>${esc(c.horizon_answer.absent ?? JSON.stringify(c.horizon_answer.value))}</dd>
+    ${c.horizon_answer.record_fields ? `<dt>fields on that record</dt><dd><span class="hash">${esc(c.horizon_answer.record_fields.join(', '))}</span></dd>` : ''}
+    <dt>why it happens</dt><dd>${esc(c.mechanism)}</dd>
+    <dt>reproduce</dt><dd><span class="hash">curl -s ${esc(b.public?.base ?? 'https://horizon.stellar.org')}/transactions/${esc(c.hash)}</span></dd>
+  </dl>
+</div>`).join('\n')}
+${(crosscheck.not_reproduced ?? []).length === 0 ? '' : `<p>
+  Not every finding has a naturally occurring counterpart, and the honest thing is to name the
+  gaps rather than let the count above speak for all of them:
+</p>
+<div class="mwrap"><table class="matrix"><tbody>
+  ${crosscheck.not_reproduced.map((n) => `<tr><td class="sid">${esc(n.shape)}</td><td class="sname">${esc(n.reason)}</td></tr>`).join('\n  ')}
+</tbody></table></div>`}
+<p style="color:var(--soft);font-size:.86rem;max-width:42rem">
+  These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
+  precise combination, and most of the fifty-one exist because somebody built them on purpose.
+  Measured ${esc(String(crosscheck.measured_at).slice(0, 19))}Z against the public network with
+  <code>npm run crosscheck</code>, which rewrites these figures from scratch.
+</p>
+
+`;
+})()}
 <h2>Findings</h2>
 ${findings.length === 0
     ? '<p>No subject disagreed with the ledger in this run.</p>'
@@ -460,4 +539,35 @@ function crossLanguage(result) {
 
 function severityRank(s) {
   return ['critical', 'high', 'medium', 'low', 'none'].indexOf(s);
+}
+
+/**
+ * The ledger's answer, in a sentence, for the public-network cross-check.
+ *
+ * Only the shapes with a cross-check case get prose. Anything else falls back
+ * to the raw object, because inventing a phrasing for an answer this function
+ * has not been taught would be worse than showing the data.
+ */
+export function summarise(shape, answer) {
+  if (!answer || typeof answer !== 'object') return String(answer);
+
+  if (shape === 'H1' && answer.amount_stroops !== undefined) {
+    const stroops = BigInt(answer.amount_stroops);
+    const units = `${stroops / 10000000n}.${String(stroops % 10000000n).padStart(7, '0')}`;
+    return `${units} XLM was transferred (${answer.amount_stroops} stroops), from the operation result`;
+  }
+
+  if (shape === 'H6' && answer.balance_id !== undefined) {
+    return `the balance was assigned the identity ${answer.balance_id}, by the operation result`;
+  }
+
+  if (shape === 'D5' && Array.isArray(answer.failed_operations)) {
+    const parts = answer.failed_operations.map((f) => (f.operation
+      ? `operation ${f.index} (${f.operation}) failed with ${f.code}`
+      : `operation ${f.index} failed with ${f.code}`));
+    const total = (answer.operation_results ?? []).length;
+    return `${parts.join('; ')} — out of ${total} operation${total === 1 ? '' : 's'} in the transaction`;
+  }
+
+  return JSON.stringify(answer);
 }

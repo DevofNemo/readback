@@ -1,0 +1,229 @@
+// Cross-check: do the findings hold on the public network?
+//
+// The corpus is testnet, for reasons recorded in cases.json. The obvious
+// objection is that a defect observed on testnet might already have been fixed
+// on the network people actually use. This script answers that objection the
+// only way worth answering it: by measuring.
+//
+// It does two things. First it reads the build identifier both Horizon
+// deployments publish at their root, because if one network is served by a
+// newer build than the other then nothing measured on one transfers to the
+// other, and the whole question has to be asked differently. Second it takes
+// transactions that occurred naturally on the public network, derives the
+// ledger's own answer with the canonical decoder, and asks the public Horizon
+// the same question.
+//
+// What this is not: it is not the fifty-one shapes re-measured on the public
+// network. Most of those shapes exist only because somebody constructed them on
+// purpose, and nobody constructs a path payment through a pool to a muxed
+// account by accident. This reproduces the mechanism each finding rests on, in
+// live traffic, and says plainly where it could not.
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { decodeStdin, decoderVersion } from '../src/canonical.mjs';
+import { opResults, opResultArm, arm } from '../src/xdrpath.mjs';
+import { transactionHash } from '../src/validate.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '..');
+
+const TESTNET = 'https://horizon-testnet.stellar.org';
+const PUBLIC = 'https://horizon.stellar.org';
+
+const quiet = process.argv.includes('--quiet');
+const log = (...a) => { if (!quiet) console.log(...a); };
+
+async function getJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`GET ${url} -> ${res.status}`);
+  return res.json();
+}
+
+/**
+ * What each deployment says about itself. horizon_version carries the commit it
+ * was built from, which is the only part of this that settles the question: two
+ * deployments reporting the same commit are running the same code, whatever
+ * else differs between the networks they serve.
+ */
+async function build(base) {
+  const d = await getJson(`${base}/`);
+  return {
+    base,
+    horizon_version: d.horizon_version ?? null,
+    core_version: d.core_version ?? null,
+    current_protocol_version: d.current_protocol_version ?? null,
+    network_passphrase: d.network_passphrase ?? null,
+    latest_ledger: d.history_latest_ledger ?? null,
+  };
+}
+
+// Each reader returns what the ledger itself says, derived from the canonical
+// decode of the result XDR and from nothing else.
+const LEDGER_ANSWER = {
+  H1: (result) => {
+    for (const opResult of opResults(result)) {
+      const { kind, value } = opResultArm(opResult);
+      if (kind === 'account_merge' && value && typeof value === 'object') {
+        const { kind: outcome, value: stroops } = arm(value, 'account merge result');
+        if (outcome === 'success') return { amount_stroops: String(stroops) };
+      }
+    }
+    throw new Error('no successful account merge in this result');
+  },
+
+  H6: (result) => {
+    for (const opResult of opResults(result)) {
+      const { kind, value } = opResultArm(opResult);
+      if (kind === 'create_claimable_balance' && value && typeof value === 'object') {
+        const { kind: outcome, value: id } = arm(value, 'create claimable balance result');
+        if (outcome === 'success') return { balance_id: String(id) };
+      }
+    }
+    throw new Error('no successful claimable balance creation in this result');
+  },
+
+  D5: (result) => {
+    const codes = [];
+    opResults(result).forEach((opResult, index) => {
+      if (typeof opResult === 'string') { codes.push({ index, code: opResult }); return; }
+      const { kind, value } = opResultArm(opResult);
+      const outcome = typeof value === 'string' ? value : arm(value ?? 'unknown', 'result').kind;
+      codes.push({ index, operation: kind, code: outcome });
+    });
+    if (!codes.length) throw new Error('no operation results in this result');
+    const failed = codes.filter((c) => c.code !== 'success');
+    if (!failed.length) throw new Error('this transaction did not fail');
+    return { operation_results: codes, failed_operations: failed };
+  },
+};
+
+// Each reader asks the public Horizon the same question the way an application
+// developer would: by reading the JSON it serves, not by decoding XDR.
+const HORIZON_ANSWER = {
+  H1: async (hash) => {
+    const body = await getJson(`${PUBLIC}/transactions/${hash}/operations?limit=200`);
+    const op = (body._embedded?.records ?? []).find((o) => o.type === 'account_merge');
+    if (!op) return { absent: 'Horizon serves no account merge record for this transaction' };
+    if (op.amount === undefined) {
+      return {
+        absent: 'the account merge record names an account and a destination and carries '
+          + 'no amount field at all',
+        record_fields: Object.keys(op).filter((k) => k !== '_links').sort(),
+      };
+    }
+    return { value: { amount: op.amount } };
+  },
+
+  H6: async (hash) => {
+    const body = await getJson(`${PUBLIC}/transactions/${hash}/operations?limit=200`);
+    const op = (body._embedded?.records ?? []).find((o) => o.type === 'create_claimable_balance');
+    if (!op) return { absent: 'Horizon serves no creation record for this transaction' };
+    if (op.balance_id === undefined) {
+      return {
+        absent: 'the create record carries no balance id, which the result assigned',
+        record_fields: Object.keys(op).filter((k) => k !== '_links').sort(),
+      };
+    }
+    return { value: { balance_id: op.balance_id } };
+  },
+
+  D5: async (hash) => {
+    const tx = await getJson(`${PUBLIC}/transactions/${hash}`);
+    const codes = tx.result_codes ?? null;
+    if (codes === null) {
+      return {
+        absent: `the stored record serves successful:${tx.successful} and result_codes:null, `
+          + 'so a reader of the JSON cannot learn which operation failed or why',
+        record_fields: Object.keys(tx).filter((k) => k !== '_links').sort(),
+      };
+    }
+    return { value: { result_codes: codes } };
+  },
+};
+
+const doc = JSON.parse(await fs.readFile(path.join(here, 'cases.json'), 'utf8'));
+const decoder = await decoderVersion();
+
+log('Horizon deployments');
+const builds = {
+  testnet: await build(TESTNET),
+  public: await build(PUBLIC),
+};
+const sameBuild = builds.testnet.horizon_version === builds.public.horizon_version
+  && builds.testnet.horizon_version !== null;
+const sameCore = builds.testnet.core_version === builds.public.core_version;
+const sameProtocol = builds.testnet.current_protocol_version === builds.public.current_protocol_version;
+
+for (const [name, b] of Object.entries(builds)) {
+  log(`  ${name.padEnd(8)} horizon ${b.horizon_version}`);
+  log(`  ${''.padEnd(8)} core    ${b.core_version}`);
+  log(`  ${''.padEnd(8)} proto   ${b.current_protocol_version}  ledger ${b.latest_ledger}`);
+}
+log(`  same build: ${sameBuild}   same core: ${sameCore}   same protocol: ${sameProtocol}`);
+
+log('\nCases on the public network');
+const results = [];
+let errored = 0;
+
+for (const kase of doc.cases) {
+  const hash = transactionHash(kase.hash);
+  try {
+    const record = await getJson(`${PUBLIC}/transactions/${hash}`);
+    const result = await decodeStdin('TransactionResult', record.result_xdr);
+    const ledger = LEDGER_ANSWER[kase.shape](result);
+    const served = await HORIZON_ANSWER[kase.shape](hash);
+    const reproduced = 'absent' in served;
+
+    results.push({
+      shape: kase.shape,
+      hash,
+      ledger: record.ledger,
+      created_at: record.created_at,
+      successful: record.successful,
+      asks: kase.asks,
+      mechanism: kase.mechanism,
+      ledger_answer: ledger,
+      ledger_answer_from: kase.ledger_answer_from,
+      horizon_answer: served,
+      reproduced,
+    });
+
+    log(`  ${reproduced ? 'holds    ' : 'FIXED    '}${kase.shape.padEnd(3)} ledger ${record.ledger}  ${kase.asks}`);
+    if (!reproduced) log(`           Horizon now serves: ${JSON.stringify(served.value)}`);
+  } catch (e) {
+    errored += 1;
+    results.push({ shape: kase.shape, hash, error: e.message });
+    log(`  ERROR    ${kase.shape.padEnd(3)} ${e.message}`);
+  }
+}
+
+const out = {
+  measured_at: new Date().toISOString(),
+  derived_by: decoder,
+  purpose: doc.purpose,
+  builds,
+  same_build: sameBuild,
+  same_core: sameCore,
+  same_protocol: sameProtocol,
+  cases: results,
+  not_reproduced: doc.not_reproduced,
+  summary: {
+    cases: results.length,
+    reproduced: results.filter((r) => r.reproduced).length,
+    fixed: results.filter((r) => r.reproduced === false).length,
+    errored,
+  },
+};
+
+await fs.writeFile(
+  path.join(here, 'result.json'),
+  `${JSON.stringify(out, null, 2)}\n`);
+
+log(`\n${out.summary.reproduced} of ${out.summary.cases} hold on the public network`
+  + `${out.summary.fixed ? `, ${out.summary.fixed} no longer reproduce` : ''}`
+  + `${errored ? `, ${errored} could not be measured` : ''}`);
+log(`written to crosscheck/result.json`);
+
+process.exit(errored ? 1 : 0);

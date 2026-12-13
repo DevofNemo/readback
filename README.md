@@ -29,6 +29,7 @@ node src/cli.mjs subjects      # the readers this kit can test
 npm run run                    # run every subject over every shape
 npm run report                 # run, then write out/index.html and out/result.json
 npm run sightings              # published SDK defects, on the release before each fix
+npm run crosscheck             # do the findings hold on the public network
 npm test                       # the kit's own tests
 ```
 
@@ -68,6 +69,34 @@ value the issue itself reports. CI fails if that diagonal ever stops holding.
 These are API-level vectors rather than stored ledger bytes, because that is what these three
 defects are: a comparison, an identifier parser and a conversion. They are kept in `sightings/`
 and reported apart from the corpus for that reason.
+
+## Does this hold on the public network
+
+The corpus is built on testnet. Constructing fifty-one deliberate edge cases on the public
+network would mean spending real money and writing junk into a ledger other people depend on.
+The fair objection is that a defect seen on testnet might already be fixed where it matters,
+so that objection is measured rather than argued:
+
+```
+npm run crosscheck
+```
+
+Two measurements. First, each Horizon deployment publishes at its own root the commit it was
+built from, and the kit compares them. At the last run both networks reported
+`30.0.1-6f7cff3903be1df4fb980a12910a1313c5d7d8dd` and `stellar-core 30.0.0`, identical down to
+the commit, on protocol 30 either side. One build serving two ledgers, so a behaviour of the
+code is a behaviour of both.
+
+Second, the mechanism behind each finding is looked for in real public-network traffic:
+transactions nobody constructed, picked out of recent ledgers. The ledger's answer comes from
+the canonical decoder, the public Horizon is asked the same question the same way, and the
+result is written to `crosscheck/result.json` with the transaction hash of each case.
+
+Three of the four findings reproduce there. The fourth, `X3`, did not occur naturally in the
+twelve thousand most recent public-network operations scanned, and no public-network case is
+claimed for it. A case reproduces the mechanism a finding rests on, not the whole shape; a
+shape pins a precise combination, and most of the fifty-one exist because somebody built them
+on purpose.
 
 ## Where the expected answers come from
 

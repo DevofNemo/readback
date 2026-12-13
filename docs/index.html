@@ -120,7 +120,7 @@
   <span>51 shapes</span>
   <span>network testnet</span>
   <span>measured 110 of 204</span>
-  <span>2026-12-13T14:28:40Z</span>
+  <span>2026-12-13T14:36:45Z</span>
 </div>
 
 <p style="color:var(--soft);font-size:.86rem;max-width:42rem">
@@ -130,6 +130,7 @@
   (<code>horizon</code>)
   at the time above, and say nothing about that service afterwards. If a maintainer fixes
   something tomorrow, this page will not know. Re-run it to find out.
+  The corpus is testnet; whether the findings hold on the public network is <a href="#public">measured separately</a> rather than assumed.
 </p>
 
 <div class="tally">
@@ -362,6 +363,101 @@
   </tbody>
 </table>
 </div>
+
+<h2 id="public">Does this hold on the public network?</h2>
+<p>
+  Everything above was measured on testnet. That is a deliberate choice: constructing fifty-one
+  edge cases on the public network would mean spending real money and writing junk into a ledger
+  other people depend on. It also invites a fair objection, which is that a defect seen on testnet
+  might already be fixed on the network that matters. Two measurements answer it.
+</p>
+<p>
+  First, both networks are served by the same software. Each Horizon deployment publishes the
+  commit it was built from at its own root, and on
+  2026-12-13 they reported this:
+</p>
+<div class="mwrap">
+<table class="matrix">
+  <thead><tr><th>Network</th><th>Horizon build</th><th>Core</th><th>Protocol</th></tr></thead>
+  <tbody>
+  <tr><td class="sid">testnet</td><td class="sname"><span class="hash">30.0.1-6f7cff3903be1df4fb980a12910a1313c5d7d8dd</span></td><td class="sname">stellar-core 30.0.0 (0e49751aa9ddf892302cca02cea7f3f5d97df9f1)</td><td class="sid">30</td></tr>
+  <tr><td class="sid">public</td><td class="sname"><span class="hash">30.0.1-6f7cff3903be1df4fb980a12910a1313c5d7d8dd</span></td><td class="sname">stellar-core 30.0.0 (0e49751aa9ddf892302cca02cea7f3f5d97df9f1)</td><td class="sid">30</td></tr>
+  </tbody>
+</table>
+</div>
+<p>
+  The build identifiers match down to the commit, so the two deployments are not two versions of Horizon. They are one build serving two ledgers. A behaviour of the code is therefore a behaviour of both, and the only thing testnet changes is which transactions exist.
+</p>
+<p>
+  Second, the mechanism behind each finding was looked for in real public-network traffic. These
+  are transactions nobody constructed: ordinary activity, picked out of recent ledgers. For each
+  one the ledger&rsquo;s own answer comes from the canonical decoder, and the public Horizon is
+  then asked the same question the same way.
+</p>
+<div class="tally">
+  <div><b class="bad">3</b><small>still hold</small></div>
+  <div><b>0</b><small>no longer reproduce</small></div>
+  <div><b class="">0</b><small>could not be measured</small></div>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">H1</span>
+    <span class="ftitle">How much was transferred by this account merge?</span>
+    <span class="tags">public network &middot; ledger 65976199 &middot; 2026-12-13</span>
+  </div>
+  <dl>
+    <dt>transaction</dt><dd><span class="hash">f37b48b01203c4123cf61f43ee442a9c2dd97f25592cd17d74446651adf6b8cc</span></dd>
+    <dt>the ledger says</dt><dd>1.4989800 XLM was transferred (14989800 stroops), from the operation result</dd>
+    <dt>Horizon serves</dt><dd class="bad">the account merge record names an account and a destination and carries no amount field at all</dd>
+    <dt>fields on that record</dt><dd><span class="hash">account, created_at, id, into, paging_token, source_account, transaction_hash, transaction_successful, type, type_i</span></dd>
+    <dt>why it happens</dt><dd>The amount transferred by an account merge exists only in the operation result. Horizon builds its operation record from the operation, so the record names the source and the destination and carries no amount field.</dd>
+    <dt>reproduce</dt><dd><span class="hash">curl -s https://horizon.stellar.org/transactions/f37b48b01203c4123cf61f43ee442a9c2dd97f25592cd17d74446651adf6b8cc</span></dd>
+  </dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">H6</span>
+    <span class="ftitle">What is the identity of the balance this operation set aside?</span>
+    <span class="tags">public network &middot; ledger 65976203 &middot; 2026-12-13</span>
+  </div>
+  <dl>
+    <dt>transaction</dt><dd><span class="hash">18f30891d778c4026ca9fa144d6e43ec5779e0c278c64a5a2204c8427dc1b5c9</span></dd>
+    <dt>the ledger says</dt><dd>the balance was assigned the identity BAABXG57VOYMCI2SXAD4ZL3GSPZVLZNWVE4H7VH2SVNAKJWDDN3NLNPHUI, by the operation result</dd>
+    <dt>Horizon serves</dt><dd class="bad">the create record carries no balance id, which the result assigned</dd>
+    <dt>fields on that record</dt><dd><span class="hash">amount, asset, claimants, created_at, id, paging_token, source_account, source_account_muxed, source_account_muxed_id, sponsor, transaction_hash, transaction_successful, type, type_i</span></dd>
+    <dt>why it happens</dt><dd>The identity of a claimable balance is assigned by the operation result, not stated in the operation. Horizon&#39;s operation record therefore carries the amount, the asset and the claimants, and not the identity by which the balance must later be claimed.</dd>
+    <dt>reproduce</dt><dd><span class="hash">curl -s https://horizon.stellar.org/transactions/18f30891d778c4026ca9fa144d6e43ec5779e0c278c64a5a2204c8427dc1b5c9</span></dd>
+  </dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">D5</span>
+    <span class="ftitle">Which operation failed, and why?</span>
+    <span class="tags">public network &middot; ledger 65976218 &middot; 2026-12-13</span>
+  </div>
+  <dl>
+    <dt>transaction</dt><dd><span class="hash">8723dedd422bdb6fbca8cd26dc73be870b2cbb4b4ec4c569520b5dd61ae7e457</span></dd>
+    <dt>the ledger says</dt><dd>operation 1 (create_account) failed with low_reserve; operation 2 failed with op_no_account; operation 3 failed with op_no_account — out of 4 operations in the transaction</dd>
+    <dt>Horizon serves</dt><dd class="bad">the stored record serves successful:false and result_codes:null, so a reader of the JSON cannot learn which operation failed or why</dd>
+    <dt>fields on that record</dt><dd><span class="hash">created_at, envelope_xdr, fee_account, fee_charged, fee_meta_xdr, hash, id, ledger, max_fee, memo_type, operation_count, paging_token, preconditions, result_xdr, signatures, source_account, source_account_sequence, successful</span></dd>
+    <dt>why it happens</dt><dd>When a transaction fails, the result names which operation failed and with which code. Horizon serves result_codes as null on the stored transaction record, so a reader of the JSON learns that the transaction failed and nothing about why.</dd>
+    <dt>reproduce</dt><dd><span class="hash">curl -s https://horizon.stellar.org/transactions/8723dedd422bdb6fbca8cd26dc73be870b2cbb4b4ec4c569520b5dd61ae7e457</span></dd>
+  </dl>
+</div>
+<p>
+  Not every finding has a naturally occurring counterpart, and the honest thing is to name the
+  gaps rather than let the count above speak for all of them:
+</p>
+<div class="mwrap"><table class="matrix"><tbody>
+  <tr><td class="sid">X3</td><td class="sname">A path payment filled through a liquidity pool and addressed to a muxed account did not occur in the twelve thousand most recent public-network operations scanned on 2026-12-13. The shape was constructed on testnet precisely because it is rare. No public-network case is claimed for it.</td></tr>
+</tbody></table></div>
+<p style="color:var(--soft);font-size:.86rem;max-width:42rem">
+  These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
+  precise combination, and most of the fifty-one exist because somebody built them on purpose.
+  Measured 2026-12-13T14:34:54Z against the public network with
+  <code>npm run crosscheck</code>, which rewrites these figures from scratch.
+</p>
+
 
 <h2>Findings</h2>
 <div class="finding">

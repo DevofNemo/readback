@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # The cross-check below asks whether the findings still hold on the public
+  # network. That is a question with an expiry date, so it is asked on a
+  # schedule rather than only when someone remembers to ask it.
+  schedule:
+    - cron: '17 6 * * 1'
 
 jobs:
   corpus:
@@ -98,3 +103,46 @@ jobs:
         with:
           name: offline-result
           path: /tmp/offline.json
+
+  # Kept as its own job on purpose. It needs the public network and a public
+  # service this project does not pay for, so it does not run on every pull
+  # request, and a network failure here must not turn the corpus job red.
+  crosscheck:
+    name: findings still hold on the public network
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+
+      # Ground truth comes from the canonical decoder and from nowhere else,
+      # including here.
+      - name: install the canonical decoder
+        run: |
+          cargo install --locked stellar-cli --version '^30'
+          stellar --version
+
+      - name: compare the two deployments and re-measure each case
+        run: node crosscheck/run.mjs
+
+      - name: report what changed
+        run: |
+          node -e "
+            const r = require('./crosscheck/result.json');
+            console.log('same build:', r.same_build, ' same core:', r.same_core);
+            for (const c of r.cases) {
+              console.log(c.shape, c.error ? 'ERROR ' + c.error : (c.reproduced ? 'holds' : 'no longer reproduces'));
+            }
+          "
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crosscheck-result
+          path: crosscheck/result.json
