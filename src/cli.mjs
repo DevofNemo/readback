@@ -133,7 +133,13 @@ if (args.command === 'report') {
   const outDir = path.resolve(args.out ?? path.join(root, 'out'));
   await fs.mkdir(outDir, { recursive: true });
   await fs.writeFile(path.join(outDir, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
-  const html = buildReport(result, corpus);
+  // The sightings are run separately, because they are about SDK builds rather
+  // than about the corpus. If a run exists, the report shows it.
+  let sightings = null;
+  try {
+    sightings = JSON.parse(await fs.readFile(path.join(root, 'out', 'sightings.json'), 'utf8'));
+  } catch { /* no sightings run yet */ }
+  const html = buildReport(result, corpus, sightings);
   await fs.writeFile(path.join(outDir, 'index.html'), html);
   console.log(`\nwrote ${path.join(outDir, 'index.html')}`);
   console.log(`wrote ${path.join(outDir, 'result.json')}`);

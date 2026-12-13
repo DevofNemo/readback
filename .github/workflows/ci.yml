@@ -38,6 +38,12 @@ jobs:
       - name: unit tests
         run: npm test
 
+      # Three published defects, reproduced on the release before each fix and
+      # cleared on the release after. If this diagonal ever stops holding, the
+      # kit has stopped measuring what it claims to measure.
+      - name: published defects reproduce as published
+        run: node sightings/run.mjs
+
       - name: corpus is complete and self-consistent
         run: node scripts/check-corpus.mjs
 

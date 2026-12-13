@@ -27,6 +27,7 @@ npm run list                   # the 51 shapes
 node src/cli.mjs subjects      # the readers this kit can test
 npm run run                    # run every subject over every shape
 npm run report                 # run, then write out/index.html and out/result.json
+npm run sightings              # published SDK defects, on the release before each fix
 npm test                       # the kit's own tests
 ```
 
@@ -42,6 +43,30 @@ Regenerating the corpus does need the network, and that is a separate step:
 ```
 node generate/capture.mjs      # re-fetch, re-derive and re-verify every fixture
 ```
+
+## Does it catch anything anyone has confirmed
+
+A conformance kit that finds nothing already known is hard to trust. The three defects the
+Stellar Community Fund's RFP names for a conformance runner are checked here against the
+release each was in and the release that fixed it:
+
+```
+npm run sightings
+```
+
+| sighting | 17.2.0 | 17.2.1 | 17.3.0 | 17.5.0 |
+| --- | --- | --- | --- | --- |
+| [#1766](https://github.com/stellar/js-stellar-sdk/issues/1766) asset issuers and map keys ordered as text | mishandled | ok | ok | ok |
+| [#1785](https://github.com/stellar/js-stellar-sdk/issues/1785) a muxed id accepted any string BigInt parses | mishandled | mishandled | refused | refused |
+| [#1789](https://github.com/stellar/js-stellar-sdk/issues/1789) map entries dropped when keys print the same | mishandled | mishandled | refused | refused |
+
+Each is present where the changelog says it was present and gone from the release that fixed it
+onwards. `#1789` returns `{"1":20}` from a two-entry map on the affected builds, which is the
+value the issue itself reports. CI fails if that diagonal ever stops holding.
+
+These are API-level vectors rather than stored ledger bytes, because that is what these three
+defects are: a comparison, an identifier parser and a conversion. They are kept in `sightings/`
+and reported apart from the corpus for that reason.
 
 ## Where the expected answers come from
 
@@ -190,6 +215,7 @@ corpus/fixtures/        51 frozen fixtures, raw XDR plus canonical answer
 src/canonical.mjs       the canonical decoder, the only source of expected answers
 src/verdict.mjs         the verdict model
 src/runner.mjs          loads the corpus, runs subjects, grades replies
+sightings/              published defects, checked against the builds they were in
 src/subjects/           one file per piece of software under test
 readers/go, readers/rust  the external readers, built as separate programs
 src/subjects/template.mjs.example  a starting point for your own adapter

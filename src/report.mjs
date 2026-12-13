@@ -14,7 +14,7 @@ const VERDICT_LABEL = {
   undefined: 'not covered',
 };
 
-export function buildReport(result, corpus) {
+export function buildReport(result, corpus, sightings = null) {
   const subjects = result.subjects;
   const byShape = new Map();
   for (const cell of result.cells) {
@@ -160,7 +160,42 @@ export function buildReport(result, corpus) {
 ${(() => {
   const x = crossLanguage(result);
   if (!x) return '';
-  return `<h2>Do the decoders agree with each other</h2>
+  return `${!sightings ? '' : `<h2>Does the kit catch defects anyone has confirmed</h2>
+<p>
+  A conformance kit that finds nothing anyone has confirmed is hard to trust. These are published
+  defects of the JavaScript SDK, each checked against the release it was in and the release that
+  fixed it. The thing to look for is the diagonal: present where the changelog says it was
+  present, gone from the fix onwards.
+</p>
+<div class="mwrap">
+<table class="matrix">
+  <thead><tr><th>Sighting</th><th>Fixed in</th>${sightings.builds.map((b) => `<th>${esc(b.id)}</th>`).join('')}</tr></thead>
+  <tbody>
+  ${sightings.sightings.map((s) => `<tr><td class="sid">${esc(s.id)}</td><td class="sid">${esc(s.fixed_in)}</td>${
+    sightings.builds.map((b) => {
+      const v = s.results[b.id]?.verdict ?? 'unavailable';
+      const klass = v === 'mishandled' ? 'wrong' : v === 'crashed' ? 'crashed' : v === 'unavailable' ? 'undefined' : 'handled';
+      return `<td><span class="v ${klass}">${esc(v)}</span></td>`;
+    }).join('')}</tr>`).join('\n  ')}
+  </tbody>
+</table>
+</div>
+<div class="tally">
+  <div><b class="${sightings.reproduced === sightings.total ? '' : 'bad'}">${sightings.reproduced} of ${sightings.total}</b><small>reproduced as published</small></div>
+</div>
+${sightings.sightings.map((s) => `<div class="finding">
+  <div class="top">
+    <span class="fid">${esc(s.id)}</span>
+    <span class="ftitle">${esc(s.title)}</span>
+    <span class="tags">affects ${esc(s.affects)} &middot; fixed in ${esc(s.fixed_in)}</span>
+  </div>
+  <dl>
+    <dt>why it matters</dt><dd>${esc(s.why_it_matters)}</dd>
+    ${sightings.builds.filter((b) => s.results[b.id]?.detail).map((b) => `<dt>${esc(b.id)}</dt><dd${s.results[b.id].verdict === 'mishandled' ? ' class="bad"' : ''}>${esc(s.results[b.id].detail)}</dd>`).join('\n    ')}
+  </dl>
+</div>`).join('\n')}
+
+`}<h2>Do the decoders agree with each other</h2>
 <p>
   The expected answers in this corpus come from the canonical decoder, and the obvious question
   is whether that decoder is right. ${esc(String(x.decoders.length))} independent decoders in this

@@ -19,9 +19,10 @@
     "verify": "node generate/attest.mjs --verify",
     "check": "node scripts/check-corpus.mjs",
     "docs": "node scripts/build-docs.mjs",
-    "release": "node src/cli.mjs report && node scripts/build-docs.mjs",
+    "release": "node sightings/run.mjs && node src/cli.mjs report && node scripts/build-docs.mjs",
     "test": "node --test test/*.test.mjs",
-    "build:readers": "node scripts/build-readers.mjs"
+    "build:readers": "node scripts/build-readers.mjs",
+    "sightings": "node sightings/run.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"
@@ -31,6 +32,8 @@
     "corpus",
     "generate",
     "scripts",
+    "sightings",
+    "readers",
     "README.md",
     "SECURITY.md",
     "LICENSE",
@@ -51,5 +54,10 @@
   "homepage": "https://devofnemo.github.io/readback/",
   "bugs": {
     "url": "https://github.com/DevofNemo/readback/issues"
+  },
+  "devDependencies": {
+    "sdk1720": "npm:@stellar/stellar-sdk@17.2.0",
+    "sdk1721": "npm:@stellar/stellar-sdk@17.2.1",
+    "sdk1730": "npm:@stellar/stellar-sdk@17.3.0"
   }
 }

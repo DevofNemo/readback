@@ -90,7 +90,7 @@
   <span>51 shapes</span>
   <span>network testnet</span>
   <span>measured 110 of 204</span>
-  <span>2026-12-13T13:41:06Z</span>
+  <span>2026-12-13T13:53:10Z</span>
 </div>
 
 <div class="tally">
@@ -126,6 +126,69 @@
   <tr><td class="sid">rust-xdr</td><td class="sid">sdk</td><td class="sname">the stellar-xdr crate reading stored XDR, as a separate program <span class="hash">stellar-xdr 30.0.0</span></td></tr>
   </tbody>
 </table>
+</div>
+
+<h2>Does the kit catch defects anyone has confirmed</h2>
+<p>
+  A conformance kit that finds nothing anyone has confirmed is hard to trust. These are published
+  defects of the JavaScript SDK, each checked against the release it was in and the release that
+  fixed it. The thing to look for is the diagonal: present where the changelog says it was
+  present, gone from the fix onwards.
+</p>
+<div class="mwrap">
+<table class="matrix">
+  <thead><tr><th>Sighting</th><th>Fixed in</th><th>17.2.0</th><th>17.2.1</th><th>17.3.0</th><th>17.5.0</th></tr></thead>
+  <tbody>
+  <tr><td class="sid">js-stellar-sdk#1766</td><td class="sid">17.2.1</td><td><span class="v wrong">mishandled</span></td><td><span class="v handled">ok</span></td><td><span class="v handled">ok</span></td><td><span class="v handled">ok</span></td></tr>
+  <tr><td class="sid">js-stellar-sdk#1785</td><td class="sid">17.3.0</td><td><span class="v wrong">mishandled</span></td><td><span class="v wrong">mishandled</span></td><td><span class="v handled">refused</span></td><td><span class="v handled">refused</span></td></tr>
+  <tr><td class="sid">js-stellar-sdk#1789</td><td class="sid">17.3.0</td><td><span class="v wrong">mishandled</span></td><td><span class="v wrong">mishandled</span></td><td><span class="v handled">refused</span></td><td><span class="v handled">refused</span></td></tr>
+  </tbody>
+</table>
+</div>
+<div class="tally">
+  <div><b class="">3 of 3</b><small>reproduced as published</small></div>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">js-stellar-sdk#1766</span>
+    <span class="ftitle">Asset issuers and ScVal map keys ordered as text, not as the network orders them</span>
+    <span class="tags">affects up to 17.2.0 &middot; fixed in 17.2.1</span>
+  </div>
+  <dl>
+    <dt>why it matters</dt><dd>Pool ids are derived from the asset pair in network order. Ordering by the printed strkey instead of the key bytes yields a different pair order for some issuers, so a valid pool is rejected or a wrong id is computed.</dd>
+    <dt>17.2.0</dt><dd class="bad">a pair in network byte order was rejected as out of order: Assets are not in lexicographic order</dd>
+    <dt>17.2.1</dt><dd>the pair in network byte order is accepted and compares in that order</dd>
+    <dt>17.3.0</dt><dd>the pair in network byte order is accepted and compares in that order</dd>
+    <dt>17.5.0</dt><dd>the pair in network byte order is accepted and compares in that order</dd>
+  </dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">js-stellar-sdk#1785</span>
+    <span class="ftitle">A muxed account accepted any string BigInt would parse, and reported it back as typed</span>
+    <span class="tags">affects up to 17.2.1 &middot; fixed in 17.3.0</span>
+  </div>
+  <dl>
+    <dt>why it matters</dt><dd>Two objects for the same M-address could report different ids, and an empty string silently became id 0. For a custodian the id is the customer, so two spellings of one customer, or a customer silently becoming customer zero, is a reconciliation break.</dd>
+    <dt>17.2.0</dt><dd class="bad">id() returned &quot;0x10&quot; as typed rather than in canonical form</dd>
+    <dt>17.2.1</dt><dd class="bad">id() returned &quot;0x10&quot; as typed rather than in canonical form</dd>
+    <dt>17.3.0</dt><dd>a hexadecimal id is rejected before it is parsed</dd>
+    <dt>17.5.0</dt><dd>a hexadecimal id is rejected before it is parsed</dd>
+  </dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">js-stellar-sdk#1789</span>
+    <span class="ftitle">scValToNative silently dropped map entries whose keys print the same</span>
+    <span class="tags">affects up to 17.2.1 &middot; fixed in 17.3.0</span>
+  </div>
+  <dl>
+    <dt>why it matters</dt><dd>A contract map with a u32 key 1 and a string key &quot;1&quot; holds two entries. The conversion returned one, with no error, so anything built on it reports fewer entries than the ledger contains and cannot tell that it is doing so.</dd>
+    <dt>17.2.0</dt><dd class="bad">a two-entry map converted to 1 entry: {&quot;1&quot;:20}</dd>
+    <dt>17.2.1</dt><dd class="bad">a two-entry map converted to 1 entry: {&quot;1&quot;:20}</dd>
+    <dt>17.3.0</dt><dd>the conversion refuses the collision: scvMap has more than one key that converts to &quot;1&quot;; read the raw map entries instead</dd>
+    <dt>17.5.0</dt><dd>the conversion refuses the collision: scvMap has more than one key that converts to &quot;1&quot;; read the raw map entries instead</dd>
+  </dl>
 </div>
 
 <h2>Do the decoders agree with each other</h2>
