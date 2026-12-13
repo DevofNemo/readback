@@ -30,7 +30,8 @@
     "lint:checks": "cd linter && go run . --checks",
     "test:lint": "cd linter && go test ./...",
     "build:try": "node scripts/build-try.mjs",
-    "check:browser": "node scripts/check-browser.mjs"
+    "check:browser": "node scripts/check-browser.mjs",
+    "baseline": "node scripts/baseline.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

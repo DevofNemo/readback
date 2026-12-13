@@ -1,0 +1,102 @@
+name: Readback conformance
+description: >-
+  Check that your ledger reader still agrees with what the Stellar ledger
+  recorded, and fail the build when something that agreed stops agreeing.
+author: readback
+
+branding:
+  icon: check-circle
+  color: purple
+
+inputs:
+  adapter:
+    description: >-
+      Path, in your repository, to the subject file that measures your software.
+      See the adapter page for what one looks like; the first shape is about
+      twenty lines.
+    required: true
+  subject:
+    description: >-
+      The id your subject reports. Defaults to the adapter file's name without
+      its extension, which is what most people will have used.
+    required: false
+    default: ''
+  baseline:
+    description: >-
+      Path, in your repository, to a baseline recorded by
+      `node scripts/baseline.mjs write`. With one, the run is compared against
+      it and a regression fails the build. Without one, the run only reports.
+    required: false
+    default: ''
+  strict:
+    description: >-
+      Also fail when your subject stops covering a shape it used to answer.
+    required: false
+    default: 'false'
+  ref:
+    description: >-
+      Which commit, tag or branch of readback to run. Pin this to a tag so that
+      your build does not change under you.
+    required: false
+    default: main
+
+outputs:
+  result:
+    description: The run's result document, as JSON.
+    value: ${{ steps.readback.outputs.result }}
+
+runs:
+  using: composite
+  steps:
+    - name: Fetch readback
+      uses: actions/checkout@v4
+      with:
+        repository: DevofNemo/readback
+        ref: ${{ inputs.ref }}
+        path: .readback
+
+    - name: Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Install
+      shell: bash
+      working-directory: .readback
+      run: npm ci --ignore-scripts
+
+    - name: Add your subject
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ ! -f "${{ inputs.adapter }}" ]; then
+          echo "readback: no adapter at ${{ inputs.adapter }}" >&2
+          exit 2
+        fi
+        name="${{ inputs.subject }}"
+        if [ -z "$name" ]; then
+          name="$(basename "${{ inputs.adapter }}")"
+          name="${name%.*}"
+        fi
+        cp "${{ inputs.adapter }}" ".readback/src/subjects/${name}.mjs"
+        echo "subject=${name}" >> "$GITHUB_ENV"
+
+    - name: Readback
+      id: readback
+      shell: bash
+      working-directory: .readback
+      run: |
+        set -euo pipefail
+        if [ -n "${{ inputs.baseline }}" ]; then
+          args=(check --subject "$subject" --file "$GITHUB_WORKSPACE/${{ inputs.baseline }}")
+          if [ "${{ inputs.strict }}" = "true" ]; then args+=(--strict); fi
+          node scripts/baseline.mjs "${args[@]}"
+        else
+          node src/cli.mjs run --subject "$subject"
+        fi
+        node src/cli.mjs run --subject "$subject" --json > "$RUNNER_TEMP/result.json"
+        {
+          echo 'result<<READBACK_EOF'
+          cat "$RUNNER_TEMP/result.json"
+          echo 'READBACK_EOF'
+        } >> "$GITHUB_OUTPUT"

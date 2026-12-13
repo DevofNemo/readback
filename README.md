@@ -270,6 +270,26 @@ crash.
 
 Answer with the keys listed in the shape's `primary` field; those are the ones compared.
 
+## Keeping a reader from regressing
+
+A report is read once. A baseline is the same measurement turned into something that
+keeps working.
+
+```
+node scripts/baseline.mjs write --subject my-indexer
+node scripts/baseline.mjs check --subject my-indexer     # exits 1 on a regression
+```
+
+A regression is narrow on purpose: a cell that agreed with the ledger and has stopped
+agreeing. Losing coverage is reported and fails only under `--strict`, because an
+adapter admitting it never supported a shape is an improvement that looks like a loss.
+A cell that could not be measured fails nothing at all, because a missed measurement is
+not evidence about anybody's software.
+
+`action.yml` makes that a few lines in a GitHub workflow; see the adapter page for the
+shape of it. It has not run on GitHub yet, because this repository has not been pushed
+to one.
+
 ## Reporting what you find
 
 If a run turns up a defect in software you do not own, the finding needs a single transaction

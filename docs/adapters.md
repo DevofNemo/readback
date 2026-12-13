@@ -122,6 +122,47 @@ You get a verdict per shape, each carrying the transaction hash it was measured 
 timestamps, so two runs of the same corpus against the same software produce the same hash
 and a change in it means a change in behaviour.
 
+## Keeping it from coming back
+
+A run tells you where you stand today. A baseline turns the same measurement
+into something that keeps working: record the verdicts once, and every later
+run is compared against them.
+
+```
+node scripts/baseline.mjs write --subject my-indexer     # record where you stand
+node scripts/baseline.mjs check --subject my-indexer     # run again, compare
+```
+
+`check` exits 1 when a cell that agreed with the ledger has stopped agreeing, which
+is the only thing it treats as a regression. Two other kinds of change are reported
+and do not fail on their own:
+
+- **Coverage lost**, where your subject used to answer and now reports no surface for
+  the question. An adapter admitting it never really supported a shape is an
+  improvement wearing the clothes of a loss, so this fails only under `--strict`.
+- **Not measured**, where the measurement could not be taken at all. This never fails
+  anything. A service that was down is not evidence about your software, and a kit
+  that turned it into one would be making exactly the mistake it exists to find.
+
+Fixed disagreements and newly covered shapes are printed too. A check that only ever
+reports bad news gets read as a complaint rather than as a measurement.
+
+### On a pull request
+
+There is an action in this repository, so the whole of it is a few lines in a
+workflow:
+
+```yaml
+- uses: DevofNemo/readback@main
+  with:
+    adapter: ci/readback-subject.mjs
+    baseline: ci/readback-baseline.json
+```
+
+`adapter` is the subject file in your repository and `baseline` is optional: without
+one the run reports, with one a regression fails the build. Pin the action to a tag
+rather than to `main` so your build does not change under you.
+
 ## What this does not measure
 
 It measures what your reader returns when asked. It does not measure what your pipeline

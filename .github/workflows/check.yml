@@ -1,0 +1,73 @@
+# Everything this repository can check about itself, on every push.
+#
+# A kit that measures other people's software has to be able to say what it
+# measured about its own, and a check nobody runs is a claim nobody tested. The
+# browser step is the one worth watching: it runs the published try page in a
+# real browser and compares its verdicts with the ones in out/result.json, so
+# the page's claim to run the same subject over the same bytes is measured on
+# every push rather than asserted once.
+name: check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Tests
+        run: npm test
+      - name: The corpus is complete and self-consistent
+        run: node scripts/check-corpus.mjs
+      - name: A run, offline, against the frozen corpus
+        run: node src/cli.mjs run --subject js-sdk
+      - name: The published pages
+        run: node src/cli.mjs report && node scripts/build-docs.mjs
+      # Installed without saving, so that a browser automation library does
+      # not become a dependency of a kit whose point is having almost none.
+      - name: A browser, for the two checks that need one
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      # Both checks exit zero when playwright is missing, which is right on a
+      # laptop and wrong here: a check that silently skips in CI is a check
+      # nobody is running. The greps are what make the skip a failure.
+      - name: Every link resolves, and nothing scrolls sideways
+        run: |
+          set -o pipefail
+          node scripts/check-layout.mjs | tee /tmp/layout.txt
+          grep -q 'no published page scrolls sideways' /tmp/layout.txt
+      - name: The browser runs the same subject and gets the same answers
+        run: |
+          set -o pipefail
+          node scripts/check-browser.mjs | tee /tmp/browser.txt
+          grep -q 'agrees with this one' /tmp/browser.txt
+
+  linter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache-dependency-path: linter/go.sum
+      - name: Vet
+        run: go vet ./...
+        working-directory: linter
+      - name: Tests
+        run: go test ./...
+        working-directory: linter
+      # Reading its own source is a smoke test of the whole path, and the
+      # SARIF it writes has to be JSON or code scanning rejects the file whole.
+      - name: It reads source and writes a SARIF log that parses
+        run: |
+          go run . --sarif . > /tmp/readback.sarif || true
+          node -e 'JSON.parse(require("fs").readFileSync("/tmp/readback.sarif","utf8"))'
+        working-directory: linter

@@ -564,6 +564,23 @@ out  { value } | { absent } | { unsupported } | { unmeasured }</code></pre>
 node src/cli.mjs run --subject my-indexer --shape H1 # one shape, while you are writing it
 node src/cli.mjs report                              # the page and result.json</code></pre>
 <p>You get a verdict per shape, each carrying the transaction hash it was measured from, and a <code>result.json</code> you can keep. The result hash covers the verdicts alone, sorted, with no timestamps, so two runs of the same corpus against the same software produce the same hash and a change in it means a change in behaviour.</p>
+<h2>Keeping it from coming back</h2>
+<p>A run tells you where you stand today. A baseline turns the same measurement into something that keeps working: record the verdicts once, and every later run is compared against them.</p>
+<pre><code>node scripts/baseline.mjs write --subject my-indexer     # record where you stand
+node scripts/baseline.mjs check --subject my-indexer     # run again, compare</code></pre>
+<p><code>check</code> exits 1 when a cell that agreed with the ledger has stopped agreeing, which is the only thing it treats as a regression. Two other kinds of change are reported and do not fail on their own:</p>
+<ul><li><strong>Coverage lost</strong>, where your subject used to answer and now reports no surface for</li></ul>
+<p>the question. An adapter admitting it never really supported a shape is an improvement wearing the clothes of a loss, so this fails only under <code>--strict</code>.</p>
+<ul><li><strong>Not measured</strong>, where the measurement could not be taken at all. This never fails</li></ul>
+<p>anything. A service that was down is not evidence about your software, and a kit that turned it into one would be making exactly the mistake it exists to find.</p>
+<p>Fixed disagreements and newly covered shapes are printed too. A check that only ever reports bad news gets read as a complaint rather than as a measurement.</p>
+<h3>On a pull request</h3>
+<p>There is an action in this repository, so the whole of it is a few lines in a workflow:</p>
+<pre><code>- uses: DevofNemo/readback@main
+  with:
+    adapter: ci/readback-subject.mjs
+    baseline: ci/readback-baseline.json</code></pre>
+<p><code>adapter</code> is the subject file in your repository and <code>baseline</code> is optional: without one the run reports, with one a regression fails the build. Pin the action to a tag rather than to <code>main</code> so your build does not change under you.</p>
 <h2>What this does not measure</h2>
 <p>It measures what your reader returns when asked. It does not measure what your pipeline wrote to its database, and the difference matters: a reader can answer correctly here and still store the answer in a column that truncates it.</p>
 <p>There is no replay harness yet, so the corpus cannot be fed into a running indexer and the result read back out of its tables. That is the deepest version of this question and it is not built. It is written down on the report, with everything else this kit does not do, rather than left to be discovered.</p>
