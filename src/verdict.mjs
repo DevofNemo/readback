@@ -142,13 +142,17 @@ export function grade(shape, truth, reply) {
 }
 
 export function crashed(error) {
-  return {
+  const out = {
     verdict: 'crashed',
     // A crash is visible, so it does not carry the shape's silent-failure
     // severity. It is still a defect, but one its operator can see.
     severity: 'low',
     detail: String(error?.message ?? error).slice(0, 300),
   };
+  // A failure this kit caused, carried through from wherever raised it, so that
+  // the page does not put the kit's own mistake on the subject's name.
+  if (error?.adapter_fault) out.adapter_fault = true;
+  return out;
 }
 
 function pick(answer, keys) {

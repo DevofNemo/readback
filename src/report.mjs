@@ -33,8 +33,12 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
   const shapes = corpus.shapes.filter((s) => byShape.has(s.id));
   const groups = [...new Set(shapes.map((s) => s.group))];
   const t = result.tally;
+  // Crashes this kit caused rather than observed. Counted separately because a
+  // page that lumps them in is overstating what it found.
+  const kitFaults = result.cells.filter((c) => c.adapter_fault).length;
 
   return `<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Readback</title>
@@ -174,7 +178,7 @@ ${!result.measurement ? '' : `<p style="color:var(--soft);font-size:.86rem;max-w
 <div class="tally">
   <div><b>${t.handled}</b><small>handled</small></div>
   <div><b class="${t.wrong ? 'bad' : ''}">${t.wrong}</b><small>wrong</small></div>
-  <div><b>${t.crashed}</b><small>crashed</small></div>
+  <div><b>${t.crashed}</b><small>crashed${kitFaults ? `, ${kitFaults} of them this kit` : ''}</small></div>
   <div><b>${t.undefined}</b><small>not covered</small></div>
   ${t.unmeasured ? `<div><b>${t.unmeasured}</b><small>not measured</small></div>` : ''}
 </div>
@@ -340,8 +344,13 @@ ${groups.map((g) => {
     const rows = shapes.filter((s) => s.group === g).map((s) => {
       const cells = subjects.map((sub) => {
         const c = byShape.get(s.id).get(sub.id);
-        const label = VERDICT_LABEL[c?.verdict ?? 'undefined'];
-        return `<td><span class="v ${esc(c?.verdict ?? 'undefined')}">${esc(label)}</span></td>`;
+        // A crash this kit caused is labelled as this kit's, not the
+        // subject's. The flag was being set and never shown, which left a
+        // defect of ours sitting on somebody else's row.
+        const label = c?.adapter_fault ? 'kit fault' : VERDICT_LABEL[c?.verdict ?? 'undefined'];
+        const klass = c?.adapter_fault ? 'unmeasured' : (c?.verdict ?? 'undefined');
+        const why = c?.adapter_fault ? ' title="a fault in this kit, not in the subject"' : '';
+        return `<td><span class="v ${esc(klass)}"${why}>${esc(label)}</span></td>`;
       }).join('');
       const partial = corpus.fixtures[s.id]?.truth?.gap ? ' <span class="hash">partial</span>' : '';
       return `    <tr><td class="sid">${esc(s.id)}</td><td class="sname">${esc(s.name)}${partial}</td>${cells}</tr>`;
@@ -563,6 +572,7 @@ ${shapes.filter((s) => corpus.fixtures[s.id]?.truth?.gap).length === 0
 </footer>
 
 </div>
+</html>
 `;
 }
 

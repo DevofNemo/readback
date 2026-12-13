@@ -22,15 +22,22 @@ function inline(text) {
   });
 
   out = esc(out);
+  // Both label and href come out of text that has already been escaped above,
+  // so neither is escaped again here. Escaping twice turned a query string's
+  // & into &amp;amp; and broke the link, and turned an angle bracket shown as
+  // text into a visible &lt; on the page.
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
     // A link to a sibling markdown document points at its rendered page.
     const target = href.replace(/^(\.\/)?([^/:]+)\.md$/, '$2.html');
     // Only http, https, mailto and relative paths become links. A javascript:
-    // or data: URL in a document this renders would otherwise become one.
+    // or data: URL in a document this renders would otherwise become one. The
+    // scheme test runs on the escaped text, where a colon is still a colon, so
+    // nothing hides behind an entity; and the href pattern admits no
+    // whitespace, so nothing hides behind a leading space either.
     if (/^[a-z][a-z0-9+.-]*:/i.test(target) && !/^(https?|mailto):/i.test(target)) {
-      return `${label} (${esc(target)})`;
+      return `${label} (${target})`;
     }
-    return `<a href="${esc(target)}">${label}</a>`;
+    return `<a href="${target}">${label}</a>`;
   });
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
@@ -124,6 +131,7 @@ export function renderMarkdown(source) {
 /** Wrap rendered markdown in the same shell the report uses. */
 export function page(title, bodyHtml, { home = 'index.html' } = {}) {
   return `<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
@@ -178,5 +186,6 @@ export function page(title, bodyHtml, { home = 'index.html' } = {}) {
 <nav><a href="${esc(home)}">&larr; the latest report</a></nav>
 ${bodyHtml}
 </div>
+</html>
 `;
 }

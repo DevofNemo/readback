@@ -8,12 +8,16 @@
 // The protocol is deliberately small, so that adding a reader in a fourth
 // language is an afternoon rather than a project.
 //
-//   in   { shape, transactions: [{ hash, envelope, result, meta }] }
-//   out  { value } | { absent } | { unsupported }
+//   in   { shape, primary, transactions: [{ hash, envelope, result, meta }] }
+//   out  { value } | { absent } | { unsupported } | { unmeasured }
 //
-// A non-zero exit, or output that is not one of those three, is a crash, and
+// A non-zero exit, or output that is not one of those four, is a crash, and
 // the runner reports it as such. That is the right outcome: a decoder that
 // falls over is telling its operator something.
+//
+// The reply is read as the whole of stdout when that parses, and otherwise as
+// its last line, so a reader may print its reply pretty-printed or may log
+// ahead of it. What it may not do is log after it.
 
 import { spawn } from 'node:child_process';
 import { isReply } from './verdict.mjs';
@@ -59,10 +63,15 @@ export function ask(binaryPath, request, { timeoutMs = 20000 } = {}) {
     }, timeoutMs);
 
     // A reader that never stops talking should not take the process down with
-    // it, so the buffers are capped.
+    // it, so the buffers are capped. Capped by truncating what arrives, not by
+    // checking the length before appending: one chunk can be arbitrarily large,
+    // and a test on the length beforehand lets the whole of it through.
     const CAP = 4 * 1024 * 1024;
-    child.stdout.on('data', (d) => { if (out.length < CAP) out += d; });
-    child.stderr.on('data', (d) => { if (err.length < CAP) err += d; });
+    const append = (current, chunk) => (current.length >= CAP
+      ? current
+      : (current + chunk).slice(0, CAP));
+    child.stdout.on('data', (d) => { out = append(out, d); });
+    child.stderr.on('data', (d) => { err = append(err, d); });
     child.on('error', (e) => { clearTimeout(timer); reject(e); });
     // A reader that exits before reading its input makes this pipe break. That
     // is the child's problem and is reported by its exit code, not by an
@@ -74,18 +83,35 @@ export function ask(binaryPath, request, { timeoutMs = 20000 } = {}) {
         reject(new Error(`the reader exited ${code}: ${err.trim().split('\n').pop() ?? ''}`));
         return;
       }
+      const text = out.trim();
       let reply;
-      try {
-        reply = JSON.parse(out.trim().split('\n').pop() ?? '');
-      } catch {
-        reject(new Error(`the reader printed something that is not a reply: ${out.trim().slice(0, 160)}`));
+      let parsed = false;
+      for (const candidate of [text, text.split('\n').pop() ?? '']) {
+        try {
+          reply = JSON.parse(candidate);
+          parsed = true;
+          break;
+        } catch { /* try the next reading */ }
+      }
+      if (!parsed) {
+        reject(new Error(`the reader printed something that is not a reply: ${text.slice(0, 160)}`));
         return;
       }
       // Written this way because `'value' in null` is a TypeError, and a reader
       // printing `null` is exactly the kind of thing this guard is for.
       if (!isReply(reply)) {
-        reject(new Error(
-          `the reply names none of value, absent or unsupported: ${JSON.stringify(reply)?.slice(0, 120)}`));
+        // Marked as a fault of the bridge rather than of the decoder. A reader
+        // whose reply this side cannot read has told us nothing about how it
+        // decodes XDR, and recording it as the decoder crashing would put a
+        // defect on somebody else's name for a protocol mistake of ours or
+        // theirs in the plumbing, not in the thing under test. The commonest
+        // way to land here is a struct field that serialises to nothing when
+        // empty, which is a bug in the reader's glue and not in its SDK.
+        const fault = new Error(
+          'the reply names none of value, absent, unsupported or unmeasured: '
+          + `${JSON.stringify(reply)?.slice(0, 120)}`);
+        fault.adapter_fault = true;
+        reject(fault);
         return;
       }
       resolve(reply);

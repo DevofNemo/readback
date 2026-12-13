@@ -180,7 +180,10 @@ const result = await run({
       lastShape = cell.shape;
     }
     const detail = cell.detail ? `  ${cell.detail}` : '';
-    console.log(`    ${MARK[cell.verdict]} ${cell.subject.padEnd(10)}${detail}`);
+    // A crash this kit caused is named as such here too, so that somebody
+    // watching a run is not left thinking the subject fell over.
+    const mark = cell.adapter_fault ? 'KIT  ' : MARK[cell.verdict];
+    console.log(`    ${mark} ${cell.subject.padEnd(10)}${detail}`);
   } : null,
 });
 
