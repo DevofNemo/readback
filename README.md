@@ -217,6 +217,32 @@ hash, a minimal reproduction, and an expected answer derived from the canonical 
 than from another library. Report it to the maintainers before publishing. Anything that looks
 exploitable is held until it has been reported and acknowledged.
 
+## Recording a run on the ledger
+
+A conformance claim that lives only on a web page can be edited afterwards. The result hash of a
+run can therefore be written into a contract on testnet, keyed by a run id derived from the
+corpus digest and the subject versions, and the contract refuses to overwrite a run id it
+already holds.
+
+Writing needs a key. Checking does not, and the two are kept apart deliberately: a verifier told
+they need a signing key to check somebody else's claim will reasonably decline, and the claim
+then goes unchecked.
+
+```
+npm run verify                                    # needs READBACK_ATTEST_READER, a public address
+node generate/attest.mjs --holdings               # needs no account at all
+READBACK_ATTEST_SOURCE=<key> npm run attest       # writes, and only this needs a key
+```
+
+A read is simulated rather than submitted, so `READBACK_ATTEST_READER` is any account that
+exists on the network, given as a `G...` address, never a secret. `--holdings` reads the
+contract's persistent storage directly and needs nothing: it can say whether the contract holds
+an entry carrying a given result hash, and it cannot say which run id that entry sits under, so
+it reports both as separate facts rather than merging them.
+
+Nothing in this repository is attested yet. The report page states the hashes and makes no
+attestation claim, which is the honest state until a run is recorded.
+
 ## Tests
 
 ```

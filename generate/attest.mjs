@@ -27,7 +27,13 @@ const root = path.resolve(here, '..');
 const CONTRACT = process.env.READBACK_ATTEST_CONTRACT
   ?? 'CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN';
 const NETWORK = process.env.READBACK_NETWORK ?? 'testnet';
+// Writing needs a key that can sign. Reading needs neither a key nor permission,
+// only an account that exists, because the read is simulated and never
+// submitted. Keeping the two apart matters: a verifier who is told they need a
+// signing key to check somebody else's claim will reasonably decline, and the
+// claim then goes unchecked, which defeats the point of recording it.
 const SOURCE = process.env.READBACK_ATTEST_SOURCE ?? null;
+const READER = process.env.READBACK_ATTEST_READER ?? SOURCE ?? null;
 
 const args = process.argv.slice(2);
 const resultPath = args.find((a) => !a.startsWith('-')) ?? path.join(root, 'out', 'result.json');
@@ -82,14 +88,19 @@ async function stellar(argv) {
  * is about.
  */
 async function read() {
-  if (!SOURCE) {
-    return { error: 'no source account set; export READBACK_ATTEST_SOURCE to read the contract' };
+  if (!READER) {
+    return {
+      error: 'no account to read with. A read is simulated, not submitted, so any account '
+        + 'that exists on the network will do and no key is needed: export '
+        + 'READBACK_ATTEST_READER to a public address (G...). Use --holdings to ask what the '
+        + 'contract holds without an account at all.',
+    };
   }
   let out;
   try {
     out = await stellar([
       'contract', 'invoke', '--id', CONTRACT, '--network', NETWORK,
-      '--source-account', SOURCE, '--send', 'no',
+      '--source-account', READER, '--send', 'no',
       '--', 'get', '--run_id', runId,
     ]);
   } catch (e) {
@@ -106,6 +117,48 @@ async function read() {
   } catch {
     return { error: `the contract answered something unreadable: ${out.slice(0, 160)}` };
   }
+}
+
+/**
+ * What the contract holds, read straight out of its persistent storage.
+ *
+ * This needs no account and no key at all, which makes it the one check a
+ * sceptic can run with nothing but the Stellar CLI. It is weaker than the keyed
+ * lookup on purpose: it can say that the contract holds an entry carrying this
+ * result hash, and it cannot say that the entry sits under this run id. Both
+ * facts are reported as what they are rather than merged into one claim.
+ */
+async function holdings() {
+  try {
+    const out = await stellar([
+      'contract', 'read', '--id', CONTRACT, '--network', NETWORK,
+      '--durability', 'persistent',
+    ]);
+    const lines = out.split('\n').map((l) => l.trim()).filter(Boolean);
+    const records = lines.filter((l) => !l.startsWith('LedgerKeyContractInstance'));
+    return {
+      entries: records.length,
+      carries_this_hash: records.some((l) => l.toLowerCase().includes(result.result_hash)),
+      raw: records.slice(0, 20),
+    };
+  } catch (e) {
+    return { error: String(e.stderr ?? e.message ?? e).trim().split('\n').pop()?.slice(0, 240) };
+  }
+}
+
+if (args.includes('--holdings')) {
+  const h = await holdings();
+  if (h.error) {
+    console.log(`\ncould not read the contract's storage: ${h.error}`);
+    console.log('this says nothing about whether the run is attested.');
+    process.exit(2);
+  }
+  console.log(`\nrecords held  ${h.entries}`);
+  console.log(h.carries_this_hash
+    ? 'one of them carries this result hash, though this read cannot say under which run id'
+    : 'none of them carries this result hash');
+  for (const line of h.raw) console.log(`  ${line}`);
+  process.exit(h.carries_this_hash ? 0 : 1);
 }
 
 if (verifyOnly) {
@@ -132,7 +185,8 @@ if (verifyOnly) {
 
 if (!SOURCE) {
   console.error('\nset READBACK_ATTEST_SOURCE to the key that should sign this record.');
-  console.error('nothing was written.');
+  console.error('nothing was written. To check an existing record instead, which needs no key,');
+  console.error('run with --verify and a reader address, or --holdings with nothing at all.');
   process.exit(1);
 }
 
