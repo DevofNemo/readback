@@ -132,12 +132,23 @@ hash, a minimal reproduction, and an expected answer derived from the canonical 
 than from another library. Report it to the maintainers before publishing. Anything that looks
 exploitable is held until it has been reported and acknowledged.
 
+## Tests
+
+```
+npm test
+```
+
+Node's own test runner, no test framework. The suite covers the parts whose mistakes would be
+expensive: the strkey byte order, which produced a valid-looking wrong address during
+development; the verdict model, which decides what gets published about somebody else's
+software; and the corpus, which must carry the raw XDR behind every answer it claims.
+
 ## Continuous integration
 
 The offline subject needs no network, so CI runs the whole corpus against it on a clean runner
-and checks three things: that the corpus is complete and self-consistent, that no subject
-crashed, and that the result hash is the same on two consecutive runs. A verdict that changes
-shows up as a changed hash.
+and checks four things: that the unit tests pass, that the corpus is complete and
+self-consistent, that no subject crashed, and that the result hash is the same on two
+consecutive runs. A verdict that changes shows up as a changed hash.
 
 ## Layout
 
@@ -150,6 +161,8 @@ src/canonical.mjs       the canonical decoder, the only source of expected answe
 src/verdict.mjs         the verdict model
 src/runner.mjs          loads the corpus, runs subjects, grades replies
 src/subjects/           one file per piece of software under test
+src/subjects/template.mjs.example  a starting point for your own adapter
+test/                   unit tests, run with node --test
 generate/capture.mjs    rebuilds the corpus from the network
 generate/attest.mjs     records a run's result hash on the ledger
 scripts/check-corpus.mjs  corpus integrity, run in CI

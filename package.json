@@ -19,7 +19,8 @@
     "verify": "node generate/attest.mjs --verify",
     "check": "node scripts/check-corpus.mjs",
     "docs": "node scripts/build-docs.mjs",
-    "release": "node src/cli.mjs report && node scripts/build-docs.mjs"
+    "release": "node src/cli.mjs report && node scripts/build-docs.mjs",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

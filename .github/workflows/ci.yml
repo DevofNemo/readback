@@ -24,6 +24,9 @@ jobs:
       # name the shape it claims, and every compared key must exist in the
       # captured answer. A corpus that fails this is making claims it cannot
       # support.
+      - name: unit tests
+        run: npm test
+
       - name: corpus is complete and self-consistent
         run: node scripts/check-corpus.mjs
 

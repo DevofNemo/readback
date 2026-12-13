@@ -1,0 +1,89 @@
+// A template for testing your own software.
+//
+// Copy this to src/subjects/<your-id>.mjs, drop the .example suffix, and fill
+// in the shapes you care about. The runner picks up every .mjs file in this
+// directory automatically; this file ends in .example so it does not.
+//
+// Start with one shape. A subject that answers one question honestly is worth
+// more than a subject that answers fifty by guessing.
+
+export default {
+  // Short, stable, used on the command line and in the report.
+  id: 'my-indexer',
+
+  // api, sdk or indexer. The report groups by this.
+  subject_class: 'indexer',
+
+  // One line, shown in the report's subject table.
+  describe: 'our ledger indexer, reading from its own database',
+
+  // Optional. Recorded in the result so a verdict can be tied to a version.
+  version: null,
+
+  // Optional. Set true if answering needs to reach a running service. The
+  // corpus itself never does.
+  needs_network: true,
+
+  /**
+   * Answer one shape's question.
+   *
+   * @param {object} shape    id, name, question, primary, severity_if_wrong
+   * @param {object} fixture  the frozen capture: transactions with raw XDR,
+   *                          and truth.answer, which you should not read.
+   *                          Reading the answer and handing it back tests
+   *                          nothing.
+   *
+   * Report one of four things:
+   *
+   *   { value: { ... } }        the keys named in shape.primary
+   *   { absent: 'reason' }      you serve a record here and the field is not
+   *                             in it. Graded as wrong, because the omission
+   *                             is silent and whoever reads your output will
+   *                             not know anything is missing.
+   *   { unsupported: 'reason' } you have no surface for this question at all.
+   *                             Not graded.
+   *   throw                     recorded as a crash, which is a better outcome
+   *                             than a wrong answer and is reported separately.
+   */
+  async answer(shape, fixture) {
+    const [tx] = fixture.transactions;
+
+    switch (shape.id) {
+      // H1. An account merge moves a whole balance. The operation names a
+      // destination and no amount; the amount is only in the result. If your
+      // indexer walks operations and never opens the result, this is where it
+      // reports the transfer as zero.
+      case 'H1': {
+        const row = await myIndexer.operation(tx.hash, 0);
+        if (row === null) {
+          return { unsupported: 'we do not index account merges' };
+        }
+        if (row.amount === undefined || row.amount === null) {
+          return { absent: 'our operation row has no amount column for account merges' };
+        }
+        // shape.primary is ['amount_stroops'], and amounts are compared as
+        // stroops, so convert if you store whole units.
+        return { value: { amount_stroops: String(row.amount) } };
+      }
+
+      // C3. Two assets with the same code and different issuers, in one
+      // transaction. They are two assets. If your schema keys on the code
+      // alone, this is where two balances become one.
+      case 'C3': {
+        const rows = await myIndexer.payments(tx.hash);
+        const assets = rows.map((r) => `${r.asset_code}:${r.asset_issuer}`);
+        return { value: { distinct_assets: [...new Set(assets)] } };
+      }
+
+      default:
+        return { unsupported: 'no adapter written for this shape' };
+    }
+  },
+};
+
+// Replace this with however you reach your own software. It is a stand-in so
+// that the file reads as working code rather than as pseudocode.
+const myIndexer = {
+  async operation() { throw new Error('wire this up to your indexer'); },
+  async payments() { throw new Error('wire this up to your indexer'); },
+};

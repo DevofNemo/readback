@@ -5,8 +5,8 @@
   "shape_count": 51,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-13T13:20:50.145Z",
-  "finished": "2026-12-13T13:20:52.212Z",
+  "started": "2026-12-13T13:23:59.143Z",
+  "finished": "2026-12-13T13:24:01.138Z",
   "subjects": [
     {
       "id": "horizon",
