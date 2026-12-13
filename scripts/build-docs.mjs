@@ -6,6 +6,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderMarkdown, page } from './markdown.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const docs = path.join(root, 'docs');
@@ -83,6 +84,31 @@ for (const [letter, title] of Object.entries(doc.groups)) {
 
 await fs.writeFile(path.join(docs, 'corpus.md'), `${lines.join('\n')}\n`);
 console.log(`wrote docs/corpus.md (${lines.length} lines)`);
+
+// GitHub Pages is served with .nojekyll, so nothing converts markdown there.
+// A link from the report to a .md file would hand the visitor raw text, so each
+// document is rendered to HTML beside its source. The .md stays for the
+// repository view, which renders it on GitHub itself.
+// SECURITY.md lives at the repository root because that is where GitHub looks
+// for it, and is copied in here because only docs/ is published.
+await fs.copyFile(path.join(root, 'SECURITY.md'), path.join(docs, 'security.md'));
+
+const PAGES = [
+  ['hardening.md', 'Indexer hardening guide'],
+  ['candidates.md', 'Next version candidates'],
+  ['corpus.md', 'The corpus'],
+  ['security.md', 'Reporting what this kit finds'],
+];
+for (const [file, title] of PAGES) {
+  try {
+    const md = await fs.readFile(path.join(docs, file), 'utf8');
+    const html = page(`${title} - Readback`, renderMarkdown(md));
+    await fs.writeFile(path.join(docs, file.replace(/\.md$/, '.html')), html);
+    console.log(`wrote docs/${file.replace(/\.md$/, '.html')}`);
+  } catch (e) {
+    console.log(`could not render ${file}: ${e.message}`);
+  }
+}
 
 // The report, if one has been generated, becomes the published page.
 try {

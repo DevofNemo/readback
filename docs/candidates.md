@@ -5,7 +5,9 @@ be reproduced properly, and this file is where everything else waits, with the r
 waiting. The point of keeping it is that a corpus with no visible queue looks either finished or
 arbitrary, and it is neither.
 
-Current ceiling: 10 additions by the finding rule, hard stop at 57 shapes.
+Current ceiling: 57 shapes, which from 51 leaves room for six. The rule was written when the
+corpus held 53 and allowed ten more, and the two numbers never agreed; the hard stop is the one
+that counts, because it is the one that keeps the corpus a corpus rather than a backlog.
 
 ## Blocked on the protocol
 
@@ -39,7 +41,7 @@ in one ledger with a measurable gap, which is a timing problem rather than a pro
 **One operation filled from both the order book and a pool.** `H3` is captured with a single
 claim atom type and is marked partial for exactly this reason. A liquidity pool does not cross
 against the order book, so filling one operation from both at once needs a path whose hops
-differ in kind. Four attempts produced a single pool atom each time. This is a tuning problem,
+differ in kind. Five constructions were attempted and each produced a single pool atom. This is a tuning problem,
 not a feasibility one, and it is the most wanted addition in this file: the mixed-type list is
 the whole point of the shape.
 

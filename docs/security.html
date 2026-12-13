@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reporting what this kit finds - Readback</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --fg: #1a1a1c; --soft: #6b6b73; --line: #e3e0d9;
+    --card: #ffffff; --accent: #1f5c4d;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+      --card: #1a1a1e; --accent: #66c2a5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+    --card: #1a1a1e; --accent: #66c2a5; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.65; }
+  .wrap {
+    max-width: 48rem; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 2.5rem 4rem;
+  }
+  h1 { font-size: 1.8rem; letter-spacing: -0.02em; margin: 0 0 1.2rem; text-wrap: balance; }
+  h2 { font-size: 1.15rem; margin: 2.4rem 0 .6rem; letter-spacing: -0.01em;
+       padding-top: .9rem; border-top: 1px solid var(--line); }
+  h3 { font-size: .98rem; margin: 1.6rem 0 .4rem; }
+  p { margin: .7rem 0; }
+  code { font-family: var(--mono); font-size: .85em; background: var(--card);
+         border: 1px solid var(--line); border-radius: 4px; padding: .05em .3em; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+        padding: .8rem 1rem; overflow-x: auto; }
+  pre code { background: none; border: 0; padding: 0; font-size: .82rem; }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 1rem 0;
+          display: block; overflow-x: auto; }
+  th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--line); min-width: 0; }
+  th { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); }
+  ul, ol { padding-left: 1.3rem; }
+  li { margin: .25rem 0; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+  nav { font-size: .82rem; color: var(--soft); margin-bottom: 1.6rem; }
+  img { max-width: 100%; }
+</style>
+<div class="wrap">
+<nav><a href="index.html">&larr; the latest report</a></nav>
+<h1>Reporting what this kit finds</h1>
+<p>Readback exists to find defects in software other people maintain. That puts an obligation on anyone running it, and on this project.</p>
+<h2>If a run turns up a defect in software you do not own</h2>
+<p>Report it to that project&#39;s maintainers before publishing it anywhere. A finding is ready to report when it has all four of these:</p>
+<ul><li>a single transaction hash on a public network</li><li>the question that was asked, and the answer the software gave</li><li>the expected answer, derived from the canonical decoder rather than from another library</li><li>a reproduction that fits in a few lines</li></ul>
+<p>Anything that looks exploitable, rather than merely wrong, is held until it has been reported and acknowledged. A wrong balance in a block explorer is a bug. The same wrong balance in the accounting path of something that settles money is not, and the difference is whose money it is.</p>
+<h2>If you find a defect in Readback itself</h2>
+<p>A wrong expected answer in this corpus is worse than a missing one, because it produces a false accusation against somebody else&#39;s software. Open an issue with the shape id, the fixture, and what the canonical decoder actually says. These are treated as the highest priority defects in the project.</p>
+<p>If the problem is in a fixture rather than in the code, say so plainly: the fixture carries the raw XDR, so the disagreement can be settled by decoding it.</p>
+<h2>What this project will not do</h2>
+<ul><li>Publish a finding that has not been reported to the maintainers first.</li><li>Publish a finding whose expected answer came from a convenience library instead of the</li></ul>
+<p>canonical decoder.</p>
+<ul><li>Keep a finding in the report after the maintainers have shown it to be wrong. A withdrawn</li></ul>
+<p>finding is recorded as withdrawn rather than quietly deleted.</p>
+<h2>Credentials</h2>
+<p>The corpus is generated from accounts created for that purpose and thrown away. No secret key belongs in this repository, and <code>.gitignore</code> is set up to keep generation output out of it. If you generate your own corpus, keep the account secrets outside the working tree.</p>
+</div>

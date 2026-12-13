@@ -182,6 +182,10 @@ ${x.disagreed.length === 0
 
 <h2>Conformance matrix</h2>`;
 })()}
+${(result.subjects_skipped ?? []).length === 0 ? '' : `<p style="color:var(--soft);font-size:.86rem">
+  Left out of this run: ${result.subjects_skipped.map((s) => `<code>${esc(s.id)}</code> (${esc(s.reason)})`).join(', ')}.
+  A reader nobody could run is left out rather than filling the matrix with cells nobody measured.
+</p>`}
 <div class="legend">
   <span><span class="v handled">handled</span> agrees with the ledger</span>
   <span><span class="v crashed">crashed</span> raised an error</span>
@@ -236,10 +240,10 @@ ${findings.length === 0
 <h2>What to do about it</h2>
 <p>
   Everything this run turned up, and everything the corpus is built to catch, is written up as a
-  hardening guide: <a href="hardening.md">docs/hardening.md</a>. It is organised the way the
+  hardening guide: <a href="hardening.html">the hardening guide</a>. It is organised the way the
   mistakes happen rather than the way the protocol is documented, and every item names the shape
   that produced it so you can reproduce the failure before you fix it. Shapes considered and not
-  yet added are in <a href="candidates.md">docs/candidates.md</a>.
+  yet added are in <a href="candidates.html">the candidate queue</a>.
 </p>
 
 <h2>Withdrawn findings</h2>

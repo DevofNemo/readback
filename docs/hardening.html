@@ -1,0 +1,109 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Indexer hardening guide - Readback</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --fg: #1a1a1c; --soft: #6b6b73; --line: #e3e0d9;
+    --card: #ffffff; --accent: #1f5c4d;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+      --card: #1a1a1e; --accent: #66c2a5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+    --card: #1a1a1e; --accent: #66c2a5; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.65; }
+  .wrap {
+    max-width: 48rem; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 2.5rem 4rem;
+  }
+  h1 { font-size: 1.8rem; letter-spacing: -0.02em; margin: 0 0 1.2rem; text-wrap: balance; }
+  h2 { font-size: 1.15rem; margin: 2.4rem 0 .6rem; letter-spacing: -0.01em;
+       padding-top: .9rem; border-top: 1px solid var(--line); }
+  h3 { font-size: .98rem; margin: 1.6rem 0 .4rem; }
+  p { margin: .7rem 0; }
+  code { font-family: var(--mono); font-size: .85em; background: var(--card);
+         border: 1px solid var(--line); border-radius: 4px; padding: .05em .3em; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+        padding: .8rem 1rem; overflow-x: auto; }
+  pre code { background: none; border: 0; padding: 0; font-size: .82rem; }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 1rem 0;
+          display: block; overflow-x: auto; }
+  th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--line); min-width: 0; }
+  th { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); }
+  ul, ol { padding-left: 1.3rem; }
+  li { margin: .25rem 0; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+  nav { font-size: .82rem; color: var(--soft); margin-bottom: 1.6rem; }
+  img { max-width: 100%; }
+</style>
+<div class="wrap">
+<nav><a href="index.html">&larr; the latest report</a></nav>
+<h1>Indexer hardening guide</h1>
+<p>Everything here came out of running the corpus. Each item names the shape that produced it, so you can reproduce the failure before you fix it:</p>
+<pre><code>npx readback run --shape H1</code></pre>
+<p>The guide is organised the way the mistakes happen, not the way the protocol is documented. If you are hardening an existing indexer and want a reading order, start with the first three: they are the ones that quietly change numbers.</p>
+<h2>Read the result, not just the operation</h2>
+<p>Some information exists only in the transaction result. An indexer that walks operations and stops there is not incomplete, it is wrong, because it reports a confident figure that is not the figure.</p>
+<p><strong>A failed transaction still charged a fee.</strong> This is the most common of these errors in practice and the least often tested. A transaction can fail and the fee is taken anyway. An indexer that ingests only successful transactions reports fees short and balances long, and the gap widens with every failure. Ingest failures, and charge their fees. <code>F1</code></p>
+<p><strong>An account merge has no amount.</strong> The operation names a destination. The amount transferred is in the result, as <code>accountMergeResult.success</code>, an int64 of stroops. A reader that walks operations reports the transfer as zero, and the error equals the entire balance of the merged account. Horizon&#39;s own operation record carries no amount field at all, so an indexer built on that record inherits the gap. <code>H1</code></p>
+<p><strong>A claimable balance gets its identity from the result.</strong> The creating operation says who may claim it and under what conditions, but not which balance it is. The id is assigned in <code>createClaimableBalanceResult.success</code>. Nothing can be claimed without it, and Horizon&#39;s create record does not carry it. If you index claimable balances, take the id from the result or you have rows you cannot join. <code>H6</code></p>
+<p><strong>A failed transaction still tells you why it failed, but only in the XDR.</strong> A stored failed transaction may serve <code>successful: false</code> and nothing else about the cause. The per-operation codes are in <code>result_xdr</code>. If your pipeline records failures, decode the result rather than storing a boolean. <code>D5</code></p>
+<p><strong>Fees are on the outer result.</strong> For a fee-bumped transaction the inner result&#39;s <code>feeCharged</code> is a placeholder the specification fixes at zero for binary compatibility. The fee actually paid is on the envelope. Reading the inner field reports a transaction that cost nothing. <code>H2</code></p>
+<h2>Keep amounts exact</h2>
+<p><strong>Never let a float touch an amount.</strong> The largest amount the ledger accepts is <code>9223372036854775807</code> stroops. Through a 64-bit float it comes back as <code>922337203685.4775391</code>, and there is no way back. Keep amounts as strings or big integers from decode to storage to display, and keep arithmetic off them until you have to. <code>B1</code></p>
+<p><strong>A total is not a balance.</strong> No single balance can exceed the 64-bit ceiling and the ledger enforces that. A transaction&#39;s total is not stored anywhere, so nothing enforces it. One hundred payments, each individually valid, can sum past the ceiling. If you compute &quot;how much moved in this transaction&quot;, use wider arithmetic. In Go that means <code>big.Int</code>; in Rust, <code>i128</code>; in JavaScript, <code>BigInt</code>. <code>B5</code></p>
+<p><strong>Contract amounts are twice as wide.</strong> Classic amounts are int64; contract token amounts are i128. A contract transfer can legitimately carry a number above the classic ceiling. Storing every amount in a 64-bit column truncates it silently. The value is <code>hi &lt;&lt; 64 | lo</code>, and reading <code>lo</code> alone loses everything above the boundary. <code>G3</code></p>
+<p><strong>A price is a ratio, not a decimal.</strong> Offers hold a price as two int32 fields. Dividing them to store a decimal loses the exact price. Keep <code>n</code> and <code>d</code>. <code>B3</code></p>
+<h2>Zero and one are values, not absences</h2>
+<p><strong>One stroop is a real payment.</strong> The smallest representable amount is <code>1</code> stroop, which is <code>0.0000001</code>. Rounding or thresholding it away loses real movements. <code>B2</code></p>
+<p><strong>A destination minimum of zero means zero, not unspecified.</strong> A path payment that accepts any amount at all states that as a value. Treating it as absent and substituting a default changes what the sender agreed to. <code>B4</code></p>
+<h2>Identity is not what it looks like</h2>
+<p><strong>The account that did it is the operation&#39;s source, not the transaction&#39;s.</strong> Any operation may carry its own source account. Attributing the effect to the transaction source credits the wrong account, and the error accumulates in every balance history built that way. <code>A3</code></p>
+<p><strong>A muxed address carries a customer id that the result throws away.</strong> The envelope&#39;s destination may be an <code>M</code> address holding a uint64 subaccount number. Several places report only the underlying <code>G</code> address, with the number stripped. For a custodian that number is the customer; losing it is not a display bug. Note also that the strkey byte order is the contract id or public key first and the identifier last, while the XDR struct is the other way round: feeding one to the other produces a well-formed address that names something else, with no error. An account merge can also land on a muxed address, and so can a path payment filled by a liquidity pool, where the route and the subaccount number live in two different places: the route in the result, the number only in the envelope. <code>A1</code> <code>A2</code> <code>A5</code> <code>X1</code> <code>X3</code></p>
+<p><strong>A signature does not identify the actor.</strong> An account can authorise another key to sign for it, so the signing key and the account that owns the action are not the same thing. Derive identity from the source account. <code>A6</code></p>
+<p><strong>On the contract side, the authoriser is in the credentials.</strong> A contract transfer moves the balance of whichever address authorised it, which is not necessarily the caller and is never the contract. The authorising address is in the operation&#39;s authorization entries. Note that the credentials union now has four arms, and the network records ordinary address authorisation as <code>SOROBAN_CREDENTIALS_ADDRESS_V2</code>, not the older single-address arm that most examples show. A reader that switches on the old arm and treats anything else as unknown fails on everyday contract calls. <code>G2</code></p>
+<p><strong>Authorisation can be delegated.</strong> A smart account may hold no key at all and approve by forwarding the decision to a delegate, which arrives as <code>SOROBAN_CREDENTIALS_ADDRESS_WITH_DELEGATES</code> carrying a recursive delegate tree. There is no signature on the account itself. <code>G5</code></p>
+<h2>An asset is a code and an issuer, never a code</h2>
+<p><strong>Two assets can share a code.</strong> Same four characters, different issuers, both in one transaction. They are two assets. Keying on the code alone merges two balances, which is not a display problem but a way to credit someone with money that is not theirs. Always key on the pair. <code>C3</code></p>
+<p><strong>An issued asset may be called XLM.</strong> Anyone can issue an asset whose code is <code>XLM</code>. It is not the native asset. Decide nativeness from the asset type, never from the code. <code>C2</code></p>
+<p><strong>Codes come in two widths and are text, not numbers.</strong> One to four characters live in one XDR type, five to twelve in another, right-padded with zero bytes you must strip. A code of digits only is still text: parsing it as a number loses leading zeros and corrupts ordering. <code>C1</code> <code>C5</code></p>
+<p><strong>A pool share has no issuer.</strong> A trustline to a liquidity pool share names a pool, not an issuer. A schema that makes the issuer column non-null cannot store it, and a parser that assumes an issuer field crashes on it. <code>C4</code></p>
+<h2>Balances change without payments</h2>
+<p><strong>Clawback moves a balance with no payment anywhere.</strong> An issuer can take back what it distributed. The balance falls and no payment record exists. Accounting built on the payments view misses every clawback, which for a regulated issuer is the one operation that must be in the audit trail. <code>D2</code> <code>X2</code></p>
+<p><strong>A set-aside balance can vanish unclaimed.</strong> A claimable balance can be clawed back before anyone claims it. A reader that assumes every claimable balance is eventually claimed or expires keeps a row that will never resolve. <code>D3</code> <code>X4</code></p>
+<p><strong>A claim condition is a tree, not a date.</strong> A claimable balance can name several claimants, each under its own predicate, and a predicate is recursive: <code>and</code> and <code>or</code> take arrays, <code>not</code> takes another predicate. Storing a single expiry per balance cannot represent it, and the party who may claim is not necessarily the party who created it. <code>E3</code> <code>E4</code> <code>E5</code></p>
+<p><strong>A contract can create a balance with no classic operation.</strong> A Stellar Asset Contract can open a trustline and create an account, so a balance and even an account entry can come into existence with no <code>change_trust</code> and no <code>create_account</code> anywhere. Following the operation list never shows it. It is in the ledger and absent from the record. <code>G4</code></p>
+<p><strong>Sponsorship separates ownership from who paid.</strong> The reserve behind an account or a trustline may belong to someone else, and sponsorship can be handed back later with no payment visible. Report the owner and the reserve holder as two different things, and do not cache the sponsorship from first sight. <code>E1</code> <code>E2</code> <code>E6</code></p>
+<h2>Authorisation is a bitfield, not a boolean</h2>
+<p><strong>There is a third state.</strong> A trustline can be authorised, unauthorised, or authorised only to maintain its existing offers. Testing the first bit reports the third state as unauthorised. It is not unauthorised. <code>D1</code></p>
+<p><strong>Revoking authorisation closes offers with no operation that says so.</strong> When an issuer fully deauthorises a trustline, the account&#39;s open offers are pulled from the book. The operation result says only <code>success</code>. The removal appears only in the ledger entry changes. An indexer that tracks offers from operations keeps offers open forever that the ledger closed. <code>D4</code></p>
+<p><strong>A trustline can be opened and authorised in one transaction.</strong> Two operations, in order, with an unauthorised state in between. A reader that collapses a transaction to its final state loses the intermediate one, which matters whenever the order is the thing being audited. <code>D6</code></p>
+<p><strong>A zero-balance trustline is not always closable.</strong> If a liquidity pool share trustline stands on it, closing it is refused. An interface that offers the action based on the balance alone offers something that will fail. <code>D5</code></p>
+<h2>The seam between the two worlds</h2>
+<p><strong>Contract events have no matching operation.</strong> Value moves through a transfer event with no classic payment anywhere in the transaction. A reader that walks operations never sees it. Read events independently of the operation list. <code>F7</code> <code>G1</code></p>
+<p><strong>Exclude diagnostic events.</strong> The meta carries transaction events, per-operation events, and diagnostic events. Diagnostics are a debugging channel, are not guaranteed to be present, and counting them inflates any answer about what a transaction emitted. We got this wrong in our own harness first. <code>F7</code></p>
+<h2>Things that are simply not where you expect</h2>
+<p><strong>Transaction meta is not always served.</strong> The Horizon instance this corpus was captured against returns <code>result_meta_xdr: null</code> on every transaction tested, while still returning the result and the fee meta. The Soroban RPC <code>getTransaction</code> method returns it. Anything that derives truth from ledger entry changes has to take them from the RPC, or capture them at submission time. Several shapes in this corpus are unanswerable from Horizon alone for exactly this reason.</p>
+<p><strong>A fee-bumped transaction has two hashes.</strong> The envelope hash and the inner transaction hash. Both identify it and a user&#39;s wallet may show either. Index both. Horizon does. <code>H5</code> <code>A4</code></p>
+<p><strong>One operation can produce many effects, of mixed kinds.</strong> An offer or path payment returns a variable-length list of claimed trades whose entries are a union of types, including liquidity pool fills. Taking the first and dropping the rest, or skipping a type you do not recognise, undercounts volume. <code>H3</code></p>
+<p><strong>A pool deposit moves two balances and the pool at once.</strong> One operation, three ledger entries changed. <code>H4</code></p>
+<p><strong>Sequence numbers are not contiguous.</strong> A bump can jump the sequence arbitrarily far forward. A reader that waits for the gap to fill waits forever. <code>F4</code></p>
+<p><strong>Absent, empty and present are three states.</strong> A memo may be absent, present but empty text, or a hash. Collapsing the first two into one breaks any exchange that matches customers on memos. The same applies to data entry values, which are raw bytes and not text: forcing them through a string decoder either crashes or corrupts them. <code>F5</code> <code>F8</code></p>
+<p><strong>Preconditions exist and are usually dropped.</strong> Minimum sequence age, ledger gap and extra signers are real fields that most readers never surface. <code>F2</code></p>
+<p><strong>Close times are milliseconds now.</strong> Protocol 30 added <code>closeTimeMs</code> to the ledger header. The legacy whole-second field is that value truncated. Ordering transactions within a ledger by the second-resolution field loses the order. <code>F6</code></p>
+<p><strong>One hundred operations is the ceiling, and it is reachable.</strong> Pagination that silently stops short of it drops real operations. <code>F3</code></p>
+<h2>What this guide does not tell you</h2>
+<p>Nothing here is a vulnerability report. These are places where a reasonable reading of the ledger produces a wrong answer, which is a different thing from a way to steal money. If running the corpus against your own software turns up something that looks exploitable rather than merely wrong, see <a href="security.html">the disclosure policy</a> before publishing it anywhere.</p>
+<p>Nothing here was measured against your indexer either. The corpus is static and the adapter is twenty lines; measuring it is cheaper than reading this page twice.</p>
+</div>

@@ -221,7 +221,7 @@ short of it drops real operations. `F3`
 Nothing here is a vulnerability report. These are places where a reasonable reading of the
 ledger produces a wrong answer, which is a different thing from a way to steal money. If running
 the corpus against your own software turns up something that looks exploitable rather than
-merely wrong, see [SECURITY.md](../SECURITY.md) before publishing it anywhere.
+merely wrong, see [the disclosure policy](security.md) before publishing it anywhere.
 
 Nothing here was measured against your indexer either. The corpus is static and the adapter is
 twenty lines; measuring it is cheaper than reading this page twice.

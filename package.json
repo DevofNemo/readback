@@ -21,7 +21,7 @@
     "docs": "node scripts/build-docs.mjs",
     "release": "node src/cli.mjs report && node scripts/build-docs.mjs",
     "test": "node --test test/*.test.mjs",
-    "build:readers": "cd readers/go && go build -o readback-go . && cd ../rust && cargo build --release"
+    "build:readers": "node scripts/build-readers.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

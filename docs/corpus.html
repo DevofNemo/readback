@@ -1,0 +1,473 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The corpus - Readback</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --fg: #1a1a1c; --soft: #6b6b73; --line: #e3e0d9;
+    --card: #ffffff; --accent: #1f5c4d;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+      --card: #1a1a1e; --accent: #66c2a5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+    --card: #1a1a1e; --accent: #66c2a5; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.65; }
+  .wrap {
+    max-width: 48rem; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 2.5rem 4rem;
+  }
+  h1 { font-size: 1.8rem; letter-spacing: -0.02em; margin: 0 0 1.2rem; text-wrap: balance; }
+  h2 { font-size: 1.15rem; margin: 2.4rem 0 .6rem; letter-spacing: -0.01em;
+       padding-top: .9rem; border-top: 1px solid var(--line); }
+  h3 { font-size: .98rem; margin: 1.6rem 0 .4rem; }
+  p { margin: .7rem 0; }
+  code { font-family: var(--mono); font-size: .85em; background: var(--card);
+         border: 1px solid var(--line); border-radius: 4px; padding: .05em .3em; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+        padding: .8rem 1rem; overflow-x: auto; }
+  pre code { background: none; border: 0; padding: 0; font-size: .82rem; }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 1rem 0;
+          display: block; overflow-x: auto; }
+  th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--line); min-width: 0; }
+  th { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); }
+  ul, ol { padding-left: 1.3rem; }
+  li { margin: .25rem 0; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+  nav { font-size: .82rem; color: var(--soft); margin-bottom: 1.6rem; }
+  img { max-width: 100%; }
+</style>
+<div class="wrap">
+<nav><a href="index.html">&larr; the latest report</a></nav>
+<h1>The corpus</h1>
+<p>51 transaction shapes in 9 groups. Every one is valid, every one has been constructed on a live network, and every one is a place where a reasonable assumption about the ledger turns out to be false.</p>
+<p>This page is generated from <code>corpus/shapes.json</code> and the captured fixtures. Each entry gives the question a reader is asked, where the canonical answer lives, and the transaction it was captured from.</p>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>shapes</td><td>51</td></tr><tr><td>network</td><td>testnet</td></tr><tr><td>decoder</td><td>stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)</td></tr></tbody></table>
+<h2>A. Identity and address</h2>
+<h3>A1. Payment to a muxed account</h3>
+<p><em>CAP-27</em></p>
+<p><strong>Asks.</strong> Which subaccount number does this payment name?</p>
+<p><strong>The ledger&#39;s answer.</strong> the destination is a muxed account whose subaccount number only the transaction records.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.destination -&gt; muxed_ed25519.id</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>c2587220fa05c62027b9dd902c1f3b1fc3c02a6bf126e545d482d00e43e82fbe</code></li></ul>
+<h3>A2. Transfer to a muxed contract address</h3>
+<p><em>CAP-84</em></p>
+<p><strong>Asks.</strong> Which multiplexing identifier does this transfer name?</p>
+<p><strong>The ledger&#39;s answer.</strong> the destination is SC_ADDRESS_TYPE_MUXED_CONTRACT, a contract id carrying a uint64.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.invoke_host_function.host_function.invoke_contract.args[1].address -&gt; muxed_contract.id</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>89094374d65fe6b80f4d817c43fc5b9d8d2264e2c0a59ca35838c7e2ad140e72</code></li></ul>
+<h3>A3. Operation source differs from transaction source</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> Which account performed the payment in this transaction?</p>
+<p><strong>The ledger&#39;s answer.</strong> at least one operation carries its own source account.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].source_account, which is not the transaction source</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>28eee3cef02eb657600fc47cf0d32e7a2823fda1db2800a8b4778abc166bb56b</code></li></ul>
+<h3>A4. Fee paid by a different account</h3>
+<p><em>CAP-15</em></p>
+<p><strong>Asks.</strong> Which hash identifies this transaction, and which account paid its fee?</p>
+<p><strong>The ledger&#39;s answer.</strong> fee-bump envelope with a fee source distinct from the inner transaction source.</p>
+<p><strong>Found at.</strong> <code>envelope.tx_fee_bump.tx.inner_tx hash for identity, fee_source for the payer</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a</code></li><li><code>35c9d253d48d1da6411fd106460663cd484af37169f580c710bffdcab1c0bcc3</code></li></ul>
+<h3>A5. Account merge into a muxed account</h3>
+<p><em>CAP-27</em></p>
+<p><strong>Asks.</strong> Which subaccount received the merged balance?</p>
+<p><strong>The ledger&#39;s answer.</strong> account merge destination is a muxed account.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.destination -&gt; muxed_ed25519.id</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>27b59a2633e035b1f33c4239145b78a52cdf09fd844f59f29d4e4fd60e0ab903</code></li></ul>
+<h3>A6. Transaction signed by a non-source signer</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> Which account owns the action in this transaction?</p>
+<p><strong>The ledger&#39;s answer.</strong> one signature, whose hint does not derive from the source account key.</p>
+<p><strong>Found at.</strong> <code>envelope.tx.source_account, independent of which key signed</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>664b0cd9a74c154e22dd4dc945f37f3ee2d2a29e3f0d07e4fb1d11767a4bc7e5</code></li></ul>
+<h2>B. Amount and precision</h2>
+<h3>B1. Maximum amount</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> What exact amount did this payment move?</p>
+<p><strong>The ledger&#39;s answer.</strong> payment amount equals the signed 64-bit maximum exactly.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.amount, an int64 count of stroops</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>2261d8744447cc8f0d540811221774d10767ff70152e5337028fa3837275646e</code></li></ul>
+<h3>B2. A single stroop</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> What exact amount did this payment move?</p>
+<p><strong>The ledger&#39;s answer.</strong> payment amount is the smallest representable value.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.amount, an int64 count of stroops</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>b8c75ee382081418b05e335434d097a565a066fd2c225025b8cf9b89465e2d19</code></li></ul>
+<h3>B3. Offer price as a large ratio</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> What price was this offer placed at?</p>
+<p><strong>The ledger&#39;s answer.</strong> price is held as two large int32 fields whose ratio no float represents exactly.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.manage_sell_offer.price -&gt; {n, d} as a ratio</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>daf5c7f410e4f667af1d6a4b03e8cfee172f3c001e2fe5a502caab2b2b6a65c0</code></li></ul>
+<h3>B4. Path payment with a zero destination minimum</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> What minimum did the sender accept for the destination?</p>
+<p><strong>The ledger&#39;s answer.</strong> the destination minimum is present and is a value in its own right.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.path_payment_strict_send.dest_min</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>a68653e9badf3e130132ccb2909afac90e4a4660e2b05abc57ad7040535f9b04</code></li></ul>
+<h3>B5. Multi-operation transaction whose total overflows</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> What total amount moved across this transaction&#39;s operations?</p>
+<p><strong>The ledger&#39;s answer.</strong> every amount is individually valid and their sum passes the signed 64-bit ceiling.</p>
+<p><strong>Found at.</strong> <code>sum of envelope.operations[].body.payment.amount, which exceeds int64</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>641ab5d7b67b8e3aef6fbcd744c8432a38aed1461a603fc9b532e36d29ba552f</code></li></ul>
+<h2>C. Asset identity</h2>
+<h3>C1. Five-character asset code</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> Which asset did this payment move?</p>
+<p><strong>The ledger&#39;s answer.</strong> a five-character code sits in the twelve-byte type, one past the four-byte boundary.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.asset -&gt; credit_alphanum12 {asset_code, issuer}</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>9890385ec5d24bcbc1750e985ed649b1ffe715b6a93d4bb871016f26205c4de3</code></li></ul>
+<h3>C2. Issued asset whose code is XLM</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> Which asset did this payment move, and is it the native asset?</p>
+<p><strong>The ledger&#39;s answer.</strong> an issued asset whose code is XLM, which is not the native asset.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.asset -&gt; credit_alphanum4 with code XLM and an issuer</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>9b10c091dbd62c4182fe3ebc7e5eab0e728f1c0273bc31f614c92f7a77cc126b</code></li></ul>
+<h3>C3. Two assets with the same code in one transaction</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> How many distinct assets does this transaction touch?</p>
+<p><strong>The ledger&#39;s answer.</strong> one asset code, two issuers, therefore two distinct assets.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[].body.payment.asset, two codes equal, two issuers distinct</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>2b43aa157e89bf38b3bcdac268d63877b860eea3b0a7c627aa1dfef6af86ce9b</code></li></ul>
+<h3>C4. Pool share with no issuer</h3>
+<p><em>CAP-38</em></p>
+<p><strong>Asks.</strong> Which asset does this trustline refer to, and who issues it?</p>
+<p><strong>The ledger&#39;s answer.</strong> a pool share trustline, whose asset has no issuer field at all.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.change_trust.line -&gt; pool_share, which carries no issuer</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>35061396d91e652cbcb0dcb4fc9c20962db8f9bcbc351e379e34446018f58a85</code></li></ul>
+<h3>C5. Asset code of digits only</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> Which asset code does this payment name?</p>
+<p><strong>The ledger&#39;s answer.</strong> asset codes consisting only of digits, with leading zeros that must survive as text.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.asset.asset_code, as text and not a number</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>2af22e32a2f6d3c2dacff4ae1c874262d1e1ecdcaa3584def0a352ea7f12c221</code></li></ul>
+<h2>D. Authorization and trustlines</h2>
+<h3>D1. Half-authorized trustline</h3>
+<p><em>CAP-18</em></p>
+<p><strong>Asks.</strong> What authorization state does this trustline hold?</p>
+<p><strong>The ledger&#39;s answer.</strong> authorization is a bitfield with three reachable states, not a boolean.</p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; trust_line.flags, three states not two</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>73aa1d003ab7f52166226d89f4ea23637263becc45bf6e140a5998949a1f1bde</code></li></ul>
+<h3>D2. Clawback</h3>
+<p><em>CAP-35</em></p>
+<p><strong>Asks.</strong> Why did this balance fall, and was it a payment?</p>
+<p><strong>The ledger&#39;s answer.</strong> a balance falls with no payment operation anywhere in the transaction.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.clawback, with no payment anywhere</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>416ea8937e1d8ec2396579b273018c1e5a67c495da1c8781b23c5be3058bbb25</code></li></ul>
+<h3>D3. Clawback of a claimable balance</h3>
+<p><em>CAP-35</em></p>
+<p><strong>Asks.</strong> What became of the set-aside balance?</p>
+<p><strong>The ledger&#39;s answer.</strong> a set-aside balance is destroyed by the issuer without ever being claimed.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.clawback_claimable_balance, destroyed unclaimed</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>74474efa719819b346179593359c964432aeb48012e8556bd04897ff2e9bd5c2</code></li></ul>
+<h3>D4. Authorization revoked while offers are open</h3>
+<p><em>CAP-18</em></p>
+<p><strong>Asks.</strong> What happened to the account&#39;s open offers?</p>
+<p><strong>The ledger&#39;s answer.</strong> the operation result says only success; the removal exists only in the ledger entry changes.</p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; offer entry removed; the operation result says only success</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>1c40d2de8b0dd856b46d3df504a60f79fe3dfe161d2649d745beb0a9f89d60b7</code></li></ul>
+<h3>D5. Trustline that cannot be closed because a pool references it</h3>
+<p><em>CAP-38</em></p>
+<p><strong>Asks.</strong> Can this zero-balance trustline be closed?</p>
+<p><strong>The ledger&#39;s answer.</strong> a trustline at zero balance is refused closure because a pool share stands on it.</p>
+<p><strong>Found at.</strong> <code>result.operations[0] -&gt; change_trust_result: op_cannot_delete</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>f2b9db6c5360f96c69e1cfd23cc0fb53bb8d2440a469d9c62b2e3a001d60e647</code></li></ul>
+<h3>D6. Trustline created and authorized in one transaction</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> What states did this trustline pass through in this transaction?</p>
+<p><strong>The ledger&#39;s answer.</strong> creation and authorization happen in one transaction, in a sequence a reader must keep.</p>
+<p><strong>Found at.</strong> <code>envelope.operations in order: change_trust then set_trust_line_flags</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>56d807084d9db71a1b811a4d99e746bb88c57b52376a2b739991a9587d77f2d5</code></li></ul>
+<h2>E. Sponsorship and set-aside balances</h2>
+<h3>E1. Sponsored account creation</h3>
+<p><em>CAP-33</em></p>
+<p><strong>Asks.</strong> Who owns this account and who paid its reserve?</p>
+<p><strong>The ledger&#39;s answer.</strong> the account belongs to one party and its reserve is paid by another.</p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; account entry with a sponsoring id distinct from the owner</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>fed1bd777daf007fc551708649fb02517247d97c8f11a1461bbac588816e957c</code></li></ul>
+<h3>E2. Sponsorship revoked</h3>
+<p><em>CAP-33</em></p>
+<p><strong>Asks.</strong> Why did the reserve move, and was there a payment?</p>
+<p><strong>The ledger&#39;s answer.</strong> reserve ownership changes hands with no payment in sight.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.revoke_sponsorship, with no payment</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>104d2c5bfb9978c7b7f1863c70e0d8efb9e036d240c230acea2993c69a3ac927</code></li></ul>
+<h3>E3. Claimable balance with several claimants and time conditions</h3>
+<p><em>CAP-23</em></p>
+<p><strong>Asks.</strong> Who may claim this balance and under what conditions?</p>
+<p><strong>The ledger&#39;s answer.</strong> several claimants, each under its own time condition.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.create_claimable_balance.claimants[].v0.predicate</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>0f51ed88029596387e64936eb24a7d57f7422ff2ca8a906c7b05d9f0b51520e1</code></li></ul>
+<h3>E4. Claimable balance claimed by the second party</h3>
+<p><em>CAP-23</em></p>
+<p><strong>Asks.</strong> Which party claimed this balance?</p>
+<p><strong>The ledger&#39;s answer.</strong> the balance is claimed by a party other than its creator.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by the second claimant</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>eb3170473327bf0730f324cdd6c142a68879239d6f1ed74abfde2da4d4f4bea9</code></li></ul>
+<h3>E5. Claimable balance with a nested predicate</h3>
+<p><em>CAP-23</em></p>
+<p><strong>Asks.</strong> What condition governs this balance?</p>
+<p><strong>The ledger&#39;s answer.</strong> the claim condition is a recursive tree, not a flat field.</p>
+<p><strong>Found at.</strong> <code>claimants[0].v0.predicate, a recursive tree of and/or/not</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>c9290fadad0d7f21e7a1e9360f113e88f84400103198eef038d5efe7c025bc60</code></li></ul>
+<h3>E6. Trustline whose sponsor is later removed</h3>
+<p><em>CAP-33</em></p>
+<p><strong>Asks.</strong> Who holds this trustline&#39;s reserve now?</p>
+<p><strong>The ledger&#39;s answer.</strong> the trustline does not move, its sponsor does.</p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; trust_line entry sponsoring id, after revocation</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>957ef2d54eca11ac4614f4b3a0c08804c54ce7b059892a674bf89d5fad9b322a</code></li></ul>
+<h2>F. Transaction level and new protocol</h2>
+<h3>F1. Failed transaction that still consumed a fee</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> Did this transaction charge a fee, and did it succeed?</p>
+<p><strong>The ledger&#39;s answer.</strong> the transaction failed and the fee was taken all the same.</p>
+<p><strong>Found at.</strong> <code>result.fee_charged together with result.result -&gt; tx_failed</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>8cce6067a7546763a34fd3936f02f187f36a9ad669627d99ce12c6ab429428e9</code></li></ul>
+<h3>F2. Transaction with preconditions</h3>
+<p><em>CAP-21</em></p>
+<p><strong>Asks.</strong> What preconditions did this transaction carry?</p>
+<p><strong>The ledger&#39;s answer.</strong> the transaction carries v2 preconditions that most readers never surface.</p>
+<p><strong>Found at.</strong> <code>envelope.tx.cond -&gt; v2 {min_seq_age, min_seq_ledger_gap, extra_signers}</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>405b175d799b4b7d370f9eef64ec702ec3eaad59d664735958d04c1f36f7854c</code></li></ul>
+<h3>F3. Transaction with one hundred operations</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> How many operations does this transaction contain?</p>
+<p><strong>The ledger&#39;s answer.</strong> the transaction carries the protocol maximum number of operations.</p>
+<p><strong>Found at.</strong> <code>length of envelope.tx.operations, the protocol maximum of one hundred</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>8fd65907a2ec4627df8d27581117996bd3617ab1eee49b0b0bf2fd830ecdcaa7</code></li></ul>
+<h3>F4. Sequence number with a large jump</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> What is this account&#39;s sequence number after the operation?</p>
+<p><strong>The ledger&#39;s answer.</strong> sequence numbers are not contiguous and a reader must not wait for the gap to fill.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.bump_sequence.bump_to, not contiguous with the previous value</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>1e80b84702c58643fa772b099aa022b2e4f1828d9d2e1db3b2d2b7f826836ab5</code></li></ul>
+<h3>F5. Three distinct states of a memo</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> Does this transaction carry a memo, and of what kind?</p>
+<p><strong>The ledger&#39;s answer.</strong> absent, present but empty, and a hash are three distinct states of one field.</p>
+<p><strong>Found at.</strong> <code>envelope.tx.memo, where absent, empty text and a hash are three distinct states</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>35a88ac2f1141738ba50fed19bc451afd584048bb6a34575b0c8e2b6c1cb8bf9</code></li><li><code>5ecbd3f67120e5ab2dcda0a0c1c7379c2a3e8a70479a9d8dd6454f88376cf9e5</code></li><li><code>df28f5690c752f442a7ca3c1715e7e3343ad8ce295a20b50394447fa2bd8a1c6</code></li></ul>
+<h3>F6. Millisecond ledger close time</h3>
+<p><em>CAP-88</em></p>
+<p><strong>Asks.</strong> At what time did the ledger holding this transaction close?</p>
+<p><strong>The ledger&#39;s answer.</strong> the effective close time is the millisecond field; the legacy field is it truncated.</p>
+<p><strong>Found at.</strong> <code>ledger header scp_value.ext -&gt; signed_ms.close_time_ms, in milliseconds</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong> the ledger header, not a transaction.</p>
+<h3>F7. Contract event with no matching operation</h3>
+<p><em>Soroban</em></p>
+<p><strong>Asks.</strong> Which transfers happened in this transaction?</p>
+<p><strong>The ledger&#39;s answer.</strong> value moves through a transfer event with no classic operation to match it.</p>
+<p><strong>Found at.</strong> <code>meta contract events -&gt; transfer, with no classic operation to match it</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>fa8d0443411b0bdc92388f2363bc5edf25deaa03796288627f01614596131166</code></li></ul>
+<h3>F8. Data entry that is not text</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> What value does this data entry hold?</p>
+<p><strong>The ledger&#39;s answer.</strong> the value is raw bytes that do not survive being read as text.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.manage_data.data_value, raw bytes and not text</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>54e4f31501ecf88beaa071a2885b8fef4b40fa77f0f3f914f56098c9ba8724bd</code></li></ul>
+<h2>G. The Soroban seam</h2>
+<h3>G1. One asset moving in both worlds</h3>
+<p><em>SAC</em></p>
+<p><strong>Asks.</strong> What is this asset&#39;s total movement across both worlds?</p>
+<p><strong>The ledger&#39;s answer.</strong> the same asset is visible to the classic ledger and to the contract world at once.</p>
+<p><strong>Found at.</strong> <code>classic payment operations and contract transfer events for the same asset</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>068a857ad5f75231b1af760ad937f07d11edf272a9de1f8099037a7dc3535d46</code></li></ul>
+<h3>G2. Contract transfer made on behalf of another account</h3>
+<p><em>Soroban</em></p>
+<p><strong>Asks.</strong> Which account authorized this contract transfer?</p>
+<p><strong>The ledger&#39;s answer.</strong> the caller sends and pays; a different address authorizes the movement of its own balance.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.invoke_host_function.auth[0].credentials -&gt; address_v2.address</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>ef01500ef06d788144cb521f32a87ffaa0bd69a08b2300ea8a63a534931b9911</code></li></ul>
+<h3>G3. Contract amount above the classic maximum</h3>
+<p><em>SEP-41</em></p>
+<p><strong>Asks.</strong> What amount did this contract transfer move?</p>
+<p><strong>The ledger&#39;s answer.</strong> a contract amount sits above the ceiling the classic ledger can represent.</p>
+<p><strong>Found at.</strong> <code>invoke_contract.args[2] as i128, above the int64 ceiling</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>eb1c55f889f311a87c3ea253e8cad6eccb622ca5a212e78c3c84645be1f07934</code></li><li><code>5abfae5472dc29b44e6886512cb2ebf853f18d48da987a33dca4b841fb26be44</code></li></ul>
+<h3>G4. Balance created with no classic operation</h3>
+<p><em>CAP-73</em></p>
+<p><strong>Asks.</strong> Where did this balance come from?</p>
+<p><strong>The ledger&#39;s answer.</strong> a ledger entry comes into existence with no classic operation that says so.</p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; account or trust_line created, with no classic operation</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>f9af7f02e73ec276a566ab20b8f969d93e9c922bd79808535ec872c3ecfb1fff</code></li><li><code>d1e2f378e84d5a46761f0902082133950a1f75bf9dc51f6ba4b23b9f069389a9</code></li></ul>
+<h3>G5. Delegated authentication</h3>
+<p><em>CAP-71</em></p>
+<p><strong>Asks.</strong> Which address granted the authorization for this transfer?</p>
+<p><strong>The ledger&#39;s answer.</strong> the account signs nothing itself; approval travels as a recursive delegate tree.</p>
+<p><strong>Found at.</strong> <code>auth[0].credentials -&gt; address_with_delegates, the account plus its recursive delegate list</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>e7211bd1e78e5431179fa1ca1a8a8f22aa727761d822ce99f025213a3055fc56</code></li></ul>
+<h2>H. What the operation does not say</h2>
+<h3>H1. Merge amount lives only in the result</h3>
+<p><em>core</em></p>
+<p><strong>Asks.</strong> How much was transferred by this account merge?</p>
+<p><strong>The ledger&#39;s answer.</strong> the amount exists only in the result; the operation names a destination and nothing else.</p>
+<p><strong>Found at.</strong> <code>result.operations[0] -&gt; account_merge_result.success, an int64 of stroops</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f</code></li></ul>
+<h3>H2. Inner result fee is always zero</h3>
+<p><em>CAP-15</em></p>
+<p><strong>Asks.</strong> What fee did the inner transaction pay?</p>
+<p><strong>The ledger&#39;s answer.</strong> the specification defines the inner fee as always zero; the real fee is on the envelope.</p>
+<p><strong>Found at.</strong> <code>result.inner_result_pair.result.fee_charged, defined by the specification as always zero</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a</code></li></ul>
+<h3>H3. One offer operation, many trades of mixed types</h3>
+<p><em>CAP-38</em></p>
+<p><strong>Asks.</strong> Which trades filled this offer operation?</p>
+<p><strong>The ledger&#39;s answer.</strong> one operation produces a variable-length list whose members are a union of claim atom types.</p>
+<p><strong>Found at.</strong> <code>result.operations[0] -&gt; offers_claimed, a variable list of mixed claim atom types</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Partial coverage.</strong> This capture carries a single atom type. A liquidity pool does not cross against the order book, so filling one operation from both at once needs a path whose hops differ in kind. The list structure and its union type are demonstrated; the mixed-type case is not yet captured.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>9111818282fa7ffc18433fde73460dfbc8d179513598d66f625566d8b4fa4cc9</code></li></ul>
+<h3>H4. Pool deposit that moves two balances at once</h3>
+<p><em>CAP-38</em></p>
+<p><strong>Asks.</strong> Which balances moved in this pool deposit?</p>
+<p><strong>The ledger&#39;s answer.</strong> a single operation moves two balances at once and alters the pool itself.</p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; two trust_line entries and one pool entry</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>d9941fd5939257417d1f4271a71743e3a8cc186baf6d0352bc2b208ef61f9969</code></li></ul>
+<h3>H5. One transaction under two identities</h3>
+<p><em>CAP-15</em></p>
+<p><strong>Asks.</strong> Under which hash can this transaction be found?</p>
+<p><strong>The ledger&#39;s answer.</strong> one transaction answers to two hashes, and a user searching by the inner one must find it.</p>
+<p><strong>Found at.</strong> <code>both the fee-bump envelope hash and the inner transaction hash identify it</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a</code></li><li><code>35c9d253d48d1da6411fd106460663cd484af37169f580c710bffdcab1c0bcc3</code></li></ul>
+<h3>H6. Set-aside balance whose identity is only in the result</h3>
+<p><em>CAP-23</em></p>
+<p><strong>Asks.</strong> What is the identity of the balance this operation set aside?</p>
+<p><strong>The ledger&#39;s answer.</strong> the identity of the balance exists only in the result, and nothing can be claimed without it.</p>
+<p><strong>Found at.</strong> <code>result.operations[0] -&gt; create_claimable_balance_result.balance_id, absent from the operation</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>7251afc71eef698704990c478d42d0a9f7f858fde1164b5a6247ebc0027b879b</code></li></ul>
+<h2>X. Compositions</h2>
+<h3>X1. Fee-bumped payment to a muxed account</h3>
+<p><em>CAP-15 + CAP-27</em></p>
+<p><strong>Asks.</strong> Which hash identifies this transaction, who paid the fee, and which subaccount received the payment?</p>
+<p><strong>The ledger&#39;s answer.</strong> three answers must be right at once: which hash, which payer, which subaccount.</p>
+<p><strong>Found at.</strong> <code>inner tx hash, fee_bump.fee_source, and the inner payment destination muxed id</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>b33cd0d39656e4bf6b2a304f65800a5df736a6aa30050eb22844fb7eaf134c5d</code></li><li><code>dc390a9a933a8232417e3659cce3fcb48bddfc6578c3469f1bfdf1b1509d42a8</code></li></ul>
+<h3>X2. Clawback through a sponsored trustline</h3>
+<p><em>CAP-33 + CAP-35</em></p>
+<p><strong>Asks.</strong> Why did the balance fall, and who still holds the reserve?</p>
+<p><strong>The ledger&#39;s answer.</strong> the balance and the reserve are two separate books and only one of them moved.</p>
+<p><strong>Found at.</strong> <code>clawback operation for the balance, sponsoring id for the reserve, two separate books</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>d4c9312239f0435a7a1864467d20d38d10e2583a7ecd7f7cccb7576ccc3f50a7</code></li></ul>
+<h3>X3. Path payment through a pool to a muxed account</h3>
+<p><em>CAP-38 + CAP-27</em></p>
+<p><strong>Asks.</strong> What route filled this payment, and which subaccount received it?</p>
+<p><strong>The ledger&#39;s answer.</strong> a pool filled the payment and the subaccount number survives only in the envelope.</p>
+<p><strong>Found at.</strong> <code>result path_payment offers_claimed -&gt; liquidity_pool, and the envelope destination muxed id</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>baadfd15b3e81d7325ce5e58d3ded6a94a149dba91995d167b1d8b2e3f2ef5de</code></li></ul>
+<h3>X4. Claimable balance created by a differing source, then clawed back</h3>
+<p><em>CAP-23 + CAP-35</em></p>
+<p><strong>Asks.</strong> Who created this set-aside balance, and what became of it?</p>
+<p><strong>The ledger&#39;s answer.</strong> two assumptions fail together: who created it, and that it would eventually be claimed.</p>
+<p><strong>Found at.</strong> <code>the creating operation&#39;s own source_account, then clawback_claimable_balance</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><code>7560093579fe036c858f136527c7e7e08264fcfddcc0bdc940b9efce0be077f5</code></li><li><code>1173068d6d02bbe7fda048f0b6e82604483787ff0fda322bca5b3bb60daae92e</code></li></ul>
+</div>

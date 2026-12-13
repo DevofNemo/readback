@@ -63,26 +63,52 @@ async function stellar(argv) {
   return (stdout || stderr).trim();
 }
 
+/**
+ * Read the record for this run id.
+ *
+ * Returns { found, record } or { error }. Conflating "the contract holds no
+ * record" with "the question could not be asked" would let a failed lookup
+ * print a confident absence, which is the exact failure mode this whole project
+ * is about.
+ */
 async function read() {
+  if (!SOURCE) {
+    return { error: 'no source account set; export READBACK_ATTEST_SOURCE to read the contract' };
+  }
+  let out;
   try {
-    const out = await stellar([
+    out = await stellar([
       'contract', 'invoke', '--id', CONTRACT, '--network', NETWORK,
-      '--source-account', SOURCE ?? 'default', '--send', 'no',
+      '--source-account', SOURCE, '--send', 'no',
       '--', 'get', '--run_id', runId,
     ]);
-    const match = out.match(/\{[\s\S]*\}/);
-    return match ? JSON.parse(match[0]) : null;
+  } catch (e) {
+    const detail = String(e.stderr ?? e.message ?? e).trim().split('\n').pop() ?? '';
+    // The contract answers NotFound with its own error code, which is an
+    // answer. Anything else is a failure to ask.
+    if (/#2\b|NotFound/i.test(detail)) return { found: false };
+    return { error: detail.slice(0, 240) };
+  }
+  const match = out.match(/\{[\s\S]*\}/);
+  if (!match) return { found: false };
+  try {
+    return { found: true, record: JSON.parse(match[0]) };
   } catch {
-    return null;
+    return { error: `the contract answered something unreadable: ${out.slice(0, 160)}` };
   }
 }
 
 if (verifyOnly) {
-  const stored = await read();
-  if (!stored) {
+  const answer = await read();
+  if (answer.error) {
+    console.log(`\ncould not ask the contract: ${answer.error}`);
+    console.log('this says nothing about whether the run is attested.');
+    process.exitCode = 2;
+  } else if (!answer.found) {
     console.log('\nnot attested: the contract holds no record under this run id');
     process.exitCode = 1;
   } else {
+    const stored = answer.record;
     const matches = String(stored.result_hash) === result.result_hash;
     console.log(`\nstored hash  ${stored.result_hash}`);
     console.log(`recorded at  ${stored.recorded_at}`);
@@ -101,12 +127,18 @@ if (!SOURCE) {
 }
 
 const existing = await read();
-if (existing) {
-  console.log(`\nthis run id is already recorded, as ${existing.result_hash}`);
-  console.log(String(existing.result_hash) === result.result_hash
+if (existing.error) {
+  console.error(`\ncould not ask the contract before writing: ${existing.error}`);
+  console.error('nothing was written, because overwriting is refused and a blind write would fail.');
+  process.exit(2);
+}
+if (existing.found) {
+  const stored = existing.record;
+  console.log(`\nthis run id is already recorded, as ${stored.result_hash}`);
+  console.log(String(stored.result_hash) === result.result_hash
     ? 'it matches this report, so there is nothing to write'
     : 'it does NOT match this report, and the contract will refuse to overwrite it');
-  process.exit(String(existing.result_hash) === result.result_hash ? 0 : 1);
+  process.exit(String(stored.result_hash) === result.result_hash ? 0 : 1);
 }
 
 const out = await stellar([
@@ -116,7 +148,7 @@ const out = await stellar([
 ]);
 console.log(`\n${out}`);
 
-const stored = await read();
-console.log(stored && String(stored.result_hash) === result.result_hash
+const check = await read();
+console.log(check.found && String(check.record.result_hash) === result.result_hash
   ? 'read back from the ledger and it matches'
-  : 'recorded, but the read back did not match; check the contract');
+  : `recorded, but the read back did not confirm it: ${check.error ?? 'no record found'}`);

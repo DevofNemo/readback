@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Next version candidates - Readback</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --fg: #1a1a1c; --soft: #6b6b73; --line: #e3e0d9;
+    --card: #ffffff; --accent: #1f5c4d;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+      --card: #1a1a1e; --accent: #66c2a5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+    --card: #1a1a1e; --accent: #66c2a5; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.65; }
+  .wrap {
+    max-width: 48rem; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 2.5rem 4rem;
+  }
+  h1 { font-size: 1.8rem; letter-spacing: -0.02em; margin: 0 0 1.2rem; text-wrap: balance; }
+  h2 { font-size: 1.15rem; margin: 2.4rem 0 .6rem; letter-spacing: -0.01em;
+       padding-top: .9rem; border-top: 1px solid var(--line); }
+  h3 { font-size: .98rem; margin: 1.6rem 0 .4rem; }
+  p { margin: .7rem 0; }
+  code { font-family: var(--mono); font-size: .85em; background: var(--card);
+         border: 1px solid var(--line); border-radius: 4px; padding: .05em .3em; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+        padding: .8rem 1rem; overflow-x: auto; }
+  pre code { background: none; border: 0; padding: 0; font-size: .82rem; }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 1rem 0;
+          display: block; overflow-x: auto; }
+  th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--line); min-width: 0; }
+  th { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); }
+  ul, ol { padding-left: 1.3rem; }
+  li { margin: .25rem 0; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+  nav { font-size: .82rem; color: var(--soft); margin-bottom: 1.6rem; }
+  img { max-width: 100%; }
+</style>
+<div class="wrap">
+<nav><a href="index.html">&larr; the latest report</a></nav>
+<h1>Next version candidates</h1>
+<p>Shapes considered and not added. The corpus grows only when a real finding needs a new shape to be reproduced properly, and this file is where everything else waits, with the reason it is waiting. The point of keeping it is that a corpus with no visible queue looks either finished or arbitrary, and it is neither.</p>
+<p>Current ceiling: 57 shapes, which from 51 leaves room for six. The rule was written when the corpus held 53 and allowed ten more, and the two numbers never agreed; the hard stop is the one that counts, because it is the one that keeps the corpus a corpus rather than a backlog.</p>
+<h2>Blocked on the protocol</h2>
+<p><strong>Contract signers for classic accounts.</strong> A classic account whose signer is a contract, so a running program rather than a key authorises the transaction. This was briefly in the corpus as A7 and was removed: CAP-72 is still a draft with no protocol version. It goes back in the day it ships, because it is the deepest possible attack on the assumption that a signer is a public key. A reader that cannot represent it shows a broken address or nothing.</p>
+<p><strong>Memo-carrying authorization.</strong> A memo that means something in a contract call rather than being a free-text note. This was briefly in the corpus as G6 and was removed: CAP-64 is <em>rejected</em>. It returns only if the idea is revived under another number, and the entry stays here so nobody re-adds it from an old draft.</p>
+<h2>Have the evidence, need the shape written</h2>
+<p><strong>Post-quantum signature verification.</strong> CAP-87 added ML-DSA host functions and is implemented in protocol 30. A probe contract calling <code>ml_dsa_44_verify</code> with a real keypair is already deployed and verified on testnet, so the evidence exists. What is missing is the reading question: it is not obvious yet what a ledger reader gets <em>wrong</em> about a post-quantum signature, as distinct from simply not supporting it. A shape with no wrong answer to catch is not a shape. Left here until the question is sharp.</p>
+<p><strong>Millisecond ordering within one ledger.</strong> <code>F6</code> covers reading the millisecond close time. It does not cover the consequence: two transactions in the same ledger whose order is only recoverable at millisecond resolution. Constructing that reliably needs two transactions landing in one ledger with a measurable gap, which is a timing problem rather than a protocol one.</p>
+<h2>Need a construction we have not managed</h2>
+<p><strong>One operation filled from both the order book and a pool.</strong> <code>H3</code> is captured with a single claim atom type and is marked partial for exactly this reason. A liquidity pool does not cross against the order book, so filling one operation from both at once needs a path whose hops differ in kind. Five constructions were attempted and each produced a single pool atom. This is a tuning problem, not a feasibility one, and it is the most wanted addition in this file: the mixed-type list is the whole point of the shape.</p>
+<p><strong>Muxed contract address as a source.</strong> <code>A2</code> covers a muxed contract address as a transfer destination. Whether it can appear as the party being debited, and what a reader does with that, has not been tried.</p>
+<p><strong>A fee bump wrapping a Soroban transaction.</strong> <code>A4</code> and <code>H5</code> cover fee bumps around classic transactions. The Soroban case adds resource fees to the arithmetic and may expose a different set of assumptions.</p>
+<h2>Worth doing, nobody has started</h2>
+<p><strong>State archival and restoration.</strong> Soroban ledger entries expire and can be restored. An entry that exists, then does not, then does again, with no operation that looks like a deletion, is the same family as <code>G4</code> and probably worse. This is the largest gap in the corpus as it stands.</p>
+<p><strong>Allowance semantics in SEP-41 tokens.</strong> Approve and transfer-from have their own events and their own notion of who authorised what, separate from <code>G2</code>.</p>
+<p><strong>Multi-hop path payments across several pools.</strong> <code>X3</code> crosses one pool. Several, with intermediate assets, produces a longer route in the result and more ways to lose it.</p>
+<p><strong>Classic and contract movement of the same asset in one transaction.</strong> <code>G1</code> shows the same asset visible in both worlds. Doing both in a single transaction, and asking what the net movement was, is a harder question and a common one for anybody reconciling balances.</p>
+<h2>Deliberately out of scope</h2>
+<p><strong>Anything that needs mainnet.</strong> The corpus is captured from testnet on purpose. A shape that can only be built with real value is not worth a shape.</p>
+<p><strong>Malformed or invalid transactions.</strong> Every shape in this corpus is valid. Software that mishandles invalid input is a separate problem with a separate kind of test, and mixing the two would let a reader dismiss the whole corpus as fuzzing.</p>
+<p><strong>Performance.</strong> How fast something reads the ledger is not what this measures.</p>
+</div>

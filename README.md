@@ -21,11 +21,17 @@ travels downstream into balances, reports and reconciliations.
 ## What it does
 
 ```
-npx readback list              # the 51 shapes
-npx readback subjects          # the readers this kit can test
-npx readback run               # run every subject over every shape
-npx readback report            # run, then write out/index.html and out/result.json
+git clone https://github.com/DevofNemo/readback && cd readback && npm install
+
+npm run list                   # the 51 shapes
+node src/cli.mjs subjects      # the readers this kit can test
+npm run run                    # run every subject over every shape
+npm run report                 # run, then write out/index.html and out/result.json
+npm test                       # the kit's own tests
 ```
+
+Not on npm yet, so these run from a clone. `npm link` puts `readback` on your path if you
+prefer the short form.
 
 Running the corpus needs no network and no testnet account. The fixtures are frozen: each one
 carries the raw XDR of a real transaction together with the canonical answer, so testing a

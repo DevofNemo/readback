@@ -1,0 +1,43 @@
+# Reporting what this kit finds
+
+Readback exists to find defects in software other people maintain. That puts an obligation on
+anyone running it, and on this project.
+
+## If a run turns up a defect in software you do not own
+
+Report it to that project's maintainers before publishing it anywhere. A finding is ready to
+report when it has all four of these:
+
+- a single transaction hash on a public network
+- the question that was asked, and the answer the software gave
+- the expected answer, derived from the canonical decoder rather than from another library
+- a reproduction that fits in a few lines
+
+Anything that looks exploitable, rather than merely wrong, is held until it has been reported
+and acknowledged. A wrong balance in a block explorer is a bug. The same wrong balance in the
+accounting path of something that settles money is not, and the difference is whose money it
+is.
+
+## If you find a defect in Readback itself
+
+A wrong expected answer in this corpus is worse than a missing one, because it produces a false
+accusation against somebody else's software. Open an issue with the shape id, the fixture, and
+what the canonical decoder actually says. These are treated as the highest priority defects in
+the project.
+
+If the problem is in a fixture rather than in the code, say so plainly: the fixture carries the
+raw XDR, so the disagreement can be settled by decoding it.
+
+## What this project will not do
+
+- Publish a finding that has not been reported to the maintainers first.
+- Publish a finding whose expected answer came from a convenience library instead of the
+  canonical decoder.
+- Keep a finding in the report after the maintainers have shown it to be wrong. A withdrawn
+  finding is recorded as withdrawn rather than quietly deleted.
+
+## Credentials
+
+The corpus is generated from accounts created for that purpose and thrown away. No secret key
+belongs in this repository, and `.gitignore` is set up to keep generation output out of it. If
+you generate your own corpus, keep the account secrets outside the working tree.
