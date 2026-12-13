@@ -1,35 +1,50 @@
 // The verdict model.
 //
-// Four verdicts, and the distinction between two of them is the whole reason
+// Five verdicts, and the distinction between two of them is the whole reason
 // this kit exists.
 //
-//   handled    the subject's answer matches the ledger
-//   crashed    the subject raised an error, which at least its operator sees
-//   wrong      the subject answered, the answer disagrees with the ledger, and
-//              nothing anywhere says so
-//   undefined  the subject has no way to see this at all, so there is nothing
-//              to grade
+//   handled     the subject's answer matches the ledger
+//   crashed     the subject raised an error, which at least its operator sees
+//   wrong       the subject answered, the answer disagrees with the ledger, and
+//               nothing anywhere says so
+//   undefined   the subject has no way to see this at all, so there is nothing
+//               to grade
+//   unmeasured  the measurement could not be taken, and this says nothing
+//               whatever about the subject
 //
 // A crash is a better outcome than a wrong answer. Software that stops tells
 // somebody. Software that returns a confident wrong number tells nobody, and
 // the error travels downstream into balances, reports and reconciliations. The
 // kit is built to separate those two cases rather than lump them as failures.
 //
+// The fifth verdict is the one that keeps the other four honest. Four of them
+// are statements about the subject; a kit that cannot take a measurement has no
+// statement to make and must say so. Without it, a network this project does
+// not control gets to put words in the subject's mouth: testnet history is
+// cleared to the genesis ledger a few times a year, and on the morning after
+// such a reset every transaction in this corpus is simply gone. Reported as
+// anything but unmeasured, that morning would publish dozens of findings
+// against software that did nothing wrong, which is precisely the silent,
+// confident, wrong answer the rest of this file is about. The same applies to a
+// connection that never arrived or a request refused for coming too fast.
+//
 // A subject reports its own situation and the runner grades it:
 //
-//   { value }               it produced an answer -> handled or wrong
-//   { absent: reason }      it serves a record here, and the field is simply
-//                           not in it -> wrong, because the omission is silent
-//   { unsupported: reason } it has no surface for this at all -> undefined
-//   throws                  -> crashed
+//   { value }                it produced an answer -> handled or wrong
+//   { absent: reason }       it serves a record here, and the field is simply
+//                            not in it -> wrong, because the omission is silent
+//   { unsupported: reason }  it has no surface for this at all -> undefined
+//   { unmeasured: reason }   the question could not be put -> unmeasured
+//   throws                   -> crashed
 
-export const VERDICTS = ['handled', 'crashed', 'wrong', 'undefined'];
+export const VERDICTS = ['handled', 'crashed', 'wrong', 'undefined', 'unmeasured'];
 export const SEVERITIES = ['critical', 'high', 'medium', 'low', 'none'];
 
-/** Whether a value is one of the three shapes a subject may reply with. */
+/** Whether a value is one of the four shapes a subject may reply with. */
 export function isReply(reply) {
   return Boolean(reply) && typeof reply === 'object'
-    && ('value' in reply || 'absent' in reply || 'unsupported' in reply);
+    && ('value' in reply || 'absent' in reply || 'unsupported' in reply
+      || 'unmeasured' in reply);
 }
 
 /** Values are compared as text, so that a BigInt, a number and a string agree. */
@@ -60,6 +75,22 @@ function normalise(v) {
  * @param {object} reply    what the subject reported
  */
 export function grade(shape, truth, reply) {
+  // Checked before everything else on purpose. A measurement that could not be
+  // taken must never fall through into a branch that grades the subject, and
+  // putting it first means no later condition can claim it by accident.
+  if (reply?.unmeasured) {
+    return {
+      verdict: 'unmeasured',
+      severity: 'none',
+      detail: reply.unmeasured,
+      // Named so that nothing downstream can read this as a finding: the page,
+      // the tally and the result hash all key off the verdict, and a reader of
+      // the raw result should not have to infer that this says nothing about
+      // the subject.
+      says_nothing_about_subject: true,
+    };
+  }
+
   if (reply?.unsupported) {
     return {
       verdict: 'undefined',
@@ -86,7 +117,8 @@ export function grade(shape, truth, reply) {
     return {
       verdict: 'crashed',
       severity: 'low',
-      detail: 'the adapter returned a reply naming none of value, absent or unsupported: '
+      detail: 'the adapter returned a reply naming none of value, absent, unsupported '
+        + 'or unmeasured: '
         + `${JSON.stringify(reply)?.slice(0, 120)}`,
       adapter_fault: true,
     };

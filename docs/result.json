@@ -6,8 +6,8 @@
   "shape_count": 51,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-13T14:36:43.548Z",
-  "finished": "2026-12-13T14:36:45.693Z",
+  "started": "2026-12-13T16:20:17.776Z",
+  "finished": "2026-12-13T16:20:21.848Z",
   "subjects": [
     {
       "id": "go-sdk",
@@ -48,6 +48,7 @@
     "crashed": 0,
     "wrong": 4,
     "undefined": 94,
+    "unmeasured": 0,
     "measured": 110,
     "cells": 204
   },

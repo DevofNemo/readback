@@ -12,6 +12,10 @@ const VERDICT_LABEL = {
   crashed: 'crashed',
   wrong: 'wrong',
   undefined: 'not covered',
+  // Deliberately not phrased as a shortcoming of anything. The cell is empty
+  // because the question could not be put, and the wording has to carry that on
+  // its own: a reader scanning the matrix sees the word before the explanation.
+  unmeasured: 'not measured',
 };
 
 export function buildReport(result, corpus, sightings = null, crosscheck = null) {
@@ -91,6 +95,7 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
   .v.wrong { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
   .v.crashed { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
   .v.undefined { color: var(--idle); background: color-mix(in srgb, var(--idle) 10%, transparent); }
+  .v.unmeasured { color: var(--soft); background: color-mix(in srgb, var(--soft) 12%, transparent); border: 1px dashed color-mix(in srgb, var(--soft) 40%, transparent); }
   .legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .78rem; color: var(--soft); margin: .6rem 0 .9rem; }
   .finding { border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; margin: 1rem 0; background: var(--card); }
   .finding .top { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: baseline; margin-bottom: .6rem; }
@@ -171,6 +176,7 @@ ${!result.measurement ? '' : `<p style="color:var(--soft);font-size:.86rem;max-w
   <div><b class="${t.wrong ? 'bad' : ''}">${t.wrong}</b><small>wrong</small></div>
   <div><b>${t.crashed}</b><small>crashed</small></div>
   <div><b>${t.undefined}</b><small>not covered</small></div>
+  ${t.unmeasured ? `<div><b>${t.unmeasured}</b><small>not measured</small></div>` : ''}
 </div>
 
 ${(() => {
@@ -238,6 +244,9 @@ ${(() => {
   reconciliations. A field that a service simply does not carry counts as wrong, because the
   omission is silent. <span class="v undefined">not covered</span> means the subject has no surface
   for the question at all, so there is nothing to grade.
+  ${!t.unmeasured ? '' : `<span class="v unmeasured">not measured</span> is the one verdict that is
+  not about the subject: the question could not be put, so the kit has nothing to say. On this run
+  that applies to ${t.unmeasured} cell${t.unmeasured === 1 ? '' : 's'}.`}
 </p>
 
 <h2>Subjects</h2>
@@ -319,6 +328,7 @@ ${(result.subjects_skipped ?? []).length === 0 ? '' : `<p style="color:var(--sof
   <span><span class="v crashed">crashed</span> raised an error</span>
   <span><span class="v wrong">wrong</span> disagrees, and says nothing</span>
   <span><span class="v undefined">not covered</span> no surface for the question</span>
+  ${t.unmeasured ? '<span><span class="v unmeasured">not measured</span> the question could not be put</span>' : ''}
 </div>
 <div class="mwrap">
 <table class="matrix">
@@ -342,6 +352,55 @@ ${groups.map((g) => {
 </table>
 </div>
 
+${(() => {
+  // Provenance, stated before the findings rather than left to be asked about.
+  // The first question anyone sensible asks of a corpus is where it came from,
+  // and the answer here is unusual enough to be worth saying plainly: these
+  // transactions were not found, they were made.
+  const p = corpus.provenance;
+  if (!p) return '';
+  const fx = Object.values(corpus.fixtures);
+  if (!fx.length) return '';
+  const captured = fx.map((f) => f.captured_at).filter(Boolean).sort();
+  const created = fx.flatMap((f) => f.transactions.map((t) => t.created_at)).filter(Boolean).sort();
+  const ledgers = fx.flatMap((f) => f.transactions.map((t) => t.ledger)).filter(Number.isFinite);
+  const day = (iso) => String(iso).slice(0, 10);
+  const time = (iso) => String(iso).slice(11, 16);
+  const span = created.length && day(created[0]) === day(created.at(-1))
+    ? `on ${day(created[0])} between ${time(created[0])} and ${time(created.at(-1))} UTC`
+    : `between ${day(created[0] ?? '')} and ${day(created.at(-1) ?? '')}`;
+  return `<h2 id="provenance">Where this data came from</h2>
+<p>
+  These transactions were not found, they were made. Nothing here was selected out of existing
+  traffic, because the shapes worth testing almost never occur on their own: that is what makes
+  them worth testing. For each of the ${corpus.shapes.length} shapes an account was created and
+  funded on ${esc(p.network ?? 'the test network')}, and a transaction was built to produce
+  exactly that shape and nothing else. ${p.transactions} transactions in all, written
+  ${esc(span)}${ledgers.length ? `, into ledgers ${Math.min(...ledgers)} to ${Math.max(...ledgers)}` : ''},
+  and frozen into fixtures ${captured.length ? `at ${esc(time(captured.at(-1)))} UTC the same day` : 'immediately afterwards'}.
+</p>
+<p>
+  A fixture is written only after the transaction has been read back and the shape&rsquo;s own
+  check has found the shape in it. That is the one guarantee this corpus can make about itself:
+  no fixture asserts something the ledger does not carry. The scripts that built the transactions
+  are not in this repository, so it cannot claim to regenerate the corpus from nothing, and it
+  does not.
+</p>
+${!p.epoch ? '' : `<p>
+  One consequence is worth stating before anyone discovers it the hard way. ${esc(p.network === 'testnet' ? 'Testnet' : 'The test network')}
+  is cleared to the genesis ledger a few times a year, which removes every transaction named here
+  from Stellar Core, Horizon and the RPC. The current epoch began
+  <b>${esc(String(p.epoch.began).slice(0, 10))}</b>, read from the oldest ledger the network still
+  served. The fixtures survive a reset, because they hold the bytes. What does not survive is the
+  ability to ask the network about these transactions, so after a reset the
+  ${esc(result.subjects.filter((s) => s.subject_class === 'api').map((s) => s.id).join(' and ') || 'service')}
+  column reports every shape as <span class="v unmeasured">not measured</span> rather than as a
+  finding. A kit that blamed a service for a network it does not control would be committing the
+  exact fault it was built to describe.
+</p>`}
+
+`;
+})()}
 ${!crosscheck ? '' : (() => {
   const b = crosscheck.builds ?? {};
   const held = crosscheck.cases.filter((c) => c.reproduced === true);
@@ -518,7 +577,7 @@ function crossLanguage(result) {
   const byShape = new Map();
   for (const cell of result.cells) {
     if (!decoders.includes(cell.subject)) continue;
-    if (cell.verdict === 'undefined') continue;
+    if (cell.verdict === 'undefined' || cell.verdict === 'unmeasured') continue;
     if (!byShape.has(cell.shape)) byShape.set(cell.shape, []);
     byShape.get(cell.shape).push(cell);
   }

@@ -16,6 +16,7 @@ const MARK = {
   wrong: 'WRONG',
   crashed: 'crash',
   undefined: '-   ',
+  unmeasured: 'n/m  ',
 };
 
 /**
@@ -190,7 +191,9 @@ if (args.json) {
 } else {
   const t = result.tally;
   console.log('\n--------------------------------------------------');
-  console.log(`handled ${t.handled}   wrong ${t.wrong}   crashed ${t.crashed}   not covered ${t.undefined}`);
+  console.log(`handled ${t.handled}   wrong ${t.wrong}   crashed ${t.crashed}`
+    + `   not covered ${t.undefined}`
+    + (t.unmeasured ? `   not measured ${t.unmeasured}` : ''));
   console.log(`measured ${t.measured} of ${t.cells} cells`);
   console.log(`result hash ${result.result_hash}`);
 }

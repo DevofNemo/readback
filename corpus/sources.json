@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "note": "Transactions captured while designing the kit. The generator reproduces them; capture verifies that each transaction actually exhibits its shape before a fixture is written.",
+  "note": "Every shape in this corpus was constructed on purpose, not selected from existing traffic: for each one an account was created and funded on testnet and a transaction was built to produce exactly that shape. The scripts that built them are not in this repository, so the claim to regenerate the corpus from nothing is one this repository cannot make. What it can do is verify: capture re-reads each transaction and runs the shape's own check before writing a fixture, so no fixture can assert a shape the ledger does not carry. Once captured, the corpus needs no network at all.",
   "ledger_observations": {
     "F6": "Millisecond close time is a property of the ledger header, not of any transaction. Capture reads it from the header of the ledger that closed the F5 transaction."
   },
@@ -164,5 +164,10 @@
       "7560093579fe036c858f136527c7e7e08264fcfddcc0bdc940b9efce0be077f5",
       "1173068d6d02bbe7fda048f0b6e82604483787ff0fda322bca5b3bb60daae92e"
     ]
+  },
+  "testnet_epoch": {
+    "began": "2025-12-17T17:30:12Z",
+    "first_ledger": 128,
+    "note": "Testnet is cleared to the genesis ledger a few times a year, which removes every transaction named here from Stellar Core, Horizon and the RPC. The fixtures are unaffected, because they hold the bytes. What a reset does remove is the ability to re-read these transactions from the network, so the Horizon subject reports every shape as unmeasured rather than as a finding, and capture cannot run again. This epoch began at the time above, read from the oldest ledger testnet Horizon still served on 2026-12-13."
   }
 }

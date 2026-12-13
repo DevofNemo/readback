@@ -45,6 +45,19 @@ const SHARED_CACHE = new Map();
 const unsupported = (why) => ({ unsupported: why });
 const absent = (why) => ({ absent: why });
 const value = (v) => ({ value: v });
+/**
+ * Belt and braces for a record the pre-check should already have caught.
+ *
+ * These branches are unreachable while the pre-check stands, and that is the
+ * reason to keep them rather than delete them: a missing record must not be
+ * reportable as a finding from anywhere in this file. Returning `absent` here
+ * would mean a later edit to the pre-check silently restores the false
+ * accusations it was written to prevent.
+ */
+const vanished = () => ({
+  unmeasured: 'the service serves no record under this hash, which is a fact about the '
+    + 'network rather than about the software under test',
+});
 
 /** Horizon reports amounts in whole units; the ledger counts stroops. */
 function toStroops(units) {
@@ -53,10 +66,48 @@ function toStroops(units) {
   return (BigInt(whole) * 10000000n + BigInt((frac + '0000000').slice(0, 7))).toString();
 }
 
+/**
+ * A fault of ours, raised so that nothing grades the subject for it.
+ *
+ * Thrown when the question could not be put: the network did not answer, or it
+ * answered that it no longer holds the transaction. Neither is a statement
+ * about Horizon, so neither may reach the grader as one.
+ */
+class Unmeasurable extends Error {
+  constructor(why) { super(why); this.unmeasurable = why; }
+}
+
+/**
+ * Who a failed request belongs to.
+ *
+ * Horizon answering badly is Horizon's business and is graded. The request
+ * never arriving, or arriving too fast, is ours and is not. Getting this split
+ * wrong in either direction is a real cost: blame the subject for our network
+ * and the kit publishes false findings; blame ourselves for a 500 and the kit
+ * hides a real one.
+ */
+function classify(status) {
+  if (status === 429) return 'ours';                      // we asked too fast
+  if (status === 503 || status === 504) return 'ours';    // gateway, not Horizon's answer
+  return 'subject';
+}
+
 async function getJson(url) {
-  const res = await fetch(url);
+  let res;
+  try {
+    res = await fetch(url);
+  } catch (e) {
+    // DNS, TLS, connection reset, timeout. The service may be perfectly well.
+    throw new Unmeasurable(`the request never completed: ${String(e.message ?? e).slice(0, 120)}`);
+  }
   if (res.status === 404) return { notFound: true, status: 404 };
-  if (!res.ok) throw new Error(`GET ${url} -> ${res.status}`);
+  if (!res.ok) {
+    if (classify(res.status) === 'ours') {
+      throw new Unmeasurable(`the service returned ${res.status}, which is about this run `
+        + 'rather than about the software under test');
+    }
+    throw new Error(`GET ${url} -> ${res.status}`);
+  }
   return res.json();
 }
 
@@ -98,7 +149,55 @@ export default {
       },
     };
 
-    return fn(api, fixture.transactions, fixture);
+    // Checked once, centrally, before any shape function runs.
+    //
+    // Every shape in this corpus names a transaction that was recorded on
+    // testnet, and testnet history is cleared to the genesis ledger a few times
+    // a year. The morning after such a reset, all of them are gone. Left to the
+    // individual shape functions, that morning produces a mess: the ones that
+    // test for a missing record report `absent`, which the grader reads as a
+    // silent omission by Horizon, and the ones that expect a list crash on an
+    // object that is not iterable. Either way the kit publishes findings against
+    // software that did nothing, for a network event it does not control.
+    //
+    // So the question is asked here instead. If the ledger no longer holds the
+    // transaction, there is no measurement to take and the kit says exactly
+    // that. A shape function never sees a vanished transaction at all.
+    // The rule is that every one of the fixture's transactions has to have
+    // vanished, not merely one of them. A reset clears the whole history, so
+    // all-gone is its signature. Some-gone is a different animal and belongs to
+    // the shape: H5 exists precisely to measure whether a fee-bumped
+    // transaction answers under both of its hashes, and treating one missing
+    // hash as unmeasurable there would hide the very thing it asks.
+    try {
+      const present = [];
+      for (const tx of fixture.transactions ?? []) {
+        const record = await api.transaction(tx.hash);
+        present.push(!record?.notFound);
+      }
+      if (present.length > 0 && !present.some(Boolean)) {
+        const hashes = fixture.transactions.map((t) => t.hash).join(', ');
+        return {
+          unmeasured: `${base} no longer holds ${present.length === 1 ? 'transaction' : 'any of the transactions'} `
+            + `${hashes}. Testnet history is cleared to the genesis ledger a few times a year, so `
+            + 'this is almost certainly a network reset rather than anything about the software '
+            + 'under test. The frozen fixture in this repository is unaffected, and the subjects '
+            + 'that read bytes rather than a service still answer.',
+        };
+      }
+    } catch (e) {
+      if (e.unmeasurable) return { unmeasured: e.unmeasurable };
+      throw e;
+    }
+
+    try {
+      return await fn(api, fixture.transactions, fixture);
+    } catch (e) {
+      // A fault of ours raised deeper in a shape function, for a request that
+      // this pre-check did not make.
+      if (e.unmeasurable) return { unmeasured: e.unmeasurable };
+      throw e;
+    }
   },
 };
 
@@ -131,7 +230,7 @@ const answers = {
 
   A4: async (api, txs) => {
     const tx = await api.transaction(txs[0].hash);
-    if (tx.notFound) return absent('Horizon serves no record under this hash');
+    if (tx.notFound) return vanished();
     const payer = tx.fee_account ?? tx.fee_bump_transaction?.fee_account ?? null;
     if (!payer) return absent('the transaction record names no separate fee account');
     // Horizon reports the inner transaction's hash on the fee-bump record.
@@ -261,7 +360,7 @@ const answers = {
 
   D5: async (api, txs) => {
     const tx = await api.transaction(txs[0].hash);
-    if (tx.notFound) return absent('Horizon serves no record under this hash');
+    if (tx.notFound) return vanished();
     const codes = tx.result_codes?.operations ?? [];
     if (!codes.length) {
       return absent(
@@ -338,7 +437,7 @@ const answers = {
 
   F1: async (api, txs) => {
     const tx = await api.transaction(txs[0].hash);
-    if (tx.notFound) return absent('Horizon serves no record under this hash');
+    if (tx.notFound) return vanished();
     return value({
       succeeded: Boolean(tx.successful),
       fee_charged_stroops: String(tx.fee_charged),
@@ -474,7 +573,7 @@ const answers = {
   X1: async (api, txs) => {
     const [outer, inner] = txs;
     const tx = await api.transaction(outer.hash);
-    if (tx.notFound) return absent('Horizon serves no record under this hash');
+    if (tx.notFound) return vanished();
     const ops = await api.operations(outer.hash);
     const payment = ops.find((op) => op.type === 'payment');
     if (!payment) return absent('no payment among the operation records');

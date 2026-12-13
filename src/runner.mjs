@@ -31,6 +31,20 @@ export async function loadCorpus() {
     const raw = await fs.readFile(path.join(root, 'corpus', 'disclosures.json'), 'utf8');
     disclosures = JSON.parse(raw).disclosures ?? {};
   } catch { /* nothing disclosed yet */ }
+  // Where the transactions came from, and how long the network will keep them.
+  // Provenance belongs on the page beside the numbers, not only in a file a
+  // reader has to go looking for.
+  let provenance = null;
+  try {
+    const raw = JSON.parse(
+      await fs.readFile(path.join(root, 'corpus', 'sources.json'), 'utf8'));
+    provenance = {
+      network: raw.network ?? null,
+      note: raw.note ?? null,
+      epoch: raw.testnet_epoch ?? null,
+      transactions: new Set(Object.values(raw.sources ?? {}).flat()).size,
+    };
+  } catch { /* the corpus check reports a missing sources file */ }
   const fixtures = {};
   const missing = [];
   const { createHash } = await import('node:crypto');
@@ -59,6 +73,7 @@ export async function loadCorpus() {
     fixtures,
     withdrawn,
     disclosures,
+    provenance,
     missing,
     corpus_digest: missing.length ? null : digest.digest('hex').slice(0, 16),
   };
@@ -142,6 +157,11 @@ export async function run({ subjects, corpus, shapeIds = null, skipped = [], onR
     }
   }
 
+  // Two verdicts are not measurements and must not be counted as such.
+  // `undefined` means the subject has no surface for the shape, so there was
+  // nothing to measure; `unmeasured` means the question could not be put at all.
+  // Counting either would inflate every figure on the page, and after a testnet
+  // reset it would inflate them by the whole of the Horizon column.
   const tally = cells.reduce((acc, c) => {
     acc[c.verdict] = (acc[c.verdict] ?? 0) + 1;
     return acc;
@@ -162,8 +182,8 @@ export async function run({ subjects, corpus, shapeIds = null, skipped = [], onR
     })),
     subjects_skipped: skipped,
     measurement: {
-      frozen: cells.filter((c) => c.source === 'frozen' && c.verdict !== 'undefined').length,
-      live: cells.filter((c) => c.source === 'live' && c.verdict !== 'undefined').length,
+      frozen: cells.filter((c) => c.source === 'frozen' && isMeasurement(c)).length,
+      live: cells.filter((c) => c.source === 'live' && isMeasurement(c)).length,
       live_subjects: subjects.filter((s) => s.needs_network).map((s) => s.id),
       note: 'Frozen measurements read bytes captured once and stored in this repository; they '
         + 'stay true as long as the bytes do. Live measurements were taken against a running '
@@ -174,11 +194,17 @@ export async function run({ subjects, corpus, shapeIds = null, skipped = [], onR
       crashed: tally.crashed ?? 0,
       wrong: tally.wrong ?? 0,
       undefined: tally.undefined ?? 0,
-      measured: cells.filter((c) => c.verdict !== 'undefined').length,
+      unmeasured: tally.unmeasured ?? 0,
+      measured: cells.filter(isMeasurement).length,
       cells: cells.length,
     },
     cells,
   };
+}
+
+/** A cell that actually put a question to the subject and got an answer. */
+function isMeasurement(cell) {
+  return cell.verdict !== 'undefined' && cell.verdict !== 'unmeasured';
 }
 
 /**
