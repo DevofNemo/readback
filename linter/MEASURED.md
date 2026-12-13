@@ -3,7 +3,7 @@
 A linter is worth exactly its false-positive rate. One that reports a hundred things
 teaches its operator to ignore all of them, and a check nobody reads finds nothing. So
 this was not written and shipped. It was written, pointed at a real indexer, and then
-corrected twice because the real indexer showed it was wrong.
+corrected three times because the real indexer showed it was wrong.
 
 Everything below is reproducible:
 
@@ -12,7 +12,7 @@ git clone --depth 1 https://github.com/stellar/wallet-backend /tmp/wallet-backen
 cd linter && go build -o readback-lint . && ./readback-lint /tmp/wallet-backend
 ```
 
-## The three runs
+## The four runs
 
 | | findings | what changed |
 | --- | --- | --- |

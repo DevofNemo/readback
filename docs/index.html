@@ -3,109 +3,216 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Readback</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
+  /* One idea runs through this page: agreement is quiet, and disagreement is
+     the only colour on it. A readback is checked by hearing the echo against
+     the original, so every measured value is set in the same monospace on the
+     same column, and a mismatch breaks the pattern rather than being
+     decorated. Nothing that agrees is green, because on an instrument a
+     correct reading is silence. */
   :root {
-    --bg: #fbfaf8; --fg: #1a1a1c; --soft: #6b6b73; --line: #e3e0d9;
-    --card: #ffffff; --accent: #1f5c4d;
-    --ok: #1f6f4a; --bad: #a3321f; --warn: #8a5a12; --idle: #8b8b93;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --bg: #fbfbfc; --surface: #ffffff; --fg: #15181d; --soft: #5e636d;
+    --line: #dde0e6; --rule: #eceef2;
+    /* The only hue on the page, reserved for a reading that disagrees. */
+    --signal: #b5331c;
+    --warn: #8a5a12; --idle: #9aa0aa;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
-      --card: #1a1a1e; --accent: #66c2a5;
-      --ok: #5fbd8c; --bad: #e0795f; --warn: #d6a44a; --idle: #6c6c76;
+      --bg: #0d0f12; --surface: #14171c; --fg: #e7e9ef; --soft: #8c929d;
+      --line: #242931; --rule: #1b1f25;
+      --signal: #ff7f61; --warn: #d6a44a; --idle: #656b76;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
-    --card: #1a1a1e; --accent: #66c2a5;
-    --ok: #5fbd8c; --bad: #e0795f; --warn: #d6a44a; --idle: #6c6c76;
+    --bg: #0d0f12; --surface: #14171c; --fg: #e7e9ef; --soft: #8c929d;
+    --line: #242931; --rule: #1b1f25;
+    --signal: #ff7f61; --warn: #d6a44a; --idle: #656b76;
     color-scheme: dark;
   }
-  body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.6; }
+  body {
+    background: var(--bg); color: var(--fg); font-family: var(--sans);
+    line-height: 1.6; font-variant-numeric: tabular-nums;
+  }
   .wrap {
-    max-width: 58rem; margin: 0 auto;
+    max-width: 68rem; margin: 0 auto;
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
-    padding-block: 2.5rem 4rem;
+    padding-block: 3rem 4rem;
   }
-  h1 { font-size: 1.9rem; letter-spacing: -0.02em; margin: 0 0 .3rem; text-wrap: balance; }
-  h2 { font-size: 1.15rem; margin: 2.6rem 0 .8rem; letter-spacing: -0.01em; }
-  p { margin: .7rem 0; max-width: 42rem; }
-  .lede { color: var(--soft); font-size: 1rem; max-width: 40rem; }
+
+  /* Masthead. The name, then the one sentence that is the whole argument. */
+  .mast { border-bottom: 2px solid var(--fg); padding-bottom: 1rem; }
+  h1 {
+    font-size: 2.1rem; font-weight: 600; letter-spacing: -0.03em;
+    margin: 0 0 .5rem; text-wrap: balance;
+  }
+  h2 {
+    font-size: 1rem; font-weight: 600; margin: 3rem 0 .8rem;
+    letter-spacing: .01em; padding-top: .9rem; border-top: 1px solid var(--line);
+  }
+  p { margin: .75rem 0; max-width: 40rem; }
+  .lede { color: var(--soft); font-size: 1.02rem; max-width: 38rem; margin: 0; }
+
+  /* Run metadata, set as an instrument's readout strip rather than as pills. */
   .runline {
-    display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin: 1.3rem 0 0;
-    font-family: var(--mono); font-size: .76rem; color: var(--soft);
+    display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; margin: 1.4rem 0 0;
+    font-family: var(--mono); font-size: .74rem; color: var(--soft);
   }
-  .runline span { border: 1px solid var(--line); border-radius: 999px; padding: .15rem .6rem; }
-  .tally { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.6rem 0; }
-  .tally div {
-    border: 1px solid var(--line); border-radius: 10px; padding: .6rem .9rem;
-    background: var(--card); min-width: 7rem;
+  .runline span { white-space: nowrap; }
+
+  /* Figures on a rule, not in boxes. The number carries the weight. */
+  .tally {
+    display: flex; flex-wrap: wrap; gap: 0 2.2rem; margin: 1.8rem 0 0;
+    border-top: 1px solid var(--line);
+    padding: .9rem 0 0;
   }
-  .tally b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
-  .tally small { color: var(--soft); font-size: .76rem; }
-  .mwrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  .tally div { min-width: 5.5rem; }
+  .tally b {
+    display: block; font-family: var(--mono); font-size: 1.7rem; font-weight: 500;
+    line-height: 1.1; letter-spacing: -0.02em;
+  }
+  .tally small {
+    display: block; color: var(--soft); font-size: .72rem; margin-top: .15rem;
+    letter-spacing: .02em;
+  }
+
+  .mwrap { overflow-x: auto; max-width: 100%; }
   table.matrix { border-collapse: collapse; width: 100%; font-size: .8rem; }
-  table.matrix th, table.matrix td { padding: .35rem .5rem; text-align: left; border-bottom: 1px solid var(--line); }
-  table.matrix th { font-weight: 600; font-size: .72rem; color: var(--soft); text-transform: uppercase; letter-spacing: .04em; }
-  td.sid { font-family: var(--mono); font-size: .74rem; white-space: nowrap; }
+  table.matrix th, table.matrix td {
+    padding: .4rem .6rem; text-align: left; border-bottom: 1px solid var(--rule);
+  }
+  table.matrix thead th { border-bottom: 1px solid var(--line); }
+  table.matrix th {
+    font-weight: 500; font-size: .68rem; color: var(--soft);
+    text-transform: uppercase; letter-spacing: .07em;
+  }
+  td.sid { font-family: var(--mono); font-size: .74rem; white-space: nowrap; color: var(--soft); }
   td.sname { color: var(--fg); }
-  tr.grp td { background: color-mix(in srgb, var(--accent) 7%, transparent); font-weight: 600; font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; color: var(--soft); }
-  .v { font-family: var(--mono); font-size: .68rem; padding: .1rem .4rem; border-radius: 4px; white-space: nowrap; }
-  .v.handled { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
-  .v.wrong { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
-  .v.crashed { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
-  .v.undefined { color: var(--idle); background: color-mix(in srgb, var(--idle) 10%, transparent); }
-  .v.unmeasured { color: var(--soft); background: color-mix(in srgb, var(--soft) 12%, transparent); border: 1px dashed color-mix(in srgb, var(--soft) 40%, transparent); }
-  .legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .78rem; color: var(--soft); margin: .6rem 0 .9rem; }
-  .finding { border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; margin: 1rem 0; background: var(--card); }
-  .finding .top { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: baseline; margin-bottom: .6rem; }
-  .fid { font-family: var(--mono); font-size: .74rem; color: var(--accent); }
+  tr.grp td {
+    border-bottom: 1px solid var(--line); padding-top: 1.1rem;
+    font-weight: 500; font-size: .68rem; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--soft);
+  }
+
+  /* A verdict is a word, not a badge. Only the one that disagrees is coloured,
+     and only it is weighted, so the eye finds it without reading the table. */
+  .v { font-family: var(--mono); font-size: .72rem; white-space: nowrap; }
+  .v.handled { color: var(--soft); }
+  .v.wrong { color: var(--signal); font-weight: 500; }
+  .v.crashed { color: var(--warn); }
+  .v.undefined { color: var(--idle); }
+  .v.unmeasured { color: var(--idle); font-style: italic; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; font-size: .76rem;
+    color: var(--soft); margin: .7rem 0 1rem;
+  }
+
+  /* A finding is marked by a rule in the signal colour down its edge. */
+  .finding {
+    border-left: 2px solid var(--line); padding: .2rem 0 .2rem 1.1rem;
+    margin: 1.6rem 0;
+  }
+  .finding.alert { border-left-color: var(--signal); }
+  .finding .top {
+    display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: baseline;
+    margin-bottom: .55rem;
+  }
+  .fid { font-family: var(--mono); font-size: .76rem; font-weight: 500; }
   .ftitle { font-weight: 600; }
   .tags { font-family: var(--mono); font-size: .7rem; color: var(--soft); }
-  .finding dl { display: grid; grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr); gap: .3rem .9rem; margin: 0; font-size: .85rem; }
-  .finding dt { color: var(--soft); font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; padding-top: .12rem; }
-  .finding dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-  .hash { font-family: var(--mono); font-size: .7rem; word-break: break-all; overflow-wrap: anywhere; color: var(--soft); }
-  .bad { color: var(--bad); }
-  .attest { border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; margin-top: 2.5rem;
-            font-family: var(--mono); font-size: .74rem; color: var(--soft); background: var(--card);
-            overflow-wrap: anywhere; }
-  .attest b { color: var(--fg); }
-  footer { margin-top: 2rem; font-size: .78rem; color: var(--soft); }
-  nav.pages { display: flex; flex-wrap: wrap; gap: .4rem .5rem; margin: 1.1rem 0 0; }
-  nav.pages a {
-    font-size: .8rem; text-decoration: none; color: var(--accent);
-    border: 1px solid var(--line); border-radius: 999px; padding: .2rem .7rem;
-    background: var(--card);
+  .finding dl {
+    display: grid; grid-template-columns: minmax(5.5rem, max-content) minmax(0, 1fr);
+    gap: .35rem 1rem; margin: 0; font-size: .86rem;
   }
-  nav.pages a:hover { border-color: var(--accent); }
-  .case { border: 1px solid var(--line); border-radius: 12px; background: var(--card);
-          padding: 1.1rem 1.2rem; margin: 1.2rem 0 0; }
-  .case .q { font-size: 1rem; margin: 0 0 .2rem; }
-  .case .tx { font-family: var(--mono); font-size: .68rem; color: var(--soft);
-              word-break: break-all; overflow-wrap: anywhere; margin-bottom: 1rem; }
-  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .7rem; }
-  .col { border: 1px solid var(--line); border-radius: 9px; padding: .7rem .8rem; min-width: 0; }
-  .col .who { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em;
-              color: var(--soft); margin-bottom: .3rem; }
-  .col .val { font-family: var(--mono); font-size: 1.05rem; overflow-wrap: anywhere; }
-  .col .val.bad { color: var(--bad); font-size: .88rem; }
-  .col .val.good { color: var(--ok); }
-  .col .note { font-size: .76rem; color: var(--soft); margin-top: .35rem; }
+  .finding dt {
+    color: var(--soft); font-size: .69rem; text-transform: uppercase;
+    letter-spacing: .07em; padding-top: .22rem;
+  }
+  .finding dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .finding p { max-width: 42rem; }
+  .hash {
+    font-family: var(--mono); font-size: .71rem; word-break: break-all;
+    overflow-wrap: anywhere; color: var(--soft);
+  }
+  .bad { color: var(--signal); }
+
+  .attest {
+    border-top: 1px solid var(--fg); padding: 1.1rem 0 0; margin-top: 3rem;
+    font-family: var(--mono); font-size: .73rem; color: var(--soft);
+    overflow-wrap: anywhere;
+  }
+  .attest b { color: var(--fg); font-weight: 500; }
+  footer { margin-top: 2rem; font-size: .76rem; color: var(--soft); }
+
+  nav.pages {
+    display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 1.3rem 0 0;
+    font-size: .8rem;
+  }
+  nav.pages a {
+    color: var(--soft); text-decoration: none;
+    border-bottom: 1px solid var(--line); padding-bottom: .1rem;
+  }
+  nav.pages a:hover { color: var(--fg); border-bottom-color: var(--fg); }
+
+  /* The readback itself. The ledger states a value; each reader echoes it. The
+     echoes are set on the same column in the same face, so one that disagrees
+     is visible as a break in the column before a word of it is read. */
+  .case { margin: 1.4rem 0 0; }
+  .case .q { font-size: 1.05rem; font-weight: 500; margin: 0 0 .25rem; max-width: 40rem; }
+  .case .tx {
+    font-family: var(--mono); font-size: .69rem; color: var(--soft);
+    word-break: break-all; overflow-wrap: anywhere; margin-bottom: 1.2rem;
+  }
+  .echo { border-top: 1px solid var(--line); }
+  .echo .row {
+    display: grid; grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+    gap: .2rem 1.2rem; padding: .75rem 0; border-bottom: 1px solid var(--rule);
+    align-items: baseline;
+  }
+  .echo .row.origin { border-bottom: 1px solid var(--line); }
+  .echo .who {
+    font-family: var(--mono); font-size: .72rem; color: var(--soft);
+    overflow-wrap: anywhere;
+  }
+  .echo .row.origin .who { color: var(--fg); }
+  .echo .said {
+    font-family: var(--mono); font-size: 1.1rem; overflow-wrap: anywhere;
+    letter-spacing: -0.01em;
+  }
+  .echo .row.origin .said { font-size: 1.45rem; font-weight: 500; }
+  .echo .said.off { color: var(--signal); font-weight: 500; }
+  .echo .note { grid-column: 2; font-size: .78rem; color: var(--soft); margin-top: .1rem; }
+  .echo .mark { font-family: var(--mono); font-size: .72rem; color: var(--soft); }
+  .echo .mark.off { color: var(--signal); }
+  /* On a narrow screen the two columns squeeze the value until the figure
+     wraps in the middle of itself, which destroys the one thing this layout is
+     for. Below that width the label sits above its value and the digits stay
+     together. */
+  @media (max-width: 34rem) {
+    .echo .row { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+    .echo .note { grid-column: 1; }
+    .echo .said { font-size: 1rem; }
+    .echo .row.origin .said { font-size: 1.2rem; }
+  }
 </style>
 <div class="wrap">
 
+<div class="mast">
 <h1>Readback</h1>
 <p class="lede">
   In aviation a readback is the instruction repeated back to the controller, so that a
   misunderstanding surfaces before it matters. This asks each piece of ledger-reading software to
   read the Stellar ledger back, and checks the readback against what the ledger itself recorded.
+  A reading that agrees is left in silence. The only colour on this page marks one that does not.
 </p>
+</div>
 
 <nav class="pages">
   <a href="hardening.html">Hardening guide</a>
@@ -125,7 +232,7 @@
   <span>51 shapes</span>
   <span>network testnet</span>
   <span>measured 119 of 255</span>
-  <span>2026-12-13T17:28:03Z</span>
+  <span>2026-12-13T17:39:54Z</span>
 </div>
 
 <p style="color:var(--soft);font-size:.86rem;max-width:42rem">
@@ -146,30 +253,43 @@
   
 </div>
 
-<h2>One transaction, two answers</h2>
+<h2>The clearance, and the readback</h2>
 <div class="case">
   <p class="q">How much was transferred by this account merge?</p>
   <div class="tx">e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f</div>
-  <div class="cols">
-    <div class="col">
-      <div class="who">What the ledger recorded</div>
-      <div class="val good">9999.9999900</div>
-      <div class="note">XLM, read from the transaction result with the canonical decoder.</div>
+  <div class="echo">
+    <div class="row origin">
+      <div class="who">the ledger</div>
+      <div>
+        <div class="said">9999.9999900</div>
+        <div class="note">XLM, read from the transaction result with the canonical decoder. This
+          is the value every reader below is repeating back.</div>
+      </div>
     </div>
-    <div class="col">
-      <div class="who">go-sdk, js-sdk, rust-xdr</div>
-      <div class="val good">9999.9999900</div>
-      <div class="note">3 decoders, all reach the amount in the result.</div>
+    <div class="row">
+      <div class="who">go-sdk · js-sdk · rust-xdr</div>
+      <div>
+        <div class="said">9999.9999900</div>
+        <div class="note"><span class="mark">matches</span> &middot; 3
+          decoders in three languages,
+          all reaching the amount in the result.</div>
+      </div>
     </div>
-    <div class="col">
+    <div class="row">
       <div class="who">ingest-sdk</div>
-      <div class="val good">9999.9999900</div>
-      <div class="note">The ingestion layer the ecosystem's indexers are built on derives the transfer, amount included.</div>
+      <div>
+        <div class="said">9999.9999900</div>
+        <div class="note"><span class="mark">matches</span> &middot; the ingestion layer the
+          ecosystem's own indexers are built on, deriving the transfer with its amount.</div>
+      </div>
     </div>
-    <div class="col">
+    <div class="row">
       <div class="who">horizon</div>
-      <div class="val bad">no amount at all</div>
-      <div class="note">The record names an account and a destination. There is no amount field on it.</div>
+      <div>
+        <div class="said off">no amount at all</div>
+        <div class="note"><span class="mark off">no readback</span> &middot; the record names an
+          account and a destination. There is no amount field on it to disagree with.</div>
+      </div>
     </div>
   </div>
 </div>
@@ -181,7 +301,7 @@
   times over.
 </p>
 <p>
-  The third column is the one worth a second look. ingest-sdk
+  The third line is the one worth a second look. ingest-sdk
   is not a third-party decoder: it is the ingestion library the same organisation publishes, the
   one wallet-backend and stellar-etl and most of the ecosystem's pipelines are built on. It
   derives this merge as a transfer and puts the amount in it. So the figure was never
@@ -537,7 +657,7 @@
 
 
 <h2>Findings</h2>
-<div class="finding">
+<div class="finding alert">
   <div class="top">
     <span class="fid">F-001</span>
     <span class="ftitle">Merge amount lives only in the result</span>
@@ -554,7 +674,7 @@
     <dt>disclosure</dt><dd>none &middot; Not yet reported. The account merge record carries no amount field.</dd>
   </dl>
 </div>
-<div class="finding">
+<div class="finding alert">
   <div class="top">
     <span class="fid">F-003</span>
     <span class="ftitle">Set-aside balance whose identity is only in the result</span>
@@ -571,7 +691,7 @@
     <dt>disclosure</dt><dd>none &middot; Not yet reported. The create record carries no balance id, which the result assigned.</dd>
   </dl>
 </div>
-<div class="finding">
+<div class="finding alert">
   <div class="top">
     <span class="fid">F-004</span>
     <span class="ftitle">Path payment through a pool to a muxed account</span>
@@ -588,7 +708,7 @@
     <dt>disclosure</dt><dd>none &middot; Not yet reported. A payment filled by a liquidity pool shows an empty path and no trades.</dd>
   </dl>
 </div>
-<div class="finding">
+<div class="finding alert">
   <div class="top">
     <span class="fid">F-005</span>
     <span class="ftitle">Trustline that cannot be closed because a pool references it</span>
