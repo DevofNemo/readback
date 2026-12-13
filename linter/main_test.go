@@ -1,0 +1,125 @@
+// Each check has to fire on the mistake and stay quiet on the correct version
+// of the same code. The pairs in testdata differ only in the thing being
+// checked, so a check that passes both tests is distinguishing the mistake
+// rather than recognising the subject matter.
+package main
+
+import (
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func analyse(t *testing.T, name string) []Finding {
+	t.Helper()
+	path := filepath.Join("testdata", name)
+	src, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("reading %s: %v", path, err)
+	}
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, path, src, parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatalf("parsing %s: %v", path, err)
+	}
+	return Analyse(fset, file, path)
+}
+
+func countOf(findings []Finding, check string) int {
+	n := 0
+	for _, f := range findings {
+		if f.Check == check {
+			n++
+		}
+	}
+	return n
+}
+
+func TestEachCheckFiresOnItsMistake(t *testing.T) {
+	cases := []struct {
+		file  string
+		check string
+	}{
+		{"unvalidated_bad.go", "unvalidated-field"},
+		{"recursion_bad.go", "uncapped-recursion"},
+		{"participants_bad.go", "participants-from-envelope"},
+	}
+	for _, c := range cases {
+		got := countOf(analyse(t, c.file), c.check)
+		if got == 0 {
+			t.Errorf("%s: %s did not fire", c.file, c.check)
+		}
+	}
+}
+
+func TestEachCheckStaysQuietOnCorrectCode(t *testing.T) {
+	cases := []struct {
+		file  string
+		check string
+	}{
+		{"unvalidated_good.go", "unvalidated-field"},
+		{"recursion_good.go", "uncapped-recursion"},
+		{"participants_good.go", "participants-from-envelope"},
+	}
+	for _, c := range cases {
+		if got := countOf(analyse(t, c.file), c.check); got != 0 {
+			t.Errorf("%s: %s fired %d time(s) on correct code", c.file, c.check, got)
+		}
+	}
+}
+
+func TestNoCheckFiresOnAnotherCheckSubject(t *testing.T) {
+	// A linter whose checks bleed into each other reports the same code three
+	// times and teaches its operator to ignore all three.
+	pairs := map[string]string{
+		"unvalidated_bad.go":  "unvalidated-field",
+		"recursion_bad.go":    "uncapped-recursion",
+		"participants_bad.go": "participants-from-envelope",
+	}
+	for file, own := range pairs {
+		for _, c := range Checks {
+			if c.ID == own {
+				continue
+			}
+			if got := countOf(analyse(t, file), c.ID); got != 0 {
+				t.Errorf("%s: %s fired %d time(s), which belongs to %s", file, c.ID, got, own)
+			}
+		}
+	}
+}
+
+func TestEveryFindingSaysHowToBeSure(t *testing.T) {
+	// A finding without that line is an accusation, which this tool does not
+	// make.
+	for _, file := range []string{"unvalidated_bad.go", "recursion_bad.go", "participants_bad.go"} {
+		for _, f := range analyse(t, file) {
+			if f.Says == "" {
+				t.Errorf("%s: a finding in %s says nothing", file, f.Function)
+			}
+			if f.ToBeSure == "" {
+				t.Errorf("%s: a finding in %s does not say how to be sure", file, f.Function)
+			}
+			if f.Confidence == "" {
+				t.Errorf("%s: a finding in %s states no confidence", file, f.Function)
+			}
+			if f.Line == 0 {
+				t.Errorf("%s: a finding in %s points at no line", file, f.Function)
+			}
+		}
+	}
+}
+
+func TestEveryCheckIsDescribedIncludingWhatItMisses(t *testing.T) {
+	// The limits are published with the checks, because a check whose blind
+	// spots are undocumented invites exactly the trust it cannot carry.
+	if len(Checks) != 3 {
+		t.Fatalf("the rfp names three mistakes, this tool describes %d", len(Checks))
+	}
+	for _, c := range Checks {
+		if c.Named == "" || c.Detects == "" || c.Misses == "" {
+			t.Errorf("%s is incompletely described", c.ID)
+		}
+	}
+}

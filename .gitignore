@@ -9,3 +9,6 @@ out/
 # Built external readers. Source is committed; binaries are not.
 readers/go/readback-go
 readers/rust/target/
+
+# The linter binary, built by `npm run build:lint`.
+linter/readback-lint

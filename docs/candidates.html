@@ -74,5 +74,13 @@
 <p><strong>Anything that needs mainnet.</strong> The corpus is captured from testnet on purpose. A shape that can only be built with real value is not worth a shape.</p>
 <p><strong>Malformed or invalid transactions.</strong> Every shape in this corpus is valid. Software that mishandles invalid input is a separate problem with a separate kind of test, and mixing the two would let a reader dismiss the whole corpus as fuzzing.</p>
 <p><strong>Performance.</strong> How fast something reads the ledger is not what this measures.</p>
+<h2>Linter checks for the next version</h2>
+<p>The linter covers the three mistakes the RFP names and nothing else. These were found while reading its output against a real indexer, and are recorded rather than added in a hurry, because a check shipped without measurements behind it is how a linter loses its audience.</p>
+<ul><li><strong>Indexing a decoded sequence with no length test.</strong> <code>entries[0]</code>, <code>[1]</code>, <code>[2]</code> on an</li></ul>
+<p>SCMap that arrived with fewer entries panics before any discriminant check matters. It is the same mistake as reading an arm without testing the discriminant, and the sharpest real example found so far combines both on one line.</p>
+<ul><li><strong>A guard established in a caller.</strong> Most of the residual findings in the</li></ul>
+<p><code>unvalidated-field</code> check are correct code whose guard sits one frame up. Following a call graph would separate them from the rest, and would turn the check from structural into something that needs the code to build.</p>
+<ul><li><strong>Recursion through two functions that call each other.</strong> The depth check sees direct</li></ul>
+<p>self-calls only, so a walk split across <code>walkVal</code> and <code>walkMap</code> passes it unnoticed.</p>
 </div>
 </html>

@@ -79,3 +79,20 @@ mishandles invalid input is a separate problem with a separate kind of test, and
 would let a reader dismiss the whole corpus as fuzzing.
 
 **Performance.** How fast something reads the ledger is not what this measures.
+
+## Linter checks for the next version
+
+The linter covers the three mistakes the RFP names and nothing else. These were found while
+reading its output against a real indexer, and are recorded rather than added in a hurry,
+because a check shipped without measurements behind it is how a linter loses its audience.
+
+- **Indexing a decoded sequence with no length test.** `entries[0]`, `[1]`, `[2]` on an
+  SCMap that arrived with fewer entries panics before any discriminant check matters. It is
+  the same mistake as reading an arm without testing the discriminant, and the sharpest real
+  example found so far combines both on one line.
+- **A guard established in a caller.** Most of the residual findings in the
+  `unvalidated-field` check are correct code whose guard sits one frame up. Following a
+  call graph would separate them from the rest, and would turn the check from structural
+  into something that needs the code to build.
+- **Recursion through two functions that call each other.** The depth check sees direct
+  self-calls only, so a walk split across `walkVal` and `walkMap` passes it unnoticed.

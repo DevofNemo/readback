@@ -104,6 +104,36 @@ jobs:
           name: offline-result
           path: /tmp/offline.json
 
+  linter:
+    name: the linter the rfp names
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      # Each check has to fire on its mistake and stay quiet on the correct
+      # version of the same code. A linter is worth its false-positive rate and
+      # nothing else, so these run before anything trusts its output.
+      - name: each check distinguishes the mistake from the fix
+        run: cd linter && go test ./...
+
+      - name: it runs over a repository it has never seen
+        run: |
+          cd linter && go build -o readback-lint .
+          git clone --depth 1 https://github.com/stellar/wallet-backend /tmp/subject
+          # Exit 1 means it found something, which is the normal case and not a
+          # failure of this job. Only a read or parse failure is.
+          ./readback-lint --json /tmp/subject > /tmp/lint.json || true
+          node -e "
+            const r = require('/tmp/lint.json');
+            if (r.files_scanned < 50) { console.error('scanned only ' + r.files_scanned + ' files'); process.exit(1); }
+            if ((r.files_skipped || []).length) { console.error('unparseable: ' + r.files_skipped.join(', ')); process.exit(1); }
+            console.log(r.files_scanned + ' files, ' + r.findings.length + ' findings');
+          "
+
   # Kept as its own job on purpose. It needs the public network and a public
   # service this project does not pay for, so it does not run on every pull
   # request, and a network failure here must not turn the corpus job red.

@@ -25,7 +25,10 @@
     "sightings": "node sightings/run.mjs",
     "coverage": "node scripts/coverage.mjs",
     "check:layout": "node scripts/check-layout.mjs",
-    "crosscheck": "node crosscheck/run.mjs"
+    "crosscheck": "node crosscheck/run.mjs",
+    "build:lint": "cd linter && go build -o readback-lint .",
+    "lint:checks": "cd linter && go run . --checks",
+    "test:lint": "cd linter && go test ./..."
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

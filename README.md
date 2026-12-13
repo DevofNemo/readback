@@ -74,6 +74,33 @@ These are API-level vectors rather than stored ledger bytes, because that is wha
 defects are: a comparison, an identifier parser and a conversion. They are kept in `sightings/`
 and reported apart from the corpus for that reason.
 
+## The linter
+
+The RFP names three mistakes a linter of indexer source should catch, and `linter/` catches
+those three and no others: trusting unvalidated fields, missing depth and size caps on
+recursive structures, and deriving participants from the envelope instead of the meta.
+
+```
+npm run build:lint
+linter/readback-lint ./path/to/your/indexer
+npm run lint:checks            # what each check sees, and what it cannot
+```
+
+It reads Go source with the standard library and nothing else: no build, no module
+resolution, no network, no dependency, so it runs over a repository it has never seen and
+over code that does not compile.
+
+A finding is a place where correctness depends on an assumption the tool cannot see
+established. It is not a defect, and every finding carries what it would take to be sure.
+Two of the checks are structural and one rests on naming, which each finding says of
+itself.
+
+It was corrected twice by being pointed at a real indexer: 136 findings on the first run
+against stellar/wallet-backend, 29 on the third, after the tool turned out not to know that
+a discriminant is not always called `Type`, that a package constructor is not a union read,
+and that a guard written on an ancestor counts. Those runs, what the remaining findings
+are, and what the tool still cannot see are in [linter/MEASURED.md](linter/MEASURED.md).
+
 ## Does this hold on the public network
 
 The corpus is built on testnet. Constructing fifty-one deliberate edge cases on the public
