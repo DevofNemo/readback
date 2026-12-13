@@ -1,0 +1,60 @@
+# Coverage
+
+What this corpus of 51 shapes reaches, measured by `npm run coverage`.
+
+## Per CAP
+
+Which protocol changes the corpus exercises. Every number here can be checked against
+Stellar's own protocol repository by hand.
+
+| CAP | shapes |
+| --- | --- |
+| CAP-15 | A4, H2, H5, X1 |
+| CAP-18 | D1, D4 |
+| CAP-21 | F2 |
+| CAP-23 | E3, E4, E5, H6, X4 |
+| CAP-27 | A1, A5, X1, X3 |
+| CAP-33 | E1, E2, E6, X2 |
+| CAP-35 | D2, D3, X2, X4 |
+| CAP-38 | C4, D5, H3, H4, X3 |
+| CAP-71 | G5 |
+| CAP-73 | G4 |
+| CAP-84 | A2 |
+| CAP-88 | F6 |
+
+## Other bases
+
+| basis | shapes |
+| --- | --- |
+| SAC | 1 shapes |
+| SEP-41 | 1 shapes |
+| Soroban | 2 shapes |
+| core | 18 shapes |
+
+## XDR union arms
+
+**121 of 493** arms that a
+transaction corpus could reach are reached by at least one fixture.
+Across every XDR definition in the protocol, including the ones no corpus of transactions
+can reach, it is 127 of 582.
+
+A union arm is a case in an XDR union: a payment operation, a pool-share trustline, a muxed
+account. Most readers break on an arm they have never seen, so the arms a corpus never
+exercises are an honest statement of what it does not test. Fifty-one transactions cannot
+reach most of the protocol, and the number is published so that is visible rather than
+implied.
+
+> Arms are matched by the field name the canonical decoder renders them under, which is how a
+> reader actually meets them. The narrower figure leaves out these definitions, which
+> describe things no transaction corpus can reach: Stellar-overlay.x, Stellar-SCP.x, Stellar-internal.x, Stellar-exporter.x, Stellar-contract-config-setting.x, Stellar-contract-spec.x, Stellar-contract-meta.x.
+
+> As a check on the denominator: an independent project reports 499 arms reachable from
+> LedgerCloseMeta at protocol 30, measured with its own parser. This one counts
+> 493. Two parsers written separately landing within six of
+> each other is the only assurance available that the figure means anything.
+
+> The first version of this script used a regular expression that required a union to be
+> named, which silently skipped every anonymous union, including the one holding every
+> operation type. It reported 292 arms where there are 582. The denominator of a coverage
+> number has to be right or the number is worse than no number, so it walks the braces now.
+

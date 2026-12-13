@@ -7,6 +7,8 @@
 // getTransaction method. A kit that took meta from Horizon alone would conclude
 // that half its corpus has no observable effect.
 
+import { transactionHash, ledgerSequence } from './validate.mjs';
+
 const DEFAULTS = {
   testnet: {
     horizon: 'https://horizon-testnet.stellar.org',
@@ -54,6 +56,7 @@ async function rpcCall(url, method, params) {
  * worked around.
  */
 export async function transactionXdr(hash, { horizon, rpc }) {
+  transactionHash(hash);
   const record = await getJson(`${horizon}/transactions/${hash}`);
 
   let meta = record.result_meta_xdr ?? null;
@@ -88,7 +91,7 @@ export async function transactionXdr(hash, { horizon, rpc }) {
 /** The header of one ledger, which is where the millisecond close time lives. */
 export async function ledgerHeaderXdr(sequence, { rpc }) {
   const result = await rpcCall(rpc, 'getLedgers', {
-    startLedger: Number(sequence),
+    startLedger: ledgerSequence(sequence),
     pagination: { limit: 1 },
   });
   const first = result?.ledgers?.[0];

@@ -97,6 +97,7 @@ const PAGES = [
   ['hardening.md', 'Indexer hardening guide'],
   ['candidates.md', 'Next version candidates'],
   ['corpus.md', 'The corpus'],
+  ['coverage.md', 'Coverage'],
   ['security.md', 'Reporting what this kit finds'],
 ];
 for (const [file, title] of PAGES) {

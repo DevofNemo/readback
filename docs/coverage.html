@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coverage - Readback</title>
+<style>
+  :root {
+    --bg: #fbfaf8; --fg: #1a1a1c; --soft: #6b6b73; --line: #e3e0d9;
+    --card: #ffffff; --accent: #1f5c4d;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+      --card: #1a1a1e; --accent: #66c2a5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121214; --fg: #ebeaf0; --soft: #9b9ba6; --line: #2b2b31;
+    --card: #1a1a1e; --accent: #66c2a5; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.65; }
+  .wrap {
+    max-width: 48rem; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 2.5rem 4rem;
+  }
+  h1 { font-size: 1.8rem; letter-spacing: -0.02em; margin: 0 0 1.2rem; text-wrap: balance; }
+  h2 { font-size: 1.15rem; margin: 2.4rem 0 .6rem; letter-spacing: -0.01em;
+       padding-top: .9rem; border-top: 1px solid var(--line); }
+  h3 { font-size: .98rem; margin: 1.6rem 0 .4rem; }
+  p { margin: .7rem 0; }
+  code { font-family: var(--mono); font-size: .85em; background: var(--card);
+         border: 1px solid var(--line); border-radius: 4px; padding: .05em .3em; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+        padding: .8rem 1rem; overflow-x: auto; }
+  pre code { background: none; border: 0; padding: 0; font-size: .82rem; }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; margin: 1rem 0;
+          display: block; overflow-x: auto; }
+  th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--line); min-width: 0; }
+  th { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); }
+  ul, ol { padding-left: 1.3rem; }
+  li { margin: .25rem 0; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+  nav { font-size: .82rem; color: var(--soft); margin-bottom: 1.6rem; }
+  img { max-width: 100%; }
+</style>
+<div class="wrap">
+<nav><a href="index.html">&larr; the latest report</a></nav>
+<h1>Coverage</h1>
+<p>What this corpus of 51 shapes reaches, measured by <code>npm run coverage</code>.</p>
+<h2>Per CAP</h2>
+<p>Which protocol changes the corpus exercises. Every number here can be checked against Stellar&#39;s own protocol repository by hand.</p>
+<table><thead><tr><th>CAP</th><th>shapes</th></tr></thead><tbody><tr><td>CAP-15</td><td>A4, H2, H5, X1</td></tr><tr><td>CAP-18</td><td>D1, D4</td></tr><tr><td>CAP-21</td><td>F2</td></tr><tr><td>CAP-23</td><td>E3, E4, E5, H6, X4</td></tr><tr><td>CAP-27</td><td>A1, A5, X1, X3</td></tr><tr><td>CAP-33</td><td>E1, E2, E6, X2</td></tr><tr><td>CAP-35</td><td>D2, D3, X2, X4</td></tr><tr><td>CAP-38</td><td>C4, D5, H3, H4, X3</td></tr><tr><td>CAP-71</td><td>G5</td></tr><tr><td>CAP-73</td><td>G4</td></tr><tr><td>CAP-84</td><td>A2</td></tr><tr><td>CAP-88</td><td>F6</td></tr></tbody></table>
+<h2>Other bases</h2>
+<table><thead><tr><th>basis</th><th>shapes</th></tr></thead><tbody><tr><td>SAC</td><td>1 shapes</td></tr><tr><td>SEP-41</td><td>1 shapes</td></tr><tr><td>Soroban</td><td>2 shapes</td></tr><tr><td>core</td><td>18 shapes</td></tr></tbody></table>
+<h2>XDR union arms</h2>
+<p><strong>121 of 493</strong> arms that a transaction corpus could reach are reached by at least one fixture. Across every XDR definition in the protocol, including the ones no corpus of transactions can reach, it is 127 of 582.</p>
+<p>A union arm is a case in an XDR union: a payment operation, a pool-share trustline, a muxed account. Most readers break on an arm they have never seen, so the arms a corpus never exercises are an honest statement of what it does not test. Fifty-one transactions cannot reach most of the protocol, and the number is published so that is visible rather than implied.</p>
+<p>&gt; Arms are matched by the field name the canonical decoder renders them under, which is how a &gt; reader actually meets them. The narrower figure leaves out these definitions, which &gt; describe things no transaction corpus can reach: Stellar-overlay.x, Stellar-SCP.x, Stellar-internal.x, Stellar-exporter.x, Stellar-contract-config-setting.x, Stellar-contract-spec.x, Stellar-contract-meta.x.</p>
+<p>&gt; As a check on the denominator: an independent project reports 499 arms reachable from &gt; LedgerCloseMeta at protocol 30, measured with its own parser. This one counts &gt; 493. Two parsers written separately landing within six of &gt; each other is the only assurance available that the figure means anything.</p>
+<p>&gt; The first version of this script used a regular expression that required a union to be &gt; named, which silently skipped every anonymous union, including the one holding every &gt; operation type. It reported 292 arms where there are 582. The denominator of a coverage &gt; number has to be right or the number is worse than no number, so it walks the braces now.</p>
+</div>

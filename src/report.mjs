@@ -278,7 +278,8 @@ ${findings.length === 0
   hardening guide: <a href="hardening.html">the hardening guide</a>. It is organised the way the
   mistakes happen rather than the way the protocol is documented, and every item names the shape
   that produced it so you can reproduce the failure before you fix it. Shapes considered and not
-  yet added are in <a href="candidates.html">the candidate queue</a>.
+  yet added are in <a href="candidates.html">the candidate queue</a>, and what the corpus does and
+  does not reach is measured in <a href="coverage.html">the coverage report</a>.
 </p>
 
 <h2>Withdrawn findings</h2>

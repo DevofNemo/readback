@@ -25,6 +25,11 @@ function inline(text) {
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
     // A link to a sibling markdown document points at its rendered page.
     const target = href.replace(/^(\.\/)?([^/:]+)\.md$/, '$2.html');
+    // Only http, https, mailto and relative paths become links. A javascript:
+    // or data: URL in a document this renders would otherwise become one.
+    if (/^[a-z][a-z0-9+.-]*:/i.test(target) && !/^(https?|mailto):/i.test(target)) {
+      return `${label} (${esc(target)})`;
+    }
     return `<a href="${esc(target)}">${label}</a>`;
   });
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');

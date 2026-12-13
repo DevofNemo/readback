@@ -19,6 +19,7 @@
 // network service under test. The corpus itself stays static.
 
 import { encodeStrkey } from '../strkey.mjs';
+import { transactionHash, numericId } from '../validate.mjs';
 
 const DEFAULT_HORIZON = process.env.READBACK_HORIZON ?? 'https://horizon-testnet.stellar.org';
 
@@ -38,6 +39,8 @@ function balanceIdToStrkey(hexForm) {
   }
   return hex;
 }
+
+const SHARED_CACHE = new Map();
 
 const unsupported = (why) => ({ unsupported: why });
 const absent = (why) => ({ absent: why });
@@ -71,18 +74,24 @@ export default {
     if (!fn) return unsupported('no adapter written for this shape');
 
     const base = DEFAULT_HORIZON;
-    const cache = new Map();
+    // One cache for the whole process, not one per shape. Several shapes share
+    // a transaction, and refetching it is both slower and ruder to a public
+    // service this project does not pay for.
+    const cache = SHARED_CACHE;
     const api = {
       base,
       async transaction(hash) {
         const key = cacheKey(hash, 'tx');
-        if (!cache.has(key)) cache.set(key, await getJson(`${base}/transactions/${hash}`));
+        if (!cache.has(key)) {
+          cache.set(key, await getJson(`${base}/transactions/${transactionHash(hash)}`));
+        }
         return cache.get(key);
       },
       async operations(hash) {
         const key = cacheKey(hash, 'ops');
         if (!cache.has(key)) {
-          const body = await getJson(`${base}/transactions/${hash}/operations?limit=200`);
+          const body = await getJson(
+            `${base}/transactions/${transactionHash(hash)}/operations?limit=200`);
           cache.set(key, body.notFound ? body : (body._embedded?.records ?? []));
         }
         return cache.get(key);
@@ -500,7 +509,7 @@ const answers = {
     }
     // The route is not on the operation record, so ask the trades endpoint
     // before concluding that it is not served at all.
-    const trades = await fetch(`${api.base}/operations/${op.id}/trades`)
+    const trades = await fetch(`${api.base}/operations/${numericId(op.id, 'operation id')}/trades`)
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
     const records = trades?._embedded?.records ?? [];

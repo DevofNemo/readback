@@ -18,6 +18,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { hexDigest } from '../src/validate.mjs';
 
 const run = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -37,6 +38,14 @@ if (!result.result_hash) {
   console.error('this result carries no result_hash; run `readback report` first');
   process.exit(1);
 }
+try {
+  // These two become command-line arguments. A hand-edited result file whose
+  // hash reads --help should stop here rather than reach the CLI.
+  hexDigest(result.result_hash, 'result_hash');
+} catch (e) {
+  console.error(e.message);
+  process.exit(1);
+}
 
 /**
  * The run id names which corpus ran against which software, and nothing about
@@ -53,6 +62,7 @@ const runId = createHash('sha256')
   ].sort().join('\n'))
   .digest('hex');
 
+hexDigest(runId, 'run id');
 console.log(`run id       ${runId}`);
 console.log(`result hash  ${result.result_hash}`);
 console.log(`contract     ${CONTRACT}`);

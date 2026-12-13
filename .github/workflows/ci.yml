@@ -47,6 +47,9 @@ jobs:
       - name: corpus is complete and self-consistent
         run: node scripts/check-corpus.mjs
 
+      - name: coverage is measured and published
+        run: node scripts/coverage.mjs
+
       # The offline subject needs no network, so the kit's own result is
       # reproducible on a clean runner. A changed verdict shows up here as a
       # changed result hash.
