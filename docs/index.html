@@ -90,7 +90,7 @@
   <span>51 shapes</span>
   <span>network testnet</span>
   <span>measured 88 of 102</span>
-  <span>2026-12-13T13:08:23Z</span>
+  <span>2026-12-13T13:20:52Z</span>
 </div>
 
 <div class="tally">
@@ -258,6 +258,25 @@
     <dt>the subject says</dt><dd class="bad">the stored record serves successful:false and result_codes:null, so a reader of the JSON cannot learn which operation failed or why without decoding result_xdr itself</dd>
     <dt>truth from</dt><dd>result.operations[0] -&gt; change_trust_result: op_cannot_delete</dd>
     <dt>evidence</dt><dd class="hash">f2b9db6c5360f96c69e1cfd23cc0fb53bb8d2440a469d9c62b2e3a001d60e647</dd>
+  </dl>
+</div>
+
+<h2>Withdrawn findings</h2>
+<p>A finding this project published and then withdrew stays here rather than being deleted.
+       A false accusation against somebody else’s software is the worst thing this kit can
+       produce, and hiding one is worse than making it.</p>
+<div class="finding">
+  <div class="top">
+    <span class="fid">F-002</span>
+    <span class="ftitle">withdrawn 2026-12-13</span>
+    <span class="tags">H5 &middot; horizon</span>
+  </div>
+  <dl>
+    <dt>claimed</dt><dd>That a fee-bumped transaction answers to two hashes and that Horizon does not index it under the inner one, so a user searching by the hash their own wallet showed them cannot find the transaction. Published with a verdict of wrong against Horizon.</dd>
+    <dt>measured</dt><dd>Both hashes resolve. A request for the fee-bump envelope hash returns HTTP 200 and a record whose hash field is that hash, and a request for the inner transaction hash returns HTTP 200 and a record whose hash field is the inner hash. Horizon indexes the transaction under both identities, which is correct behaviour.</dd>
+    <dt>why it was wrong</dt><dd>The claim was written from the shape of the problem rather than from a measurement. The two hashes are a real hazard for software in general, and the shape stays in the corpus for that reason, but Horizon handles it and should never have been marked as failing it.</dd>
+    <dt>evidence</dt><dd class="hash">84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a<br>35c9d253d48d1da6411fd106460663cd484af37169f580c710bffdcab1c0bcc3</dd>
+    <dt>reported</dt><dd>Nothing was reported, because there was nothing to report. The claim appeared only on this project&#39;s own report page, for a few hours, before the first machine measurement contradicted it.</dd>
   </dl>
 </div>
 

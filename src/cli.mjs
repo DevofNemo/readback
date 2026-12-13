@@ -139,4 +139,8 @@ if (args.command === 'report') {
   console.log(`wrote ${path.join(outDir, 'result.json')}`);
 }
 
-if (result.tally.wrong > 0) process.exitCode = 1;
+// `run` is the test command, so a disagreement makes it fail: that is what CI
+// and a pre-commit hook want. `report` is a build command, and a report that
+// contains findings is a report that did its job, so it exits zero and can be
+// chained with the steps that publish it.
+if (args.command === 'run' && result.tally.wrong > 0) process.exitCode = 1;

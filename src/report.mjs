@@ -207,6 +207,26 @@ ${findings.length === 0
 </div>`;
     }).join('\n')}
 
+<h2>Withdrawn findings</h2>
+${(corpus.withdrawn ?? []).length === 0
+    ? '<p>Nothing published by this project has been withdrawn.</p>'
+    : `<p>A finding this project published and then withdrew stays here rather than being deleted.
+       A false accusation against somebody else\u2019s software is the worst thing this kit can
+       produce, and hiding one is worse than making it.</p>\n${(corpus.withdrawn ?? []).map((w) => `<div class="finding">
+  <div class="top">
+    <span class="fid">${esc(w.id)}</span>
+    <span class="ftitle">withdrawn ${esc(w.withdrawn_on)}</span>
+    <span class="tags">${esc(w.shape)} &middot; ${esc(w.subject)}</span>
+  </div>
+  <dl>
+    <dt>claimed</dt><dd>${esc(w.claimed)}</dd>
+    <dt>measured</dt><dd>${esc(w.measured)}</dd>
+    <dt>why it was wrong</dt><dd>${esc(w.why_it_was_wrong)}</dd>
+    <dt>evidence</dt><dd class="hash">${(w.evidence ?? []).map(esc).join('<br>')}</dd>
+    <dt>reported</dt><dd>${esc(w.reported_note ?? (w.reported_to_maintainers ? 'yes' : 'no'))}</dd>
+  </dl>
+</div>`).join('\n')}`}
+
 <h2>Shapes with partial coverage</h2>
 ${shapes.filter((s) => corpus.fixtures[s.id]?.truth?.gap).length === 0
     ? '<p>Every shape in this run is captured in full.</p>'

@@ -14,6 +14,13 @@ const root = path.resolve(here, '..');
 
 export async function loadCorpus() {
   const doc = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
+  // Findings this project published and then withdrew. They travel with the
+  // corpus so that the report cannot forget them.
+  let withdrawn = [];
+  try {
+    const raw = await fs.readFile(path.join(root, 'corpus', 'withdrawn.json'), 'utf8');
+    withdrawn = JSON.parse(raw).withdrawn ?? [];
+  } catch { /* nothing withdrawn yet */ }
   const fixtures = {};
   const missing = [];
   const { createHash } = await import('node:crypto');
@@ -40,6 +47,7 @@ export async function loadCorpus() {
   return {
     ...doc,
     fixtures,
+    withdrawn,
     missing,
     corpus_digest: missing.length ? null : digest.digest('hex').slice(0, 16),
   };

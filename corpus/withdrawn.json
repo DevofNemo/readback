@@ -1,0 +1,20 @@
+{
+  "note": "Findings this project published and then withdrew. A withdrawn finding stays on the record rather than being deleted, because a false accusation against somebody else's software is the worst thing this kit can produce, and hiding one is worse than making it. Each entry says what was claimed, what the measurement actually shows, and why the claim was wrong.",
+  "withdrawn": [
+    {
+      "id": "F-002",
+      "withdrawn_on": "2026-12-13",
+      "shape": "H5",
+      "subject": "horizon",
+      "claimed": "That a fee-bumped transaction answers to two hashes and that Horizon does not index it under the inner one, so a user searching by the hash their own wallet showed them cannot find the transaction. Published with a verdict of wrong against Horizon.",
+      "measured": "Both hashes resolve. A request for the fee-bump envelope hash returns HTTP 200 and a record whose hash field is that hash, and a request for the inner transaction hash returns HTTP 200 and a record whose hash field is the inner hash. Horizon indexes the transaction under both identities, which is correct behaviour.",
+      "why_it_was_wrong": "The claim was written from the shape of the problem rather than from a measurement. The two hashes are a real hazard for software in general, and the shape stays in the corpus for that reason, but Horizon handles it and should never have been marked as failing it.",
+      "evidence": [
+        "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+        "35c9d253d48d1da6411fd106460663cd484af37169f580c710bffdcab1c0bcc3"
+      ],
+      "reported_to_maintainers": false,
+      "reported_note": "Nothing was reported, because there was nothing to report. The claim appeared only on this project's own report page, for a few hours, before the first machine measurement contradicted it."
+    }
+  ]
+}
