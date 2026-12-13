@@ -90,6 +90,24 @@ for (const id of Object.keys(checks)) {
   if (!ids.has(id)) note(`a check exists for ${id}, which is not in the register`);
 }
 
+// The hardening guide cites shapes by id. A citation to a shape that does not
+// exist, or to one that was removed, turns the guide into a page nobody can
+// check, so the references are verified rather than trusted.
+try {
+  const guide = await fs.readFile(path.join(root, 'docs', 'hardening.md'), 'utf8');
+  const cited = new Set([...guide.matchAll(/`([A-Z]\d+)`/g)].map((m) => m[1]));
+  for (const id of cited) {
+    if (!ids.has(id)) note(`the hardening guide cites ${id}, which is not in the register`);
+  }
+  const uncited = [...ids].filter((id) => !cited.has(id));
+  console.log(`guide cites ${cited.size} shapes, ${uncited.length} uncited`);
+  if (cited.size < ids.size / 2) {
+    note(`the hardening guide cites only ${cited.size} of ${ids.size} shapes`);
+  }
+} catch {
+  note('docs/hardening.md is missing, and the RFP this project answers names a hardening guide');
+}
+
 const extra = (await fs.readdir(path.join(root, 'corpus', 'fixtures')))
   .filter((f) => f.endsWith('.json'))
   .map((f) => f.replace(/\.json$/, ''))

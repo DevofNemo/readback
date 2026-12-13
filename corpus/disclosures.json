@@ -1,0 +1,22 @@
+{
+  "note": "Where each finding stands with the people who maintain the software it is about. SECURITY.md promises that a finding is reported before it is published, and this is where that promise is kept or visibly not kept. Status is one of: none, reported, acknowledged, fixed, held. 'held' means the finding looks exploitable rather than merely wrong and is deliberately not published yet.",
+  "statuses": ["none", "reported", "acknowledged", "fixed", "held"],
+  "disclosures": {
+    "H1/horizon": {
+      "status": "none",
+      "note": "Not yet reported. The account merge record carries no amount field."
+    },
+    "H6/horizon": {
+      "status": "none",
+      "note": "Not yet reported. The create record carries no balance id, which the result assigned."
+    },
+    "X3/horizon": {
+      "status": "none",
+      "note": "Not yet reported. A payment filled by a liquidity pool shows an empty path and no trades."
+    },
+    "D5/horizon": {
+      "status": "none",
+      "note": "Not yet reported. A stored failed transaction serves no operation result codes. The cause is recoverable from result_xdr, so this is the mildest of the four."
+    }
+  }
+}

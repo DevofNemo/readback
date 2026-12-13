@@ -90,7 +90,7 @@
   <span>51 shapes</span>
   <span>network testnet</span>
   <span>measured 110 of 204</span>
-  <span>2026-12-13T13:30:30Z</span>
+  <span>2026-12-13T13:36:05Z</span>
 </div>
 
 <div class="tally">
@@ -234,6 +234,8 @@
     <dt>the subject says</dt><dd class="bad">the account merge record names an account and a destination and carries no amount field at all, so the transferred balance cannot be read from it</dd>
     <dt>truth from</dt><dd>result.operations[0] -&gt; account_merge_result.success, an int64 of stroops</dd>
     <dt>evidence</dt><dd class="hash">e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f</dd>
+    <dt>reproduce</dt><dd class="hash">readback run --shape H1 --subject horizon</dd>
+    <dt>disclosure</dt><dd>none &middot; Not yet reported. The account merge record carries no amount field.</dd>
   </dl>
 </div>
 <div class="finding">
@@ -248,6 +250,8 @@
     <dt>the subject says</dt><dd class="bad">the create record carries no balance id, which the result assigned</dd>
     <dt>truth from</dt><dd>result.operations[0] -&gt; create_claimable_balance_result.balance_id, absent from the operation</dd>
     <dt>evidence</dt><dd class="hash">7251afc71eef698704990c478d42d0a9f7f858fde1164b5a6247ebc0027b879b</dd>
+    <dt>reproduce</dt><dd class="hash">readback run --shape H6 --subject horizon</dd>
+    <dt>disclosure</dt><dd>none &middot; Not yet reported. The create record carries no balance id, which the result assigned.</dd>
   </dl>
 </div>
 <div class="finding">
@@ -262,6 +266,8 @@
     <dt>the subject says</dt><dd class="bad">the operation record reports path [] and the trades endpoint returns no records, so the liquidity pool that filled this payment is not served anywhere</dd>
     <dt>truth from</dt><dd>result path_payment offers_claimed -&gt; liquidity_pool, and the envelope destination muxed id</dd>
     <dt>evidence</dt><dd class="hash">baadfd15b3e81d7325ce5e58d3ded6a94a149dba91995d167b1d8b2e3f2ef5de</dd>
+    <dt>reproduce</dt><dd class="hash">readback run --shape X3 --subject horizon</dd>
+    <dt>disclosure</dt><dd>none &middot; Not yet reported. A payment filled by a liquidity pool shows an empty path and no trades.</dd>
   </dl>
 </div>
 <div class="finding">
@@ -276,8 +282,19 @@
     <dt>the subject says</dt><dd class="bad">the stored record serves successful:false and result_codes:null, so a reader of the JSON cannot learn which operation failed or why without decoding result_xdr itself</dd>
     <dt>truth from</dt><dd>result.operations[0] -&gt; change_trust_result: op_cannot_delete</dd>
     <dt>evidence</dt><dd class="hash">f2b9db6c5360f96c69e1cfd23cc0fb53bb8d2440a469d9c62b2e3a001d60e647</dd>
+    <dt>reproduce</dt><dd class="hash">readback run --shape D5 --subject horizon</dd>
+    <dt>disclosure</dt><dd>none &middot; Not yet reported. A stored failed transaction serves no operation result codes. The cause is recoverable from result_xdr, so this is the mildest of the four.</dd>
   </dl>
 </div>
+
+<h2>What to do about it</h2>
+<p>
+  Everything this run turned up, and everything the corpus is built to catch, is written up as a
+  hardening guide: <a href="hardening.md">docs/hardening.md</a>. It is organised the way the
+  mistakes happen rather than the way the protocol is documented, and every item names the shape
+  that produced it so you can reproduce the failure before you fix it. Shapes considered and not
+  yet added are in <a href="candidates.md">docs/candidates.md</a>.
+</p>
 
 <h2>Withdrawn findings</h2>
 <p>A finding this project published and then withdrew stays here rather than being deleted.

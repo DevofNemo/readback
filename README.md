@@ -3,7 +3,9 @@
 A conformance test kit for software that reads the Stellar ledger.
 
 [Latest report](https://devofnemo.github.io/readback/) &middot;
+[The hardening guide](docs/hardening.md) &middot;
 [The corpus, shape by shape](docs/corpus.md) &middot;
+[Next version candidates](docs/candidates.md) &middot;
 [Reporting what this kit finds](SECURITY.md)
 
 Indexers, wallet backends, accounting systems and block explorers all answer questions about

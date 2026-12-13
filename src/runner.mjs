@@ -9,6 +9,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { grade, crashed } from './verdict.mjs';
 
+// The tool's own version, read from its manifest so the two cannot drift.
+const TOOL_VERSION = JSON.parse(
+  await fs.readFile(new URL('../package.json', import.meta.url), 'utf8')).version;
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 
@@ -17,10 +21,15 @@ export async function loadCorpus() {
   // Findings this project published and then withdrew. They travel with the
   // corpus so that the report cannot forget them.
   let withdrawn = [];
+  let disclosures = {};
   try {
     const raw = await fs.readFile(path.join(root, 'corpus', 'withdrawn.json'), 'utf8');
     withdrawn = JSON.parse(raw).withdrawn ?? [];
   } catch { /* nothing withdrawn yet */ }
+  try {
+    const raw = await fs.readFile(path.join(root, 'corpus', 'disclosures.json'), 'utf8');
+    disclosures = JSON.parse(raw).disclosures ?? {};
+  } catch { /* nothing disclosed yet */ }
   const fixtures = {};
   const missing = [];
   const { createHash } = await import('node:crypto');
@@ -48,6 +57,7 @@ export async function loadCorpus() {
     ...doc,
     fixtures,
     withdrawn,
+    disclosures,
     missing,
     corpus_digest: missing.length ? null : digest.digest('hex').slice(0, 16),
   };
@@ -110,8 +120,15 @@ export async function run({ subjects, corpus, shapeIds = null, onResult = null }
         subject_class: subject.subject_class,
         ...outcome,
         evidence: fixture.transactions[0]?.hash ?? null,
+        // A finding nobody can re-run is an assertion. This is the command.
+        reproduce: `readback run --shape ${shape.id} --subject ${subject.id}`,
         gap: fixture.truth.gap ?? null,
       };
+      if (outcome.verdict === 'wrong') {
+        const key = `${shape.id}/${subject.id}`;
+        cell.disclosure = corpus.disclosures?.[key]?.status ?? 'none';
+        cell.disclosure_note = corpus.disclosures?.[key]?.note ?? null;
+      }
       cells.push(cell);
       if (onResult) onResult(cell, shape, subject);
     }
@@ -124,6 +141,7 @@ export async function run({ subjects, corpus, shapeIds = null, onResult = null }
 
   return {
     kit: 'readback',
+    tool_version: TOOL_VERSION,
     corpus_version: corpus.version,
     corpus_digest: corpus.corpus_digest,
     shape_count: corpus.shapes.length,

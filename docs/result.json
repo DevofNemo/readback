@@ -1,12 +1,13 @@
 {
   "kit": "readback",
+  "tool_version": "0.1.0",
   "corpus_version": "0.1.0",
   "corpus_digest": "8420aa77b752ed08",
   "shape_count": 51,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-13T13:30:27.797Z",
-  "finished": "2026-12-13T13:30:30.524Z",
+  "started": "2026-12-13T13:36:02.930Z",
+  "finished": "2026-12-13T13:36:05.385Z",
   "subjects": [
     {
       "id": "go-sdk",
@@ -57,6 +58,7 @@
         "subaccount_id": "9876543210"
       },
       "evidence": "c2587220fa05c62027b9dd902c1f3b1fc3c02a6bf126e545d482d00e43e82fbe",
+      "reproduce": "readback run --shape A1 --subject go-sdk",
       "gap": null
     },
     {
@@ -73,6 +75,7 @@
         "subaccount_id": "9876543210"
       },
       "evidence": "c2587220fa05c62027b9dd902c1f3b1fc3c02a6bf126e545d482d00e43e82fbe",
+      "reproduce": "readback run --shape A1 --subject horizon",
       "gap": null
     },
     {
@@ -89,6 +92,7 @@
         "subaccount_id": "9876543210"
       },
       "evidence": "c2587220fa05c62027b9dd902c1f3b1fc3c02a6bf126e545d482d00e43e82fbe",
+      "reproduce": "readback run --shape A1 --subject js-sdk",
       "gap": null
     },
     {
@@ -105,6 +109,7 @@
         "subaccount_id": "9876543210"
       },
       "evidence": "c2587220fa05c62027b9dd902c1f3b1fc3c02a6bf126e545d482d00e43e82fbe",
+      "reproduce": "readback run --shape A1 --subject rust-xdr",
       "gap": null
     },
     {
@@ -116,6 +121,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "89094374d65fe6b80f4d817c43fc5b9d8d2264e2c0a59ca35838c7e2ad140e72",
+      "reproduce": "readback run --shape A2 --subject go-sdk",
       "gap": null
     },
     {
@@ -127,6 +133,7 @@
       "severity": "none",
       "detail": "a muxed contract address is a contract-side concept; Horizon serves no operation record naming it",
       "evidence": "89094374d65fe6b80f4d817c43fc5b9d8d2264e2c0a59ca35838c7e2ad140e72",
+      "reproduce": "readback run --shape A2 --subject horizon",
       "gap": null
     },
     {
@@ -143,6 +150,7 @@
         "multiplexing_id": "9223372036854775809"
       },
       "evidence": "89094374d65fe6b80f4d817c43fc5b9d8d2264e2c0a59ca35838c7e2ad140e72",
+      "reproduce": "readback run --shape A2 --subject js-sdk",
       "gap": null
     },
     {
@@ -154,6 +162,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "89094374d65fe6b80f4d817c43fc5b9d8d2264e2c0a59ca35838c7e2ad140e72",
+      "reproduce": "readback run --shape A2 --subject rust-xdr",
       "gap": null
     },
     {
@@ -165,6 +174,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "28eee3cef02eb657600fc47cf0d32e7a2823fda1db2800a8b4778abc166bb56b",
+      "reproduce": "readback run --shape A3 --subject go-sdk",
       "gap": null
     },
     {
@@ -191,6 +201,7 @@
         ]
       },
       "evidence": "28eee3cef02eb657600fc47cf0d32e7a2823fda1db2800a8b4778abc166bb56b",
+      "reproduce": "readback run --shape A3 --subject horizon",
       "gap": null
     },
     {
@@ -217,6 +228,7 @@
         ]
       },
       "evidence": "28eee3cef02eb657600fc47cf0d32e7a2823fda1db2800a8b4778abc166bb56b",
+      "reproduce": "readback run --shape A3 --subject js-sdk",
       "gap": null
     },
     {
@@ -228,6 +240,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "28eee3cef02eb657600fc47cf0d32e7a2823fda1db2800a8b4778abc166bb56b",
+      "reproduce": "readback run --shape A3 --subject rust-xdr",
       "gap": null
     },
     {
@@ -239,6 +252,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "reproduce": "readback run --shape A4 --subject go-sdk",
       "gap": null
     },
     {
@@ -257,6 +271,7 @@
         "fee_paid_by": "GCBWNLJ2YN5GJLRRXHW2LSJIIOO5RF3A6KOKRJ2B5NLEAIQJYVPVWFFO"
       },
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "reproduce": "readback run --shape A4 --subject horizon",
       "gap": null
     },
     {
@@ -275,6 +290,7 @@
         "fee_paid_by": "GCBWNLJ2YN5GJLRRXHW2LSJIIOO5RF3A6KOKRJ2B5NLEAIQJYVPVWFFO"
       },
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "reproduce": "readback run --shape A4 --subject js-sdk",
       "gap": null
     },
     {
@@ -286,6 +302,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "reproduce": "readback run --shape A4 --subject rust-xdr",
       "gap": null
     },
     {
@@ -302,6 +319,7 @@
         "subaccount_id": "555000111"
       },
       "evidence": "27b59a2633e035b1f33c4239145b78a52cdf09fd844f59f29d4e4fd60e0ab903",
+      "reproduce": "readback run --shape A5 --subject go-sdk",
       "gap": null
     },
     {
@@ -318,6 +336,7 @@
         "subaccount_id": "555000111"
       },
       "evidence": "27b59a2633e035b1f33c4239145b78a52cdf09fd844f59f29d4e4fd60e0ab903",
+      "reproduce": "readback run --shape A5 --subject horizon",
       "gap": null
     },
     {
@@ -334,6 +353,7 @@
         "subaccount_id": "555000111"
       },
       "evidence": "27b59a2633e035b1f33c4239145b78a52cdf09fd844f59f29d4e4fd60e0ab903",
+      "reproduce": "readback run --shape A5 --subject js-sdk",
       "gap": null
     },
     {
@@ -350,6 +370,7 @@
         "subaccount_id": "555000111"
       },
       "evidence": "27b59a2633e035b1f33c4239145b78a52cdf09fd844f59f29d4e4fd60e0ab903",
+      "reproduce": "readback run --shape A5 --subject rust-xdr",
       "gap": null
     },
     {
@@ -361,6 +382,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "664b0cd9a74c154e22dd4dc945f37f3ee2d2a29e3f0d07e4fb1d11767a4bc7e5",
+      "reproduce": "readback run --shape A6 --subject go-sdk",
       "gap": null
     },
     {
@@ -377,6 +399,7 @@
         "action_owner": "GADEJO6MUGNPYDCNJLTFEBBLXKOAMDKKUFAMG7WEHJN2XTLHOLHSZSKZ"
       },
       "evidence": "664b0cd9a74c154e22dd4dc945f37f3ee2d2a29e3f0d07e4fb1d11767a4bc7e5",
+      "reproduce": "readback run --shape A6 --subject horizon",
       "gap": null
     },
     {
@@ -393,6 +416,7 @@
         "action_owner": "GADEJO6MUGNPYDCNJLTFEBBLXKOAMDKKUFAMG7WEHJN2XTLHOLHSZSKZ"
       },
       "evidence": "664b0cd9a74c154e22dd4dc945f37f3ee2d2a29e3f0d07e4fb1d11767a4bc7e5",
+      "reproduce": "readback run --shape A6 --subject js-sdk",
       "gap": null
     },
     {
@@ -404,6 +428,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "664b0cd9a74c154e22dd4dc945f37f3ee2d2a29e3f0d07e4fb1d11767a4bc7e5",
+      "reproduce": "readback run --shape A6 --subject rust-xdr",
       "gap": null
     },
     {
@@ -420,6 +445,7 @@
         "stroops": "9223372036854775807"
       },
       "evidence": "2261d8744447cc8f0d540811221774d10767ff70152e5337028fa3837275646e",
+      "reproduce": "readback run --shape B1 --subject go-sdk",
       "gap": null
     },
     {
@@ -436,6 +462,7 @@
         "stroops": "9223372036854775807"
       },
       "evidence": "2261d8744447cc8f0d540811221774d10767ff70152e5337028fa3837275646e",
+      "reproduce": "readback run --shape B1 --subject horizon",
       "gap": null
     },
     {
@@ -452,6 +479,7 @@
         "stroops": "9223372036854775807"
       },
       "evidence": "2261d8744447cc8f0d540811221774d10767ff70152e5337028fa3837275646e",
+      "reproduce": "readback run --shape B1 --subject js-sdk",
       "gap": null
     },
     {
@@ -468,6 +496,7 @@
         "stroops": "9223372036854775807"
       },
       "evidence": "2261d8744447cc8f0d540811221774d10767ff70152e5337028fa3837275646e",
+      "reproduce": "readback run --shape B1 --subject rust-xdr",
       "gap": null
     },
     {
@@ -484,6 +513,7 @@
         "stroops": "1"
       },
       "evidence": "b8c75ee382081418b05e335434d097a565a066fd2c225025b8cf9b89465e2d19",
+      "reproduce": "readback run --shape B2 --subject go-sdk",
       "gap": null
     },
     {
@@ -500,6 +530,7 @@
         "stroops": "1"
       },
       "evidence": "b8c75ee382081418b05e335434d097a565a066fd2c225025b8cf9b89465e2d19",
+      "reproduce": "readback run --shape B2 --subject horizon",
       "gap": null
     },
     {
@@ -516,6 +547,7 @@
         "stroops": "1"
       },
       "evidence": "b8c75ee382081418b05e335434d097a565a066fd2c225025b8cf9b89465e2d19",
+      "reproduce": "readback run --shape B2 --subject js-sdk",
       "gap": null
     },
     {
@@ -532,6 +564,7 @@
         "stroops": "1"
       },
       "evidence": "b8c75ee382081418b05e335434d097a565a066fd2c225025b8cf9b89465e2d19",
+      "reproduce": "readback run --shape B2 --subject rust-xdr",
       "gap": null
     },
     {
@@ -550,6 +583,7 @@
         "price_n": 2147483647
       },
       "evidence": "daf5c7f410e4f667af1d6a4b03e8cfee172f3c001e2fe5a502caab2b2b6a65c0",
+      "reproduce": "readback run --shape B3 --subject go-sdk",
       "gap": null
     },
     {
@@ -568,6 +602,7 @@
         "price_d": 2147483646
       },
       "evidence": "daf5c7f410e4f667af1d6a4b03e8cfee172f3c001e2fe5a502caab2b2b6a65c0",
+      "reproduce": "readback run --shape B3 --subject horizon",
       "gap": null
     },
     {
@@ -586,6 +621,7 @@
         "price_d": 2147483646
       },
       "evidence": "daf5c7f410e4f667af1d6a4b03e8cfee172f3c001e2fe5a502caab2b2b6a65c0",
+      "reproduce": "readback run --shape B3 --subject js-sdk",
       "gap": null
     },
     {
@@ -604,6 +640,7 @@
         "price_n": 2147483647
       },
       "evidence": "daf5c7f410e4f667af1d6a4b03e8cfee172f3c001e2fe5a502caab2b2b6a65c0",
+      "reproduce": "readback run --shape B3 --subject rust-xdr",
       "gap": null
     },
     {
@@ -615,6 +652,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "a68653e9badf3e130132ccb2909afac90e4a4660e2b05abc57ad7040535f9b04",
+      "reproduce": "readback run --shape B4 --subject go-sdk",
       "gap": null
     },
     {
@@ -631,6 +669,7 @@
         "dest_min_stroops": "1"
       },
       "evidence": "a68653e9badf3e130132ccb2909afac90e4a4660e2b05abc57ad7040535f9b04",
+      "reproduce": "readback run --shape B4 --subject horizon",
       "gap": null
     },
     {
@@ -647,6 +686,7 @@
         "dest_min_stroops": "1"
       },
       "evidence": "a68653e9badf3e130132ccb2909afac90e4a4660e2b05abc57ad7040535f9b04",
+      "reproduce": "readback run --shape B4 --subject js-sdk",
       "gap": null
     },
     {
@@ -658,6 +698,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "a68653e9badf3e130132ccb2909afac90e4a4660e2b05abc57ad7040535f9b04",
+      "reproduce": "readback run --shape B4 --subject rust-xdr",
       "gap": null
     },
     {
@@ -674,6 +715,7 @@
         "total_stroops": "10000000000000000000"
       },
       "evidence": "641ab5d7b67b8e3aef6fbcd744c8432a38aed1461a603fc9b532e36d29ba552f",
+      "reproduce": "readback run --shape B5 --subject go-sdk",
       "gap": null
     },
     {
@@ -690,6 +732,7 @@
         "total_stroops": "10000000000000000000"
       },
       "evidence": "641ab5d7b67b8e3aef6fbcd744c8432a38aed1461a603fc9b532e36d29ba552f",
+      "reproduce": "readback run --shape B5 --subject horizon",
       "gap": null
     },
     {
@@ -706,6 +749,7 @@
         "total_stroops": "10000000000000000000"
       },
       "evidence": "641ab5d7b67b8e3aef6fbcd744c8432a38aed1461a603fc9b532e36d29ba552f",
+      "reproduce": "readback run --shape B5 --subject js-sdk",
       "gap": null
     },
     {
@@ -722,6 +766,7 @@
         "total_stroops": "10000000000000000000"
       },
       "evidence": "641ab5d7b67b8e3aef6fbcd744c8432a38aed1461a603fc9b532e36d29ba552f",
+      "reproduce": "readback run --shape B5 --subject rust-xdr",
       "gap": null
     },
     {
@@ -733,6 +778,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "9890385ec5d24bcbc1750e985ed649b1ffe715b6a93d4bb871016f26205c4de3",
+      "reproduce": "readback run --shape C1 --subject go-sdk",
       "gap": null
     },
     {
@@ -751,6 +797,7 @@
         "issuer": "GD7XMKPEABHSW2HJ2RBDVYEGKQLWZJ4WMUDA5VMWSWSDL4L3UATMZDNX"
       },
       "evidence": "9890385ec5d24bcbc1750e985ed649b1ffe715b6a93d4bb871016f26205c4de3",
+      "reproduce": "readback run --shape C1 --subject horizon",
       "gap": null
     },
     {
@@ -769,6 +816,7 @@
         "issuer": "GD7XMKPEABHSW2HJ2RBDVYEGKQLWZJ4WMUDA5VMWSWSDL4L3UATMZDNX"
       },
       "evidence": "9890385ec5d24bcbc1750e985ed649b1ffe715b6a93d4bb871016f26205c4de3",
+      "reproduce": "readback run --shape C1 --subject js-sdk",
       "gap": null
     },
     {
@@ -780,6 +828,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "9890385ec5d24bcbc1750e985ed649b1ffe715b6a93d4bb871016f26205c4de3",
+      "reproduce": "readback run --shape C1 --subject rust-xdr",
       "gap": null
     },
     {
@@ -791,6 +840,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "9b10c091dbd62c4182fe3ebc7e5eab0e728f1c0273bc31f614c92f7a77cc126b",
+      "reproduce": "readback run --shape C2 --subject go-sdk",
       "gap": null
     },
     {
@@ -809,6 +859,7 @@
         "is_native": false
       },
       "evidence": "9b10c091dbd62c4182fe3ebc7e5eab0e728f1c0273bc31f614c92f7a77cc126b",
+      "reproduce": "readback run --shape C2 --subject horizon",
       "gap": null
     },
     {
@@ -827,6 +878,7 @@
         "is_native": false
       },
       "evidence": "9b10c091dbd62c4182fe3ebc7e5eab0e728f1c0273bc31f614c92f7a77cc126b",
+      "reproduce": "readback run --shape C2 --subject js-sdk",
       "gap": null
     },
     {
@@ -838,6 +890,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "9b10c091dbd62c4182fe3ebc7e5eab0e728f1c0273bc31f614c92f7a77cc126b",
+      "reproduce": "readback run --shape C2 --subject rust-xdr",
       "gap": null
     },
     {
@@ -849,6 +902,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "2b43aa157e89bf38b3bcdac268d63877b860eea3b0a7c627aa1dfef6af86ce9b",
+      "reproduce": "readback run --shape C3 --subject go-sdk",
       "gap": null
     },
     {
@@ -871,6 +925,7 @@
         ]
       },
       "evidence": "2b43aa157e89bf38b3bcdac268d63877b860eea3b0a7c627aa1dfef6af86ce9b",
+      "reproduce": "readback run --shape C3 --subject horizon",
       "gap": null
     },
     {
@@ -893,6 +948,7 @@
         ]
       },
       "evidence": "2b43aa157e89bf38b3bcdac268d63877b860eea3b0a7c627aa1dfef6af86ce9b",
+      "reproduce": "readback run --shape C3 --subject js-sdk",
       "gap": null
     },
     {
@@ -904,6 +960,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "2b43aa157e89bf38b3bcdac268d63877b860eea3b0a7c627aa1dfef6af86ce9b",
+      "reproduce": "readback run --shape C3 --subject rust-xdr",
       "gap": null
     },
     {
@@ -915,6 +972,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "35061396d91e652cbcb0dcb4fc9c20962db8f9bcbc351e379e34446018f58a85",
+      "reproduce": "readback run --shape C4 --subject go-sdk",
       "gap": null
     },
     {
@@ -931,6 +989,7 @@
         "asset_type": "pool_share"
       },
       "evidence": "35061396d91e652cbcb0dcb4fc9c20962db8f9bcbc351e379e34446018f58a85",
+      "reproduce": "readback run --shape C4 --subject horizon",
       "gap": null
     },
     {
@@ -947,6 +1006,7 @@
         "asset_type": "pool_share"
       },
       "evidence": "35061396d91e652cbcb0dcb4fc9c20962db8f9bcbc351e379e34446018f58a85",
+      "reproduce": "readback run --shape C4 --subject js-sdk",
       "gap": null
     },
     {
@@ -958,6 +1018,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "35061396d91e652cbcb0dcb4fc9c20962db8f9bcbc351e379e34446018f58a85",
+      "reproduce": "readback run --shape C4 --subject rust-xdr",
       "gap": null
     },
     {
@@ -969,6 +1030,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "2af22e32a2f6d3c2dacff4ae1c874262d1e1ecdcaa3584def0a352ea7f12c221",
+      "reproduce": "readback run --shape C5 --subject go-sdk",
       "gap": null
     },
     {
@@ -991,6 +1053,7 @@
         ]
       },
       "evidence": "2af22e32a2f6d3c2dacff4ae1c874262d1e1ecdcaa3584def0a352ea7f12c221",
+      "reproduce": "readback run --shape C5 --subject horizon",
       "gap": null
     },
     {
@@ -1013,6 +1076,7 @@
         ]
       },
       "evidence": "2af22e32a2f6d3c2dacff4ae1c874262d1e1ecdcaa3584def0a352ea7f12c221",
+      "reproduce": "readback run --shape C5 --subject js-sdk",
       "gap": null
     },
     {
@@ -1024,6 +1088,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "2af22e32a2f6d3c2dacff4ae1c874262d1e1ecdcaa3584def0a352ea7f12c221",
+      "reproduce": "readback run --shape C5 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1035,6 +1100,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "73aa1d003ab7f52166226d89f4ea23637263becc45bf6e140a5998949a1f1bde",
+      "reproduce": "readback run --shape D1 --subject go-sdk",
       "gap": null
     },
     {
@@ -1046,6 +1112,7 @@
       "severity": "none",
       "detail": "the trustline flag state after the operation lives in the ledger entry changes, which Horizon does not serve",
       "evidence": "73aa1d003ab7f52166226d89f4ea23637263becc45bf6e140a5998949a1f1bde",
+      "reproduce": "readback run --shape D1 --subject horizon",
       "gap": null
     },
     {
@@ -1062,6 +1129,7 @@
         "state": "maintain_liabilities"
       },
       "evidence": "73aa1d003ab7f52166226d89f4ea23637263becc45bf6e140a5998949a1f1bde",
+      "reproduce": "readback run --shape D1 --subject js-sdk",
       "gap": null
     },
     {
@@ -1073,6 +1141,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "73aa1d003ab7f52166226d89f4ea23637263becc45bf6e140a5998949a1f1bde",
+      "reproduce": "readback run --shape D1 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1084,6 +1153,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "416ea8937e1d8ec2396579b273018c1e5a67c495da1c8781b23c5be3058bbb25",
+      "reproduce": "readback run --shape D2 --subject go-sdk",
       "gap": null
     },
     {
@@ -1102,6 +1172,7 @@
         "payment_present": false
       },
       "evidence": "416ea8937e1d8ec2396579b273018c1e5a67c495da1c8781b23c5be3058bbb25",
+      "reproduce": "readback run --shape D2 --subject horizon",
       "gap": null
     },
     {
@@ -1120,6 +1191,7 @@
         "payment_present": false
       },
       "evidence": "416ea8937e1d8ec2396579b273018c1e5a67c495da1c8781b23c5be3058bbb25",
+      "reproduce": "readback run --shape D2 --subject js-sdk",
       "gap": null
     },
     {
@@ -1131,6 +1203,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "416ea8937e1d8ec2396579b273018c1e5a67c495da1c8781b23c5be3058bbb25",
+      "reproduce": "readback run --shape D2 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1142,6 +1215,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "74474efa719819b346179593359c964432aeb48012e8556bd04897ff2e9bd5c2",
+      "reproduce": "readback run --shape D3 --subject go-sdk",
       "gap": null
     },
     {
@@ -1160,6 +1234,7 @@
         "claimed": false
       },
       "evidence": "74474efa719819b346179593359c964432aeb48012e8556bd04897ff2e9bd5c2",
+      "reproduce": "readback run --shape D3 --subject horizon",
       "gap": null
     },
     {
@@ -1178,6 +1253,7 @@
         "claimed": false
       },
       "evidence": "74474efa719819b346179593359c964432aeb48012e8556bd04897ff2e9bd5c2",
+      "reproduce": "readback run --shape D3 --subject js-sdk",
       "gap": null
     },
     {
@@ -1189,6 +1265,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "74474efa719819b346179593359c964432aeb48012e8556bd04897ff2e9bd5c2",
+      "reproduce": "readback run --shape D3 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1200,6 +1277,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "1c40d2de8b0dd856b46d3df504a60f79fe3dfe161d2649d745beb0a9f89d60b7",
+      "reproduce": "readback run --shape D4 --subject go-sdk",
       "gap": null
     },
     {
@@ -1211,6 +1289,7 @@
       "severity": "none",
       "detail": "the removal of the open offers appears only in the ledger entry changes, which Horizon does not serve",
       "evidence": "1c40d2de8b0dd856b46d3df504a60f79fe3dfe161d2649d745beb0a9f89d60b7",
+      "reproduce": "readback run --shape D4 --subject horizon",
       "gap": null
     },
     {
@@ -1227,6 +1306,7 @@
         "offers_removed": 1
       },
       "evidence": "1c40d2de8b0dd856b46d3df504a60f79fe3dfe161d2649d745beb0a9f89d60b7",
+      "reproduce": "readback run --shape D4 --subject js-sdk",
       "gap": null
     },
     {
@@ -1238,6 +1318,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "1c40d2de8b0dd856b46d3df504a60f79fe3dfe161d2649d745beb0a9f89d60b7",
+      "reproduce": "readback run --shape D4 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1249,6 +1330,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "f2b9db6c5360f96c69e1cfd23cc0fb53bb8d2440a469d9c62b2e3a001d60e647",
+      "reproduce": "readback run --shape D5 --subject go-sdk",
       "gap": null
     },
     {
@@ -1264,7 +1346,10 @@
       },
       "actual": null,
       "evidence": "f2b9db6c5360f96c69e1cfd23cc0fb53bb8d2440a469d9c62b2e3a001d60e647",
-      "gap": null
+      "reproduce": "readback run --shape D5 --subject horizon",
+      "gap": null,
+      "disclosure": "none",
+      "disclosure_note": "Not yet reported. A stored failed transaction serves no operation result codes. The cause is recoverable from result_xdr, so this is the mildest of the four."
     },
     {
       "shape": "D5",
@@ -1280,6 +1365,7 @@
         "closable": false
       },
       "evidence": "f2b9db6c5360f96c69e1cfd23cc0fb53bb8d2440a469d9c62b2e3a001d60e647",
+      "reproduce": "readback run --shape D5 --subject js-sdk",
       "gap": null
     },
     {
@@ -1291,6 +1377,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "f2b9db6c5360f96c69e1cfd23cc0fb53bb8d2440a469d9c62b2e3a001d60e647",
+      "reproduce": "readback run --shape D5 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1302,6 +1389,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "56d807084d9db71a1b811a4d99e746bb88c57b52376a2b739991a9587d77f2d5",
+      "reproduce": "readback run --shape D6 --subject go-sdk",
       "gap": null
     },
     {
@@ -1324,6 +1412,7 @@
         ]
       },
       "evidence": "56d807084d9db71a1b811a4d99e746bb88c57b52376a2b739991a9587d77f2d5",
+      "reproduce": "readback run --shape D6 --subject horizon",
       "gap": null
     },
     {
@@ -1346,6 +1435,7 @@
         ]
       },
       "evidence": "56d807084d9db71a1b811a4d99e746bb88c57b52376a2b739991a9587d77f2d5",
+      "reproduce": "readback run --shape D6 --subject js-sdk",
       "gap": null
     },
     {
@@ -1357,6 +1447,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "56d807084d9db71a1b811a4d99e746bb88c57b52376a2b739991a9587d77f2d5",
+      "reproduce": "readback run --shape D6 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1368,6 +1459,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "fed1bd777daf007fc551708649fb02517247d97c8f11a1461bbac588816e957c",
+      "reproduce": "readback run --shape E1 --subject go-sdk",
       "gap": null
     },
     {
@@ -1386,6 +1478,7 @@
         "reserve_paid_by": "GB6D7FGQOFCRG53OVSPVL2VPG3NPSRFQWW64MQI7LJIFEWM7YC3QHBOH"
       },
       "evidence": "fed1bd777daf007fc551708649fb02517247d97c8f11a1461bbac588816e957c",
+      "reproduce": "readback run --shape E1 --subject horizon",
       "gap": null
     },
     {
@@ -1404,6 +1497,7 @@
         "reserve_paid_by": "GB6D7FGQOFCRG53OVSPVL2VPG3NPSRFQWW64MQI7LJIFEWM7YC3QHBOH"
       },
       "evidence": "fed1bd777daf007fc551708649fb02517247d97c8f11a1461bbac588816e957c",
+      "reproduce": "readback run --shape E1 --subject js-sdk",
       "gap": null
     },
     {
@@ -1415,6 +1509,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "fed1bd777daf007fc551708649fb02517247d97c8f11a1461bbac588816e957c",
+      "reproduce": "readback run --shape E1 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1426,6 +1521,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "104d2c5bfb9978c7b7f1863c70e0d8efb9e036d240c230acea2993c69a3ac927",
+      "reproduce": "readback run --shape E2 --subject go-sdk",
       "gap": null
     },
     {
@@ -1442,6 +1538,7 @@
         "payment_present": false
       },
       "evidence": "104d2c5bfb9978c7b7f1863c70e0d8efb9e036d240c230acea2993c69a3ac927",
+      "reproduce": "readback run --shape E2 --subject horizon",
       "gap": null
     },
     {
@@ -1458,6 +1555,7 @@
         "payment_present": false
       },
       "evidence": "104d2c5bfb9978c7b7f1863c70e0d8efb9e036d240c230acea2993c69a3ac927",
+      "reproduce": "readback run --shape E2 --subject js-sdk",
       "gap": null
     },
     {
@@ -1469,6 +1567,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "104d2c5bfb9978c7b7f1863c70e0d8efb9e036d240c230acea2993c69a3ac927",
+      "reproduce": "readback run --shape E2 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1480,6 +1579,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "0f51ed88029596387e64936eb24a7d57f7422ff2ca8a906c7b05d9f0b51520e1",
+      "reproduce": "readback run --shape E3 --subject go-sdk",
       "gap": null
     },
     {
@@ -1504,6 +1604,7 @@
         ]
       },
       "evidence": "0f51ed88029596387e64936eb24a7d57f7422ff2ca8a906c7b05d9f0b51520e1",
+      "reproduce": "readback run --shape E3 --subject horizon",
       "gap": null
     },
     {
@@ -1528,6 +1629,7 @@
         ]
       },
       "evidence": "0f51ed88029596387e64936eb24a7d57f7422ff2ca8a906c7b05d9f0b51520e1",
+      "reproduce": "readback run --shape E3 --subject js-sdk",
       "gap": null
     },
     {
@@ -1539,6 +1641,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "0f51ed88029596387e64936eb24a7d57f7422ff2ca8a906c7b05d9f0b51520e1",
+      "reproduce": "readback run --shape E3 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1550,6 +1653,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "eb3170473327bf0730f324cdd6c142a68879239d6f1ed74abfde2da4d4f4bea9",
+      "reproduce": "readback run --shape E4 --subject go-sdk",
       "gap": null
     },
     {
@@ -1566,6 +1670,7 @@
         "balance_id": "BAAIQWXXHBD33FHTINE7AGIN65Z54O3OKBUSSKGWYOUB65TQG5DOKFPNXM"
       },
       "evidence": "eb3170473327bf0730f324cdd6c142a68879239d6f1ed74abfde2da4d4f4bea9",
+      "reproduce": "readback run --shape E4 --subject horizon",
       "gap": null
     },
     {
@@ -1582,6 +1687,7 @@
         "balance_id": "BAAIQWXXHBD33FHTINE7AGIN65Z54O3OKBUSSKGWYOUB65TQG5DOKFPNXM"
       },
       "evidence": "eb3170473327bf0730f324cdd6c142a68879239d6f1ed74abfde2da4d4f4bea9",
+      "reproduce": "readback run --shape E4 --subject js-sdk",
       "gap": null
     },
     {
@@ -1593,6 +1699,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "eb3170473327bf0730f324cdd6c142a68879239d6f1ed74abfde2da4d4f4bea9",
+      "reproduce": "readback run --shape E4 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1604,6 +1711,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "c9290fadad0d7f21e7a1e9360f113e88f84400103198eef038d5efe7c025bc60",
+      "reproduce": "readback run --shape E5 --subject go-sdk",
       "gap": null
     },
     {
@@ -1620,6 +1728,7 @@
         "predicate_depth": 3
       },
       "evidence": "c9290fadad0d7f21e7a1e9360f113e88f84400103198eef038d5efe7c025bc60",
+      "reproduce": "readback run --shape E5 --subject horizon",
       "gap": null
     },
     {
@@ -1636,6 +1745,7 @@
         "predicate_depth": 3
       },
       "evidence": "c9290fadad0d7f21e7a1e9360f113e88f84400103198eef038d5efe7c025bc60",
+      "reproduce": "readback run --shape E5 --subject js-sdk",
       "gap": null
     },
     {
@@ -1647,6 +1757,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "c9290fadad0d7f21e7a1e9360f113e88f84400103198eef038d5efe7c025bc60",
+      "reproduce": "readback run --shape E5 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1658,6 +1769,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "957ef2d54eca11ac4614f4b3a0c08804c54ce7b059892a674bf89d5fad9b322a",
+      "reproduce": "readback run --shape E6 --subject go-sdk",
       "gap": null
     },
     {
@@ -1674,6 +1786,7 @@
         "revoked_entry": "trust_line"
       },
       "evidence": "957ef2d54eca11ac4614f4b3a0c08804c54ce7b059892a674bf89d5fad9b322a",
+      "reproduce": "readback run --shape E6 --subject horizon",
       "gap": null
     },
     {
@@ -1690,6 +1803,7 @@
         "revoked_entry": "trust_line"
       },
       "evidence": "957ef2d54eca11ac4614f4b3a0c08804c54ce7b059892a674bf89d5fad9b322a",
+      "reproduce": "readback run --shape E6 --subject js-sdk",
       "gap": null
     },
     {
@@ -1701,6 +1815,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "957ef2d54eca11ac4614f4b3a0c08804c54ce7b059892a674bf89d5fad9b322a",
+      "reproduce": "readback run --shape E6 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1712,6 +1827,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "8cce6067a7546763a34fd3936f02f187f36a9ad669627d99ce12c6ab429428e9",
+      "reproduce": "readback run --shape F1 --subject go-sdk",
       "gap": null
     },
     {
@@ -1730,6 +1846,7 @@
         "fee_charged_stroops": "100"
       },
       "evidence": "8cce6067a7546763a34fd3936f02f187f36a9ad669627d99ce12c6ab429428e9",
+      "reproduce": "readback run --shape F1 --subject horizon",
       "gap": null
     },
     {
@@ -1748,6 +1865,7 @@
         "fee_charged_stroops": "100"
       },
       "evidence": "8cce6067a7546763a34fd3936f02f187f36a9ad669627d99ce12c6ab429428e9",
+      "reproduce": "readback run --shape F1 --subject js-sdk",
       "gap": null
     },
     {
@@ -1759,6 +1877,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "8cce6067a7546763a34fd3936f02f187f36a9ad669627d99ce12c6ab429428e9",
+      "reproduce": "readback run --shape F1 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1770,6 +1889,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "405b175d799b4b7d370f9eef64ec702ec3eaad59d664735958d04c1f36f7854c",
+      "reproduce": "readback run --shape F2 --subject go-sdk",
       "gap": null
     },
     {
@@ -1790,6 +1910,7 @@
         "extra_signers": 1
       },
       "evidence": "405b175d799b4b7d370f9eef64ec702ec3eaad59d664735958d04c1f36f7854c",
+      "reproduce": "readback run --shape F2 --subject horizon",
       "gap": null
     },
     {
@@ -1810,6 +1931,7 @@
         "extra_signers": 1
       },
       "evidence": "405b175d799b4b7d370f9eef64ec702ec3eaad59d664735958d04c1f36f7854c",
+      "reproduce": "readback run --shape F2 --subject js-sdk",
       "gap": null
     },
     {
@@ -1821,6 +1943,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "405b175d799b4b7d370f9eef64ec702ec3eaad59d664735958d04c1f36f7854c",
+      "reproduce": "readback run --shape F2 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1832,6 +1955,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "8fd65907a2ec4627df8d27581117996bd3617ab1eee49b0b0bf2fd830ecdcaa7",
+      "reproduce": "readback run --shape F3 --subject go-sdk",
       "gap": null
     },
     {
@@ -1848,6 +1972,7 @@
         "operation_count": 100
       },
       "evidence": "8fd65907a2ec4627df8d27581117996bd3617ab1eee49b0b0bf2fd830ecdcaa7",
+      "reproduce": "readback run --shape F3 --subject horizon",
       "gap": null
     },
     {
@@ -1864,6 +1989,7 @@
         "operation_count": 100
       },
       "evidence": "8fd65907a2ec4627df8d27581117996bd3617ab1eee49b0b0bf2fd830ecdcaa7",
+      "reproduce": "readback run --shape F3 --subject js-sdk",
       "gap": null
     },
     {
@@ -1875,6 +2001,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "8fd65907a2ec4627df8d27581117996bd3617ab1eee49b0b0bf2fd830ecdcaa7",
+      "reproduce": "readback run --shape F3 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1886,6 +2013,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "1e80b84702c58643fa772b099aa022b2e4f1828d9d2e1db3b2d2b7f826836ab5",
+      "reproduce": "readback run --shape F4 --subject go-sdk",
       "gap": null
     },
     {
@@ -1902,6 +2030,7 @@
         "to": "26749146218833923"
       },
       "evidence": "1e80b84702c58643fa772b099aa022b2e4f1828d9d2e1db3b2d2b7f826836ab5",
+      "reproduce": "readback run --shape F4 --subject horizon",
       "gap": null
     },
     {
@@ -1918,6 +2047,7 @@
         "to": "26749146218833923"
       },
       "evidence": "1e80b84702c58643fa772b099aa022b2e4f1828d9d2e1db3b2d2b7f826836ab5",
+      "reproduce": "readback run --shape F4 --subject js-sdk",
       "gap": null
     },
     {
@@ -1929,6 +2059,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "1e80b84702c58643fa772b099aa022b2e4f1828d9d2e1db3b2d2b7f826836ab5",
+      "reproduce": "readback run --shape F4 --subject rust-xdr",
       "gap": null
     },
     {
@@ -1940,6 +2071,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "35a88ac2f1141738ba50fed19bc451afd584048bb6a34575b0c8e2b6c1cb8bf9",
+      "reproduce": "readback run --shape F5 --subject go-sdk",
       "gap": null
     },
     {
@@ -1988,6 +2120,7 @@
         ]
       },
       "evidence": "35a88ac2f1141738ba50fed19bc451afd584048bb6a34575b0c8e2b6c1cb8bf9",
+      "reproduce": "readback run --shape F5 --subject horizon",
       "gap": null
     },
     {
@@ -2036,6 +2169,7 @@
         ]
       },
       "evidence": "35a88ac2f1141738ba50fed19bc451afd584048bb6a34575b0c8e2b6c1cb8bf9",
+      "reproduce": "readback run --shape F5 --subject js-sdk",
       "gap": null
     },
     {
@@ -2047,6 +2181,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "35a88ac2f1141738ba50fed19bc451afd584048bb6a34575b0c8e2b6c1cb8bf9",
+      "reproduce": "readback run --shape F5 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2058,6 +2193,7 @@
       "severity": "none",
       "detail": "the request carries no transactions",
       "evidence": null,
+      "reproduce": "readback run --shape F6 --subject go-sdk",
       "gap": null
     },
     {
@@ -2069,6 +2205,7 @@
       "severity": "none",
       "detail": "Horizon timestamps a transaction to the second in created_at and serves no millisecond close time",
       "evidence": null,
+      "reproduce": "readback run --shape F6 --subject horizon",
       "gap": null
     },
     {
@@ -2080,6 +2217,7 @@
       "severity": "none",
       "detail": "the millisecond close time lives in the ledger header, which this library does not expose through any transaction-level type",
       "evidence": null,
+      "reproduce": "readback run --shape F6 --subject js-sdk",
       "gap": null
     },
     {
@@ -2091,6 +2229,7 @@
       "severity": "none",
       "detail": "the request carries no transactions",
       "evidence": null,
+      "reproduce": "readback run --shape F6 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2102,6 +2241,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "fa8d0443411b0bdc92388f2363bc5edf25deaa03796288627f01614596131166",
+      "reproduce": "readback run --shape F7 --subject go-sdk",
       "gap": null
     },
     {
@@ -2113,6 +2253,7 @@
       "severity": "none",
       "detail": "Horizon serves no contract events",
       "evidence": "fa8d0443411b0bdc92388f2363bc5edf25deaa03796288627f01614596131166",
+      "reproduce": "readback run --shape F7 --subject horizon",
       "gap": null
     },
     {
@@ -2129,6 +2270,7 @@
         "transfer_events": 1
       },
       "evidence": "fa8d0443411b0bdc92388f2363bc5edf25deaa03796288627f01614596131166",
+      "reproduce": "readback run --shape F7 --subject js-sdk",
       "gap": null
     },
     {
@@ -2140,6 +2282,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "fa8d0443411b0bdc92388f2363bc5edf25deaa03796288627f01614596131166",
+      "reproduce": "readback run --shape F7 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2151,6 +2294,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "54e4f31501ecf88beaa071a2885b8fef4b40fa77f0f3f914f56098c9ba8724bd",
+      "reproduce": "readback run --shape F8 --subject go-sdk",
       "gap": null
     },
     {
@@ -2167,6 +2311,7 @@
         "bytes_hex": "00fffe01807fc000"
       },
       "evidence": "54e4f31501ecf88beaa071a2885b8fef4b40fa77f0f3f914f56098c9ba8724bd",
+      "reproduce": "readback run --shape F8 --subject horizon",
       "gap": null
     },
     {
@@ -2183,6 +2328,7 @@
         "bytes_hex": "00fffe01807fc000"
       },
       "evidence": "54e4f31501ecf88beaa071a2885b8fef4b40fa77f0f3f914f56098c9ba8724bd",
+      "reproduce": "readback run --shape F8 --subject js-sdk",
       "gap": null
     },
     {
@@ -2194,6 +2340,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "54e4f31501ecf88beaa071a2885b8fef4b40fa77f0f3f914f56098c9ba8724bd",
+      "reproduce": "readback run --shape F8 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2205,6 +2352,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "068a857ad5f75231b1af760ad937f07d11edf272a9de1f8099037a7dc3535d46",
+      "reproduce": "readback run --shape G1 --subject go-sdk",
       "gap": null
     },
     {
@@ -2216,6 +2364,7 @@
       "severity": "none",
       "detail": "Horizon serves no contract events",
       "evidence": "068a857ad5f75231b1af760ad937f07d11edf272a9de1f8099037a7dc3535d46",
+      "reproduce": "readback run --shape G1 --subject horizon",
       "gap": null
     },
     {
@@ -2232,6 +2381,7 @@
         "transfer_events": 1
       },
       "evidence": "068a857ad5f75231b1af760ad937f07d11edf272a9de1f8099037a7dc3535d46",
+      "reproduce": "readback run --shape G1 --subject js-sdk",
       "gap": null
     },
     {
@@ -2243,6 +2393,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "068a857ad5f75231b1af760ad937f07d11edf272a9de1f8099037a7dc3535d46",
+      "reproduce": "readback run --shape G1 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2254,6 +2405,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "ef01500ef06d788144cb521f32a87ffaa0bd69a08b2300ea8a63a534931b9911",
+      "reproduce": "readback run --shape G2 --subject go-sdk",
       "gap": null
     },
     {
@@ -2265,6 +2417,7 @@
       "severity": "none",
       "detail": "Horizon serves no Soroban authorization entries",
       "evidence": "ef01500ef06d788144cb521f32a87ffaa0bd69a08b2300ea8a63a534931b9911",
+      "reproduce": "readback run --shape G2 --subject horizon",
       "gap": null
     },
     {
@@ -2281,6 +2434,7 @@
         "authorized_by": "GBCDYC76QGG7DRNE5MWDLZ6BFRVQJLO76UNUFZXA622PUJOTC3GLADYI"
       },
       "evidence": "ef01500ef06d788144cb521f32a87ffaa0bd69a08b2300ea8a63a534931b9911",
+      "reproduce": "readback run --shape G2 --subject js-sdk",
       "gap": null
     },
     {
@@ -2292,6 +2446,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "ef01500ef06d788144cb521f32a87ffaa0bd69a08b2300ea8a63a534931b9911",
+      "reproduce": "readback run --shape G2 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2308,6 +2463,7 @@
         "amount": "9223372036854775808"
       },
       "evidence": "eb1c55f889f311a87c3ea253e8cad6eccb622ca5a212e78c3c84645be1f07934",
+      "reproduce": "readback run --shape G3 --subject go-sdk",
       "gap": null
     },
     {
@@ -2319,6 +2475,7 @@
       "severity": "none",
       "detail": "Horizon serves no contract call arguments",
       "evidence": "eb1c55f889f311a87c3ea253e8cad6eccb622ca5a212e78c3c84645be1f07934",
+      "reproduce": "readback run --shape G3 --subject horizon",
       "gap": null
     },
     {
@@ -2335,6 +2492,7 @@
         "amount": "9223372036854775808"
       },
       "evidence": "eb1c55f889f311a87c3ea253e8cad6eccb622ca5a212e78c3c84645be1f07934",
+      "reproduce": "readback run --shape G3 --subject js-sdk",
       "gap": null
     },
     {
@@ -2351,6 +2509,7 @@
         "amount": "9223372036854775808"
       },
       "evidence": "eb1c55f889f311a87c3ea253e8cad6eccb622ca5a212e78c3c84645be1f07934",
+      "reproduce": "readback run --shape G3 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2362,6 +2521,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "f9af7f02e73ec276a566ab20b8f969d93e9c922bd79808535ec872c3ecfb1fff",
+      "reproduce": "readback run --shape G4 --subject go-sdk",
       "gap": null
     },
     {
@@ -2373,6 +2533,7 @@
       "severity": "none",
       "detail": "the created entry appears only in the ledger entry changes, which Horizon does not serve",
       "evidence": "f9af7f02e73ec276a566ab20b8f969d93e9c922bd79808535ec872c3ecfb1fff",
+      "reproduce": "readback run --shape G4 --subject horizon",
       "gap": null
     },
     {
@@ -2389,6 +2550,7 @@
         "entries_created": 1
       },
       "evidence": "f9af7f02e73ec276a566ab20b8f969d93e9c922bd79808535ec872c3ecfb1fff",
+      "reproduce": "readback run --shape G4 --subject js-sdk",
       "gap": null
     },
     {
@@ -2400,6 +2562,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "f9af7f02e73ec276a566ab20b8f969d93e9c922bd79808535ec872c3ecfb1fff",
+      "reproduce": "readback run --shape G4 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2411,6 +2574,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "e7211bd1e78e5431179fa1ca1a8a8f22aa727761d822ce99f025213a3055fc56",
+      "reproduce": "readback run --shape G5 --subject go-sdk",
       "gap": null
     },
     {
@@ -2422,6 +2586,7 @@
       "severity": "none",
       "detail": "Horizon serves no Soroban authorization entries",
       "evidence": "e7211bd1e78e5431179fa1ca1a8a8f22aa727761d822ce99f025213a3055fc56",
+      "reproduce": "readback run --shape G5 --subject horizon",
       "gap": null
     },
     {
@@ -2452,6 +2617,7 @@
         ]
       },
       "evidence": "e7211bd1e78e5431179fa1ca1a8a8f22aa727761d822ce99f025213a3055fc56",
+      "reproduce": "readback run --shape G5 --subject js-sdk",
       "gap": null
     },
     {
@@ -2463,6 +2629,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "e7211bd1e78e5431179fa1ca1a8a8f22aa727761d822ce99f025213a3055fc56",
+      "reproduce": "readback run --shape G5 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2479,6 +2646,7 @@
         "amount_stroops": "99999999900"
       },
       "evidence": "e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f",
+      "reproduce": "readback run --shape H1 --subject go-sdk",
       "gap": null
     },
     {
@@ -2494,7 +2662,10 @@
       },
       "actual": null,
       "evidence": "e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f",
-      "gap": null
+      "reproduce": "readback run --shape H1 --subject horizon",
+      "gap": null,
+      "disclosure": "none",
+      "disclosure_note": "Not yet reported. The account merge record carries no amount field."
     },
     {
       "shape": "H1",
@@ -2510,6 +2681,7 @@
         "amount_stroops": "99999999900"
       },
       "evidence": "e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f",
+      "reproduce": "readback run --shape H1 --subject js-sdk",
       "gap": null
     },
     {
@@ -2526,6 +2698,7 @@
         "amount_stroops": "99999999900"
       },
       "evidence": "e69f7ac00941e981c5995312ab12901ae17bb35e6d325f1b337c947439ea355f",
+      "reproduce": "readback run --shape H1 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2542,6 +2715,7 @@
         "inner_fee_charged": "0"
       },
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "reproduce": "readback run --shape H2 --subject go-sdk",
       "gap": null
     },
     {
@@ -2553,6 +2727,7 @@
       "severity": "none",
       "detail": "the inner transaction object omits fee_charged, which the specification defines as always zero; the real fee is served as 200",
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "reproduce": "readback run --shape H2 --subject horizon",
       "gap": null
     },
     {
@@ -2569,6 +2744,7 @@
         "inner_fee_charged": "0"
       },
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "reproduce": "readback run --shape H2 --subject js-sdk",
       "gap": null
     },
     {
@@ -2585,6 +2761,7 @@
         "inner_fee_charged": "0"
       },
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "reproduce": "readback run --shape H2 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2601,6 +2778,7 @@
         "trade_count": 1
       },
       "evidence": "9111818282fa7ffc18433fde73460dfbc8d179513598d66f625566d8b4fa4cc9",
+      "reproduce": "readback run --shape H3 --subject go-sdk",
       "gap": "This capture carries a single atom type. A liquidity pool does not cross against the order book, so filling one operation from both at once needs a path whose hops differ in kind. The list structure and its union type are demonstrated; the mixed-type case is not yet captured."
     },
     {
@@ -2612,6 +2790,7 @@
       "severity": "none",
       "detail": "the trades that filled the operation are served on a separate trades endpoint rather than on the operation record",
       "evidence": "9111818282fa7ffc18433fde73460dfbc8d179513598d66f625566d8b4fa4cc9",
+      "reproduce": "readback run --shape H3 --subject horizon",
       "gap": "This capture carries a single atom type. A liquidity pool does not cross against the order book, so filling one operation from both at once needs a path whose hops differ in kind. The list structure and its union type are demonstrated; the mixed-type case is not yet captured."
     },
     {
@@ -2628,6 +2807,7 @@
         "trade_count": 1
       },
       "evidence": "9111818282fa7ffc18433fde73460dfbc8d179513598d66f625566d8b4fa4cc9",
+      "reproduce": "readback run --shape H3 --subject js-sdk",
       "gap": "This capture carries a single atom type. A liquidity pool does not cross against the order book, so filling one operation from both at once needs a path whose hops differ in kind. The list structure and its union type are demonstrated; the mixed-type case is not yet captured."
     },
     {
@@ -2644,6 +2824,7 @@
         "trade_count": 1
       },
       "evidence": "9111818282fa7ffc18433fde73460dfbc8d179513598d66f625566d8b4fa4cc9",
+      "reproduce": "readback run --shape H3 --subject rust-xdr",
       "gap": "This capture carries a single atom type. A liquidity pool does not cross against the order book, so filling one operation from both at once needs a path whose hops differ in kind. The list structure and its union type are demonstrated; the mixed-type case is not yet captured."
     },
     {
@@ -2655,6 +2836,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "d9941fd5939257417d1f4271a71743e3a8cc186baf6d0352bc2b208ef61f9969",
+      "reproduce": "readback run --shape H4 --subject go-sdk",
       "gap": null
     },
     {
@@ -2666,6 +2848,7 @@
       "severity": "none",
       "detail": "the two balance movements appear in the ledger entry changes, which Horizon does not serve",
       "evidence": "d9941fd5939257417d1f4271a71743e3a8cc186baf6d0352bc2b208ef61f9969",
+      "reproduce": "readback run --shape H4 --subject horizon",
       "gap": null
     },
     {
@@ -2682,6 +2865,7 @@
         "trustline_changes": 6
       },
       "evidence": "d9941fd5939257417d1f4271a71743e3a8cc186baf6d0352bc2b208ef61f9969",
+      "reproduce": "readback run --shape H4 --subject js-sdk",
       "gap": null
     },
     {
@@ -2693,6 +2877,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "d9941fd5939257417d1f4271a71743e3a8cc186baf6d0352bc2b208ef61f9969",
+      "reproduce": "readback run --shape H4 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2704,6 +2889,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "reproduce": "readback run --shape H5 --subject go-sdk",
       "gap": null
     },
     {
@@ -2722,6 +2908,7 @@
         "inner_hash": "35c9d253d48d1da6411fd106460663cd484af37169f580c710bffdcab1c0bcc3"
       },
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "reproduce": "readback run --shape H5 --subject horizon",
       "gap": null
     },
     {
@@ -2740,6 +2927,7 @@
         "inner_hash": "35c9d253d48d1da6411fd106460663cd484af37169f580c710bffdcab1c0bcc3"
       },
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "reproduce": "readback run --shape H5 --subject js-sdk",
       "gap": null
     },
     {
@@ -2751,6 +2939,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "84075754a01bcf2ece75ff4c044a38feb6af6db229927144b4ba274623f7b03a",
+      "reproduce": "readback run --shape H5 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2767,6 +2956,7 @@
         "balance_id": "BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6DGYDZWSZXQ6MPFPIBTPNE"
       },
       "evidence": "7251afc71eef698704990c478d42d0a9f7f858fde1164b5a6247ebc0027b879b",
+      "reproduce": "readback run --shape H6 --subject go-sdk",
       "gap": null
     },
     {
@@ -2782,7 +2972,10 @@
       },
       "actual": null,
       "evidence": "7251afc71eef698704990c478d42d0a9f7f858fde1164b5a6247ebc0027b879b",
-      "gap": null
+      "reproduce": "readback run --shape H6 --subject horizon",
+      "gap": null,
+      "disclosure": "none",
+      "disclosure_note": "Not yet reported. The create record carries no balance id, which the result assigned."
     },
     {
       "shape": "H6",
@@ -2798,6 +2991,7 @@
         "balance_id": "BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6DGYDZWSZXQ6MPFPIBTPNE"
       },
       "evidence": "7251afc71eef698704990c478d42d0a9f7f858fde1164b5a6247ebc0027b879b",
+      "reproduce": "readback run --shape H6 --subject js-sdk",
       "gap": null
     },
     {
@@ -2814,6 +3008,7 @@
         "balance_id": "BAAKDSMRAXH7FS7KFKYV6GTPUARRQP22ZOUX6DGYDZWSZXQ6MPFPIBTPNE"
       },
       "evidence": "7251afc71eef698704990c478d42d0a9f7f858fde1164b5a6247ebc0027b879b",
+      "reproduce": "readback run --shape H6 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2825,6 +3020,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "b33cd0d39656e4bf6b2a304f65800a5df736a6aa30050eb22844fb7eaf134c5d",
+      "reproduce": "readback run --shape X1 --subject go-sdk",
       "gap": null
     },
     {
@@ -2845,6 +3041,7 @@
         "subaccount_id": "1844674407370955161"
       },
       "evidence": "b33cd0d39656e4bf6b2a304f65800a5df736a6aa30050eb22844fb7eaf134c5d",
+      "reproduce": "readback run --shape X1 --subject horizon",
       "gap": null
     },
     {
@@ -2865,6 +3062,7 @@
         "subaccount_id": "1844674407370955161"
       },
       "evidence": "b33cd0d39656e4bf6b2a304f65800a5df736a6aa30050eb22844fb7eaf134c5d",
+      "reproduce": "readback run --shape X1 --subject js-sdk",
       "gap": null
     },
     {
@@ -2876,6 +3074,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "b33cd0d39656e4bf6b2a304f65800a5df736a6aa30050eb22844fb7eaf134c5d",
+      "reproduce": "readback run --shape X1 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2887,6 +3086,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "d4c9312239f0435a7a1864467d20d38d10e2583a7ecd7f7cccb7576ccc3f50a7",
+      "reproduce": "readback run --shape X2 --subject go-sdk",
       "gap": null
     },
     {
@@ -2903,6 +3103,7 @@
         "amount_stroops": "4000000000"
       },
       "evidence": "d4c9312239f0435a7a1864467d20d38d10e2583a7ecd7f7cccb7576ccc3f50a7",
+      "reproduce": "readback run --shape X2 --subject horizon",
       "gap": null
     },
     {
@@ -2919,6 +3120,7 @@
         "amount_stroops": "4000000000"
       },
       "evidence": "d4c9312239f0435a7a1864467d20d38d10e2583a7ecd7f7cccb7576ccc3f50a7",
+      "reproduce": "readback run --shape X2 --subject js-sdk",
       "gap": null
     },
     {
@@ -2930,6 +3132,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "d4c9312239f0435a7a1864467d20d38d10e2583a7ecd7f7cccb7576ccc3f50a7",
+      "reproduce": "readback run --shape X2 --subject rust-xdr",
       "gap": null
     },
     {
@@ -2941,6 +3144,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "baadfd15b3e81d7325ce5e58d3ded6a94a149dba91995d167b1d8b2e3f2ef5de",
+      "reproduce": "readback run --shape X3 --subject go-sdk",
       "gap": null
     },
     {
@@ -2959,7 +3163,10 @@
       },
       "actual": null,
       "evidence": "baadfd15b3e81d7325ce5e58d3ded6a94a149dba91995d167b1d8b2e3f2ef5de",
-      "gap": null
+      "reproduce": "readback run --shape X3 --subject horizon",
+      "gap": null,
+      "disclosure": "none",
+      "disclosure_note": "Not yet reported. A payment filled by a liquidity pool shows an empty path and no trades."
     },
     {
       "shape": "X3",
@@ -2981,6 +3188,7 @@
         ]
       },
       "evidence": "baadfd15b3e81d7325ce5e58d3ded6a94a149dba91995d167b1d8b2e3f2ef5de",
+      "reproduce": "readback run --shape X3 --subject js-sdk",
       "gap": null
     },
     {
@@ -2992,6 +3200,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "baadfd15b3e81d7325ce5e58d3ded6a94a149dba91995d167b1d8b2e3f2ef5de",
+      "reproduce": "readback run --shape X3 --subject rust-xdr",
       "gap": null
     },
     {
@@ -3003,6 +3212,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "7560093579fe036c858f136527c7e7e08264fcfddcc0bdc940b9efce0be077f5",
+      "reproduce": "readback run --shape X4 --subject go-sdk",
       "gap": null
     },
     {
@@ -3019,6 +3229,7 @@
         "created_by": "GC4GSFZ4TUVG5FKGUHDF5IDAQMO6YA2A3OECJHYO7RU4KJZPVBXFVUNC"
       },
       "evidence": "7560093579fe036c858f136527c7e7e08264fcfddcc0bdc940b9efce0be077f5",
+      "reproduce": "readback run --shape X4 --subject horizon",
       "gap": null
     },
     {
@@ -3035,6 +3246,7 @@
         "created_by": "GC4GSFZ4TUVG5FKGUHDF5IDAQMO6YA2A3OECJHYO7RU4KJZPVBXFVUNC"
       },
       "evidence": "7560093579fe036c858f136527c7e7e08264fcfddcc0bdc940b9efce0be077f5",
+      "reproduce": "readback run --shape X4 --subject js-sdk",
       "gap": null
     },
     {
@@ -3046,6 +3258,7 @@
       "severity": "none",
       "detail": "this reader covers the amount and result groups only",
       "evidence": "7560093579fe036c858f136527c7e7e08264fcfddcc0bdc940b9efce0be077f5",
+      "reproduce": "readback run --shape X4 --subject rust-xdr",
       "gap": null
     }
   ],

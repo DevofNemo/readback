@@ -1,0 +1,227 @@
+# Indexer hardening guide
+
+Everything here came out of running the corpus. Each item names the shape that produced it, so
+you can reproduce the failure before you fix it:
+
+```
+npx readback run --shape H1
+```
+
+The guide is organised the way the mistakes happen, not the way the protocol is documented. If
+you are hardening an existing indexer and want a reading order, start with the first three: they
+are the ones that quietly change numbers.
+
+## Read the result, not just the operation
+
+Some information exists only in the transaction result. An indexer that walks operations and
+stops there is not incomplete, it is wrong, because it reports a confident figure that is not
+the figure.
+
+**A failed transaction still charged a fee.** This is the most common of these errors in
+practice and the least often tested. A transaction can fail and the fee is taken anyway. An
+indexer that ingests only successful transactions reports fees short and balances long, and the
+gap widens with every failure. Ingest failures, and charge their fees. `F1`
+
+**An account merge has no amount.** The operation names a destination. The amount transferred is
+in the result, as `accountMergeResult.success`, an int64 of stroops. A reader that walks
+operations reports the transfer as zero, and the error equals the entire balance of the merged
+account. Horizon's own operation record carries no amount field at all, so an indexer built on
+that record inherits the gap. `H1`
+
+**A claimable balance gets its identity from the result.** The creating operation says who may
+claim it and under what conditions, but not which balance it is. The id is assigned in
+`createClaimableBalanceResult.success`. Nothing can be claimed without it, and Horizon's create
+record does not carry it. If you index claimable balances, take the id from the result or you
+have rows you cannot join. `H6`
+
+**A failed transaction still tells you why it failed, but only in the XDR.** A stored failed
+transaction may serve `successful: false` and nothing else about the cause. The per-operation
+codes are in `result_xdr`. If your pipeline records failures, decode the result rather than
+storing a boolean. `D5`
+
+**Fees are on the outer result.** For a fee-bumped transaction the inner result's `feeCharged`
+is a placeholder the specification fixes at zero for binary compatibility. The fee actually paid
+is on the envelope. Reading the inner field reports a transaction that cost nothing. `H2`
+
+## Keep amounts exact
+
+**Never let a float touch an amount.** The largest amount the ledger accepts is
+`9223372036854775807` stroops. Through a 64-bit float it comes back as
+`922337203685.4775391`, and there is no way back. Keep amounts as strings or big integers from
+decode to storage to display, and keep arithmetic off them until you have to. `B1`
+
+**A total is not a balance.** No single balance can exceed the 64-bit ceiling and the ledger
+enforces that. A transaction's total is not stored anywhere, so nothing enforces it. One
+hundred payments, each individually valid, can sum past the ceiling. If you compute "how much
+moved in this transaction", use wider arithmetic. In Go that means `big.Int`; in Rust, `i128`;
+in JavaScript, `BigInt`. `B5`
+
+**Contract amounts are twice as wide.** Classic amounts are int64; contract token amounts are
+i128. A contract transfer can legitimately carry a number above the classic ceiling. Storing
+every amount in a 64-bit column truncates it silently. The value is `hi << 64 | lo`, and reading
+`lo` alone loses everything above the boundary. `G3`
+
+**A price is a ratio, not a decimal.** Offers hold a price as two int32 fields. Dividing them to
+store a decimal loses the exact price. Keep `n` and `d`. `B3`
+
+## Zero and one are values, not absences
+
+**One stroop is a real payment.** The smallest representable amount is `1` stroop, which is
+`0.0000001`. Rounding or thresholding it away loses real movements. `B2`
+
+**A destination minimum of zero means zero, not unspecified.** A path payment that accepts any
+amount at all states that as a value. Treating it as absent and substituting a default changes
+what the sender agreed to. `B4`
+
+## Identity is not what it looks like
+
+**The account that did it is the operation's source, not the transaction's.** Any operation may
+carry its own source account. Attributing the effect to the transaction source credits the wrong
+account, and the error accumulates in every balance history built that way. `A3`
+
+**A muxed address carries a customer id that the result throws away.** The envelope's
+destination may be an `M` address holding a uint64 subaccount number. Several places report only
+the underlying `G` address, with the number stripped. For a custodian that number is the
+customer; losing it is not a display bug. Note also that the strkey byte order is the contract
+id or public key first and the identifier last, while the XDR struct is the other way round:
+feeding one to the other produces a well-formed address that names something else, with no
+error. An account merge can also land on a muxed address, and so can a path payment filled by a
+liquidity pool, where the route and the subaccount number live in two different places: the route
+in the result, the number only in the envelope. `A1` `A2` `A5` `X1` `X3`
+
+**A signature does not identify the actor.** An account can authorise another key to sign for
+it, so the signing key and the account that owns the action are not the same thing. Derive
+identity from the source account. `A6`
+
+**On the contract side, the authoriser is in the credentials.** A contract transfer moves the
+balance of whichever address authorised it, which is not necessarily the caller and is never the
+contract. The authorising address is in the operation's authorization entries. Note that the
+credentials union now has four arms, and the network records ordinary address authorisation as
+`SOROBAN_CREDENTIALS_ADDRESS_V2`, not the older single-address arm that most examples show. A
+reader that switches on the old arm and treats anything else as unknown fails on everyday
+contract calls. `G2`
+
+**Authorisation can be delegated.** A smart account may hold no key at all and approve by
+forwarding the decision to a delegate, which arrives as `SOROBAN_CREDENTIALS_ADDRESS_WITH_DELEGATES`
+carrying a recursive delegate tree. There is no signature on the account itself. `G5`
+
+## An asset is a code and an issuer, never a code
+
+**Two assets can share a code.** Same four characters, different issuers, both in one
+transaction. They are two assets. Keying on the code alone merges two balances, which is not a
+display problem but a way to credit someone with money that is not theirs. Always key on the
+pair. `C3`
+
+**An issued asset may be called XLM.** Anyone can issue an asset whose code is `XLM`. It is not
+the native asset. Decide nativeness from the asset type, never from the code. `C2`
+
+**Codes come in two widths and are text, not numbers.** One to four characters live in one XDR
+type, five to twelve in another, right-padded with zero bytes you must strip. A code of digits
+only is still text: parsing it as a number loses leading zeros and corrupts ordering. `C1` `C5`
+
+**A pool share has no issuer.** A trustline to a liquidity pool share names a pool, not an
+issuer. A schema that makes the issuer column non-null cannot store it, and a parser that
+assumes an issuer field crashes on it. `C4`
+
+## Balances change without payments
+
+**Clawback moves a balance with no payment anywhere.** An issuer can take back what it
+distributed. The balance falls and no payment record exists. Accounting built on the payments
+view misses every clawback, which for a regulated issuer is the one operation that must be in
+the audit trail. `D2` `X2`
+
+**A set-aside balance can vanish unclaimed.** A claimable balance can be clawed back before
+anyone claims it. A reader that assumes every claimable balance is eventually claimed or expires
+keeps a row that will never resolve. `D3` `X4`
+
+**A claim condition is a tree, not a date.** A claimable balance can name several claimants,
+each under its own predicate, and a predicate is recursive: `and` and `or` take arrays, `not`
+takes another predicate. Storing a single expiry per balance cannot represent it, and the party
+who may claim is not necessarily the party who created it. `E3` `E4` `E5`
+
+**A contract can create a balance with no classic operation.** A Stellar Asset Contract can open
+a trustline and create an account, so a balance and even an account entry can come into
+existence with no `change_trust` and no `create_account` anywhere. Following the operation list
+never shows it. It is in the ledger and absent from the record. `G4`
+
+**Sponsorship separates ownership from who paid.** The reserve behind an account or a trustline
+may belong to someone else, and sponsorship can be handed back later with no payment visible.
+Report the owner and the reserve holder as two different things, and do not cache the
+sponsorship from first sight. `E1` `E2` `E6`
+
+## Authorisation is a bitfield, not a boolean
+
+**There is a third state.** A trustline can be authorised, unauthorised, or authorised only to
+maintain its existing offers. Testing the first bit reports the third state as unauthorised. It
+is not unauthorised. `D1`
+
+**Revoking authorisation closes offers with no operation that says so.** When an issuer fully
+deauthorises a trustline, the account's open offers are pulled from the book. The operation
+result says only `success`. The removal appears only in the ledger entry changes. An indexer
+that tracks offers from operations keeps offers open forever that the ledger closed. `D4`
+
+**A trustline can be opened and authorised in one transaction.** Two operations, in order, with
+an unauthorised state in between. A reader that collapses a transaction to its final state loses
+the intermediate one, which matters whenever the order is the thing being audited. `D6`
+
+**A zero-balance trustline is not always closable.** If a liquidity pool share trustline stands
+on it, closing it is refused. An interface that offers the action based on the balance alone
+offers something that will fail. `D5`
+
+## The seam between the two worlds
+
+**Contract events have no matching operation.** Value moves through a transfer event with no
+classic payment anywhere in the transaction. A reader that walks operations never sees it. Read
+events independently of the operation list. `F7` `G1`
+
+**Exclude diagnostic events.** The meta carries transaction events, per-operation events, and
+diagnostic events. Diagnostics are a debugging channel, are not guaranteed to be present, and
+counting them inflates any answer about what a transaction emitted. We got this wrong in our own
+harness first. `F7`
+
+## Things that are simply not where you expect
+
+**Transaction meta is not always served.** The Horizon instance this corpus was captured against
+returns `result_meta_xdr: null` on every transaction tested, while still returning the result
+and the fee meta. The Soroban RPC `getTransaction` method returns it. Anything that derives
+truth from ledger entry changes has to take them from the RPC, or capture them at submission
+time. Several shapes in this corpus are unanswerable from Horizon alone for exactly this reason.
+
+**A fee-bumped transaction has two hashes.** The envelope hash and the inner transaction hash.
+Both identify it and a user's wallet may show either. Index both. Horizon does. `H5` `A4`
+
+**One operation can produce many effects, of mixed kinds.** An offer or path payment returns a
+variable-length list of claimed trades whose entries are a union of types, including liquidity
+pool fills. Taking the first and dropping the rest, or skipping a type you do not recognise,
+undercounts volume. `H3`
+
+**A pool deposit moves two balances and the pool at once.** One operation, three ledger entries
+changed. `H4`
+
+**Sequence numbers are not contiguous.** A bump can jump the sequence arbitrarily far forward.
+A reader that waits for the gap to fill waits forever. `F4`
+
+**Absent, empty and present are three states.** A memo may be absent, present but empty text, or
+a hash. Collapsing the first two into one breaks any exchange that matches customers on memos.
+The same applies to data entry values, which are raw bytes and not text: forcing them through a
+string decoder either crashes or corrupts them. `F5` `F8`
+
+**Preconditions exist and are usually dropped.** Minimum sequence age, ledger gap and extra
+signers are real fields that most readers never surface. `F2`
+
+**Close times are milliseconds now.** Protocol 30 added `closeTimeMs` to the ledger header. The
+legacy whole-second field is that value truncated. Ordering transactions within a ledger by the
+second-resolution field loses the order. `F6`
+
+**One hundred operations is the ceiling, and it is reachable.** Pagination that silently stops
+short of it drops real operations. `F3`
+
+## What this guide does not tell you
+
+Nothing here is a vulnerability report. These are places where a reasonable reading of the
+ledger produces a wrong answer, which is a different thing from a way to steal money. If running
+the corpus against your own software turns up something that looks exploitable rather than
+merely wrong, see [SECURITY.md](../SECURITY.md) before publishing it anywhere.
+
+Nothing here was measured against your indexer either. The corpus is static and the adapter is
+twenty lines; measuring it is cheaper than reading this page twice.

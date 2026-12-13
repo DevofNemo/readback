@@ -227,9 +227,20 @@ ${findings.length === 0
     <dt>the subject says</dt><dd class="bad">${esc(c.detail ?? JSON.stringify(c.actual))}</dd>
     <dt>truth from</dt><dd>${esc(shape.truth)}</dd>
     <dt>evidence</dt><dd class="hash">${esc(c.evidence)}</dd>
+    <dt>reproduce</dt><dd class="hash">${esc(c.reproduce)}</dd>
+    <dt>disclosure</dt><dd>${esc(c.disclosure ?? 'none')}${c.disclosure_note ? ` &middot; ${esc(c.disclosure_note)}` : ''}</dd>
   </dl>
 </div>`;
     }).join('\n')}
+
+<h2>What to do about it</h2>
+<p>
+  Everything this run turned up, and everything the corpus is built to catch, is written up as a
+  hardening guide: <a href="hardening.md">docs/hardening.md</a>. It is organised the way the
+  mistakes happen rather than the way the protocol is documented, and every item names the shape
+  that produced it so you can reproduce the failure before you fix it. Shapes considered and not
+  yet added are in <a href="candidates.md">docs/candidates.md</a>.
+</p>
 
 <h2>Withdrawn findings</h2>
 ${(corpus.withdrawn ?? []).length === 0
