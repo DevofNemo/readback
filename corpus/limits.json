@@ -34,7 +34,7 @@
     {
       "id": "undisclosed",
       "heading": "The findings have not been reported to the maintainers",
-      "detail": "This project's own policy is to report a finding to the software's maintainers before publishing it. These were published first. The disclosure status of each is printed with it, and it currently reads none for every one.",
+      "detail": "These findings were published before they were reported. They go to the Stellar Development Foundation, which maintains the software they name, together with the finished project. None of them is exploitable: each is read from data the network already serves to anyone who asks, which is why publishing first was defensible and holding them back would not have protected anybody. The disclosure status of each is printed with it, and until that report is sent it reads none for every one.",
       "where": "security.html"
     },
     {

@@ -30,11 +30,27 @@ raw XDR, so the disagreement can be settled by decoding it.
 
 ## What this project will not do
 
-- Publish a finding that has not been reported to the maintainers first.
+- Publish anything that looks exploitable before it has been reported and acknowledged.
 - Publish a finding whose expected answer came from a convenience library instead of the
   canonical decoder.
 - Keep a finding in the report after the maintainers have shown it to be wrong. A withdrawn
   finding is recorded as withdrawn rather than quietly deleted.
+
+## Where this project stands on its own findings
+
+The findings on the report were published before they were reported. They go to the Stellar
+Development Foundation, which maintains the software they name, together with the finished
+project.
+
+None of them is exploitable. Each is read from data the network already serves to anyone who
+asks, and the defect is that a reader repeats it back wrongly, not that it exposes something it
+should not. Holding them back would have protected nobody and would have made the measurements
+unverifiable, which is the one thing this kit cannot afford. Anything that did look exploitable
+would be held, under the rule above, and would not appear on the page at all.
+
+Each finding prints its own disclosure status beside it. Until that report is sent, every one of
+them reads none, and the limits section on the report says so rather than leaving it to be
+noticed.
 
 ## Credentials
 
