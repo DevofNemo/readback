@@ -45,15 +45,32 @@ test('every compared key exists in the captured answer', () => {
   }
 });
 
-test('a shape with partial coverage says so', () => {
-  // H3 is captured with a single claim atom type rather than mixed types. That
-  // is recorded as a gap, and the test exists so the gap cannot be dropped
-  // without somebody noticing.
-  const partial = corpus.shapes
-    .filter((s) => corpus.fixtures[s.id].truth.gap)
-    .map((s) => s.id);
-  assert.deepEqual(partial, ['H3']);
-  assert.match(corpus.fixtures.H3.truth.gap, /mixed-type case is not yet captured/);
+test('a shape with partial coverage says what is missing', () => {
+  // A gap is a fixture admitting that it demonstrates less than its shape
+  // describes. The rule, rather than the list: if a fixture carries a gap it
+  // has to say what the gap is, in a sentence somebody can act on, because a
+  // gap recorded as a flag is a gap nobody will ever close.
+  //
+  // This test used to assert that H3 was the one partial shape, and it failed
+  // the moment H3 stopped being partial, which is what it was for. H3 is now
+  // built from a path with two hops of different kinds, so the mixed-type case
+  // it describes is really in the bytes.
+  for (const shape of corpus.shapes) {
+    const { gap } = corpus.fixtures[shape.id].truth;
+    if (gap === undefined || gap === null) continue;
+    assert.equal(typeof gap, 'string', `${shape.id}: the gap is not written down`);
+    assert.ok(gap.length > 40, `${shape.id}: the gap says too little to act on`);
+  }
+});
+
+test('H3 really carries trades of more than one kind', () => {
+  // The shape is one operation filled by trades of mixed types, and a pool
+  // never crosses against the order book, so a single hop cannot produce it.
+  const { answer } = corpus.fixtures.H3.truth;
+  assert.ok(answer.trade_count >= 2, `H3 has ${answer.trade_count} trade(s)`);
+  assert.equal(answer.mixed_types_present, true, 'H3 is filled by one kind of trade only');
+  assert.ok(new Set(answer.atom_types).size >= 2,
+    `H3 carries only ${answer.atom_types.join(', ')}`);
 });
 
 test('the corpus digest follows its content', () => {

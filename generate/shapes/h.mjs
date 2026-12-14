@@ -87,37 +87,42 @@ export const H2 = {
 export const H3 = {
   id: 'H3',
   name: 'One offer operation, many trades of mixed types',
-  // One operation, filled from the order book and from a pool at the same
-  // time. The trades are in the result, each of a different kind, and a reader
-  // that records one trade per operation has lost most of what happened.
+  // One operation filled by two trades of different kinds. A pool never
+  // crosses against the order book, so a single hop can only be filled by one
+  // of them; the payment below has two hops, the first crossing an ordinary
+  // offer and the second coming out of a pool, and the result carries a claim
+  // atom of each kind. A reader that records one trade per operation, or that
+  // assumes every atom in the list is the same shape, loses most of what
+  // happened here.
   async build() {
-    const { issuer, asset } = await issuedAsset({ code: 'MIXED' });
+    const first = await issuedAsset({ code: 'HOPONE' });
+    const second = await issuedAsset({ code: 'HOPTWO' });
 
-    // A maker with an ordinary offer on the order book.
+    // Hop one: an ordinary offer selling the first asset for native.
     const maker = await newAccount('maker');
-    await trust({ holder: maker, asset, issuer, amount: '1000' });
+    await trust({ holder: maker, asset: first.asset, issuer: first.issuer, amount: '1000' });
     await send({
       source: maker,
       signers: maker,
       operations: Operation.manageSellOffer({
-        selling: asset,
+        selling: first.asset,
         buying: Asset.native(),
-        amount: '5',
+        amount: '500',
         price: '1',
       }),
     });
 
-    // A pool holding the same pair, so the two sources of liquidity sit side
-    // by side and one operation can take from both.
-    const pool = new LiquidityPoolAsset(Asset.native(), asset, 30);
-    // getLiquidityPoolId hands back a plain Uint8Array here, which answers
-    // toString('hex') with a list of decimal numbers. Third time this build
-    // has done it, in three different places.
+    // Hop two: a pool holding the first asset against the second.
+    const [a, b] = [first.asset, second.asset]
+      .sort((x, y) => (x.getCode() < y.getCode() ? -1 : 1));
+    const pool = new LiquidityPoolAsset(a, b, 30);
     const poolId = Buffer.from(
       getLiquidityPoolId('constant_product', pool.getLiquidityPoolParameters()),
     ).toString('hex');
+
     const provider = await newAccount('liquidity provider');
-    await trust({ holder: provider, asset, issuer, amount: '1000' });
+    await trust({ holder: provider, asset: first.asset, issuer: first.issuer, amount: '1000' });
+    await trust({ holder: provider, asset: second.asset, issuer: second.issuer, amount: '1000' });
     await send({
       source: provider,
       signers: provider,
@@ -135,20 +140,19 @@ export const H3 = {
       }),
     });
 
-    // A buyer taking more than the single offer holds, so the rest has to come
-    // out of the pool and both kinds of trade land in one result.
+    // Native in, through the offer, through the pool, out as the second asset.
     const taker = await newAccount('taker');
-    await trust({ holder: taker, asset });
+    await trust({ holder: taker, asset: second.asset });
     const { hash } = await send({
       source: taker,
       signers: taker,
       operations: Operation.pathPaymentStrictSend({
         sendAsset: Asset.native(),
-        sendAmount: '50',
+        sendAmount: '20',
         destination: taker.publicKey(),
-        destAsset: asset,
+        destAsset: second.asset,
         destMin: '0.0000001',
-        path: [],
+        path: [first.asset],
       }),
     });
     return [hash];

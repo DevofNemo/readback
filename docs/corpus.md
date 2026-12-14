@@ -733,11 +733,9 @@ transaction it was captured from.
 
 **If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
 
-**Partial coverage.** This capture carries a single atom type. A liquidity pool does not cross against the order book, so filling one operation from both at once needs a path whose hops differ in kind. The list structure and its union type are demonstrated; the mixed-type case is not yet captured.
-
 **Captured from.**
 
-- `0573621ce2b1ad827d16d824de032d6ef5f61062bb4e6829ce24c8011235f437`
+- `f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c`
 
 ### H4. Pool deposit that moves two balances at once
 
