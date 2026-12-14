@@ -31,6 +31,14 @@ export async function loadCorpus() {
     const raw = await fs.readFile(path.join(root, 'corpus', 'disclosures.json'), 'utf8');
     disclosures = JSON.parse(raw).disclosures ?? {};
   } catch { /* nothing disclosed yet */ }
+  // What the ledger holds about the published run, written by attest.mjs only
+  // after it has read its own record back from the network. Absent until a run
+  // has been recorded, and the page says so rather than guessing.
+  let attestation = null;
+  try {
+    const raw = await fs.readFile(path.join(root, 'corpus', 'attestation.json'), 'utf8');
+    attestation = JSON.parse(raw);
+  } catch { /* nothing recorded on the ledger yet */ }
   // What this project does not do, kept as data so that the published page and
   // the repository cannot drift apart.
   let limits = [];
@@ -92,6 +100,7 @@ export async function loadCorpus() {
     findingIds,
     limits,
     provenance,
+    attestation,
     missing,
     corpus_digest: missing.length ? null : digest.digest('hex').slice(0, 16),
   };

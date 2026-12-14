@@ -21,6 +21,10 @@ const VERDICT_LABEL = {
 };
 
 export function buildReport(result, corpus, sightings = null, crosscheck = null) {
+  // What the ledger holds about this run, if anything does. Passed in with the
+  // corpus rather than read here, so that the page has no way to assert a
+  // record of its own.
+  const attestation = corpus.attestation ?? null;
   const subjects = result.subjects;
   const byShape = new Map();
   for (const cell of result.cells) {
@@ -709,17 +713,26 @@ ${limits.map((l) => `<div class="finding">
   corpus against the same software produce the same hash. Every figure above is traceable to the
   transaction hash beside it.
   <br><br>
-  recorded on testnet, in contract
-  <b>CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN</b><br>
-  run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>8eb7e35410b38c39667cba0039720424754a558c703c78b8d6b688662e6671e3</b><br>
-  transaction &nbsp;&nbsp;&nbsp; <b>dea5b937d6204f9195d1028737438b10cd4ba4e2125a5a3d46e6c7c452965b1c</b><br>
-  ledger &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 6251623, 2026-12-14T20:56:08Z<br>
+  ${(() => {
+    // Read rather than written down here, so that the page cannot claim a
+    // record the ledger does not hold. generate/attest.mjs writes this file
+    // after reading its own record back from the network.
+    if (!attestation) {
+      return 'No run has been recorded on the ledger, so the hashes above are a claim this '
+        + 'page makes about itself and nothing more.';
+    }
+    return `recorded on ${esc(attestation.network)}, in contract <b>${esc(attestation.contract)}</b><br>
+  run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>${esc(attestation.run_id)}</b><br>
+  transaction &nbsp;&nbsp;&nbsp; <b>${esc(attestation.transaction)}</b><br>
+  ledger &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${esc(attestation.ledger)}, ${esc(attestation.closed_at)}<br>
   <br>
-  The contract refuses to overwrite a run id it already holds, so this result hash existed at that
-  ledger close and has not been edited since. Reading it back needs no key and no permission:
-  <code>npm run verify</code> with any account, or <code>node generate/attest.mjs --holdings</code>
-  with none. What it establishes is narrow. It says the figures have not changed, not that they
-  are right, and a wrong measurement recorded on a ledger is a wrong measurement with a timestamp.
+  The contract refuses to overwrite a run id it already holds, so this result hash existed at
+  that ledger close and has not been edited since. Reading it back needs no key and no
+  permission: <code>npm run verify</code> with any account, or
+  <code>node generate/attest.mjs --holdings</code> with none. What it establishes is narrow. It
+  says the figures have not changed, not that they are right, and a wrong measurement recorded
+  on a ledger is a wrong measurement with a timestamp.`;
+  })()}
 </div>
 
 <footer>

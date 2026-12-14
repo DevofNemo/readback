@@ -9,7 +9,7 @@
       "7401c1061ac8740cdcdd2735ba77124fc2b9b5a211afd2eba47eb183a5744e5f"
     ],
     "A2": [
-      "89094374d65fe6b80f4d817c43fc5b9d8d2264e2c0a59ca35838c7e2ad140e72"
+      "a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4"
     ],
     "A3": [
       "ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40"
@@ -37,7 +37,7 @@
       "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5"
     ],
     "B5": [
-      "ef532ba2c3ad655124a9564f9ccb56c3cb81af15909fe0e2dc7cbe818fc5afef"
+      "d0d37b03dc8b255fdf0c1ac94b21f9dfd5a77a9d0f92d01dbdb9a9ee759d88bf"
     ],
     "C1": [
       "087470f90ff46866990a85ee60b462298f0817372c968d7f12caaa0942a3d56a"
@@ -111,27 +111,25 @@
       "177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d"
     ],
     "F7": [
-      "fa8d0443411b0bdc92388f2363bc5edf25deaa03796288627f01614596131166"
+      "562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56"
     ],
     "F8": [
       "c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a"
     ],
     "G1": [
-      "068a857ad5f75231b1af760ad937f07d11edf272a9de1f8099037a7dc3535d46"
+      "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95"
     ],
     "G2": [
-      "ef01500ef06d788144cb521f32a87ffaa0bd69a08b2300ea8a63a534931b9911"
+      "826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252"
     ],
     "G3": [
-      "eb1c55f889f311a87c3ea253e8cad6eccb622ca5a212e78c3c84645be1f07934",
-      "5abfae5472dc29b44e6886512cb2ebf853f18d48da987a33dca4b841fb26be44"
+      "5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a"
     ],
     "G4": [
-      "f9af7f02e73ec276a566ab20b8f969d93e9c922bd79808535ec872c3ecfb1fff",
-      "d1e2f378e84d5a46761f0902082133950a1f75bf9dc51f6ba4b23b9f069389a9"
+      "4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db"
     ],
     "G5": [
-      "e7211bd1e78e5431179fa1ca1a8a8f22aa727761d822ce99f025213a3055fc56"
+      "ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75"
     ],
     "H1": [
       "4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c"
@@ -171,5 +169,9 @@
     "began": "2025-12-17T17:30:12Z",
     "first_ledger": 128,
     "note": "Testnet is cleared to the genesis ledger a few times a year, which removes every transaction named here from Stellar Core, Horizon and the RPC. The fixtures are unaffected, because they hold the bytes. What a reset does remove is the ability to re-read these transactions from the network, so the Horizon subject reports every shape as unmeasured rather than as a finding, and capture cannot run again. This epoch began at the time above, read from the oldest ledger testnet Horizon still served on 2026-12-13."
+  },
+  "built": {
+    "how": "node generate/build.mjs --all",
+    "note": "Every transaction named here was constructed by this repository on testnet, not found. The builders are in generate/shapes/, and capture refuses a fixture whose bytes do not carry the shape its check describes."
   }
 }

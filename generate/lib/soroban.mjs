@@ -1,0 +1,110 @@
+// The contract side of the ledger, for the shapes that live on the seam.
+//
+// Seven of the fifty-one shapes are about what happens when the same value
+// moves under contract rules rather than classic ones: an asset that exists in
+// both worlds at once, a transfer with no operation to match it, an amount
+// wider than a classic one can hold, a balance that comes into being with no
+// account operation anywhere. None of them can be built without a contract on
+// the network first, which is why this file exists.
+//
+// A contract call is three steps rather than one. The transaction is built
+// without knowing what it will touch, simulated so the network can say what it
+// will touch and what it will cost, and only then signed and sent. Skipping
+// the middle step is the usual reason a Soroban transaction fails for reasons
+// that look like nothing to do with the call.
+
+import { Contract, TransactionBuilder, rpc } from '@stellar/stellar-sdk';
+import { FEE, NETWORK, settled } from './chain.mjs';
+
+export const RPC = 'https://soroban-testnet.stellar.org';
+export const soroban = new rpc.Server(RPC);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Simulate, assemble, sign and send, and wait for the ledger to hold it.
+ *
+ * `allowFailure` keeps the hash of a call the network refused, because some of
+ * these shapes are about what an envelope carries rather than about the call
+ * succeeding: an amount too wide for a classic balance is still in the
+ * arguments after the transfer has been rejected.
+ */
+export async function sendContract({
+  source,
+  signers,
+  operation,
+  fee = String(Number(FEE) * 10),
+  allowFailure = false,
+  prepare = true,
+}) {
+  const account = await soroban.getAccount(source.publicKey());
+  let tx = new TransactionBuilder(account, { fee, networkPassphrase: NETWORK })
+    .addOperation(operation)
+    .setTimeout(120)
+    .build();
+
+  if (prepare) {
+    try {
+      tx = await soroban.prepareTransaction(tx);
+    } catch (e) {
+      if (!allowFailure) throw new Error(`simulation refused it: ${e.message}`);
+      // A call the host rejects outright cannot be prepared, and the shape
+      // that wanted it needs the envelope on the ledger all the same. Sending
+      // it unprepared gets it recorded as a failure, which is the shape.
+    }
+  }
+
+  for (const signer of [signers].flat().filter(Boolean)) tx.sign(signer);
+  const hash = Buffer.from(tx.hash()).toString('hex');
+
+  const sent = await soroban.sendTransaction(tx);
+  if (sent.status === 'ERROR' && !allowFailure) {
+    throw new Error(`the network refused it: ${JSON.stringify(sent.errorResult ?? sent)}`);
+  }
+
+  for (let i = 0; i < 30; i += 1) {
+    const got = await soroban.getTransaction(hash);
+    if (got.status === 'SUCCESS') {
+      await settled(hash);
+      return { hash, successful: true, result: got };
+    }
+    if (got.status === 'FAILED') {
+      if (!allowFailure) {
+        throw new Error(`the call failed: ${JSON.stringify(got.resultXdr ?? '')}`.slice(0, 200));
+      }
+      await settled(hash);
+      return { hash, successful: false, result: got };
+    }
+    await sleep(1000);
+  }
+  throw new Error(`${hash} never settled`);
+}
+
+/**
+ * The contract that stands for a classic asset, deployed so the asset exists
+ * in both worlds at once.
+ *
+ * Deployment is idempotent only in the sense that it fails loudly the second
+ * time; the id is derived from the asset and the network, so it is the same id
+ * either way and can be computed without asking.
+ */
+export async function deployAssetContract({ asset, deployer }) {
+  const { Operation } = await import('@stellar/stellar-sdk');
+  const id = asset.contractId(NETWORK);
+  try {
+    await sendContract({
+      source: deployer,
+      signers: deployer,
+      operation: Operation.createStellarAssetContract({ asset }),
+    });
+  } catch (e) {
+    // Already deployed is not a failure: the id is a function of the asset.
+    if (!/already|exists/i.test(e.message)) throw e;
+  }
+  return id;
+}
+
+/** A call to a contract method, with its arguments already as ScVals. */
+export function call(contractId, method, args) {
+  return new Contract(contractId).call(method, ...args);
+}

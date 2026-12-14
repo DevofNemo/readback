@@ -109,33 +109,42 @@ export const B5 = {
   id: 'B5',
   name: 'Multi-operation transaction whose total overflows',
   // One hundred payments, each comfortably inside the int64 ceiling, adding up
-  // to more than it. The ledger refuses the transfer, and that is fine: the
-  // shape lives in the envelope, which the network records either way. A
-  // reader that sums the operations of a transaction without widening is
-  // exactly what this is for.
+  // to more than it, and all of them accepted. The ledger is not overflowing:
+  // no single balance exceeds what a balance can hold, because the payments
+  // are split between two holders who each end up at the ceiling exactly. What
+  // overflows is the sum a reader computes when it adds the operations of this
+  // transaction together, which nothing in the protocol ever asked it to do
+  // and which it will do in a 64-bit accumulator.
+  //
+  // An earlier version of this shape was built so that the ledger refused it,
+  // which was easier and weaker: a reader deriving movements from a failed
+  // transaction correctly derives none, so the shape asked nothing of it. The
+  // transaction below succeeds, and every reader has to answer.
   async build() {
     const { issuer, asset } = await issuedAsset({ code: 'OVRFLW' });
-    const holder = await newAccount('holder');
-    await trust({ holder, asset, limit: stroops(INT64_MAX) });
+    const first = await newAccount('first holder');
+    const second = await newAccount('second holder');
+    await trust({ holder: first, asset, limit: stroops(INT64_MAX) });
+    await trust({ holder: second, asset, limit: stroops(INT64_MAX) });
 
+    // Fifty payments to each holder, each one fiftieth of the ceiling, so each
+    // trustline lands exactly at its limit and the transaction's declared
+    // total is nearly twice what an int64 can hold.
     const each = (BigInt(INT64_MAX) / 50n).toString();
     const operations = [];
     for (let i = 0; i < 100; i += 1) {
       operations.push(Operation.payment({
-        destination: holder.publicKey(),
+        destination: (i % 2 === 0 ? first : second).publicKey(),
         asset,
         amount: stroops(each),
       }));
     }
-    const { hash, successful } = await sendExpectingFailure({
+    const { hash } = await send({
       source: issuer,
       signers: issuer,
       operations,
       fee: String(100 * 10000),
     });
-    if (successful) {
-      throw new Error('B5 was expected to exceed the ceiling and be refused, and it was not');
-    }
     return [hash];
   },
 };

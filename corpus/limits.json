@@ -9,9 +9,9 @@
     },
     {
       "id": "no-generator",
-      "heading": "It cannot rebuild the corpus from nothing",
-      "detail": "Each of the shapes was constructed on purpose, by creating and funding an account and building a transaction to produce exactly that shape. The scripts that did it are not in this repository. What the repository can do is verify: capture re-reads each transaction and runs the shape's own check before writing a fixture, so no fixture can assert something the ledger does not carry. Regenerating the corpus from scratch is not among the things it can do.",
-      "where": "corpus/sources.json"
+      "heading": "The corpus is rebuilt by a generator, and the generator is the weaker half",
+      "detail": "Every shape is now constructed from nothing by generate/shapes/, which creates and funds the accounts it needs and submits the transactions that carry the shape. What the generator cannot do is decide whether it got the shape right: that is the shape's own check, run by capture against the bytes the network recorded, and a build that fails it writes no fixture and leaves the corpus as it was. So the generator can produce a corpus that is wrong only by producing one that is empty. The residue worth stating is that the builders encode one way of reaching each shape, chosen by the author, and a different construction of the same shape might exercise a reader differently.",
+      "where": "generate/build.mjs"
     },
     {
       "id": "valid-input-only",
