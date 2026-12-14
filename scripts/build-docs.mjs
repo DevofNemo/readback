@@ -82,7 +82,12 @@ for (const [letter, title] of Object.entries(doc.groups)) {
     if (hashes.length) {
       lines.push('**Captured from.**');
       lines.push('');
-      for (const h of hashes) lines.push(`- \`${h}\``);
+      // Linked to the record on the network, so a reader checking a shape is
+      // one click from the bytes rather than sixty-four characters of copying.
+      const horizon = sources.network === 'public'
+        ? 'https://horizon.stellar.org'
+        : 'https://horizon-testnet.stellar.org';
+      for (const h of hashes) lines.push(`- [\`${h}\`](${horizon}/transactions/${h})`);
       lines.push('');
     } else {
       lines.push('**Captured from.** the ledger header, not a transaction.');

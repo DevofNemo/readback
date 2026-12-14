@@ -106,6 +106,13 @@
     font-weight: 600; padding: .5rem .9rem; border-radius: 0 0 var(--r) 0; text-decoration: none;
   }
   .skip:focus { left: 0; }
+  /* Said to a screen reader, drawn for nobody. A table of 255 cells needs a
+     sentence saying what it is before the first cell makes any sense. */
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  table.matrix th[scope="row"] { font-weight: 500; text-align: left; }
   .pane:focus { outline: none; }
   a:focus-visible, .skip:focus-visible, nav.pages a:focus-visible {
     outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 3px;
@@ -408,6 +415,11 @@
   .finding p { max-width: 46rem; margin: .3rem 0; }
   .hash { font-family: var(--mono); font-size: .72rem; word-break: break-all;
           overflow-wrap: anywhere; color: var(--faint); }
+  /* Every transaction hash on these pages opens the record it was measured
+     from. For most of the findings that record is the evidence: the field the
+     reader could not give you is missing from the page the link opens. */
+  a.hash.tx { color: var(--dim); text-decoration-color: var(--line-bright); }
+  a.hash.tx:hover { color: var(--acc); }
   .bad { color: var(--no); }
 
   .tally { display: grid; gap: 1px; margin: .9rem 0 1.2rem; background: var(--line);
@@ -442,6 +454,7 @@
                     letter-spacing: .04em; text-transform: uppercase; padding-top: .25em; }
   .ask dl.meta dd { margin: 0; min-width: 0; font-family: var(--mono); font-size: .74rem;
                     color: var(--dim); overflow-wrap: anywhere; }
+  .ask dl.meta dd a.txlink { color: var(--acc); }
   .flab { display: block; font-family: var(--mono); font-size: .67rem; color: var(--faint);
           letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .3rem; }
   textarea {
@@ -526,7 +539,7 @@
 <div class="desk">
 <div class="win">
   <div class="titlebar">
-    <span class="lights"><i class="r"></i><i class="y"></i><i class="g"></i></span>
+    <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &mdash; conformance run &mdash; testnet</span>
     <span class="wmeta">corpus 0.1.0</span>
   </div>
@@ -558,31 +571,31 @@
     <nav class="pages">
     <div class="pgroup">
       <div class="plabel">what this run found</div>
-      <a href="index.html" aria-current="page"><i class="dot"></i><span class="pl">conformance run<em class="pn">51 shapes against 5 readers</em></span></a>
-      <a href="hardening.html"><i class="dot"></i><span class="pl">hardening guide<em class="pn">what to fix, and how it bites</em></span></a>
+      <a href="index.html" aria-current="page"><i class="dot" aria-hidden="true"></i><span class="pl">conformance run<em class="pn">51 shapes against 5 readers</em></span></a>
+      <a href="hardening.html"><i class="dot" aria-hidden="true"></i><span class="pl">hardening guide<em class="pn">what to fix, and how it bites</em></span></a>
     </div>
     <div class="pgroup">
       <div class="plabel">use it on your own software</div>
-      <a href="try.html" class="cta"><i class="dot"></i><span class="pl">grade an answer<em class="pn">paste what your indexer said</em></span></a>
-      <a href="try.html#lint" class="cta"><i class="dot"></i><span class="pl">lint Go source<em class="pn">three mistakes, in your browser</em></span></a>
-      <a href="adapters.html"><i class="dot"></i><span class="pl">measure your own<em class="pn">wire your reader in, 20 lines</em></span></a>
+      <a href="try.html" class="cta"><i class="dot" aria-hidden="true"></i><span class="pl">grade an answer<em class="pn">paste what your indexer said</em></span></a>
+      <a href="try.html#lint-go-source" class="cta"><i class="dot" aria-hidden="true"></i><span class="pl">lint Go source<em class="pn">three mistakes, in your browser</em></span></a>
+      <a href="adapters.html"><i class="dot" aria-hidden="true"></i><span class="pl">measure your own<em class="pn">wire your reader in, 20 lines</em></span></a>
     </div>
     <div class="pgroup">
       <div class="plabel">what it rests on</div>
-      <a href="corpus.html"><i class="dot"></i><span class="pl">corpus<em class="pn">the 51 shapes, and what each asks</em></span></a>
-      <a href="coverage.html"><i class="dot"></i><span class="pl">coverage<em class="pn">what it reaches, and what it misses</em></span></a>
-      <a href="protocol.html"><i class="dot"></i><span class="pl">protocol diff<em class="pn">what the last protocol added</em></span></a>
-      <a href="linter.html"><i class="dot"></i><span class="pl">linter<em class="pn">what it found, and got wrong</em></span></a>
-      <a href="sightings-catalogue.html"><i class="dot"></i><span class="pl">sightings<em class="pn">the 18 the RFP names</em></span></a>
-      <a href="candidates.html"><i class="dot"></i><span class="pl">next version<em class="pn">considered, not yet added</em></span></a>
-      <a href="security.html"><i class="dot"></i><span class="pl">reporting<em class="pn">what happens to a finding</em></span></a>
-      <a href="result.json"><i class="dot"></i><span class="pl">result.json<em class="pn">the run, unformatted</em></span></a>
+      <a href="corpus.html"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 51 shapes, and what each asks</em></span></a>
+      <a href="coverage.html"><i class="dot" aria-hidden="true"></i><span class="pl">coverage<em class="pn">what it reaches, and what it misses</em></span></a>
+      <a href="protocol.html"><i class="dot" aria-hidden="true"></i><span class="pl">protocol diff<em class="pn">what the last protocol added</em></span></a>
+      <a href="linter.html"><i class="dot" aria-hidden="true"></i><span class="pl">linter<em class="pn">what it found, and got wrong</em></span></a>
+      <a href="sightings-catalogue.html"><i class="dot" aria-hidden="true"></i><span class="pl">sightings<em class="pn">the 18 the RFP names</em></span></a>
+      <a href="candidates.html"><i class="dot" aria-hidden="true"></i><span class="pl">next version<em class="pn">considered, not yet added</em></span></a>
+      <a href="security.html"><i class="dot" aria-hidden="true"></i><span class="pl">reporting<em class="pn">what happens to a finding</em></span></a>
+      <a href="result.json"><i class="dot" aria-hidden="true"></i><span class="pl">result.json<em class="pn">the run, unformatted</em></span></a>
     </div>
     </nav>
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-14 23:03:16Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-14 23:14:29Z</div>
     <div class="srow"><i class="dot"></i>c8ea17be6fc273bc&hellip;</div>
   </div>
 </aside>
@@ -598,11 +611,11 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-14 23:03:16Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-14 23:14:29Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
-  <div class="out" id="out">
+  <div class="out" id="out" role="log" aria-label="the recorded run, replayed">
 <div class="l req"><span class="ix">001</span><span class="su">go-sdk</span><span class="ms">&rarr; decode A1 · 7401c1061ac8…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;1234567890123456789&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">002</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/7401c1061ac8…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;1234567890123456789&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">003</span><span class="su">js-sdk</span><span class="ms">&rarr; decode A1 · 7401c1061ac8…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;1234567890123456789&quot;}</span><span class="vd">ok</span></div>
@@ -722,7 +735,7 @@
 <div class="l req"><span class="ix">117</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">118</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">119</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">51 shapes &times; 5 subjects &middot; 119 measured in 4.888s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 115 &middot; wrong 4 &middot; crashed 0 &middot; not covered 136</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result c8ea17be6fc273bc6ba915a0a4da57d6faa8ebcc09aff98abc00f8da075a4fca</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">51 shapes &times; 5 subjects &middot; 119 measured in 4.934s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 115 &middot; wrong 4 &middot; crashed 0 &middot; not covered 136</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result c8ea17be6fc273bc6ba915a0a4da57d6faa8ebcc09aff98abc00f8da075a4fca</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -734,13 +747,13 @@ reaches each cell.</p>
     <b>Grade an answer</b>
     <span>Run your indexer, paste what it said for any of the 51 shapes, and
     get the verdict this kit would have given it, with the ledger's own figure beside yours.</span>
-    <a href="try.html#grade">grade an answer &rarr;</a>
+    <a href="try.html#grade-an-answer">grade an answer &rarr;</a>
   </div>
   <div class="way">
     <b>Lint your Go source</b>
     <span>Drop a file on the page. The three ingestion mistakes the request for proposals names,
     read inside your browser, with nothing uploaded anywhere.</span>
-    <a href="try.html#lint">lint Go source &rarr;</a>
+    <a href="try.html#lint-go-source">lint Go source &rarr;</a>
   </div>
   <div class="way">
     <b>Put your reader on this matrix</b>
@@ -771,7 +784,7 @@ reaches each cell.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">4</span>
        <span class="s">115 agreed, 0 crashed, 136 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-14 23:03:21Z</span></div>
+       <span class="s">2026-12-14 23:14:34Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -886,13 +899,13 @@ reaches each cell.</p>
 <h2>Subjects</h2>
 <div class="mwrap">
 <table class="matrix">
-  <thead><tr><th>Subject</th><th>Class</th><th>What it is</th></tr></thead>
+  <thead><tr><th>Subject</th><th scope="col">Class</th><th scope="col">What it is</th></tr></thead>
   <tbody>
-  <tr><td class="sid">go-sdk</td><td class="sid">sdk</td><td class="sname">github.com/stellar/go-stellar-sdk reading stored XDR, as a separate program <span class="hash">go-stellar-sdk v0.9.0</span></td></tr>
-  <tr><td class="sid">horizon</td><td class="sid">api</td><td class="sname">Horizon REST API, read as an application developer reads it</td></tr>
-  <tr><td class="sid">ingest-sdk</td><td class="sid">pipeline</td><td class="sname">github.com/stellar/go-stellar-sdk/ingest, the layer indexers build on <span class="hash">go-stellar-sdk v0.9.0 ingest + token_transfer</span></td></tr>
-  <tr><td class="sid">js-sdk</td><td class="sid">sdk</td><td class="sname">@stellar/stellar-sdk reading stored XDR <span class="hash">17.5.0</span></td></tr>
-  <tr><td class="sid">rust-xdr</td><td class="sid">sdk</td><td class="sname">the stellar-xdr crate reading stored XDR, as a separate program <span class="hash">stellar-xdr 30.0.0</span></td></tr>
+  <tr><th scope="row" class="sid">go-sdk</th><td class="sid">sdk</td><td class="sname">github.com/stellar/go-stellar-sdk reading stored XDR, as a separate program <span class="hash">go-stellar-sdk v0.9.0</span></td></tr>
+  <tr><th scope="row" class="sid">horizon</th><td class="sid">api</td><td class="sname">Horizon REST API, read as an application developer reads it</td></tr>
+  <tr><th scope="row" class="sid">ingest-sdk</th><td class="sid">pipeline</td><td class="sname">github.com/stellar/go-stellar-sdk/ingest, the layer indexers build on <span class="hash">go-stellar-sdk v0.9.0 ingest + token_transfer</span></td></tr>
+  <tr><th scope="row" class="sid">js-sdk</th><td class="sid">sdk</td><td class="sname">@stellar/stellar-sdk reading stored XDR <span class="hash">17.5.0</span></td></tr>
+  <tr><th scope="row" class="sid">rust-xdr</th><td class="sid">sdk</td><td class="sname">the stellar-xdr crate reading stored XDR, as a separate program <span class="hash">stellar-xdr 30.0.0</span></td></tr>
   </tbody>
 </table>
 </div>
@@ -911,11 +924,11 @@ reaches each cell.</p>
 </p>
 <div class="mwrap">
 <table class="matrix">
-  <thead><tr><th>Sighting</th><th>Fixed in</th><th>17.2.0</th><th>17.2.1</th><th>17.3.0</th><th>17.5.0</th></tr></thead>
+  <thead><tr><th>Sighting</th><th scope="col">Fixed in</th><th>17.2.0</th><th>17.2.1</th><th>17.3.0</th><th>17.5.0</th></tr></thead>
   <tbody>
-  <tr><td class="sid">js-stellar-sdk#1766</td><td class="sid">17.2.1</td><td><span class="v wrong">mishandled</span></td><td><span class="v handled">ok</span></td><td><span class="v handled">ok</span></td><td><span class="v handled">ok</span></td></tr>
-  <tr><td class="sid">js-stellar-sdk#1785</td><td class="sid">17.3.0</td><td><span class="v wrong">mishandled</span></td><td><span class="v wrong">mishandled</span></td><td><span class="v handled">refused</span></td><td><span class="v handled">refused</span></td></tr>
-  <tr><td class="sid">js-stellar-sdk#1789</td><td class="sid">17.3.0</td><td><span class="v wrong">mishandled</span></td><td><span class="v wrong">mishandled</span></td><td><span class="v handled">refused</span></td><td><span class="v handled">refused</span></td></tr>
+  <tr><th scope="row" class="sid">js-stellar-sdk#1766</th><td class="sid">17.2.1</td><td><span class="v wrong">mishandled</span></td><td><span class="v handled">ok</span></td><td><span class="v handled">ok</span></td><td><span class="v handled">ok</span></td></tr>
+  <tr><th scope="row" class="sid">js-stellar-sdk#1785</th><td class="sid">17.3.0</td><td><span class="v wrong">mishandled</span></td><td><span class="v wrong">mishandled</span></td><td><span class="v handled">refused</span></td><td><span class="v handled">refused</span></td></tr>
+  <tr><th scope="row" class="sid">js-stellar-sdk#1789</th><td class="sid">17.3.0</td><td><span class="v wrong">mishandled</span></td><td><span class="v wrong">mishandled</span></td><td><span class="v handled">refused</span></td><td><span class="v handled">refused</span></td></tr>
   </tbody>
 </table>
 </div>
@@ -1024,7 +1037,7 @@ reaches each cell.</p>
 <div class="card m"><div class="cbody flush"><div class="mwrap">
 <table class="matrix">
   <thead>
-    <tr><th>Shape</th><th>Name</th><th>go-sdk</th><th>horizon</th><th>ingest-sdk</th><th>js-sdk</th><th>rust-xdr</th></tr>
+    <tr><th>Shape</th><th scope="col">Name</th><th>go-sdk</th><th>horizon</th><th>ingest-sdk</th><th>js-sdk</th><th>rust-xdr</th></tr>
   </thead>
   <tbody>
     <tr class="grp"><td colspan="7">A &middot; Identity and address</td></tr>
@@ -1144,7 +1157,7 @@ reaches each cell.</p>
 </p>
 <div class="mwrap">
 <table class="matrix">
-  <thead><tr><th>Network</th><th>Horizon build</th><th>Core</th><th>Protocol</th></tr></thead>
+  <thead><tr><th>Network</th><th scope="col">Horizon build</th><th scope="col">Core</th><th scope="col">Protocol</th></tr></thead>
   <tbody>
   <tr><td class="sid">testnet</td><td class="sname"><span class="hash">30.0.1-6f7cff3903be1df4fb980a12910a1313c5d7d8dd</span></td><td class="sname">stellar-core 30.0.0 (0e49751aa9ddf892302cca02cea7f3f5d97df9f1)</td><td class="sid">30</td></tr>
   <tr><td class="sid">public</td><td class="sname"><span class="hash">30.0.1-6f7cff3903be1df4fb980a12910a1313c5d7d8dd</span></td><td class="sname">stellar-core 30.0.0 (0e49751aa9ddf892302cca02cea7f3f5d97df9f1)</td><td class="sid">30</td></tr>
@@ -1172,7 +1185,9 @@ reaches each cell.</p>
     <span class="tags">public network &middot; ledger 65976199 &middot; 2026-12-13</span>
   </div>
   <dl>
-    <dt>transaction</dt><dd><span class="hash">f37b48b01203c4123cf61f43ee442a9c2dd97f25592cd17d74446651adf6b8cc</span></dd>
+    <dt>transaction</dt><dd><a class="hash tx" href="https://horizon.stellar.org/transactions/f37b48b01203c4123cf61f43ee442a9c2dd97f25592cd17d74446651adf6b8cc"
+    rel="noreferrer noopener" target="_blank"
+    title="open this transaction's record on public Horizon">f37b48b01203c4123cf61f43ee442a9c2dd97f25592cd17d74446651adf6b8cc</a></dd>
     <dt>the ledger says</dt><dd>1.4989800 XLM was transferred (14989800 stroops), from the operation result</dd>
     <dt>Horizon serves</dt><dd class="bad">the account merge record names an account and a destination and carries no amount field at all</dd>
     <dt>fields on that record</dt><dd><span class="hash">account, created_at, id, into, paging_token, source_account, transaction_hash, transaction_successful, type, type_i</span></dd>
@@ -1187,7 +1202,9 @@ reaches each cell.</p>
     <span class="tags">public network &middot; ledger 65976203 &middot; 2026-12-13</span>
   </div>
   <dl>
-    <dt>transaction</dt><dd><span class="hash">18f30891d778c4026ca9fa144d6e43ec5779e0c278c64a5a2204c8427dc1b5c9</span></dd>
+    <dt>transaction</dt><dd><a class="hash tx" href="https://horizon.stellar.org/transactions/18f30891d778c4026ca9fa144d6e43ec5779e0c278c64a5a2204c8427dc1b5c9"
+    rel="noreferrer noopener" target="_blank"
+    title="open this transaction's record on public Horizon">18f30891d778c4026ca9fa144d6e43ec5779e0c278c64a5a2204c8427dc1b5c9</a></dd>
     <dt>the ledger says</dt><dd>the balance was assigned the identity BAABXG57VOYMCI2SXAD4ZL3GSPZVLZNWVE4H7VH2SVNAKJWDDN3NLNPHUI, by the operation result</dd>
     <dt>Horizon serves</dt><dd class="bad">the create record carries no balance id, which the result assigned</dd>
     <dt>fields on that record</dt><dd><span class="hash">amount, asset, claimants, created_at, id, paging_token, source_account, source_account_muxed, source_account_muxed_id, sponsor, transaction_hash, transaction_successful, type, type_i</span></dd>
@@ -1202,7 +1219,9 @@ reaches each cell.</p>
     <span class="tags">public network &middot; ledger 65976218 &middot; 2026-12-13</span>
   </div>
   <dl>
-    <dt>transaction</dt><dd><span class="hash">8723dedd422bdb6fbca8cd26dc73be870b2cbb4b4ec4c569520b5dd61ae7e457</span></dd>
+    <dt>transaction</dt><dd><a class="hash tx" href="https://horizon.stellar.org/transactions/8723dedd422bdb6fbca8cd26dc73be870b2cbb4b4ec4c569520b5dd61ae7e457"
+    rel="noreferrer noopener" target="_blank"
+    title="open this transaction's record on public Horizon">8723dedd422bdb6fbca8cd26dc73be870b2cbb4b4ec4c569520b5dd61ae7e457</a></dd>
     <dt>the ledger says</dt><dd>operation 1 (create_account) failed with low_reserve; operation 2 failed with op_no_account; operation 3 failed with op_no_account — out of 4 operations in the transaction</dd>
     <dt>Horizon serves</dt><dd class="bad">the stored record serves successful:false and result_codes:null, so a reader of the JSON cannot learn which operation failed or why</dd>
     <dt>fields on that record</dt><dd><span class="hash">created_at, envelope_xdr, fee_account, fee_charged, fee_meta_xdr, hash, id, ledger, max_fee, memo_type, operation_count, paging_token, preconditions, result_xdr, signatures, source_account, source_account_sequence, successful</span></dd>
@@ -1237,7 +1256,9 @@ reaches each cell.</p>
     <dt>the ledger says</dt><dd>{&quot;amount_stroops&quot;:&quot;99999999900&quot;}</dd>
     <dt>the subject says</dt><dd class="bad">the account merge record names an account and a destination and carries no amount field at all, so the transferred balance cannot be read from it</dd>
     <dt>truth from</dt><dd>result.tx_success[0].op_inner.account_merge.success, an int64 of stroops</dd>
-    <dt>evidence</dt><dd class="hash">4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c</dd>
+    <dt>evidence</dt><dd><a class="hash tx" href="https://horizon-testnet.stellar.org/transactions/4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c"
+    rel="noreferrer noopener" target="_blank"
+    title="open this transaction's record on testnet Horizon">4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c</a></dd>
     <dt>reproduce</dt><dd class="hash">readback run --shape H1 --subject horizon</dd>
     <dt>measured</dt><dd>against a running service on 2026-12-14; true of it then, not necessarily now</dd>
     <dt>disclosure</dt><dd>none &middot; Not yet reported. The account merge record carries no amount field.</dd>
@@ -1254,7 +1275,9 @@ reaches each cell.</p>
     <dt>the ledger says</dt><dd>{&quot;balance_id&quot;:&quot;BAAEMKOFB6P6XTQOWTZCSYAAHQQ3H3HVCUMFT3UF33XPZEB753KLR7QC3I&quot;}</dd>
     <dt>the subject says</dt><dd class="bad">the create record carries no balance id, which the result assigned</dd>
     <dt>truth from</dt><dd>result.tx_success[0].op_inner.create_claimable_balance.success, absent from the operation</dd>
-    <dt>evidence</dt><dd class="hash">8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e</dd>
+    <dt>evidence</dt><dd><a class="hash tx" href="https://horizon-testnet.stellar.org/transactions/8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e"
+    rel="noreferrer noopener" target="_blank"
+    title="open this transaction's record on testnet Horizon">8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e</a></dd>
     <dt>reproduce</dt><dd class="hash">readback run --shape H6 --subject horizon</dd>
     <dt>measured</dt><dd>against a running service on 2026-12-14; true of it then, not necessarily now</dd>
     <dt>disclosure</dt><dd>none &middot; Not yet reported. The create record carries no balance id, which the result assigned.</dd>
@@ -1271,7 +1294,9 @@ reaches each cell.</p>
     <dt>the ledger says</dt><dd>{&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</dd>
     <dt>the subject says</dt><dd class="bad">the operation record reports path [] and the trades endpoint returns no records, so the liquidity pool that filled this payment is not served anywhere</dd>
     <dt>truth from</dt><dd>result.tx_success[0].op_inner.path_payment_strict_send.success.offers -&gt; liquidity_pool, and the envelope destination muxed id</dd>
-    <dt>evidence</dt><dd class="hash">7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce</dd>
+    <dt>evidence</dt><dd><a class="hash tx" href="https://horizon-testnet.stellar.org/transactions/7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce"
+    rel="noreferrer noopener" target="_blank"
+    title="open this transaction's record on testnet Horizon">7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce</a></dd>
     <dt>reproduce</dt><dd class="hash">readback run --shape X3 --subject horizon</dd>
     <dt>measured</dt><dd>against a running service on 2026-12-14; true of it then, not necessarily now</dd>
     <dt>disclosure</dt><dd>none &middot; Not yet reported. A payment filled by a liquidity pool shows an empty path and no trades.</dd>
@@ -1288,7 +1313,9 @@ reaches each cell.</p>
     <dt>the ledger says</dt><dd>{&quot;closable&quot;:false}</dd>
     <dt>the subject says</dt><dd class="bad">the stored record serves successful:false and result_codes:null, so a reader of the JSON cannot learn which operation failed or why without decoding result_xdr itself</dd>
     <dt>truth from</dt><dd>result.operations[0] -&gt; change_trust_result: op_cannot_delete</dd>
-    <dt>evidence</dt><dd class="hash">b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de</dd>
+    <dt>evidence</dt><dd><a class="hash tx" href="https://horizon-testnet.stellar.org/transactions/b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de"
+    rel="noreferrer noopener" target="_blank"
+    title="open this transaction's record on testnet Horizon">b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de</a></dd>
     <dt>reproduce</dt><dd class="hash">readback run --shape D5 --subject horizon</dd>
     <dt>measured</dt><dd>against a running service on 2026-12-14; true of it then, not necessarily now</dd>
     <dt>disclosure</dt><dd>none &middot; Not yet reported. A stored failed transaction serves no operation result codes. The cause is recoverable from result_xdr, so this is the mildest of the four.</dd>
@@ -1441,7 +1468,9 @@ reaches each cell.</p>
   <br><br>
   recorded on testnet, in contract <b>CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN</b><br>
   run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>e2be0b792ebbac3af72011147c31835a2f751abfebf80a3b326cf8ce4552f184</b><br>
-  transaction &nbsp;&nbsp;&nbsp; <b>5d8e7986795129ec09b7973926d3c3307323bab93281478f91942a2121435250</b><br>
+  transaction &nbsp;&nbsp;&nbsp; <a class="hash tx" href="https://horizon-testnet.stellar.org/transactions/5d8e7986795129ec09b7973926d3c3307323bab93281478f91942a2121435250"
+    rel="noreferrer noopener" target="_blank"
+    title="open this transaction's record on testnet Horizon">5d8e7986795129ec09b7973926d3c3307323bab93281478f91942a2121435250</a><br>
   ledger &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 6253079, 2026-12-14T22:57:28Z<br>
   <br>
   The contract refuses to overwrite a run id it already holds, so this result hash existed at

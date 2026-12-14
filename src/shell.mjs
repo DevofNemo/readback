@@ -106,6 +106,13 @@ export const STYLE = `<link rel="preconnect" href="https://fonts.googleapis.com"
     font-weight: 600; padding: .5rem .9rem; border-radius: 0 0 var(--r) 0; text-decoration: none;
   }
   .skip:focus { left: 0; }
+  /* Said to a screen reader, drawn for nobody. A table of 255 cells needs a
+     sentence saying what it is before the first cell makes any sense. */
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  table.matrix th[scope="row"] { font-weight: 500; text-align: left; }
   .pane:focus { outline: none; }
   a:focus-visible, .skip:focus-visible, nav.pages a:focus-visible {
     outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 3px;
@@ -408,6 +415,11 @@ export const STYLE = `<link rel="preconnect" href="https://fonts.googleapis.com"
   .finding p { max-width: 46rem; margin: .3rem 0; }
   .hash { font-family: var(--mono); font-size: .72rem; word-break: break-all;
           overflow-wrap: anywhere; color: var(--faint); }
+  /* Every transaction hash on these pages opens the record it was measured
+     from. For most of the findings that record is the evidence: the field the
+     reader could not give you is missing from the page the link opens. */
+  a.hash.tx { color: var(--dim); text-decoration-color: var(--line-bright); }
+  a.hash.tx:hover { color: var(--acc); }
   .bad { color: var(--no); }
 
   .tally { display: grid; gap: 1px; margin: .9rem 0 1.2rem; background: var(--line);
@@ -442,6 +454,7 @@ export const STYLE = `<link rel="preconnect" href="https://fonts.googleapis.com"
                     letter-spacing: .04em; text-transform: uppercase; padding-top: .25em; }
   .ask dl.meta dd { margin: 0; min-width: 0; font-family: var(--mono); font-size: .74rem;
                     color: var(--dim); overflow-wrap: anywhere; }
+  .ask dl.meta dd a.txlink { color: var(--acc); }
   .flab { display: block; font-family: var(--mono); font-size: .67rem; color: var(--faint);
           letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .3rem; }
   textarea {
@@ -555,7 +568,7 @@ export const PAGES = [
           + 'would have given it. Runs in your browser with nothing installed.',
       },
       {
-        href: 'try.html#lint',
+        href: 'try.html#lint-go-source',
         label: 'lint Go source',
         note: 'three mistakes, in your browser',
         cta: true,
@@ -661,7 +674,7 @@ function sidebar(current, st) {
       const here = p.href === current;
       const cls = p.cta ? ' class="cta"' : '';
       return `      <a href="${esc(p.href)}"${cls}${here ? ' aria-current="page"' : ''}>`
-        + `<i class="dot"></i><span class="pl">${esc(p.label)}`
+        + `<i class="dot" aria-hidden="true"></i><span class="pl">${esc(p.label)}`
         + `<em class="pn">${esc(p.note ?? '')}</em></span></a>`;
     }).join('\n');
     return `    <div class="pgroup">\n      <div class="plabel">${esc(group.label)}</div>\n`
@@ -729,7 +742,7 @@ export function shellOpen({ title, window: win, meta = '', current = '', state =
 <div class="desk">
 <div class="win">
   <div class="titlebar">
-    <span class="lights"><i class="r"></i><i class="y"></i><i class="g"></i></span>
+    <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle">${win}</span>
     <span class="wmeta">${esc(meta)}</span>
   </div>

@@ -20,6 +20,25 @@ const VERDICT_LABEL = {
   unmeasured: 'not measured',
 };
 
+/**
+ * A transaction hash, linked to the record a reader can check it against.
+ *
+ * The page is full of hashes and none of them was clickable, so anyone wanting
+ * to verify a finding had to copy sixty-four characters into an explorer. The
+ * link goes to the network's own Horizon record rather than to a third-party
+ * explorer, which is the better target here for a reason: for three of the
+ * four findings, the record the link opens is the one with the field missing
+ * from it. The claim and the evidence are the same page.
+ */
+function hashLink(hash, network = 'testnet') {
+  const base = network === 'public' || network === 'mainnet'
+    ? 'https://horizon.stellar.org'
+    : 'https://horizon-testnet.stellar.org';
+  return `<a class="hash tx" href="${base}/transactions/${esc(hash)}"
+    rel="noreferrer noopener" target="_blank"
+    title="open this transaction's record on ${esc(network)} Horizon">${esc(hash)}</a>`;
+}
+
 export function buildReport(result, corpus, sightings = null, crosscheck = null) {
   // What the ledger holds about this run, if anything does. Passed in with the
   // corpus rather than read here, so that the page has no way to assert a
@@ -117,7 +136,7 @@ ${(() => {
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
-  <div class="out" id="out">
+  <div class="out" id="out" role="log" aria-label="the recorded run, replayed">
 ${entries.map(line).join('\n')}
 ${summary}
   </div>
@@ -131,13 +150,13 @@ reaches each cell.</p>
     <b>Grade an answer</b>
     <span>Run your indexer, paste what it said for any of the ${result.shape_count} shapes, and
     get the verdict this kit would have given it, with the ledger's own figure beside yours.</span>
-    <a href="try.html#grade">grade an answer &rarr;</a>
+    <a href="try.html#grade-an-answer">grade an answer &rarr;</a>
   </div>
   <div class="way">
     <b>Lint your Go source</b>
     <span>Drop a file on the page. The three ingestion mistakes the request for proposals names,
     read inside your browser, with nothing uploaded anywhere.</span>
-    <a href="try.html#lint">lint Go source &rarr;</a>
+    <a href="try.html#lint-go-source">lint Go source &rarr;</a>
   </div>
   <div class="way">
     <b>Put your reader on this matrix</b>
@@ -306,9 +325,9 @@ ${!pipeline.length ? '' : `<p>
 <h2>Subjects</h2>
 <div class="mwrap">
 <table class="matrix">
-  <thead><tr><th>Subject</th><th>Class</th><th>What it is</th></tr></thead>
+  <thead><tr><th>Subject</th><th scope="col">Class</th><th scope="col">What it is</th></tr></thead>
   <tbody>
-  ${subjects.map((s) => `<tr><td class="sid">${esc(s.id)}</td><td class="sid">${esc(s.subject_class)}</td><td class="sname">${esc(s.describe)}${s.version ? ` <span class="hash">${esc(s.version)}</span>` : ''}</td></tr>`).join('\n  ')}
+  ${subjects.map((s) => `<tr><th scope="row" class="sid">${esc(s.id)}</th><td class="sid">${esc(s.subject_class)}</td><td class="sname">${esc(s.describe)}${s.version ? ` <span class="hash">${esc(s.version)}</span>` : ''}</td></tr>`).join('\n  ')}
   </tbody>
 </table>
 </div>
@@ -330,9 +349,9 @@ ${(() => {
 </p>
 <div class="mwrap">
 <table class="matrix">
-  <thead><tr><th>Sighting</th><th>Fixed in</th>${sightings.builds.map((b) => `<th>${esc(b.id)}</th>`).join('')}</tr></thead>
+  <thead><tr><th>Sighting</th><th scope="col">Fixed in</th>${sightings.builds.map((b) => `<th>${esc(b.id)}</th>`).join('')}</tr></thead>
   <tbody>
-  ${sightings.sightings.map((s) => `<tr><td class="sid">${esc(s.id)}</td><td class="sid">${esc(s.fixed_in)}</td>${
+  ${sightings.sightings.map((s) => `<tr><th scope="row" class="sid">${esc(s.id)}</th><td class="sid">${esc(s.fixed_in)}</td>${
     sightings.builds.map((b) => {
       const v = s.results[b.id]?.verdict ?? 'unavailable';
       const klass = v === 'mishandled' ? 'wrong' : v === 'crashed' ? 'crashed' : v === 'unavailable' ? 'undefined' : 'handled';
@@ -423,7 +442,7 @@ ${(result.subjects_skipped ?? []).length === 0 ? '' : `<p style="color:var(--dim
 <div class="card m"><div class="cbody flush"><div class="mwrap">
 <table class="matrix">
   <thead>
-    <tr><th>Shape</th><th>Name</th>${subjects.map((s) => `<th>${esc(s.id)}</th>`).join('')}</tr>
+    <tr><th>Shape</th><th scope="col">Name</th>${subjects.map((s) => `<th>${esc(s.id)}</th>`).join('')}</tr>
   </thead>
   <tbody>
 ${groups.map((g) => {
@@ -532,7 +551,7 @@ ${!crosscheck ? '' : (() => {
 </p>
 <div class="mwrap">
 <table class="matrix">
-  <thead><tr><th>Network</th><th>Horizon build</th><th>Core</th><th>Protocol</th></tr></thead>
+  <thead><tr><th>Network</th><th scope="col">Horizon build</th><th scope="col">Core</th><th scope="col">Protocol</th></tr></thead>
   <tbody>
   ${Object.entries(b).map(([name, d]) => `<tr><td class="sid">${esc(name)}</td><td class="sname"><span class="hash">${esc(d.horizon_version)}</span></td><td class="sname">${esc(d.core_version)}</td><td class="sid">${esc(String(d.current_protocol_version))}</td></tr>`).join('\n  ')}
   </tbody>
@@ -566,7 +585,7 @@ ${crosscheck.cases.map((c) => c.error
     <span class="tags">public network &middot; ledger ${esc(String(c.ledger))} &middot; ${esc(String(c.created_at).slice(0, 10))}</span>
   </div>
   <dl>
-    <dt>transaction</dt><dd><span class="hash">${esc(c.hash)}</span></dd>
+    <dt>transaction</dt><dd>${hashLink(c.hash, 'public')}</dd>
     <dt>the ledger says</dt><dd>${esc(summarise(c.shape, c.ledger_answer))}</dd>
     <dt>Horizon serves</dt><dd${c.reproduced ? ' class="bad"' : ''}>${esc(c.horizon_answer.absent ?? JSON.stringify(c.horizon_answer.value))}</dd>
     ${c.horizon_answer.record_fields ? `<dt>fields on that record</dt><dd><span class="hash">${esc(c.horizon_answer.record_fields.join(', '))}</span></dd>` : ''}
@@ -610,7 +629,7 @@ ${findings.length === 0
     <dt>the ledger says</dt><dd>${esc(JSON.stringify(c.expected))}</dd>
     <dt>the subject says</dt><dd class="bad">${esc(c.detail ?? JSON.stringify(c.actual))}</dd>
     <dt>truth from</dt><dd>${esc(shape.truth)}</dd>
-    <dt>evidence</dt><dd class="hash">${esc(c.evidence)}</dd>
+    <dt>evidence</dt><dd>${hashLink(c.evidence, result.network)}</dd>
     <dt>reproduce</dt><dd class="hash">${esc(c.reproduce)}</dd>
     <dt>measured</dt><dd>${c.source === 'live'
       ? `against a running service on ${esc(result.finished.slice(0, 10))}; true of it then, not necessarily now`
@@ -730,7 +749,7 @@ ${limits.map((l) => `<div class="finding">
     }
     return `recorded on ${esc(attestation.network)}, in contract <b>${esc(attestation.contract)}</b><br>
   run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>${esc(attestation.run_id)}</b><br>
-  transaction &nbsp;&nbsp;&nbsp; <b>${esc(attestation.transaction)}</b><br>
+  transaction &nbsp;&nbsp;&nbsp; ${hashLink(attestation.transaction, attestation.network)}<br>
   ledger &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${esc(attestation.ledger)}, ${esc(attestation.closed_at)}<br>
   <br>
   The contract refuses to overwrite a run id it already holds, so this result hash existed at

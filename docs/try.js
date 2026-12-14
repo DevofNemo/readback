@@ -36,13 +36,23 @@ function describe(shape) {
   const dl = el('dl', 'meta');
   const row = (k, v) => {
     dl.append(el('dt', null, k));
-    const dd = el('dd', null, v);
+    const dd = el('dd');
+    if (v instanceof Node) dd.append(v); else dd.textContent = v;
     dl.append(dd);
   };
   row('compared on', shape.primary.join(', '));
   row('the ledger keeps it in', shape.where);
   row('if a reader gets this wrong', shape.severity_if_wrong);
-  if (shape.hashes.length) row('captured from', shape.hashes[0]);
+  if (shape.hashes.length) {
+    // One click to the record this shape was captured from, rather than
+    // sixty-four characters to copy out of a definition list.
+    const link = el('a', 'txlink');
+    link.href = `https://horizon-testnet.stellar.org/transactions/${shape.hashes[0]}`;
+    link.target = '_blank';
+    link.rel = 'noreferrer noopener';
+    link.textContent = shape.hashes[0];
+    row('captured from', link);
+  }
   if (shape.gap) row('partial coverage', shape.gap);
   asks.append(dl);
 

@@ -30,7 +30,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `7401c1061ac8740cdcdd2735ba77124fc2b9b5a211afd2eba47eb183a5744e5f`
+- [`7401c1061ac8740cdcdd2735ba77124fc2b9b5a211afd2eba47eb183a5744e5f`](https://horizon-testnet.stellar.org/transactions/7401c1061ac8740cdcdd2735ba77124fc2b9b5a211afd2eba47eb183a5744e5f)
 
 ### A2. Transfer to a muxed contract address
 
@@ -46,7 +46,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4`
+- [`a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4`](https://horizon-testnet.stellar.org/transactions/a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4)
 
 ### A3. Operation source differs from transaction source
 
@@ -62,7 +62,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40`
+- [`ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40`](https://horizon-testnet.stellar.org/transactions/ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40)
 
 ### A4. Fee paid by a different account
 
@@ -78,8 +78,8 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `77bcf07e2130cef68535e2a38a2a19155b2ac73ed26a8682d88d4534f25a3f51`
-- `9f99c5c9078125650ed95ddf365931a6c3a4ba86dece9c8a3a00a9b669198afb`
+- [`77bcf07e2130cef68535e2a38a2a19155b2ac73ed26a8682d88d4534f25a3f51`](https://horizon-testnet.stellar.org/transactions/77bcf07e2130cef68535e2a38a2a19155b2ac73ed26a8682d88d4534f25a3f51)
+- [`9f99c5c9078125650ed95ddf365931a6c3a4ba86dece9c8a3a00a9b669198afb`](https://horizon-testnet.stellar.org/transactions/9f99c5c9078125650ed95ddf365931a6c3a4ba86dece9c8a3a00a9b669198afb)
 
 ### A5. Account merge into a muxed account
 
@@ -95,7 +95,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `e98827ff289dceeb88de85268bbbab03e2f804149daa9525c88b475ae0339cac`
+- [`e98827ff289dceeb88de85268bbbab03e2f804149daa9525c88b475ae0339cac`](https://horizon-testnet.stellar.org/transactions/e98827ff289dceeb88de85268bbbab03e2f804149daa9525c88b475ae0339cac)
 
 ### A6. Transaction signed by a non-source signer
 
@@ -111,7 +111,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `92ef2ea8c3fda2bdecde2392687258d8450b0d989c9169f9e44aa09b34943ca5`
+- [`92ef2ea8c3fda2bdecde2392687258d8450b0d989c9169f9e44aa09b34943ca5`](https://horizon-testnet.stellar.org/transactions/92ef2ea8c3fda2bdecde2392687258d8450b0d989c9169f9e44aa09b34943ca5)
 
 ## B. Amount and precision
 
@@ -129,7 +129,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `8f041cdc6ba34cb30d400bf1738afa6a659d756b1b540fea46a4797337949c70`
+- [`8f041cdc6ba34cb30d400bf1738afa6a659d756b1b540fea46a4797337949c70`](https://horizon-testnet.stellar.org/transactions/8f041cdc6ba34cb30d400bf1738afa6a659d756b1b540fea46a4797337949c70)
 
 ### B2. A single stroop
 
@@ -145,7 +145,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `c20d1d0d12107f112c83695d48b293cc53c8c3eaaaa6e2060ebd256ddc16eadb`
+- [`c20d1d0d12107f112c83695d48b293cc53c8c3eaaaa6e2060ebd256ddc16eadb`](https://horizon-testnet.stellar.org/transactions/c20d1d0d12107f112c83695d48b293cc53c8c3eaaaa6e2060ebd256ddc16eadb)
 
 ### B3. Offer price as a large ratio
 
@@ -161,7 +161,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `9ca347898aabeef279745537715b494715bf665ceb11c2689f80f31c496cb5fe`
+- [`9ca347898aabeef279745537715b494715bf665ceb11c2689f80f31c496cb5fe`](https://horizon-testnet.stellar.org/transactions/9ca347898aabeef279745537715b494715bf665ceb11c2689f80f31c496cb5fe)
 
 ### B4. Path payment with a zero destination minimum
 
@@ -177,7 +177,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5`
+- [`7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5`](https://horizon-testnet.stellar.org/transactions/7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5)
 
 ### B5. Multi-operation transaction whose total overflows
 
@@ -193,7 +193,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `d0d37b03dc8b255fdf0c1ac94b21f9dfd5a77a9d0f92d01dbdb9a9ee759d88bf`
+- [`d0d37b03dc8b255fdf0c1ac94b21f9dfd5a77a9d0f92d01dbdb9a9ee759d88bf`](https://horizon-testnet.stellar.org/transactions/d0d37b03dc8b255fdf0c1ac94b21f9dfd5a77a9d0f92d01dbdb9a9ee759d88bf)
 
 ## C. Asset identity
 
@@ -211,7 +211,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `087470f90ff46866990a85ee60b462298f0817372c968d7f12caaa0942a3d56a`
+- [`087470f90ff46866990a85ee60b462298f0817372c968d7f12caaa0942a3d56a`](https://horizon-testnet.stellar.org/transactions/087470f90ff46866990a85ee60b462298f0817372c968d7f12caaa0942a3d56a)
 
 ### C2. Issued asset whose code is XLM
 
@@ -227,7 +227,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b`
+- [`42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b`](https://horizon-testnet.stellar.org/transactions/42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b)
 
 ### C3. Two assets with the same code in one transaction
 
@@ -243,7 +243,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `88cba5dab355dd0e61f293cee0b74745de85328c4dab1bb10c1fee7ca7df3c99`
+- [`88cba5dab355dd0e61f293cee0b74745de85328c4dab1bb10c1fee7ca7df3c99`](https://horizon-testnet.stellar.org/transactions/88cba5dab355dd0e61f293cee0b74745de85328c4dab1bb10c1fee7ca7df3c99)
 
 ### C4. Pool share with no issuer
 
@@ -259,7 +259,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2`
+- [`0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2`](https://horizon-testnet.stellar.org/transactions/0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2)
 
 ### C5. Asset code of digits only
 
@@ -275,7 +275,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7`
+- [`cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7`](https://horizon-testnet.stellar.org/transactions/cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7)
 
 ## D. Authorization and trustlines
 
@@ -293,7 +293,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6`
+- [`a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6`](https://horizon-testnet.stellar.org/transactions/a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6)
 
 ### D2. Clawback
 
@@ -309,7 +309,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223`
+- [`abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223`](https://horizon-testnet.stellar.org/transactions/abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223)
 
 ### D3. Clawback of a claimable balance
 
@@ -325,7 +325,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1`
+- [`47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1`](https://horizon-testnet.stellar.org/transactions/47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1)
 
 ### D4. Authorization revoked while offers are open
 
@@ -341,7 +341,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `a5047418fcbfa077c361f313bce4a5ad7125df0e95d4c7bf21672d712de8ae80`
+- [`a5047418fcbfa077c361f313bce4a5ad7125df0e95d4c7bf21672d712de8ae80`](https://horizon-testnet.stellar.org/transactions/a5047418fcbfa077c361f313bce4a5ad7125df0e95d4c7bf21672d712de8ae80)
 
 ### D5. Trustline that cannot be closed because a pool references it
 
@@ -357,7 +357,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de`
+- [`b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de`](https://horizon-testnet.stellar.org/transactions/b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de)
 
 ### D6. Trustline created and authorized in one transaction
 
@@ -373,7 +373,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66`
+- [`496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66`](https://horizon-testnet.stellar.org/transactions/496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66)
 
 ## E. Sponsorship and set-aside balances
 
@@ -391,7 +391,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7`
+- [`58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7`](https://horizon-testnet.stellar.org/transactions/58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7)
 
 ### E2. Sponsorship revoked
 
@@ -407,7 +407,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de`
+- [`81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de`](https://horizon-testnet.stellar.org/transactions/81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de)
 
 ### E3. Claimable balance with several claimants and time conditions
 
@@ -423,7 +423,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c`
+- [`be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c`](https://horizon-testnet.stellar.org/transactions/be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c)
 
 ### E4. Claimable balance claimed by the second party
 
@@ -439,7 +439,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d`
+- [`f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d`](https://horizon-testnet.stellar.org/transactions/f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d)
 
 ### E5. Claimable balance with a nested predicate
 
@@ -455,7 +455,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999`
+- [`5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999`](https://horizon-testnet.stellar.org/transactions/5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999)
 
 ### E6. Trustline whose sponsor is later removed
 
@@ -471,7 +471,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f`
+- [`7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f`](https://horizon-testnet.stellar.org/transactions/7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f)
 
 ## F. Transaction level and new protocol
 
@@ -489,7 +489,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340`
+- [`611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340`](https://horizon-testnet.stellar.org/transactions/611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340)
 
 ### F2. Transaction with preconditions
 
@@ -505,7 +505,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478`
+- [`be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478`](https://horizon-testnet.stellar.org/transactions/be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478)
 
 ### F3. Transaction with one hundred operations
 
@@ -521,7 +521,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `36452553698fec513c033af2ef4c1465309e59cf654b56311c38026b87d8830f`
+- [`36452553698fec513c033af2ef4c1465309e59cf654b56311c38026b87d8830f`](https://horizon-testnet.stellar.org/transactions/36452553698fec513c033af2ef4c1465309e59cf654b56311c38026b87d8830f)
 
 ### F4. Sequence number with a large jump
 
@@ -537,7 +537,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `d2366c31421fd032f5aaa447b300f45438c91f4a39d4c286c52600f52f3f6acf`
+- [`d2366c31421fd032f5aaa447b300f45438c91f4a39d4c286c52600f52f3f6acf`](https://horizon-testnet.stellar.org/transactions/d2366c31421fd032f5aaa447b300f45438c91f4a39d4c286c52600f52f3f6acf)
 
 ### F5. Three distinct states of a memo
 
@@ -553,9 +553,9 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375`
-- `85bf86f34707253e90c73e44177754e45493ea784680a844f4f223c92a853b43`
-- `55b1b30d074942face0e53f4a61b623b89ed93686b12979658cbddfff126d2c0`
+- [`525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375`](https://horizon-testnet.stellar.org/transactions/525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375)
+- [`85bf86f34707253e90c73e44177754e45493ea784680a844f4f223c92a853b43`](https://horizon-testnet.stellar.org/transactions/85bf86f34707253e90c73e44177754e45493ea784680a844f4f223c92a853b43)
+- [`55b1b30d074942face0e53f4a61b623b89ed93686b12979658cbddfff126d2c0`](https://horizon-testnet.stellar.org/transactions/55b1b30d074942face0e53f4a61b623b89ed93686b12979658cbddfff126d2c0)
 
 ### F6. Millisecond ledger close time
 
@@ -571,7 +571,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d`
+- [`177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d`](https://horizon-testnet.stellar.org/transactions/177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d)
 
 ### F7. Contract event with no matching operation
 
@@ -587,7 +587,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56`
+- [`562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56`](https://horizon-testnet.stellar.org/transactions/562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56)
 
 ### F8. Data entry that is not text
 
@@ -603,7 +603,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a`
+- [`c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a`](https://horizon-testnet.stellar.org/transactions/c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a)
 
 ## G. The Soroban seam
 
@@ -621,7 +621,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95`
+- [`5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95`](https://horizon-testnet.stellar.org/transactions/5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95)
 
 ### G2. Contract transfer made on behalf of another account
 
@@ -637,7 +637,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252`
+- [`826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252`](https://horizon-testnet.stellar.org/transactions/826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252)
 
 ### G3. Contract amount above the classic maximum
 
@@ -653,7 +653,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a`
+- [`5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a`](https://horizon-testnet.stellar.org/transactions/5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a)
 
 ### G4. Balance created with no classic operation
 
@@ -669,7 +669,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db`
+- [`4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db`](https://horizon-testnet.stellar.org/transactions/4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db)
 
 ### G5. Delegated authentication
 
@@ -685,7 +685,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75`
+- [`ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75`](https://horizon-testnet.stellar.org/transactions/ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75)
 
 ## H. What the operation does not say
 
@@ -703,7 +703,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c`
+- [`4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c`](https://horizon-testnet.stellar.org/transactions/4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c)
 
 ### H2. Inner result fee is always zero
 
@@ -719,7 +719,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed`
+- [`4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed`](https://horizon-testnet.stellar.org/transactions/4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed)
 
 ### H3. One offer operation, many trades of mixed types
 
@@ -735,7 +735,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c`
+- [`f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c`](https://horizon-testnet.stellar.org/transactions/f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c)
 
 ### H4. Pool deposit that moves two balances at once
 
@@ -751,7 +751,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543`
+- [`723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543`](https://horizon-testnet.stellar.org/transactions/723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543)
 
 ### H5. One transaction under two identities
 
@@ -767,8 +767,8 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee`
-- `1fece8098273723d4848da4645df2250a9b234260909635a26e4714bddee12fd`
+- [`e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee`](https://horizon-testnet.stellar.org/transactions/e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee)
+- [`1fece8098273723d4848da4645df2250a9b234260909635a26e4714bddee12fd`](https://horizon-testnet.stellar.org/transactions/1fece8098273723d4848da4645df2250a9b234260909635a26e4714bddee12fd)
 
 ### H6. Set-aside balance whose identity is only in the result
 
@@ -784,7 +784,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e`
+- [`8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e`](https://horizon-testnet.stellar.org/transactions/8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e)
 
 ## X. Compositions
 
@@ -802,8 +802,8 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `4d0ce7951833fd2640d7b7fe3fd637d3a4f83f2f4938ac891145e28f0e80f5e3`
-- `15074556cd8b2ea8ce8945acf4d22b146680f62b6b6c1a896364cea1e3201e3e`
+- [`4d0ce7951833fd2640d7b7fe3fd637d3a4f83f2f4938ac891145e28f0e80f5e3`](https://horizon-testnet.stellar.org/transactions/4d0ce7951833fd2640d7b7fe3fd637d3a4f83f2f4938ac891145e28f0e80f5e3)
+- [`15074556cd8b2ea8ce8945acf4d22b146680f62b6b6c1a896364cea1e3201e3e`](https://horizon-testnet.stellar.org/transactions/15074556cd8b2ea8ce8945acf4d22b146680f62b6b6c1a896364cea1e3201e3e)
 
 ### X2. Clawback through a sponsored trustline
 
@@ -819,7 +819,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f`
+- [`e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f`](https://horizon-testnet.stellar.org/transactions/e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f)
 
 ### X3. Path payment through a pool to a muxed account
 
@@ -835,7 +835,7 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce`
+- [`7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce`](https://horizon-testnet.stellar.org/transactions/7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce)
 
 ### X4. Claimable balance created by a differing source, then clawed back
 
@@ -851,6 +851,6 @@ transaction it was captured from.
 
 **Captured from.**
 
-- `8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd`
-- `aa05ff5ab5cfa7d019c4da76898d71389476e3087d142028f896a020783ac8e2`
+- [`8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd`](https://horizon-testnet.stellar.org/transactions/8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd)
+- [`aa05ff5ab5cfa7d019c4da76898d71389476e3087d142028f896a020783ac8e2`](https://horizon-testnet.stellar.org/transactions/aa05ff5ab5cfa7d019c4da76898d71389476e3087d142028f896a020783ac8e2)
 

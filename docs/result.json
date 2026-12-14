@@ -6,8 +6,8 @@
   "shape_count": 51,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-14T23:03:16.853Z",
-  "finished": "2026-12-14T23:03:21.741Z",
+  "started": "2026-12-14T23:14:29.175Z",
+  "finished": "2026-12-14T23:14:34.109Z",
   "subjects": [
     {
       "id": "go-sdk",

@@ -106,6 +106,13 @@
     font-weight: 600; padding: .5rem .9rem; border-radius: 0 0 var(--r) 0; text-decoration: none;
   }
   .skip:focus { left: 0; }
+  /* Said to a screen reader, drawn for nobody. A table of 255 cells needs a
+     sentence saying what it is before the first cell makes any sense. */
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  table.matrix th[scope="row"] { font-weight: 500; text-align: left; }
   .pane:focus { outline: none; }
   a:focus-visible, .skip:focus-visible, nav.pages a:focus-visible {
     outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 3px;
@@ -408,6 +415,11 @@
   .finding p { max-width: 46rem; margin: .3rem 0; }
   .hash { font-family: var(--mono); font-size: .72rem; word-break: break-all;
           overflow-wrap: anywhere; color: var(--faint); }
+  /* Every transaction hash on these pages opens the record it was measured
+     from. For most of the findings that record is the evidence: the field the
+     reader could not give you is missing from the page the link opens. */
+  a.hash.tx { color: var(--dim); text-decoration-color: var(--line-bright); }
+  a.hash.tx:hover { color: var(--acc); }
   .bad { color: var(--no); }
 
   .tally { display: grid; gap: 1px; margin: .9rem 0 1.2rem; background: var(--line);
@@ -442,6 +454,7 @@
                     letter-spacing: .04em; text-transform: uppercase; padding-top: .25em; }
   .ask dl.meta dd { margin: 0; min-width: 0; font-family: var(--mono); font-size: .74rem;
                     color: var(--dim); overflow-wrap: anywhere; }
+  .ask dl.meta dd a.txlink { color: var(--acc); }
   .flab { display: block; font-family: var(--mono); font-size: .67rem; color: var(--faint);
           letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .3rem; }
   textarea {
@@ -526,7 +539,7 @@
 <div class="desk">
 <div class="win">
   <div class="titlebar">
-    <span class="lights"><i class="r"></i><i class="y"></i><i class="g"></i></span>
+    <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &mdash; The linter, and what it got wrong</span>
     <span class="wmeta">corpus 0.1.0 · 5f4c92b9</span>
   </div>
@@ -558,31 +571,31 @@
     <nav class="pages">
     <div class="pgroup">
       <div class="plabel">what this run found</div>
-      <a href="index.html"><i class="dot"></i><span class="pl">conformance run<em class="pn">51 shapes against 5 readers</em></span></a>
-      <a href="hardening.html"><i class="dot"></i><span class="pl">hardening guide<em class="pn">what to fix, and how it bites</em></span></a>
+      <a href="index.html"><i class="dot" aria-hidden="true"></i><span class="pl">conformance run<em class="pn">51 shapes against 5 readers</em></span></a>
+      <a href="hardening.html"><i class="dot" aria-hidden="true"></i><span class="pl">hardening guide<em class="pn">what to fix, and how it bites</em></span></a>
     </div>
     <div class="pgroup">
       <div class="plabel">use it on your own software</div>
-      <a href="try.html" class="cta"><i class="dot"></i><span class="pl">grade an answer<em class="pn">paste what your indexer said</em></span></a>
-      <a href="try.html#lint" class="cta"><i class="dot"></i><span class="pl">lint Go source<em class="pn">three mistakes, in your browser</em></span></a>
-      <a href="adapters.html"><i class="dot"></i><span class="pl">measure your own<em class="pn">wire your reader in, 20 lines</em></span></a>
+      <a href="try.html" class="cta"><i class="dot" aria-hidden="true"></i><span class="pl">grade an answer<em class="pn">paste what your indexer said</em></span></a>
+      <a href="try.html#lint-go-source" class="cta"><i class="dot" aria-hidden="true"></i><span class="pl">lint Go source<em class="pn">three mistakes, in your browser</em></span></a>
+      <a href="adapters.html"><i class="dot" aria-hidden="true"></i><span class="pl">measure your own<em class="pn">wire your reader in, 20 lines</em></span></a>
     </div>
     <div class="pgroup">
       <div class="plabel">what it rests on</div>
-      <a href="corpus.html"><i class="dot"></i><span class="pl">corpus<em class="pn">the 51 shapes, and what each asks</em></span></a>
-      <a href="coverage.html"><i class="dot"></i><span class="pl">coverage<em class="pn">what it reaches, and what it misses</em></span></a>
-      <a href="protocol.html"><i class="dot"></i><span class="pl">protocol diff<em class="pn">what the last protocol added</em></span></a>
-      <a href="linter.html" aria-current="page"><i class="dot"></i><span class="pl">linter<em class="pn">what it found, and got wrong</em></span></a>
-      <a href="sightings-catalogue.html"><i class="dot"></i><span class="pl">sightings<em class="pn">the 18 the RFP names</em></span></a>
-      <a href="candidates.html"><i class="dot"></i><span class="pl">next version<em class="pn">considered, not yet added</em></span></a>
-      <a href="security.html"><i class="dot"></i><span class="pl">reporting<em class="pn">what happens to a finding</em></span></a>
-      <a href="result.json"><i class="dot"></i><span class="pl">result.json<em class="pn">the run, unformatted</em></span></a>
+      <a href="corpus.html"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 51 shapes, and what each asks</em></span></a>
+      <a href="coverage.html"><i class="dot" aria-hidden="true"></i><span class="pl">coverage<em class="pn">what it reaches, and what it misses</em></span></a>
+      <a href="protocol.html"><i class="dot" aria-hidden="true"></i><span class="pl">protocol diff<em class="pn">what the last protocol added</em></span></a>
+      <a href="linter.html" aria-current="page"><i class="dot" aria-hidden="true"></i><span class="pl">linter<em class="pn">what it found, and got wrong</em></span></a>
+      <a href="sightings-catalogue.html"><i class="dot" aria-hidden="true"></i><span class="pl">sightings<em class="pn">the 18 the RFP names</em></span></a>
+      <a href="candidates.html"><i class="dot" aria-hidden="true"></i><span class="pl">next version<em class="pn">considered, not yet added</em></span></a>
+      <a href="security.html"><i class="dot" aria-hidden="true"></i><span class="pl">reporting<em class="pn">what happens to a finding</em></span></a>
+      <a href="result.json"><i class="dot" aria-hidden="true"></i><span class="pl">result.json<em class="pn">the run, unformatted</em></span></a>
     </div>
     </nav>
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-14 23:03:16Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-14 23:14:29Z</div>
     <div class="srow"><i class="dot"></i>c8ea17be6fc273bc&hellip;</div>
   </div>
 </aside>

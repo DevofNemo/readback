@@ -98,7 +98,18 @@ for (const name of PAGES) {
   } catch {
     continue;
   }
-  const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
+  // An id used twice is not a style problem. getElementById hands back the
+  // first match, so a heading anchored with the same id as a button takes the
+  // button's click handler with it and the control silently does nothing. That
+  // happened here: #grade and #lint were a section heading and a button, and
+  // both buttons were dead on the published page until this check was written.
+  const allIds = [...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+  const seen = new Set();
+  for (const id of allIds) {
+    if (seen.has(id)) broken.push(`${name}.html -> id="${id}" is used more than once`);
+    seen.add(id);
+  }
+  const ids = new Set(allIds);
   for (const m of html.matchAll(/href="([^"]+)"/g)) {
     const href = m[1];
     // Anything carrying a scheme is somebody else's to resolve. The list used

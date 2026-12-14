@@ -196,7 +196,7 @@ ${shellOpen({
   answers are published alongside it.
 </p>
 
-<h2 id="grade">Grade an answer your software gave</h2>
+<h2 id="grade-an-answer">Grade an answer your software gave</h2>
 <p>
   Pick a shape, read what it asks, and paste what your indexer answered. You get the verdict
   this kit would have given it, from the same grader the report runs. This is the shortest way
@@ -223,7 +223,7 @@ ${shellOpen({
   </div>
 </div>
 
-<h2 id="run">Run the JavaScript subject here</h2>
+<h2 id="run-it-here">Run the JavaScript subject here</h2>
 <p>
   This is the same subject file that produced the <code>js-sdk</code> column of the report,
   running over the same frozen bytes, in your browser. It loads the SDK's own browser build
@@ -240,7 +240,7 @@ ${shellOpen({
     <span class="tt">$ readback run --subject js-sdk &mdash; in this browser, over the frozen corpus</span>
     <button class="btn" type="button" id="live">&#9654; run it here</button>
   </div>
-  <div class="out" id="live-out">
+  <div class="out" id="live-out" role="log" aria-label="the JavaScript subject, running here">
     <div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">press run. the SDK and the fixtures are fetched then, and not before.</span><span class="vd"></span></div>
   </div>
 </div>
@@ -250,7 +250,7 @@ browser copy of the subject differs from the original in two forced and visible 
 specifier and a small stand-in for Node's Buffer, and that check is what stops either of them
 quietly changing an answer.</p>
 
-<h2 id="lint">Lint Go source here, without it leaving your machine</h2>
+<h2 id="lint-go-source">Lint Go source here, without it leaving your machine</h2>
 <p>
   The linter looks for the three ingestion mistakes the request for proposals names: an XDR
   union arm read without testing the discriminant, a walk over a structure whose depth the
