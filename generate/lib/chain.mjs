@@ -125,6 +125,27 @@ export async function send({
   }
 }
 
+/**
+ * Submit a transaction the caller built and signed itself.
+ *
+ * send() covers the ordinary case. Some shapes are about the envelope rather
+ * than the operations in it, and those have to be assembled by hand.
+ */
+export async function submitBuilt(tx, { allowFailure = false } = {}) {
+  const hash = Buffer.from(tx.hash()).toString('hex');
+  try {
+    const res = await server.submitTransaction(tx);
+    return { hash: res.hash, successful: true, response: res };
+  } catch (e) {
+    const codes = e?.response?.data?.extras?.result_codes;
+    if (allowFailure && codes?.transaction === 'tx_failed') {
+      await settled(hash);
+      return { hash, successful: false, codes };
+    }
+    throw new Error(`submit failed: ${codes ? JSON.stringify(codes) : (e?.message ?? e)}`);
+  }
+}
+
 /** A transaction that is meant to fail, with its hash kept. */
 export const sendExpectingFailure = (args) => send({ ...args, allowFailure: true });
 
