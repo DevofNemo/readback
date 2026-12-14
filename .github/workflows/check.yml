@@ -80,3 +80,25 @@ jobs:
           go run . --sarif . > /tmp/readback.sarif || true
           node -e 'JSON.parse(require("fs").readFileSync("/tmp/readback.sarif","utf8"))'
         working-directory: linter
+
+  # The Rust reader is both a subject and the kit's byte-level authority, so
+  # this job proves two things at once: that it builds from a clean checkout
+  # the way a reviewer will build it, and that every stored blob survives a
+  # strict decode and re-encode through it unchanged.
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: readers/rust
+      - run: npm ci --ignore-scripts
+      - name: The Rust reader builds
+        run: cargo build --release
+        working-directory: readers/rust
+      - name: Every stored blob round-trips through stellar-xdr
+        run: node scripts/check-roundtrip.mjs

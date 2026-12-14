@@ -18,13 +18,13 @@ use stellar_xdr::{
 
 #[derive(Deserialize)]
 struct Transaction {
-    #[allow(dead_code)]
     hash: String,
     envelope: String,
     result: String,
-    #[allow(dead_code)]
     #[serde(default)]
     meta: String,
+    #[serde(default)]
+    fee_meta: String,
 }
 
 #[derive(Deserialize)]
@@ -240,7 +240,82 @@ fn answer(req: &Request) -> Reply {
     }
 }
 
+/// Decode every XDR blob in a fixture and encode it again, byte for byte.
+///
+/// This is the half of the request for proposals' first acceptance check that
+/// can be answered without stellar-core: an entry that does not survive a
+/// round trip through the canonical Rust implementation is not a faithful
+/// recording of anything, whatever the rest of this kit then concludes from
+/// it. The other half, agreement with stellar-core's own golden files, needs
+/// a core binary and is recorded as a limit rather than claimed.
+///
+/// Decoding is strict: stellar-xdr rejects trailing bytes and unknown union
+/// arms, so a blob that decodes at all decoded as the type it claims to be.
+fn round_trip(req: &Request) -> Reply {
+    use stellar_xdr::{Limits, ReadXdr, WriteXdr};
+
+    let mut checked = 0usize;
+    let mut failures: Vec<String> = Vec::new();
+
+    for tx in &req.transactions {
+        let mut blobs: Vec<(&str, &String)> = vec![
+            ("envelope", &tx.envelope),
+            ("result", &tx.result),
+        ];
+        if !tx.meta.is_empty() {
+            blobs.push(("meta", &tx.meta));
+        }
+        if !tx.fee_meta.is_empty() {
+            blobs.push(("fee_meta", &tx.fee_meta));
+        }
+
+        for (name, blob) in blobs {
+            let outcome = match name {
+                "envelope" => stellar_xdr::TransactionEnvelope::from_xdr_base64(
+                    blob, Limits::none(),
+                )
+                .and_then(|v| v.to_xdr_base64(Limits::none())),
+                "result" => stellar_xdr::TransactionResult::from_xdr_base64(
+                    blob, Limits::none(),
+                )
+                .and_then(|v| v.to_xdr_base64(Limits::none())),
+                "meta" => stellar_xdr::TransactionMeta::from_xdr_base64(blob, Limits::none())
+                    .and_then(|v| v.to_xdr_base64(Limits::none())),
+                _ => stellar_xdr::LedgerEntryChanges::from_xdr_base64(blob, Limits::none())
+                    .and_then(|v| v.to_xdr_base64(Limits::none())),
+            };
+            match outcome {
+                Err(e) => failures.push(format!("{}/{name}: {e}", tx.hash)),
+                Ok(again) if &again != blob => failures.push(format!(
+                    "{}/{name}: re-encoded to {} bytes of base64, not the {} it came from",
+                    tx.hash,
+                    again.len(),
+                    blob.len()
+                )),
+                Ok(_) => checked += 1,
+            }
+        }
+    }
+
+    if failures.is_empty() {
+        value(serde_json::json!({
+            "round_trips": true,
+            "blobs_checked": checked,
+        }))
+    } else {
+        value(serde_json::json!({
+            "round_trips": false,
+            "blobs_checked": checked,
+            "failures": failures,
+        }))
+    }
+}
+
 fn main() {
+    // One flag, because this binary has one other job: proving that the bytes
+    // in a fixture survive the canonical Rust implementation unchanged.
+    let round = std::env::args().any(|a| a == "--round-trip");
+
     let req: Request = match serde_json::from_reader(std::io::stdin()) {
         Ok(r) => r,
         Err(e) => {
@@ -248,6 +323,6 @@ fn main() {
             return;
         }
     };
-    let reply = answer(&req);
+    let reply = if round { round_trip(&req) } else { answer(&req) };
     println!("{}", serde_json::to_string(&reply).unwrap());
 }

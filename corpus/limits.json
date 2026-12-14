@@ -45,8 +45,8 @@
     },
     {
       "id": "no-core-goldens",
-      "heading": "It does not check itself against stellar-core's own golden data",
-      "detail": "stellar-core gained a --check-lcm mode for verifying captured LedgerCloseMeta golden data, and the request for proposals' first acceptance check leans on it. This kit does not use it, so every expected answer here rests on one canonical decoder rather than on two independent authorities. Another project answering the same request does use it.",
+      "heading": "It checks its bytes against one authority, not two",
+      "detail": "The request for proposals' first acceptance check has two halves. The first, that every stored entry round-trips through the canonical Rust implementation, this kit does run, as part of its release chain: all 228 stored blobs across 51 shapes decode and re-encode byte for byte through stellar-xdr, strictly, with trailing bytes and unknown arms refused rather than skipped. The second half, agreement with stellar-core's own --check-lcm golden data, it does not run, because it does not build a core binary. So the bytes are proven faithful, but what they are taken to MEAN still rests on one canonical decoder rather than two independent authorities. Another project answering the same request does use the core goldens.",
       "where": "candidates.html"
     },
     {

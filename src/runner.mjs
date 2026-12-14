@@ -39,6 +39,14 @@ export async function loadCorpus() {
     const raw = await fs.readFile(path.join(root, 'corpus', 'attestation.json'), 'utf8');
     attestation = JSON.parse(raw);
   } catch { /* nothing recorded on the ledger yet */ }
+  // What the byte-level check found, written by scripts/check-roundtrip.mjs
+  // after it has actually decoded and re-encoded every stored blob. Absent
+  // until that check has run, and the page says so rather than implying it.
+  let roundtrip = null;
+  try {
+    const raw = await fs.readFile(path.join(root, 'corpus', 'roundtrip.json'), 'utf8');
+    roundtrip = JSON.parse(raw);
+  } catch { /* the byte-level check has not been run against this corpus */ }
   // What this project does not do, kept as data so that the published page and
   // the repository cannot drift apart.
   let limits = [];
@@ -101,6 +109,7 @@ export async function loadCorpus() {
     limits,
     provenance,
     attestation,
+    roundtrip,
     missing,
     corpus_digest: missing.length ? null : digest.digest('hex').slice(0, 16),
   };

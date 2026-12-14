@@ -44,6 +44,7 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
   // corpus rather than read here, so that the page has no way to assert a
   // record of its own.
   const attestation = corpus.attestation ?? null;
+  const roundtrip = corpus.roundtrip ?? null;
   const subjects = result.subjects;
   const byShape = new Map();
   for (const cell of result.cells) {
@@ -738,6 +739,28 @@ ${limits.map((l) => `<div class="finding">
   The result hash covers the verdicts alone, sorted, with no timestamps, so two runs of the same
   corpus against the same software produce the same hash. Every figure above is traceable to the
   transaction hash beside it.
+  <br><br>
+  ${(() => {
+    // The bytes come before the verdicts. This block is written by
+    // scripts/check-roundtrip.mjs, which decodes and re-encodes every stored
+    // blob through the canonical Rust implementation, so the page reports a
+    // check that ran rather than a property asserted beside it.
+    if (!roundtrip) {
+      return 'The stored bytes have not been checked against the canonical Rust implementation for '
+        + 'this corpus, so their fidelity is assumed here rather than shown.';
+    }
+    const stale = roundtrip.corpus_digest && roundtrip.corpus_digest !== result.corpus_digest;
+    return `bytes round-tripped &nbsp; <b>${esc(roundtrip.blobs)}</b> blobs across `
+      + `<b>${esc(roundtrip.shapes)}</b> shapes, through ${esc(roundtrip.crate)}<br>
+  <br>
+  Every stored envelope, result, meta and fee meta decodes and encodes again to the same bytes,
+  strictly: trailing bytes and unknown union arms are refused rather than skipped. That is the
+  earlier claim this page rests on, before any verdict. It says the recording is faithful, not
+  that the reading of it is right.${stale
+    ? ' <b>This check was last run against a different corpus digest</b>, so re-run'
+      + ' <code>npm run check:roundtrip</code> before relying on it.'
+    : ''}`;
+  })()}
   <br><br>
   ${(() => {
     // Read rather than written down here, so that the page cannot claim a
