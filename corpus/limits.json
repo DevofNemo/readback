@@ -27,8 +27,8 @@
     },
     {
       "id": "nothing-attested",
-      "heading": "No run has been recorded on the ledger",
-      "detail": "The contract exists on testnet and the tools to write to it and to check it without a key both work, but no result hash has been written. Until one is, the hashes at the foot of this page are a claim this page makes about itself and nothing more.",
+      "heading": "The ledger records that the figures have not changed, not that they are right",
+      "detail": "A run is now recorded on testnet, so the hashes at the foot of this page are no longer only a claim this page makes about itself: the contract refuses to overwrite a run id it already holds, and anyone can read the record back without a key. What that establishes is narrow and worth stating plainly. It shows that this result hash existed at that ledger close and has not been quietly edited since. It says nothing about whether the measurements under it are correct, and a wrong measurement recorded on a ledger is a wrong measurement with a timestamp.",
       "where": "generate/attest.mjs"
     },
     {

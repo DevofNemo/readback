@@ -708,6 +708,18 @@ ${limits.map((l) => `<div class="finding">
   The result hash covers the verdicts alone, sorted, with no timestamps, so two runs of the same
   corpus against the same software produce the same hash. Every figure above is traceable to the
   transaction hash beside it.
+  <br><br>
+  recorded on testnet, in contract
+  <b>CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN</b><br>
+  run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>8eb7e35410b38c39667cba0039720424754a558c703c78b8d6b688662e6671e3</b><br>
+  transaction &nbsp;&nbsp;&nbsp; <b>dea5b937d6204f9195d1028737438b10cd4ba4e2125a5a3d46e6c7c452965b1c</b><br>
+  ledger &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 6251623, 2026-12-14T20:56:08Z<br>
+  <br>
+  The contract refuses to overwrite a run id it already holds, so this result hash existed at that
+  ledger close and has not been edited since. Reading it back needs no key and no permission:
+  <code>npm run verify</code> with any account, or <code>node generate/attest.mjs --holdings</code>
+  with none. What it establishes is narrow. It says the figures have not changed, not that they
+  are right, and a wrong measurement recorded on a ledger is a wrong measurement with a timestamp.
 </div>
 
 <footer>
