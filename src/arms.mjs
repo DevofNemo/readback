@@ -63,8 +63,18 @@ export async function declaredArms(dir) {
   return arms;
 }
 
-/** How an arm is named when one run of this is compared with another. */
-export const armId = (a) => `${a.union}::${a.case}`;
+/**
+ * How an arm is named when one run of this is compared with another.
+ *
+ * The file is part of the name because the union's is not enough. Anonymous
+ * unions are named after the type they switch on, and the same type is
+ * switched on in more than one file: anonymous(OperationType)::PAYMENT is both
+ * the operation body and the operation result, which are different arms that
+ * happen to generate the same name. Without the file they collapse into one,
+ * a coverage count loses the difference, and a protocol diff reports an arm as
+ * unchanged when one of its two namesakes has moved.
+ */
+export const armId = (a) => `${a.file}:${a.union}::${a.case}`;
 
 /** snake_case, as the canonical decoder renders field names. */
 export const snake = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
