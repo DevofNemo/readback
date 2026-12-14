@@ -558,7 +558,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-14 22:34:38Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-14 22:38:15Z</div>
     <div class="srow"><i class="dot"></i>a4e9f5324eb67859&hellip;</div>
   </div>
 </aside>
@@ -629,6 +629,12 @@ node scripts/baseline.mjs check --subject my-indexer     # run again, compare</c
     adapter: ci/readback-subject.mjs
     baseline: ci/readback-baseline.json</code></pre>
 <p><code>adapter</code> is the subject file in your repository and <code>baseline</code> is optional: without one the run reports, with one a regression fails the build. Pin the action to a tag rather than to <code>main</code> so your build does not change under you.</p>
+<h2>Feeding the corpus to your pipeline</h2>
+<p>Everything above measures what your reader answers when asked. The deeper question is what your pipeline wrote while ingesting, and nobody can answer that from outside.</p>
+<p>So the corpus can be served to it instead:</p>
+<pre><code>npm run serve            # http://127.0.0.1:8899</code></pre>
+<p>That is the fifty-one shapes over HTTP, in the shape Horizon serves a transaction, in ledger order, with no network and no accounts. Point your ingestion pipeline at it, let it run, then look at what your tables hold and compare it with what the ledger recorded, which is on the <a href="corpus.html">corpus page</a> beside every shape.</p>
+<p>It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core rather than from the REST API cannot use it. And it does not look at your database; that comparison is still yours to make.</p>
 <h2>What this does not measure</h2>
 <p>It measures what your reader returns when asked. It does not measure what your pipeline wrote to its database, and the difference matters: a reader can answer correctly here and still store the answer in a column that truncates it.</p>
 <p>There is no replay harness yet, so the corpus cannot be fed into a running indexer and the result read back out of its tables. That is the deepest version of this question and it is not built. It is written down on the report, with everything else this kit does not do, rather than left to be discovered.</p>

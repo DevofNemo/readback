@@ -3,9 +3,9 @@
   "limits": [
     {
       "id": "no-replay-harness",
-      "heading": "It does not replay the corpus into a running indexer",
-      "detail": "The request for proposals asks for a harness that feeds ledgers to an indexer and inspects the rows it wrote. This kit has a subject that drives the ingestion library those indexers call and reads what it returned, which is narrower: it exercises the same code, and it says nothing about what an indexer then stores, deduplicates or joins. Calling it a replay harness would be claiming the part that is missing.",
-      "where": "src/subjects/ingest-sdk.mjs"
+      "heading": "The corpus can be ingested, but nobody here reads your database",
+      "detail": "node src/serve.mjs serves the fifty-one shapes over HTTP in the shape Horizon serves a transaction, in ledger order, with no network and no accounts, so an ingestion pipeline can be pointed at localhost and fed the whole corpus. What it does not do is look at what your pipeline then wrote. Comparing your tables with what the ledger recorded is still yours to do, and the ledger's own answer for every shape is on the corpus page to compare against. It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core rather than from the REST API cannot use it.",
+      "where": "src/serve.mjs"
     },
     {
       "id": "no-generator",

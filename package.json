@@ -32,7 +32,8 @@
     "build:try": "node scripts/build-try.mjs",
     "check:browser": "node scripts/check-browser.mjs",
     "baseline": "node scripts/baseline.mjs",
-    "protocol": "node scripts/protocol-diff.mjs"
+    "protocol": "node scripts/protocol-diff.mjs",
+    "serve": "node src/serve.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

@@ -163,6 +163,26 @@ workflow:
 one the run reports, with one a regression fails the build. Pin the action to a tag
 rather than to `main` so your build does not change under you.
 
+## Feeding the corpus to your pipeline
+
+Everything above measures what your reader answers when asked. The deeper question is what
+your pipeline wrote while ingesting, and nobody can answer that from outside.
+
+So the corpus can be served to it instead:
+
+```
+npm run serve            # http://127.0.0.1:8899
+```
+
+That is the fifty-one shapes over HTTP, in the shape Horizon serves a transaction, in ledger
+order, with no network and no accounts. Point your ingestion pipeline at it, let it run, then
+look at what your tables hold and compare it with what the ledger recorded, which is on the
+[corpus page](corpus.html) beside every shape.
+
+It serves transactions and ledgers and nothing else: no accounts, no operations, no effects,
+no streaming. An indexer that ingests from captive core rather than from the REST API cannot
+use it. And it does not look at your database; that comparison is still yours to make.
+
 ## What this does not measure
 
 It measures what your reader returns when asked. It does not measure what your pipeline
