@@ -10,6 +10,11 @@ out/
 readers/go/readback-go
 readers/rust/target/
 
+# The linter's own binary, under either name. `go build` without -o names it
+# after the directory, which is how a 3.6 MB executable got committed once.
+linter/readback-lint
+linter/linter
+
 # The linter binary, built by `npm run build:lint`.
 linter/readback-lint
 readers/ingest/readback-ingest

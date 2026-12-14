@@ -10,7 +10,7 @@
 // paragraphs, bold, italic, inline code, fenced code, links, tables, lists and
 // rules. Anything else is left alone rather than half-supported.
 
-import { STYLE, shellOpen, shellClose } from '../src/shell.mjs';
+import { ALL_PAGES, head, shellOpen, shellClose } from '../src/shell.mjs';
 
 const ESCAPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ESCAPE[c]);
@@ -132,13 +132,10 @@ export function renderMarkdown(source) {
 
 /** Wrap rendered markdown in the window the whole site lives in. */
 export function page(title, bodyHtml, { current = "", state = null } = {}) {
+  const page = ALL_PAGES.find((p) => p.href === current);
   return `<!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${esc(title)}</title>
-${STYLE}
-<script>document.documentElement.className = 'js';</scr` + `ipt>
+${head({ title, description: page?.description ?? '' })}
 ${shellOpen({
     title,
     window: `<b>readback</b> &mdash; ${esc(title.replace(/ - Readback$/, ""))}`,

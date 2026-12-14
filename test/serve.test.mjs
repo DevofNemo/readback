@@ -10,6 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -90,6 +91,28 @@ test('anything not in the corpus is a 404 and says why', async () => {
     assert.equal(res.status, 404);
     const body = await res.json();
     assert.match(body.detail, /not in this corpus/);
+  });
+});
+
+// An exception out of the request handler is not an error page, it is the end
+// of the process. A malformed percent escape makes decodeURIComponent throw,
+// and a server that an indexer is ingesting from must not be killable by one
+// bad request.
+test('a malformed request path is a 400 and the server survives it', async () => {
+  await withServer(async () => {
+    const malformed = await new Promise((resolve, reject) => {
+      const socket = net.connect(PORT, '127.0.0.1', () => {
+        socket.write('GET /%ZZ HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n');
+      });
+      let data = '';
+      socket.on('data', (chunk) => { data += chunk; });
+      socket.on('end', () => resolve(data));
+      socket.on('error', reject);
+    });
+    assert.match(malformed, /^HTTP\/1\.1 400 /, `the server answered: ${malformed.slice(0, 40)}`);
+
+    const after = await fetch(`${base}/`);
+    assert.equal(after.status, 200, 'the server did not survive a malformed request');
   });
 });
 

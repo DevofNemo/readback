@@ -26,7 +26,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { STYLE, shellOpen, shellClose, panelState } from '../src/shell.mjs';
+import { ALL_PAGES, head, shellOpen, shellClose, panelState } from '../src/shell.mjs';
 
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -178,11 +178,10 @@ const options = groups.map((g) => {
 
 const page = `<!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Try it - Readback</title>
-${STYLE}
-<script>document.documentElement.className = 'js';</script>
+${head({
+  title: 'Try it - Readback',
+  description: ALL_PAGES.find((p) => p.href === 'try.html')?.description ?? '',
+})}
 ${shellOpen({
   title: 'Try it',
   window: '<b>readback</b> &mdash; try it',

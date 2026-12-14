@@ -117,8 +117,30 @@ const notFound = (res, what) => json(res, 404, {
 });
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, `http://localhost:${PORT}`);
-  const parts = url.pathname.split('/').filter(Boolean);
+  // A request line is somebody else's input, and an invalid percent escape
+  // makes decodeURIComponent throw. An exception out of this handler is not an
+  // error page, it is the process: node's http server does not catch one. So
+  // the whole of the routing runs inside a try, and anything unexpected
+  // becomes a 400 rather than the end of the server.
+  try {
+    return route(req, res);
+  } catch (e) {
+    return json(res, 400, {
+      title: 'Bad Request',
+      status: 400,
+      detail: `that request could not be read: ${e.message}`,
+    });
+  }
+});
+
+function route(req, res) {
+  let url;
+  try {
+    url = new URL(req.url, `http://localhost:${PORT}`);
+  } catch {
+    return json(res, 400, { title: 'Bad Request', status: 400, detail: 'unreadable request path' });
+  }
+  const parts = decodeURIComponent(url.pathname).split('/').filter(Boolean);
 
   if (parts.length === 0) {
     return json(res, 200, {
@@ -184,7 +206,7 @@ const server = http.createServer((req, res) => {
   }
 
   return notFound(res, url.pathname);
-});
+}
 
 server.listen(PORT, '127.0.0.1', () => {
   const ledgers = new Set(transactions.map((t) => t.ledger));

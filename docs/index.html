@@ -2,7 +2,18 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1219">
 <title>Readback</title>
+<meta name="description" content="A conformance test kit for software that reads the Stellar ledger. 51 rare but valid transactions, each carrying the answer the ledger recorded, measured against five independent readers.">
+<meta property="og:description" content="A conformance test kit for software that reads the Stellar ledger. 51 rare but valid transactions, each carrying the answer the ledger recorded, measured against five independent readers.">
+<meta name="twitter:description" content="A conformance test kit for software that reads the Stellar ledger. 51 rare but valid transactions, each carrying the answer the ledger recorded, measured against five independent readers.">
+<meta property="og:title" content="Readback">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Readback">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Readback">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%223%22%20fill%3D%22%230f1219%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%224%22%20height%3D%222%22%20rx%3D%221%22%20fill%3D%22%233fd07e%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%224%22%20width%3D%224%22%20height%3D%222%22%20rx%3D%221%22%20fill%3D%22%233fd07e%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%227%22%20width%3D%224%22%20height%3D%222%22%20rx%3D%221%22%20fill%3D%22%233fd07e%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%227%22%20width%3D%224%22%20height%3D%222%22%20rx%3D%221%22%20fill%3D%22%23ff5f57%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%2210%22%20width%3D%224%22%20height%3D%222%22%20rx%3D%221%22%20fill%3D%22%23a996f5%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%2210%22%20width%3D%224%22%20height%3D%222%22%20rx%3D%221%22%20fill%3D%22%233fd07e%22%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap">
@@ -87,6 +98,18 @@
   .wmeta { font-family: var(--mono); font-size: .68rem; color: var(--faint); white-space: nowrap; }
   @media (max-width: 40rem) { .wmeta { display: none; } }
 
+  /* Visible the moment it is focused, and out of the way otherwise. Without
+     it a keyboard reader walks the whole panel again on every page. */
+  .skip {
+    position: absolute; left: -9999px; top: 0; z-index: 20;
+    background: var(--acc); color: #10101a; font-family: var(--ui); font-size: .85rem;
+    font-weight: 600; padding: .5rem .9rem; border-radius: 0 0 var(--r) 0; text-decoration: none;
+  }
+  .skip:focus { left: 0; }
+  .pane:focus { outline: none; }
+  a:focus-visible, .skip:focus-visible, nav.pages a:focus-visible {
+    outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 3px;
+  }
   .shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
   .pane { min-width: 0; padding: 1.5rem 1.6rem 2.2rem; }
 
@@ -499,6 +522,7 @@
   .twrap td code { background: none; padding: 0; color: var(--acc); }
 </style>
 <script>document.documentElement.className = 'js';</script>
+<a class="skip" href="#content">Skip to the page</a>
 <div class="desk">
 <div class="win">
   <div class="titlebar">
@@ -558,11 +582,11 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-14 22:57:36Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-14 23:03:16Z</div>
     <div class="srow"><i class="dot"></i>c8ea17be6fc273bc&hellip;</div>
   </div>
 </aside>
-    <main class="pane">
+    <main class="pane" id="content" tabindex="-1">
 
 <h1>Read the ledger back, and check the readback.</h1>
 <p class="pitch">
@@ -574,7 +598,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-14 22:57:36Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-14 23:03:16Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -698,7 +722,7 @@
 <div class="l req"><span class="ix">117</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">118</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">119</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">51 shapes &times; 5 subjects &middot; 119 measured in 5.069s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 115 &middot; wrong 4 &middot; crashed 0 &middot; not covered 136</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result c8ea17be6fc273bc6ba915a0a4da57d6faa8ebcc09aff98abc00f8da075a4fca</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">51 shapes &times; 5 subjects &middot; 119 measured in 4.888s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 115 &middot; wrong 4 &middot; crashed 0 &middot; not covered 136</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result c8ea17be6fc273bc6ba915a0a4da57d6faa8ebcc09aff98abc00f8da075a4fca</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -747,7 +771,7 @@ reaches each cell.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">4</span>
        <span class="s">115 agreed, 0 crashed, 136 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-14 22:57:41Z</span></div>
+       <span class="s">2026-12-14 23:03:21Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">

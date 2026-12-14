@@ -2,7 +2,18 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1219">
 <title>Coverage - Readback</title>
+<meta name="description" content="What the corpus reaches of the XDR definitions, and what it does not.">
+<meta property="og:description" content="What the corpus reaches of the XDR definitions, and what it does not.">
+<meta name="twitter:description" content="What the corpus reaches of the XDR definitions, and what it does not.">
+<meta property="og:title" content="Coverage - Readback">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Readback">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Coverage - Readback">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%223%22%20fill%3D%22%230f1219%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%224%22%20height%3D%222%22%20rx%3D%221%22%20fill%3D%22%233fd07e%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%224%22%20width%3D%224%22%20height%3D%222%22%20rx%3D%221%22%20fill%3D%22%233fd07e%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%227%22%20width%3D%224%22%20height%3D%222%22%20rx%3D%221%22%20fill%3D%22%233fd07e%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%227%22%20width%3D%224%22%20height%3D%222%22%20rx%3D%221%22%20fill%3D%22%23ff5f57%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%2210%22%20width%3D%224%22%20height%3D%222%22%20rx%3D%221%22%20fill%3D%22%23a996f5%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%2210%22%20width%3D%224%22%20height%3D%222%22%20rx%3D%221%22%20fill%3D%22%233fd07e%22%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap">
@@ -87,6 +98,18 @@
   .wmeta { font-family: var(--mono); font-size: .68rem; color: var(--faint); white-space: nowrap; }
   @media (max-width: 40rem) { .wmeta { display: none; } }
 
+  /* Visible the moment it is focused, and out of the way otherwise. Without
+     it a keyboard reader walks the whole panel again on every page. */
+  .skip {
+    position: absolute; left: -9999px; top: 0; z-index: 20;
+    background: var(--acc); color: #10101a; font-family: var(--ui); font-size: .85rem;
+    font-weight: 600; padding: .5rem .9rem; border-radius: 0 0 var(--r) 0; text-decoration: none;
+  }
+  .skip:focus { left: 0; }
+  .pane:focus { outline: none; }
+  a:focus-visible, .skip:focus-visible, nav.pages a:focus-visible {
+    outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 3px;
+  }
   .shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
   .pane { min-width: 0; padding: 1.5rem 1.6rem 2.2rem; }
 
@@ -499,6 +522,7 @@
   .twrap td code { background: none; padding: 0; color: var(--acc); }
 </style>
 <script>document.documentElement.className = 'js';</script>
+<a class="skip" href="#content">Skip to the page</a>
 <div class="desk">
 <div class="win">
   <div class="titlebar">
@@ -558,11 +582,11 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-14 22:57:36Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-14 23:03:16Z</div>
     <div class="srow"><i class="dot"></i>c8ea17be6fc273bc&hellip;</div>
   </div>
 </aside>
-    <main class="pane">
+    <main class="pane" id="content" tabindex="-1">
 
 <h1>Coverage</h1>
 <p>What this corpus of 51 shapes reaches, measured by <code>npm run coverage</code>.</p>

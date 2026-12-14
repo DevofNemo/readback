@@ -101,7 +101,11 @@ for (const name of PAGES) {
   const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
   for (const m of html.matchAll(/href="([^"]+)"/g)) {
     const href = m[1];
-    if (/^(https?:|mailto:|tel:)/i.test(href)) continue;
+    // Anything carrying a scheme is somebody else's to resolve. The list used
+    // to name the three schemes that had come up, which held until the pages
+    // grew an inline data: favicon and every one of them was reported as a
+    // missing file. A scheme is a scheme.
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href)) continue;
     const [target, anchor] = href.split('#');
     if (!target) {
       if (anchor && !ids.has(anchor)) broken.push(`${name}.html -> #${anchor} (no such id)`);

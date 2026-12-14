@@ -17,9 +17,9 @@
     "report": "node src/cli.mjs report",
     "attest": "node generate/attest.mjs",
     "verify": "node generate/attest.mjs --verify",
-    "check": "node scripts/check-corpus.mjs",
+    "check": "node scripts/check-syntax.mjs && node scripts/check-corpus.mjs",
     "docs": "node scripts/build-docs.mjs",
-    "release": "node sightings/run.mjs && node crosscheck/run.mjs && node scripts/coverage.mjs && node scripts/protocol-diff.mjs --from v28.0 --to v30.0 --verify --write && node src/cli.mjs report && node scripts/build-docs.mjs && node scripts/check-layout.mjs && node scripts/check-browser.mjs",
+    "release": "node scripts/check-syntax.mjs && node sightings/run.mjs && node crosscheck/run.mjs && node scripts/coverage.mjs && node scripts/protocol-diff.mjs --from v28.0 --to v30.0 --verify --write && node src/cli.mjs report && node scripts/build-docs.mjs && node scripts/check-layout.mjs && node scripts/check-browser.mjs",
     "test": "node --test test/*.test.mjs",
     "build:readers": "node scripts/build-readers.mjs",
     "sightings": "node sightings/run.mjs",
@@ -33,7 +33,8 @@
     "check:browser": "node scripts/check-browser.mjs",
     "baseline": "node scripts/baseline.mjs",
     "protocol": "node scripts/protocol-diff.mjs",
-    "serve": "node src/serve.mjs"
+    "serve": "node src/serve.mjs",
+    "check:syntax": "node scripts/check-syntax.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

@@ -4,7 +4,7 @@
 // transaction hash its verdict was measured from, so that a reader who
 // distrusts the page can go and check the ledger instead.
 
-import { STYLE, shellOpen, shellClose, panelState } from './shell.mjs';
+import { ALL_PAGES, head, shellOpen, shellClose, panelState } from './shell.mjs';
 
 const ESCAPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPE[c]);
@@ -45,11 +45,10 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
 
   return `<!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Readback</title>
-${STYLE}
-<script>document.documentElement.className = 'js';</script>
+${head({
+    title: 'Readback',
+    description: ALL_PAGES.find((p) => p.href === 'index.html')?.description ?? '',
+  })}
 ${(() => {
   // The console replays the run that produced this page. Every line in it is
   // built from a cell of result.json, so it cannot show a request that was

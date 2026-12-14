@@ -98,6 +98,18 @@ export const STYLE = `<link rel="preconnect" href="https://fonts.googleapis.com"
   .wmeta { font-family: var(--mono); font-size: .68rem; color: var(--faint); white-space: nowrap; }
   @media (max-width: 40rem) { .wmeta { display: none; } }
 
+  /* Visible the moment it is focused, and out of the way otherwise. Without
+     it a keyboard reader walks the whole panel again on every page. */
+  .skip {
+    position: absolute; left: -9999px; top: 0; z-index: 20;
+    background: var(--acc); color: #10101a; font-family: var(--ui); font-size: .85rem;
+    font-weight: 600; padding: .5rem .9rem; border-radius: 0 0 var(--r) 0; text-decoration: none;
+  }
+  .skip:focus { left: 0; }
+  .pane:focus { outline: none; }
+  a:focus-visible, .skip:focus-visible, nav.pages a:focus-visible {
+    outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 3px;
+  }
   .shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
   .pane { min-width: 0; padding: 1.5rem 1.6rem 2.2rem; }
 
@@ -514,8 +526,21 @@ export const PAGES = [
   {
     label: 'what this run found',
     items: [
-      { href: 'index.html', label: 'conformance run', note: '51 shapes against 5 readers' },
-      { href: 'hardening.html', label: 'hardening guide', note: 'what to fix, and how it bites' },
+      {
+        href: 'index.html',
+        label: 'conformance run',
+        note: '51 shapes against 5 readers',
+        description: 'A conformance test kit for software that reads the Stellar ledger. '
+          + '51 rare but valid transactions, each carrying the answer the ledger recorded, '
+          + 'measured against five independent readers.',
+      },
+      {
+        href: 'hardening.html',
+        label: 'hardening guide',
+        note: 'what to fix, and how it bites',
+        description: 'How ledger-reading software gets unusual transactions wrong, organised '
+          + 'by how the mistakes happen, with the shape that produced each one.',
+      },
     ],
   },
   {
@@ -526,6 +551,8 @@ export const PAGES = [
         label: 'grade an answer',
         note: 'paste what your indexer said',
         cta: true,
+        description: 'Run your indexer, paste what it answered, and get the verdict this kit '
+          + 'would have given it. Runs in your browser with nothing installed.',
       },
       {
         href: 'try.html#lint',
@@ -533,19 +560,32 @@ export const PAGES = [
         note: 'three mistakes, in your browser',
         cta: true,
       },
-      { href: 'adapters.html', label: 'measure your own', note: 'wire your reader in, 20 lines' },
+      {
+        href: 'adapters.html',
+        label: 'measure your own',
+        note: 'wire your reader in, 20 lines',
+        description: 'How to put your own ledger reader on the conformance matrix. No network '
+          + 'and no account needed: the fixtures carry the bytes and the answer.',
+      },
     ],
   },
   {
     label: 'what it rests on',
     items: [
-      { href: 'corpus.html', label: 'corpus', note: 'the 51 shapes, and what each asks' },
-      { href: 'coverage.html', label: 'coverage', note: 'what it reaches, and what it misses' },
-      { href: 'protocol.html', label: 'protocol diff', note: 'what the last protocol added' },
-      { href: 'linter.html', label: 'linter', note: 'what it found, and got wrong' },
-      { href: 'sightings-catalogue.html', label: 'sightings', note: 'the 18 the RFP names' },
-      { href: 'candidates.html', label: 'next version', note: 'considered, not yet added' },
-      { href: 'security.html', label: 'reporting', note: 'what happens to a finding' },
+      { href: 'corpus.html', label: 'corpus', note: 'the 51 shapes, and what each asks',
+        description: 'The 51 transaction shapes, what each one asks, and where the ledger keeps the answer.' },
+      { href: 'coverage.html', label: 'coverage', note: 'what it reaches, and what it misses',
+        description: 'What the corpus reaches of the XDR definitions, and what it does not.' },
+      { href: 'protocol.html', label: 'protocol diff', note: 'what the last protocol added',
+        description: 'What the last protocol added to the XDR, and whether this corpus reaches it.' },
+      { href: 'linter.html', label: 'linter', note: 'what it found, and got wrong',
+        description: 'A Go linter for three ingestion mistakes, what it found in a real indexer, and where it was wrong.' },
+      { href: 'sightings-catalogue.html', label: 'sightings', note: 'the 18 the RFP names',
+        description: 'The eighteen reported defects the request for proposals names, and what could be established about each.' },
+      { href: 'candidates.html', label: 'next version', note: 'considered, not yet added',
+        description: 'Shapes and checks considered for the next version, and why they are not in this one.' },
+      { href: 'security.html', label: 'reporting', note: 'what happens to a finding',
+        description: 'How findings are handled, what is held back, and where this project stands on its own.' },
       { href: 'result.json', label: 'result.json', note: 'the run, unformatted' },
     ],
   },
@@ -553,6 +593,50 @@ export const PAGES = [
 
 /** Every page, flat, for anything that does not care about the grouping. */
 export const ALL_PAGES = PAGES.flatMap((g) => g.items);
+
+/**
+ * Everything above the page's own content, in one place.
+ *
+ * Both builders used to write their own head, which is how eleven pages ended
+ * up without a description between them: a thing written twice is a thing that
+ * drifts. The description matters more than it looks. These links are shared
+ * in chat and on a submission page, and a link with nothing behind it shows a
+ * bare URL where a sentence saying what the page is would do.
+ *
+ * The icon is an inline SVG rather than a file: two lines of a matrix, one
+ * agreeing and one not, which is the whole project in sixteen pixels and costs
+ * no request.
+ */
+export function head({ title, description = '', themeColor = '#0f1219' }) {
+  const icon = 'data:image/svg+xml,'
+    + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">'
+      + '<rect width="16" height="16" rx="3" fill="#0f1219"/>'
+      + '<rect x="3" y="4" width="4" height="2" rx="1" fill="#3fd07e"/>'
+      + '<rect x="9" y="4" width="4" height="2" rx="1" fill="#3fd07e"/>'
+      + '<rect x="3" y="7" width="4" height="2" rx="1" fill="#3fd07e"/>'
+      + '<rect x="9" y="7" width="4" height="2" rx="1" fill="#ff5f57"/>'
+      + '<rect x="3" y="10" width="4" height="2" rx="1" fill="#a996f5"/>'
+      + '<rect x="9" y="10" width="4" height="2" rx="1" fill="#3fd07e"/></svg>');
+  const meta = description
+    ? `<meta name="description" content="${esc(description)}">
+<meta property="og:description" content="${esc(description)}">
+<meta name="twitter:description" content="${esc(description)}">
+`
+    : '';
+  return `<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="${esc(themeColor)}">
+<title>${esc(title)}</title>
+${meta}<meta property="og:title" content="${esc(title)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Readback">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${esc(title)}">
+<link rel="icon" href="${icon}">
+${STYLE}
+<script>document.documentElement.className = 'js';</script>`;
+}
 
 /** The state the panel reports, taken from a run result. */
 export function panelState(result) {
@@ -641,7 +725,8 @@ ${pages}
 
 /** Everything above the page's own content. */
 export function shellOpen({ title, window: win, meta = '', current = '', state = null }) {
-  return `<div class="desk">
+  return `<a class="skip" href="#content">Skip to the page</a>
+<div class="desk">
 <div class="win">
   <div class="titlebar">
     <span class="lights"><i class="r"></i><i class="y"></i><i class="g"></i></span>
@@ -650,7 +735,7 @@ export function shellOpen({ title, window: win, meta = '', current = '', state =
   </div>
   <div class="shell">
 ${sidebar(current, state)}
-    <main class="pane">
+    <main class="pane" id="content" tabindex="-1">
 `;
 }
 
