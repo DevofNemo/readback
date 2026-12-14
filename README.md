@@ -371,6 +371,27 @@ and checks four things: that the unit tests pass, that the corpus is complete an
 self-consistent, that no subject crashed, and that the result hash is the same on two
 consecutive runs. A verdict that changes shows up as a changed hash.
 
+## What is checked before a release
+
+```
+npm run check:syntax        every JavaScript file parses
+npm test                    95 tests
+npm run test:lint           the Go linter's own tests
+node scripts/check-corpus.mjs    the corpus is complete and self-consistent
+npm run check:layout        links, anchors, duplicate ids, nothing scrolls sideways
+npm run check:browser       the page's own run agrees with the recorded one
+npm run check:interactions  every control on every page does what it says
+```
+
+`npm run release` runs all of it in order. The last two need a browser and exit zero
+without one, which is right on a laptop and wrong in CI, so the workflow checks for the line
+each prints on success.
+
+The interaction check exists because every test written for the try page once passed while
+two of its buttons did nothing: a section heading and a button shared an id, and
+`getElementById` returns the first match. Tests that call the code cannot see that. Something
+has to press the button.
+
 ## Layout
 
 ```

@@ -51,6 +51,13 @@ jobs:
           set -o pipefail
           node scripts/check-browser.mjs | tee /tmp/browser.txt
           grep -q 'agrees with this one' /tmp/browser.txt
+      # Every test for the try page once passed while two of its buttons did
+      # nothing. This presses them.
+      - name: Every control on the published pages does something
+        run: |
+          set -o pipefail
+          node scripts/check-interactions.mjs | tee /tmp/interactions.txt
+          grep -q 'does what it says' /tmp/interactions.txt
 
   linter:
     runs-on: ubuntu-latest

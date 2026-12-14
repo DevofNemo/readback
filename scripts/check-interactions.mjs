@@ -1,0 +1,187 @@
+// Driving the published pages the way a visitor does.
+//
+// Every test written for the try page passed while two of its buttons did
+// nothing. The section headings had been given anchors named grade and lint,
+// the buttons under them were already called grade and lint, and
+// getElementById hands back the first match, so both click handlers went to a
+// heading. The tests passed because they exercised the one button whose name
+// did not collide.
+//
+// The lesson is not about ids. It is that a page is only known to work when
+// something has pressed its controls. This does that: it loads the pages in a
+// real browser, presses the things a visitor presses, and checks that each one
+// produced the effect it promises.
+//
+// Needs playwright, which is not a dependency of this kit. Without it the
+// check says so and exits zero, and CI makes that a failure by checking for
+// the line this prints on success.
+
+import fs from 'node:fs/promises';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const docs = path.join(root, 'docs');
+
+let chromium;
+for (const where of [
+  'playwright',
+  'playwright-core',
+  ...(process.env.READBACK_PLAYWRIGHT ? [process.env.READBACK_PLAYWRIGHT] : []),
+  '/opt/npm-tools/node_modules/playwright/index.js',
+]) {
+  try {
+    const mod = await import(where);
+    chromium = (mod.default ?? mod).chromium;
+    if (chromium) break;
+  } catch { /* try the next */ }
+}
+if (!chromium) {
+  console.log('playwright is not installed, so the pages were not driven');
+  process.exit(0);
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.wasm': 'application/wasm',
+};
+
+const server = http.createServer(async (req, res) => {
+  const name = decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/^\/+/, '');
+  const file = path.join(docs, name);
+  if (!file.startsWith(docs)) { res.writeHead(403).end(); return; }
+  try {
+    const body = await fs.readFile(file);
+    res.writeHead(200, { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream' });
+    res.end(body);
+  } catch {
+    res.writeHead(404).end('not found');
+  }
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+const browser = await chromium.launch();
+const page = await browser.newPage();
+const crashes = [];
+page.on('pageerror', (e) => crashes.push(`uncaught: ${e.message}`));
+
+const failures = [];
+const check = (ok, what) => { if (!ok) failures.push(what); };
+
+try {
+  // ---- the report ---------------------------------------------------------
+  await page.goto(`${base}/index.html`, { waitUntil: 'load' });
+  await page.waitForTimeout(400);
+
+  check(await page.locator('.ways .way').count() === 3,
+    'the report does not offer the three ways in');
+  check(await page.locator('.m .v').count() > 100, 'the matrix did not render');
+
+  // The replay is the first thing a visitor watches, and it has to end.
+  await page.locator('[data-act="end"]').click();
+  await page.waitForTimeout(300);
+  const unlit = await page.locator('.m .v:not(.lit)').count();
+  check(unlit === 0, `skipping the replay left ${unlit} matrix cells dark`);
+
+  await page.locator('[data-act="replay"]').click();
+  await page.waitForTimeout(500);
+  check(await page.locator('.m .v.lit').count() > 0, 'replay did not light any cell');
+
+  // Every hash on the page should open the record it was measured from.
+  const txLinks = await page.locator('a.hash.tx').count();
+  check(txLinks > 0, 'no transaction hash on the report is a link');
+
+  // ---- the try page -------------------------------------------------------
+  await page.goto(`${base}/try.html`, { waitUntil: 'load' });
+  await page.waitForTimeout(400);
+
+  // Grading: a wrong answer, then the ledger's own.
+  await page.locator('#answer').fill('{"subaccount_id":"1"}');
+  await page.locator('button#grade').click();
+  await page.waitForTimeout(200);
+  check(await page.locator('#out-grade').isVisible(), 'the grade button produced nothing');
+  check((await page.locator('#out-grade .v').textContent()).includes('wrong'),
+    'a wrong answer was not graded as wrong');
+
+  const right = await page.evaluate(async () => {
+    const truth = await (await fetch('truth.json')).json();
+    const shape = truth[document.getElementById('shape').value];
+    return JSON.stringify(Object.fromEntries(shape.primary.map((k) => [k, shape.answer[k]])));
+  });
+  await page.locator('#answer').fill(right);
+  await page.locator('button#grade').click();
+  await page.waitForTimeout(200);
+  check((await page.locator('#out-grade .v').textContent()).includes('handled'),
+    "the ledger's own answer was not graded as handled");
+
+  // The two replies that are not values.
+  await page.locator('#absent').click();
+  await page.waitForTimeout(150);
+  check((await page.locator('#out-grade .v').textContent()).includes('wrong'),
+    'an absent field was not graded as wrong');
+  await page.locator('#unsupported').click();
+  await page.waitForTimeout(150);
+  check(!(await page.locator('#out-grade .v').textContent()).includes('wrong'),
+    'no surface for a question was graded as a defect');
+
+  // Bad input says what is wrong rather than failing quietly.
+  await page.locator('#answer').fill('{not json');
+  await page.locator('button#grade').click();
+  await page.waitForTimeout(150);
+  check((await page.locator('#out-grade').textContent()).includes('not JSON'),
+    'invalid JSON did not say so');
+
+  // Changing the shape reloads the question.
+  const before = await page.locator('#asks .q').textContent();
+  await page.locator('#shape').selectOption({ index: 5 });
+  await page.waitForTimeout(200);
+  check(before !== await page.locator('#asks .q').textContent(),
+    'choosing another shape did not change the question');
+
+  // The linter, pressed rather than called.
+  await page.locator('#gosrc').fill('');
+  await page.locator('button#lint').click();
+  await page.waitForTimeout(200);
+  check((await page.locator('#out-lint').textContent()).includes('paste some Go'),
+    'linting nothing did not say so');
+
+  await page.locator('button#lintdemo').click();
+  await page.waitForFunction(() => document.documentElement.dataset.lintRun === 'done',
+    null, { timeout: 120000 });
+  check(await page.evaluate(() => window.readbackLintCount) > 0,
+    'the example produced no findings');
+
+  // The live run.
+  await page.locator('#live').click();
+  await page.waitForFunction(() => document.documentElement.dataset.liveRun === 'done',
+    null, { timeout: 120000 });
+  const verdicts = await page.evaluate(() => window.readbackLiveVerdicts);
+  check(Object.keys(verdicts ?? {}).length > 40,
+    `the run in the page answered ${Object.keys(verdicts ?? {}).length} shapes`);
+
+  // ---- keyboard -----------------------------------------------------------
+  await page.goto(`${base}/corpus.html`, { waitUntil: 'load' });
+  await page.waitForTimeout(200);
+  await page.keyboard.press('Tab');
+  check(await page.evaluate(() => document.activeElement.classList.contains('skip')),
+    'the first thing a keyboard reaches is not the skip link');
+} catch (e) {
+  failures.push(`the run stopped: ${e.message.split('\n')[0]}`);
+}
+
+await browser.close();
+server.close();
+
+if (failures.length || crashes.length) {
+  for (const f of failures) console.error(`  ${f}`);
+  for (const c of crashes) console.error(`  ${c}`);
+  console.error('\nSomething on a published page does not do what it says it does.');
+  process.exit(1);
+}
+
+console.log('every control on the published pages does what it says');
