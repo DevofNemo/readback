@@ -558,7 +558,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-14 22:13:05Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-14 22:34:38Z</div>
     <div class="srow"><i class="dot"></i>a4e9f5324eb67859&hellip;</div>
   </div>
 </aside>
@@ -574,7 +574,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-14 22:13:05Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-14 22:34:38Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -698,7 +698,7 @@
 <div class="l req"><span class="ix">117</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">118</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">119</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">51 shapes &times; 5 subjects &middot; 119 measured in 5.093s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 115 &middot; wrong 4 &middot; crashed 0 &middot; not covered 136</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a4e9f5324eb67859af995dca8c79b1f23de793ee0563073fddf4aa9863e680a9</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">51 shapes &times; 5 subjects &middot; 119 measured in 5.257s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 115 &middot; wrong 4 &middot; crashed 0 &middot; not covered 136</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a4e9f5324eb67859af995dca8c79b1f23de793ee0563073fddf4aa9863e680a9</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -747,7 +747,7 @@ reaches each cell.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">4</span>
        <span class="s">115 agreed, 0 crashed, 136 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-14 22:13:10Z</span></div>
+       <span class="s">2026-12-14 22:34:43Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1079,10 +1079,18 @@ reaches each cell.</p>
 </p>
 <p>
   A fixture is written only after the transaction has been read back and the shape&rsquo;s own
-  check has found the shape in it. That is the one guarantee this corpus can make about itself:
-  no fixture asserts something the ledger does not carry. The scripts that built the transactions
-  are not in this repository, so it cannot claim to regenerate the corpus from nothing, and it
-  does not.
+  check has found the shape in it. That is the one guarantee this corpus makes about itself: no
+  fixture asserts something the ledger does not carry.
+</p>
+<p>
+  Nothing here was found. Every transaction named on this page was constructed by this
+  repository, by <code>generate/build.mjs</code>, which creates and funds the accounts each shape
+  needs and submits the transactions that carry it. The builder does not get to decide whether it
+  succeeded: the hash goes to capture, capture re-reads the transaction from the network and runs
+  the shape&rsquo;s own check against the bytes, and a build that fails leaves the corpus exactly
+  as it was. So the generator can produce a corpus that is wrong only by producing one that is
+  empty. It also means a reader can rebuild all of this rather than take it on trust, and that a
+  network reset is something to re-run rather than something to fear.
 </p>
 <p>
   One consequence is worth stating before anyone discovers it the hard way. Testnet

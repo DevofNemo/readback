@@ -486,10 +486,18 @@ ${(() => {
 </p>
 <p>
   A fixture is written only after the transaction has been read back and the shape&rsquo;s own
-  check has found the shape in it. That is the one guarantee this corpus can make about itself:
-  no fixture asserts something the ledger does not carry. The scripts that built the transactions
-  are not in this repository, so it cannot claim to regenerate the corpus from nothing, and it
-  does not.
+  check has found the shape in it. That is the one guarantee this corpus makes about itself: no
+  fixture asserts something the ledger does not carry.
+</p>
+<p>
+  Nothing here was found. Every transaction named on this page was constructed by this
+  repository, by <code>generate/build.mjs</code>, which creates and funds the accounts each shape
+  needs and submits the transactions that carry it. The builder does not get to decide whether it
+  succeeded: the hash goes to capture, capture re-reads the transaction from the network and runs
+  the shape&rsquo;s own check against the bytes, and a build that fails leaves the corpus exactly
+  as it was. So the generator can produce a corpus that is wrong only by producing one that is
+  empty. It also means a reader can rebuild all of this rather than take it on trust, and that a
+  network reset is something to re-run rather than something to fear.
 </p>
 ${!p.epoch ? '' : `<p>
   One consequence is worth stating before anyone discovers it the hard way. ${esc(p.network === 'testnet' ? 'Testnet' : 'The test network')}

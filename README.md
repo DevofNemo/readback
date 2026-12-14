@@ -205,6 +205,31 @@ the protocol from the start. The CAP status of each was checked against Stellar'
 repository, which is how two earlier shapes were removed: one rested on a rejected CAP and one
 on a draft.
 
+## Building the corpus
+
+Nothing in the corpus was found. Every transaction is constructed by this repository:
+
+```
+node generate/build.mjs B2        one shape
+node generate/build.mjs B         one group
+node generate/build.mjs --all     all fifty-one
+```
+
+A builder creates and funds the accounts its shape needs, submits the transactions that carry
+it, and hands back the hashes. It does not get to decide whether it succeeded. The hash goes
+into `corpus/sources.json`, capture re-reads the transaction from the network, decodes it with
+the canonical decoder and runs the shape's own check against the bytes, and a build that fails
+the check writes no fixture and leaves the corpus exactly as it was. The generator can
+therefore produce a corpus that is wrong only by producing one that is empty.
+
+Two consequences are worth stating. A reader can rebuild all of this instead of trusting it.
+And a testnet reset, which removes every transaction the corpus names from the network, becomes
+something to re-run rather than something to fear.
+
+The builders encode one way of reaching each shape, chosen by the author. A different
+construction of the same shape might exercise a reader differently, and that residue is
+recorded with the other limits rather than left implied.
+
 ## Subjects in this repository
 
 | subject | class | what it is |
