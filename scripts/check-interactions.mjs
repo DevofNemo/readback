@@ -50,7 +50,23 @@ const MIME = {
   '.wasm': 'application/wasm',
 };
 
-const server = http.createServer(async (req, res) => {
+// Pointing these checks at a deployed site rather than a local copy.
+//
+// The published pages are the thing people actually use, and serving them from
+// this directory tests the files rather than the deployment. A static host can
+// get a file right and its headers wrong: this project has already been bitten
+// once by a WebAssembly module served as octet-stream, which a browser refuses
+// outright, with the file itself perfectly fine.
+//
+// So the same checks can be run against a real URL:
+//
+//   READBACK_BASE_URL=https://example.github.io/readback npm run check:interactions
+//
+// which is also how somebody verifying this project can check the site they are
+// looking at instead of the repository they cloned.
+const EXTERNAL = process.env.READBACK_BASE_URL?.replace(/\/+$/, '');
+
+const server = EXTERNAL ? null : http.createServer(async (req, res) => {
   const name = decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/^\/+/, '');
   const file = path.join(docs, name);
   if (!file.startsWith(docs)) { res.writeHead(403).end(); return; }
@@ -62,8 +78,9 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404).end('not found');
   }
 });
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const base = `http://127.0.0.1:${server.address().port}`;
+if (server) await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const base = EXTERNAL ?? `http://127.0.0.1:${server.address().port}`;
+if (EXTERNAL) console.log(`checking the deployed site at ${EXTERNAL}`);
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
@@ -175,7 +192,7 @@ try {
 }
 
 await browser.close();
-server.close();
+server?.close();
 
 if (failures.length || crashes.length) {
   for (const f of failures) console.error(`  ${f}`);

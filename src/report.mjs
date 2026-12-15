@@ -776,6 +776,22 @@ ${limits.map((l) => `<div class="finding">
       return 'No run has been recorded on the ledger, so the hashes above are a claim this '
         + 'page makes about itself and nothing more.';
     }
+    // The record is for a particular result hash. If this page's run produced a
+    // different one, the record does not cover this page, and saying so is the
+    // whole point: a partial run, with some readers not built, produces fewer
+    // cells and a different hash, and that is exactly the state a reviewer
+    // reaches by cloning and running before building anything. Presenting the
+    // record anyway would be this page claiming something untrue about itself.
+    const covers = attestation.result_hash === result.result_hash;
+    const caveat = covers ? '' : `<br>
+  <br>
+  <b>This record is not for the run on this page.</b> It holds
+  <code>${esc(String(attestation.result_hash).slice(0, 16))}…</code> and this run produced
+  <code>${esc(String(result.result_hash).slice(0, 16))}…</code>, which happens when fewer
+  subjects were measured than when the record was written, usually because a reader was not
+  built. Build them with <code>npm run build:readers</code> and run again, or read the record as
+  what it is: a different run, not this one.`;
+
     return `recorded on ${esc(attestation.network)}, in contract <b>${esc(attestation.contract)}</b><br>
   run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>${esc(attestation.run_id)}</b><br>
   transaction &nbsp;&nbsp;&nbsp; ${hashLink(attestation.transaction, attestation.network)}<br>
@@ -786,7 +802,7 @@ ${limits.map((l) => `<div class="finding">
   permission: <code>npm run verify</code> with any account, or
   <code>node generate/attest.mjs --holdings</code> with none. What it establishes is narrow. It
   says the figures have not changed, not that they are right, and a wrong measurement recorded
-  on a ledger is a wrong measurement with a timestamp.`;
+  on a ledger is a wrong measurement with a timestamp.${caveat}`;
   })()}
 </div>
 
