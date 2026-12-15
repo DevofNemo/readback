@@ -611,14 +611,14 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 19:59:45Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 21:17:27Z</div>
     <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
 
 <h1>What this linter was measured against</h1>
-<p>A linter is worth exactly its false-positive rate. One that reports a hundred things teaches its operator to ignore all of them, and a check nobody reads finds nothing. So this was not written and shipped. It was written, pointed at a real indexer, and then corrected three times because the real indexer showed it was wrong.</p>
+<p>A linter is worth exactly its false-positive rate. One that reports a hundred things teaches its operator to ignore all of them, and a check nobody reads finds nothing. So this was not written and shipped. It was written, pointed at a real indexer, and then corrected five times because the real indexer showed it was wrong.</p>
 <p>Everything below is reproducible:</p>
 <pre><code>git clone --depth 1 https://github.com/stellar/wallet-backend /tmp/wallet-backend
 cd linter &amp;&amp; go build -o readback-lint . &amp;&amp; ./readback-lint /tmp/wallet-backend</code></pre>

@@ -25,7 +25,7 @@ confirm.
 | CAP-38 | Automated market makers | C4, D5, H3, H4, H7, X3 | 4 | 4 | none |
 | CAP-40 | Signed-payload signers | D7 | 0 | 0 | not measurable this way |
 | CAP-71 | Soroban authorization with delegated signers | G5 | 0 | 0 | no arms attributed |
-| CAP-73 | Soroban state archival and restoration | G4, G6 | 0 | 0 | no arms attributed |
+| CAP-73 | Allow SAC to create G-account balances | G4, G6 | 0 | 0 | no arms attributed |
 | CAP-84 | Multiplexed contract addresses | A2 | 0 | 0 | not measurable this way |
 | CAP-88 | Ledger close time in milliseconds | F6 | 0 | 0 | no arms attributed |
 | SAC | Stellar Asset Contract | G1 | 0 | 0 | no arms attributed |

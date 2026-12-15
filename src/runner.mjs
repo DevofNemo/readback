@@ -203,6 +203,24 @@ export async function loadSubjects(names) {
  * Returns a result document, which is what the report and the attestation hash
  * are both built from.
  */
+/**
+ * A digest of every adapter in src/subjects/, computed exactly as
+ * generate/attest.mjs computes it. Kept in step with that file by
+ * scripts/check-attestation.mjs, which derives a run id from both and compares
+ * it to the record on the ledger.
+ */
+async function adapterDigest() {
+  const { createHash } = await import('node:crypto');
+  const dir = path.join(root, 'src', 'subjects');
+  const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.mjs')).sort();
+  const h = createHash('sha256');
+  for (const file of files) {
+    h.update(file);
+    h.update(await fs.readFile(path.join(dir, file)));
+  }
+  return h.digest('hex').slice(0, 16);
+}
+
 export async function run({ subjects, corpus, shapeIds = null, skipped = [], onResult = null }) {
   const started = new Date().toISOString();
   const cells = [];
@@ -261,6 +279,12 @@ export async function run({ subjects, corpus, shapeIds = null, skipped = [], onR
     tool_version: TOOL_VERSION,
     corpus_version: corpus.version,
     corpus_digest: corpus.corpus_digest,
+    // The same digest the attester folds into a run id. Recorded here so the
+    // report page can tell a record written for these adapters from one
+    // written for an earlier set; without it the page compared result hashes
+    // only, and a hash is unchanged by an adapter edit that does not change
+    // any answer, which is how a stale record stayed on the page.
+    adapters: await adapterDigest(),
     shape_count: corpus.shapes.length,
     network: Object.values(corpus.fixtures)[0]?.network ?? null,
     derived_by: Object.values(corpus.fixtures)[0]?.derived_by ?? null,

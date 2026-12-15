@@ -62,6 +62,11 @@ jobs:
         run: npm test
       - name: The corpus is complete and self-consistent
         run: node scripts/check-corpus.mjs
+      # check-corpus asserts that a check exists per shape; it never ran one,
+      # so an edited canonical answer passed every step in the chain and would
+      # have been reported as a reader answering wrongly.
+      - name: Every stored answer re-derives from its own bytes
+        run: node scripts/check-truth.mjs --require
       - name: A run, offline, against the frozen corpus
         run: node src/cli.mjs run --subject js-sdk
       # The README said CI checks that the result hash is the same on two
@@ -251,6 +256,32 @@ jobs:
   # Whether the findings still hold on the public network is a question with an
   # expiry date, so it is asked on a schedule rather than when someone
   # remembers. Carried over from the workflow this one replaces.
+  # The project's own composite action, run on the project itself.
+  #
+  # The README said this machinery "runs on every push to
+  # github.com/DevofNemo/readback". It did not: no workflow used action.yml and
+  # no test parsed it, so the one piece of this kit that other people are meant
+  # to copy into their own CI was the one piece nothing exercised. It could have
+  # been broken for weeks without anybody here noticing, and the first person to
+  # find out would have been someone adopting it.
+  #
+  # js-sdk needs nothing built, so this is the action end to end on a reader
+  # that a cold runner can measure: it checks out this very commit, installs,
+  # copies the adapter in as a subject, and compares the run against the
+  # committed baseline. A regression in a cell that used to agree fails here.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The action, against this commit
+        uses: ./
+        with:
+          adapter: src/subjects/js-sdk.mjs
+          subject: js-sdk
+          baseline: baseline.json
+          # This commit, not whatever main points at when the job runs.
+          ref: ${{ github.sha }}
+
   crosscheck:
     runs-on: ubuntu-latest
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

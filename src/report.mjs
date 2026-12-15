@@ -639,22 +639,33 @@ ${!crosscheck ? '' : (() => {
   then asked the same question the same way.
 </p>
 <div class="tally">
-  <div><b class="${held.length ? 'bad' : ''}">${held.length}</b><small>still hold</small></div>
+  <div><b class="${held.length ? 'bad' : ''}">${held.length}</b><small>mechanisms still occur</small></div>
   <div><b>${fixed.length}</b><small>no longer reproduce</small></div>
   <div><b class="${broken.length ? 'bad' : ''}">${broken.length}</b><small>could not be measured</small></div>
 </div>
+<p>
+  A case here shows that a mechanism occurs in ordinary public traffic. Whether the finding
+  built on it still stands is a separate question, and the two were conflated: this block read
+  &ldquo;still hold&rdquo; over cases whose findings had been retracted, because the check asks
+  Horizon&rsquo;s operations endpoint and the retraction was about its effects endpoint. Each
+  case now carries the status of its finding, and
+  ${crosscheck.summary?.reproduced_and_open ?? 0} of the
+  ${esc(held.length)} belong to a finding that is still open.
+</p>
 ${crosscheck.cases.map((c) => c.error
     ? `<div class="finding"><div class="top"><span class="fid">${esc(c.shape)}</span><span class="ftitle">could not be measured</span></div><dl><dt>reason</dt><dd>${esc(c.error)}</dd></dl></div>`
     : `<div class="finding">
   <div class="top">
     <span class="fid">${esc(c.shape)}</span>
     <span class="ftitle">${esc(c.asks)}</span>
-    <span class="tags">public network &middot; ledger ${esc(String(c.ledger))} &middot; ${esc(String(c.created_at).slice(0, 10))}</span>
+    <span class="tags">public network &middot; ledger ${esc(String(c.ledger))} &middot; ${esc(String(c.created_at).slice(0, 10))}${
+  c.finding_status ? ` &middot; ${esc(c.finding)} ${esc(c.finding_status)}` : ''}</span>
   </div>
   <dl>
     <dt>transaction</dt><dd>${hashLink(c.hash, 'public')}</dd>
     <dt>the ledger says</dt><dd>${esc(summarise(c.shape, c.ledger_answer))}</dd>
-    <dt>Horizon serves</dt><dd${c.reproduced ? ' class="bad"' : ''}>${esc(c.horizon_answer.absent ?? JSON.stringify(c.horizon_answer.value))}</dd>
+    <dt>Horizon serves</dt><dd${c.reproduced && c.finding_status !== 'withdrawn' ? ' class="bad"' : ''}>${esc(c.horizon_answer.absent ?? JSON.stringify(c.horizon_answer.value))}</dd>
+    ${c.finding_status === 'withdrawn' ? `<dt>finding</dt><dd>${esc(c.finding)} was withdrawn. The mechanism above still occurs, and the question was asked of the operations endpoint, which is the reading the retraction corrected. It is kept here as the mechanism it demonstrates, not as a defect.</dd>` : ''}
     ${c.horizon_answer.record_fields ? `<dt>fields on that record</dt><dd><span class="hash">${esc(c.horizon_answer.record_fields.join(', '))}</span></dd>` : ''}
     <dt>why it happens</dt><dd>${esc(c.mechanism)}</dd>
     <dt>reproduce</dt><dd><span class="hash">curl -s ${esc(b.public?.base ?? 'https://horizon.stellar.org')}/transactions/${esc(c.hash)}</span></dd>
@@ -914,15 +925,30 @@ ${limits.map((l) => `<div class="finding">
     // cells and a different hash, and that is exactly the state a reviewer
     // reaches by cloning and running before building anything. Presenting the
     // record anyway would be this page claiming something untrue about itself.
-    const covers = attestation.result_hash === result.result_hash;
-    const caveat = covers ? '' : `<br>
+    // Both the hash and the id. Comparing the hash alone let a stale record
+    // sail through: a commit changed an adapter, the id the contract holds
+    // stopped matching, `npm run verify` reported the run as not attested, and
+    // this page went on presenting the record as covering it, because the
+    // measurement itself had not changed and so neither had its hash.
+    const sameHash = attestation.result_hash === result.result_hash;
+    const sameAdapters = attestation.adapters === undefined
+      || result.adapters === undefined
+      || attestation.adapters === result.adapters;
+    const covers = sameHash && sameAdapters;
+    const caveat = covers ? '' : (!sameHash ? `<br>
   <br>
   <b>This record is not for the run on this page.</b> It holds
   <code>${esc(String(attestation.result_hash).slice(0, 16))}…</code> and this run produced
   <code>${esc(String(result.result_hash).slice(0, 16))}…</code>, which happens when fewer
   subjects were measured than when the record was written, usually because a reader was not
   built. Build them with <code>npm run build:readers</code> and run again, or read the record as
-  what it is: a different run, not this one.`;
+  what it is: a different run, not this one.` : `<br>
+  <br>
+  <b>This record was written for a different set of adapters.</b> The run id the contract
+  holds is derived from the adapters as well as the corpus, and an adapter here has changed
+  since the record was written, so <code>npm run verify</code> will report this run as not
+  attested even though the result hash is the same. Record the current run with
+  <code>node generate/attest.mjs</code>, or read the record as covering the earlier set.`);
 
     return `recorded on ${esc(attestation.network)}, in contract <b>${esc(attestation.contract)}</b><br>
   run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>${esc(attestation.run_id)}</b><br>

@@ -1,6 +1,6 @@
 {
   "note": "stellar-core's own captured LedgerCloseMeta goldens, decoded with the decoder this kit calls canonical. Every golden decoding is the agreement check the RFP asks for. The arms they reach and this corpus does not are the useful part: a list of what a reader could meet that nothing here tests, written by the people who wrote the protocol.",
-  "measured_at": "2026-12-15T19:59:41.976Z",
+  "measured_at": "2026-12-15T21:17:23.894Z",
   "source": "stellar/stellar-core/test-lcm-current",
   "suites": {
     "BeginSponsoringFutureReservesTests": {
@@ -51,7 +51,7 @@
   "arms": {
     "compared_with_corpus": true,
     "goldens_names": 213,
-    "corpus_names": 191,
+    "corpus_names": 172,
     "both_names": 156,
     "only_goldens": [
       "Stellar-contract.x:ContractExecutable::CONTRACT_EXECUTABLE_STELLAR_ASSET",
@@ -113,31 +113,12 @@
       "Stellar-transaction.x:anonymous(TransactionResultCode)::txNO_ACCOUNT"
     ],
     "only_corpus": [
-      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_ADDRESS",
-      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_BOOL",
-      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_BYTES",
-      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_ERROR",
-      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_I128",
-      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_MAP",
-      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_RESULT",
-      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_STRING",
-      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_SYMBOL",
-      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_U64",
-      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_VAL",
-      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_VEC",
-      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_VOID",
-      "Stellar-internal.x:PersistedSCPState::0",
-      "Stellar-internal.x:PersistedSCPState::1",
-      "Stellar-internal.x:StoredTransactionSet::0",
-      "Stellar-internal.x:StoredTransactionSet::1",
       "Stellar-ledger-entries.x:Asset::ASSET_TYPE_CREDIT_ALPHANUM12",
       "Stellar-ledger-entries.x:ClaimPredicate::CLAIM_PREDICATE_AND",
       "Stellar-ledger-entries.x:ClaimPredicate::CLAIM_PREDICATE_BEFORE_RELATIVE_TIME",
       "Stellar-ledger-entries.x:ClaimPredicate::CLAIM_PREDICATE_NOT",
       "Stellar-ledger-entries.x:ClaimPredicate::CLAIM_PREDICATE_OR",
       "Stellar-ledger-entries.x:TrustLineAsset::ASSET_TYPE_CREDIT_ALPHANUM12",
-      "Stellar-overlay.x:AuthenticatedMessage::0",
-      "Stellar-overlay.x:StellarMessage::AUTH",
       "Stellar-transaction.x:ChangeTrustAsset::ASSET_TYPE_CREDIT_ALPHANUM12",
       "Stellar-transaction.x:ChangeTrustResult::CHANGE_TRUST_CANNOT_DELETE",
       "Stellar-transaction.x:PathPaymentStrictReceiveResult::PATH_PAYMENT_STRICT_RECEIVE_NO_DESTINATION",
@@ -150,7 +131,7 @@
       "Stellar-transaction.x:anonymous(OperationType)::REVOKE_SPONSORSHIP"
     ],
     "goldens_records": 275,
-    "corpus_records": 245,
+    "corpus_records": 226,
     "note": "Arms are compared by name, because one name can stand for more than one arm record and the record counts are not comparable between the two sides. both_names + only_goldens equals goldens_names, and both_names + only_corpus equals corpus_names; the script refuses to write this file if either sum is wrong."
   }
 }

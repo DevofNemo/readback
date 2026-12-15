@@ -178,8 +178,8 @@
       "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
     },
     "CAP-73": {
-      "title": "Soroban state archival and restoration",
-      "why_it_matters": "an entry can be archived and restored, so an entry present now may have been absent at the ledger a reader is replaying",
+      "title": "Allow SAC to create G-account balances",
+      "why_it_matters": "a Stellar Asset Contract can give a classic account a balance through a contract call, so a trustline appears with no operation to key on and a transfer is recorded in contract events rather than in an operation. A reader that keys on operations sees neither.",
       "shapes": [
         "G4",
         "G6"

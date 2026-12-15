@@ -3,7 +3,7 @@
 A linter is worth exactly its false-positive rate. One that reports a hundred things
 teaches its operator to ignore all of them, and a check nobody reads finds nothing. So
 this was not written and shipped. It was written, pointed at a real indexer, and then
-corrected three times because the real indexer showed it was wrong.
+corrected five times because the real indexer showed it was wrong.
 
 Everything below is reproducible:
 

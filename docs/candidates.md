@@ -20,7 +20,10 @@ key. A reader that cannot represent it shows a broken address or nothing.
 **Memo-carrying authorization.** A memo that means something in a contract call rather than
 being a free-text note. This was briefly in the corpus as G6 and was removed: CAP-64 is
 *rejected*. It returns only if the idea is revived under another number, and the entry stays
-here so nobody re-adds it from an old draft.
+here so nobody re-adds it from an old draft. The id `G6` now names a different shape, the
+trustline a contract creates under CAP-73, which is a reuse this project's finding register
+exists to prevent. It is recorded rather than quietly renumbered, since renumbering a published
+id would be the same mistake twice.
 
 ## Have the evidence, need the shape written
 
@@ -38,12 +41,13 @@ in one ledger with a measurable gap, which is a timing problem rather than a pro
 
 ## Need a construction we have not managed
 
-**One operation filled from both the order book and a pool.** `H3` is captured with a single
-claim atom type and is marked partial for exactly this reason. A liquidity pool does not cross
-against the order book, so filling one operation from both at once needs a path whose hops
-differ in kind. Five constructions were attempted and each produced a single pool atom. This is a tuning problem,
-not a feasibility one, and it is the most wanted addition in this file: the mixed-type list is
-the whole point of the shape.
+**One operation filled from both the order book and a pool.** This was `H3`'s outstanding gap,
+and it is closed. A liquidity pool does not cross against the order book, so filling one
+operation from both at once needs a path whose hops differ in kind, and five constructions each
+produced a single pool atom before one worked. The fixture now carries both an order book atom
+and a liquidity pool atom, `mixed_types_present` is true, and the corpus reports no partial
+shapes. The entry is kept as the record of what was wanted and how it was closed, rather than
+deleted, because this file is where the gaps are named.
 
 **Muxed contract address as a source.** `A2` covers a muxed contract address as a transfer
 destination. Whether it can appear as the party being debited, and what a reader does with that,
@@ -100,9 +104,12 @@ because a check shipped without measurements behind it is how a linter loses its
 ## Arms the last protocol added that nothing here meets
 
 `node scripts/protocol-diff.mjs --from v28.0 --to v30.0` reports two union arms added since
-v28.0 and reached by no fixture: `STELLAR_VALUE_SIGNED_MS` and
-`STELLAR_VALUE_EMPTY_TX_SET_MS`, both arms of the `StellarValueType` union in the ledger
-header.
+v28.0, both arms of the `StellarValueType` union in the ledger header:
+`STELLAR_VALUE_SIGNED_MS`, which the corpus now reaches through F6, and
+`STELLAR_VALUE_EMPTY_TX_SET_MS`, which nothing here meets. The command says so itself, "the
+corpus reaches 1 of the 2 reachable arms this protocol added", and the generated
+[protocol page](protocol.md) marks the first as reached. This entry said both were unreached
+and was the stale half of a disagreement between two published pages.
 
 This is worth noticing because F6 already covers the millisecond close time that CAP-88
 introduced, and covers it from the header field rather than from these arms. A fixture whose

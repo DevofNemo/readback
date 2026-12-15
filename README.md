@@ -20,7 +20,7 @@ key, which is the point: a conformance claim nobody can check is a claim nobody 
 | What | Where |
 | --- | --- |
 | The attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
-| The run it holds | result hash `a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f`, written at ledger 6260767, 2026-12-15T09:38:08Z |
+| The run it holds | result hash `a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f`, written at ledger 6268578, 2026-12-15T20:29:03Z |
 | A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer that shape D7 is built from |
 | Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the Stellar Asset Contract `trust()` call behind shape G6 |
 
@@ -70,7 +70,7 @@ npm run protocol               # what changed in the schema since the last relea
 npm run hardening              # the guide against the manifest, and its publication gate
 npm run serve                  # replay the corpus over HTTP, for your own indexer
 npm run regression -- --all    # real indexer defects, before and after their fixes
-npm run check:roundtrip        # every stored byte, through two independent decoders
+npm run check:roundtrip        # every stored transaction blob, through two independent decoders
 npm run check:goldens          # the corpus against stellar-core's own captured goldens
 npm test                       # the kit's own tests
 ```
@@ -89,7 +89,7 @@ and does not change the exit code.
 A fresh clone measures two subjects, `horizon` and `js-sdk`, because they need nothing built.
 The other four say so and name the one command that builds each; nothing fails quietly.
 
-Running the corpus needs no network and no testnet account. The fixtures are frozen: each one
+Running the corpus needs no testnet account, and no network for five of the six readers. `horizon` is the exception: it asks a live Horizon, which is what makes it the one subject whose answers can change under you. Without network it reports every shape as not measured rather than guessing, so a clone offline measures `js-sdk` alone, produces a different result hash, and exits 0 because a shape nothing could ask about is not a reader answering wrongly. The fixtures are frozen: each one
 carries the raw XDR of a real transaction together with the canonical answer, so testing a
 reader costs a read from disk.
 
@@ -177,12 +177,14 @@ total, none failing. That is the agreement half of the check, and it is the half
 
 The useful half is the comparison, and it is made by arm name. One name can stand for more
 than one arm record, and the two sides do not duplicate alike, so the record counts are not
-comparable: the goldens carry 275 arm records and this corpus 245. By name the goldens reach
-213, this corpus reaches 191, and 156 are reached by both, which adds up in both directions.
+comparable: the goldens carry 275 arm records and this corpus 226. Both sides have the same
+files removed first, the ones no transaction corpus reaches: overlay, SCP, internal, exporter,
+contract spec and the meta envelopes. By name the goldens reach 213, this corpus reaches 172,
+and 156 are reached by both, which adds up in both directions.
 57 arm names stellar-core's own tests reach and this corpus does
 not, which is a list of what a reader could meet that nothing here tests, produced by somebody
-with no interest in making this kit look finished. 35 this corpus reaches and their goldens do
-not, mostly contract spec types and the composed shapes in group X, so this corpus is not a
+with no interest in making this kit look finished. 16 this corpus reaches and their goldens do
+not, mostly the composed shapes in group X, so this corpus is not a
 subset of stellar-core's test data.
 
 The whole list is in `corpus/goldens.json`. It needs no stellar-core binary and no
@@ -210,9 +212,14 @@ transactions nobody constructed, picked out of recent ledgers. The ledger's answ
 the canonical decoder, the public Horizon is asked the same question the same way, and the
 result is written to `crosscheck/result.json` with the transaction hash of each case.
 
-Three of the four findings that were raised here reproduce in public-network cases. All four
-were later withdrawn, and the record of each retraction is in `corpus/withdrawn.json`; what
-follows is why they were raised, which is worth keeping. The fourth, `X3`, did not occur naturally in the
+Three of the four findings that were raised here reproduce in public-network cases. Four of the
+five findings this project has raised were later withdrawn, and the record of each retraction
+is in `corpus/withdrawn.json`; what follows is why they were raised, which is worth keeping.
+Two of the three cases below, `H1` and `H6`, belong to withdrawn findings: the mechanism each
+demonstrates still occurs, and the retraction was about which Horizon endpoint the adapter had
+read, so each case is kept as the mechanism it shows and is labelled as withdrawn on the page
+and in `crosscheck/result.json`. The third, `D5`, is finding `F-005`, which is open: it is the
+one wrong answer in the matrix and the reason `npm run run` exits 1. The fourth finding, `X3`, did not occur naturally in the
 twelve thousand most recent public-network operations scanned, and no public-network case is
 claimed for it. A case reproduces the mechanism a finding rests on, not the whole shape; a
 shape pins a precise combination, and most of the fifty-four exist because somebody built them
@@ -321,7 +328,7 @@ credentials. It answers seven shapes and declines the rest with a reason, which 
 adapter reports what wallet-backend itself derives rather than stretching to produce an answer.
 An earlier draft of that adapter did stretch, and reported amounts exactly twice the truth,
 which is why every shape it keeps was checked against the canonical answer afterwards. On the
-five it reaches, including an amount that exists only in the transaction result and a clawback
+seven it reaches, including an amount that exists only in the transaction result and a clawback
 that lands nowhere, it agrees with the ledger. Build it with `npm run build:wallet-backend`,
 which clones wallet-backend at a pinned revision and builds `adapters/wallet-backend/harness.go`
 from inside that checkout, because Go refuses an import of another module's internal packages.
@@ -404,7 +411,10 @@ A cell that could not be measured fails nothing at all, because a missed measure
 not evidence about anybody's software.
 
 `action.yml` makes that a few lines in a GitHub workflow; see the adapter page for the
-shape of it, and it runs on every push to github.com/DevofNemo/readback.
+shape of it. This repository runs it on itself: the `action` job in `.github/workflows/check.yml`
+points the action at `src/subjects/js-sdk.mjs` and `baseline.json`, pinned to the commit being
+pushed, so the piece other people are meant to copy is exercised end to end on every push rather
+than only described.
 
 ## Reporting what you find
 
@@ -476,9 +486,11 @@ node scripts/check-syntax.mjs      every JavaScript file parses
 npm test                           the kit's own tests
 npm run test:lint                  the Go linter's own tests
 node scripts/check-corpus.mjs      the corpus is complete and self-consistent
-node scripts/check-roundtrip.mjs   every stored byte survives both decoders
+node scripts/check-truth.mjs       every stored answer re-derives from its own stored bytes
+node scripts/check-roundtrip.mjs   all 240 stored transaction blobs survive both decoders
 node scripts/check-goldens.mjs     stellar-core's own goldens decode, and what they reach
 node scripts/check-claims.mjs      every published figure against the file that measures it
+node scripts/check-attestation.mjs the ledger record still names this run
 node sightings/run.mjs             the published defects still reproduce
 node crosscheck/run.mjs            the findings still hold on the public network
 node scripts/coverage.mjs          what the corpus reaches of the XDR definitions
@@ -492,14 +504,16 @@ node scripts/check-browser.mjs     the page's own run agrees with the recorded o
 node scripts/check-interactions.mjs every control on every page does what it says
 ```
 
-`npm run release` runs all of it in order. Three steps need something a fresh clone does not
-have and skip rather than fail: the byte-level round trip needs the Rust and Go readers built,
-and the last two need a browser. Skipping is right on a laptop and wrong in CI, so the workflow
-passes `--require` to the round trip and checks for the line each browser step prints on success.
-A partial round trip also leaves `corpus/roundtrip.json` alone, so a run with one decoder cannot
-quietly replace a published claim of two.
-
-Three of its steps can skip rather than fail when a tool is missing: the browser comparison without Playwright, the linter comparison without Go, and the goldens check without the Stellar CLI. Each prints a line saying it skipped. The goldens check is the one that decides published figures, so `release` and `npm run check:goldens` both pass `--require` to it, and a release on a machine without the Stellar CLI fails instead of quietly reporting a check it did not make. The other two compare an already-checked result a second way.
+`npm run release` runs all of it in order. Five steps need something a fresh clone does not
+have and skip rather than fail, and these are all of them: the byte-level round trip needs the
+Rust and Go readers built; the layout, browser and interaction checks each need Playwright; and
+the goldens check needs both a clone of stellar-core beside this one and the Stellar CLI, the
+checkout being the likelier absence. Two steps in the chain will not skip at all: the
+re-derivation of every stored answer and the goldens check are both given `--require`, because
+each decides a published figure. Skipping is right on a laptop and wrong in CI, so the workflow
+passes `--require` to the round trip too and checks for the line each browser step prints on
+success. A partial round trip also leaves `corpus/roundtrip.json` alone, so a run with one
+decoder cannot quietly replace a published claim of two.
 
 The interaction check exists because every test written for the try page once passed while
 two of its buttons did nothing: a section heading and a button shared an id, and

@@ -199,6 +199,34 @@ for (const kase of doc.cases) {
   }
 }
 
+// The status each case's finding now has. A case here demonstrates that a
+// mechanism occurs on the public network; it says nothing about whether the
+// finding built on that mechanism still stands. Three of these findings were
+// withdrawn on 15 December, because the adapter had read Horizon's operations
+// endpoint and not its effects endpoint, and this check still asks the
+// operations endpoint alone, so it goes on recording `reproduced: true` for
+// them. That is correct about the mechanism and was published beside the word
+// "finding" with nothing saying the finding had been retracted. The status is
+// carried here so neither the file nor the page can present a withdrawn
+// finding as one that holds.
+let findingStatus = {};
+try {
+  const register = JSON.parse(
+    await fs.readFile(path.join(here, '..', 'corpus', 'findings.json'), 'utf8'),
+  ).assigned ?? {};
+  findingStatus = Object.fromEntries(
+    Object.entries(register).map(([key, v]) => [key.split('/')[0], { id: v.id, status: v.status }]),
+  );
+} catch { /* the register is optional; a missing one leaves status unstated */ }
+
+for (const r of results) {
+  const f = findingStatus[r.shape];
+  if (f) {
+    r.finding = f.id;
+    r.finding_status = f.status;
+  }
+}
+
 const out = {
   measured_at: new Date().toISOString(),
   derived_by: decoder,
@@ -213,6 +241,13 @@ const out = {
     cases: results.length,
     reproduced: results.filter((r) => r.reproduced).length,
     fixed: results.filter((r) => r.reproduced === false).length,
+    // Of the mechanisms that still occur, how many belong to a finding that
+    // has since been retracted. Published so the count of cases that "hold"
+    // cannot be read as a count of live findings.
+    reproduced_but_withdrawn: results.filter(
+      (r) => r.reproduced && r.finding_status === 'withdrawn').length,
+    reproduced_and_open: results.filter(
+      (r) => r.reproduced && r.finding_status === 'open').length,
     errored,
   },
 };
@@ -221,7 +256,9 @@ await fs.writeFile(
   path.join(here, 'result.json'),
   `${JSON.stringify(out, null, 2)}\n`);
 
-log(`\n${out.summary.reproduced} of ${out.summary.cases} hold on the public network`
+log(`\n${out.summary.reproduced} of ${out.summary.cases} mechanisms still occur on the `
+  + `public network, ${out.summary.reproduced_and_open} of them under a finding that is still `
+  + `open and ${out.summary.reproduced_but_withdrawn} under one since withdrawn`
   + `${out.summary.fixed ? `, ${out.summary.fixed} no longer reproduce` : ''}`
   + `${errored ? `, ${errored} could not be measured` : ''}`);
 log(`written to crosscheck/result.json`);

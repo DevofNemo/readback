@@ -131,12 +131,17 @@ test('the CLI uses the exit codes the README documents', async () => {
   assert.equal(await code(['list', '--group', 'Z']), 2,
     'a group that does not exist is the tool failing');
 
-  // `report` writes the page and must not fail the release chain over findings
-  // it is reporting. Still read from the source, because the only way to
-  // observe it is to run a full report, which the chain does immediately after.
-  const source = await fs.readFile(cli, 'utf8');
-  assert.ok(
-    !/args\.command === 'report'[^\n]*exitCode = 1/.test(source),
-    '`report` must not exit non-zero on findings; the release chain depends on it',
-  );
+  // `report` writes the page and must not fail the release chain over the
+  // findings it is reporting: `release` runs it mid-chain with &&, so a
+  // non-zero status there stops the build at a point where the page has been
+  // written and nothing after it has run.
+  //
+  // This was asserted with a regex over the source, `[^\n]*`, which cannot
+  // cross a line, and the real assignment sits on the line after the
+  // condition. Adding exactly the code it forbade left the test passing while
+  // `report` exited 1. So it runs it. The corpus guarantees the interesting
+  // case: horizon answers D5 wrongly, so a report built over it is a report
+  // with a finding in it.
+  assert.equal(await code(['report']), 0,
+    '`report` must exit 0 even with a finding in the matrix; the release chain depends on it');
 });

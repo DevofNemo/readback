@@ -137,6 +137,16 @@ const FACTS = [
   },
 ].filter(Boolean);
 
+// How many facts exist, and how many could be read. Five of the nine are gated
+// on out/result.json and out/coverage.json, and `release` runs this step
+// before the report that writes them, so on a machine that has never built
+// them this printed "every published figure agrees with the file that measures
+// it (4 facts, 28 surfaces)" and exited 0, having checked less than half of
+// what that sentence claims. The wording did not distinguish the two cases.
+const FACTS_DECLARED = 9;
+const GATED_ON_RESULTS = FACTS_DECLARED - FACTS.length;
+
+
 // ---- where to look ----------------------------------------------------------
 
 const SURFACES = ['README.md', 'SECURITY.md', 'linter/MEASURED.md'];
@@ -216,7 +226,19 @@ if (verbose) {
 }
 
 if (!problems.length) {
-  console.log(`\nevery published figure agrees with the file that measures it (${FACTS.length} facts, ${SURFACES.length} surfaces)`);
+  if (GATED_ON_RESULTS > 0) {
+    console.log(`\n${FACTS.length} of ${FACTS_DECLARED} published figures agree with the file `
+      + `that measures each (${SURFACES.length} surfaces). ${GATED_ON_RESULTS} could not be `
+      + 'checked: they are read from out/result.json and out/coverage.json, which this clone '
+      + 'has not built. Run `node src/cli.mjs run --json > out/result.json` and '
+      + '`node scripts/coverage.mjs` first, or pass --require to make this a failure.');
+    if (process.argv.includes('--require')) {
+      console.error('\n--require was given and this clone cannot check every figure.');
+      process.exit(1);
+    }
+  } else {
+    console.log(`\nevery published figure agrees with the file that measures it (${FACTS.length} facts, ${SURFACES.length} surfaces)`);
+  }
   process.exit(0);
 }
 

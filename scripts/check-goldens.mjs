@@ -182,11 +182,19 @@ const reachedByGoldens = ledgerArms.filter((a) => armReached(a, observed));
 // measured one, which is the failure this whole kit exists to catch. So a
 // missing corpus side now suppresses the comparison instead of defaulting it
 // to empty.
+// The ledger-filtered list, to match the goldens side, which has the same
+// files removed a few lines below. Reading the unfiltered one compared a
+// filtered set against an unfiltered set: nineteen of the thirty-five arms
+// reported as reached here and not by stellar-core came from files that had
+// been dropped from the goldens side before the comparison, and two of those
+// were an overlay message and persisted SCP state, which no transaction corpus
+// reaches. The README's gloss said as much without anyone noticing: "mostly
+// contract spec types".
 let reachedByCorpus = null;
 try {
   reachedByCorpus = JSON.parse(
     await fs.readFile(path.join(root, 'out', 'coverage.json'), 'utf8'),
-  ).union_arms.reached_arms ?? null;
+  ).union_arms.ledger_reached_arms ?? null;
 } catch { /* reported as unavailable below, never as zero */ }
 
 // armId is a name, not a key. Two distinct arms in one file can generate the

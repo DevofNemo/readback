@@ -57,6 +57,13 @@ func TestEachCheckFiresOnItsMistake(t *testing.T) {
 		// arm and the helper reads another, so every entry that passes the
 		// guard panics.
 		{"unvalidated_bad_guard_mismatch.go", "unvalidated-field"},
+		// The guard constant contains, and ends with, the arm being read:
+		// LedgerEntryTypeContractData against the Data arm. Both a substring and
+		// a suffix comparison treat those as the same arm and go silent, and the
+		// two fixtures above chose pairs where neither name sits inside the
+		// other, so they passed under both. Without this entry the fixture
+		// existed and nothing read it.
+		{"unvalidated_bad_substring_guard.go", "unvalidated-field"},
 	}
 	for _, c := range cases {
 		got := countOf(analyse(t, c.file), c.check)

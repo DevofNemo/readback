@@ -611,7 +611,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 19:59:45Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 21:17:27Z</div>
     <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
   </div>
 </aside>
@@ -667,7 +667,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 19:59:45Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 21:17:27Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -799,7 +799,7 @@
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">127</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 8.000s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 7.710s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -851,7 +851,7 @@ filmed from the site itself rather than mocked up.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">126 agreed, 0 crashed, 197 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-15 19:59:53Z</span></div>
+       <span class="s">2026-12-15 21:17:34Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1188,22 +1188,32 @@ filmed from the site itself rather than mocked up.</p>
   then asked the same question the same way.
 </p>
 <div class="tally">
-  <div><b class="bad">3</b><small>still hold</small></div>
+  <div><b class="bad">3</b><small>mechanisms still occur</small></div>
   <div><b>0</b><small>no longer reproduce</small></div>
   <div><b class="">0</b><small>could not be measured</small></div>
 </div>
+<p>
+  A case here shows that a mechanism occurs in ordinary public traffic. Whether the finding
+  built on it still stands is a separate question, and the two were conflated: this block read
+  &ldquo;still hold&rdquo; over cases whose findings had been retracted, because the check asks
+  Horizon&rsquo;s operations endpoint and the retraction was about its effects endpoint. Each
+  case now carries the status of its finding, and
+  1 of the
+  3 belong to a finding that is still open.
+</p>
 <div class="finding">
   <div class="top">
     <span class="fid">H1</span>
     <span class="ftitle">How much was transferred by this account merge?</span>
-    <span class="tags">public network &middot; ledger 65976199 &middot; 2026-12-13</span>
+    <span class="tags">public network &middot; ledger 65976199 &middot; 2026-12-13 &middot; F-001 withdrawn</span>
   </div>
   <dl>
     <dt>transaction</dt><dd><a class="hash tx" href="https://horizon.stellar.org/transactions/f37b48b01203c4123cf61f43ee442a9c2dd97f25592cd17d74446651adf6b8cc"
     rel="noreferrer noopener" target="_blank"
     title="open this transaction's record on public Horizon">f37b48b01203c4123cf61f43ee442a9c2dd97f25592cd17d74446651adf6b8cc</a></dd>
     <dt>the ledger says</dt><dd>1.4989800 XLM was transferred (14989800 stroops), from the operation result</dd>
-    <dt>Horizon serves</dt><dd class="bad">the account merge record names an account and a destination and carries no amount field at all</dd>
+    <dt>Horizon serves</dt><dd>the account merge record names an account and a destination and carries no amount field at all</dd>
+    <dt>finding</dt><dd>F-001 was withdrawn. The mechanism above still occurs, and the question was asked of the operations endpoint, which is the reading the retraction corrected. It is kept here as the mechanism it demonstrates, not as a defect.</dd>
     <dt>fields on that record</dt><dd><span class="hash">account, created_at, id, into, paging_token, source_account, transaction_hash, transaction_successful, type, type_i</span></dd>
     <dt>why it happens</dt><dd>The amount transferred by an account merge exists only in the operation result. Horizon builds its operation record from the operation, so the record names the source and the destination and carries no amount field.</dd>
     <dt>reproduce</dt><dd><span class="hash">curl -s https://horizon.stellar.org/transactions/f37b48b01203c4123cf61f43ee442a9c2dd97f25592cd17d74446651adf6b8cc</span></dd>
@@ -1213,14 +1223,15 @@ filmed from the site itself rather than mocked up.</p>
   <div class="top">
     <span class="fid">H6</span>
     <span class="ftitle">What is the identity of the balance this operation set aside?</span>
-    <span class="tags">public network &middot; ledger 65976203 &middot; 2026-12-13</span>
+    <span class="tags">public network &middot; ledger 65976203 &middot; 2026-12-13 &middot; F-003 withdrawn</span>
   </div>
   <dl>
     <dt>transaction</dt><dd><a class="hash tx" href="https://horizon.stellar.org/transactions/18f30891d778c4026ca9fa144d6e43ec5779e0c278c64a5a2204c8427dc1b5c9"
     rel="noreferrer noopener" target="_blank"
     title="open this transaction's record on public Horizon">18f30891d778c4026ca9fa144d6e43ec5779e0c278c64a5a2204c8427dc1b5c9</a></dd>
     <dt>the ledger says</dt><dd>the balance was assigned the identity BAABXG57VOYMCI2SXAD4ZL3GSPZVLZNWVE4H7VH2SVNAKJWDDN3NLNPHUI, by the operation result</dd>
-    <dt>Horizon serves</dt><dd class="bad">the create record carries no balance id, which the result assigned</dd>
+    <dt>Horizon serves</dt><dd>the create record carries no balance id, which the result assigned</dd>
+    <dt>finding</dt><dd>F-003 was withdrawn. The mechanism above still occurs, and the question was asked of the operations endpoint, which is the reading the retraction corrected. It is kept here as the mechanism it demonstrates, not as a defect.</dd>
     <dt>fields on that record</dt><dd><span class="hash">amount, asset, claimants, created_at, id, paging_token, source_account, source_account_muxed, source_account_muxed_id, sponsor, transaction_hash, transaction_successful, type, type_i</span></dd>
     <dt>why it happens</dt><dd>The identity of a claimable balance is assigned by the operation result, not stated in the operation. Horizon&#39;s operation record therefore carries the amount, the asset and the claimants, and not the identity by which the balance must later be claimed.</dd>
     <dt>reproduce</dt><dd><span class="hash">curl -s https://horizon.stellar.org/transactions/18f30891d778c4026ca9fa144d6e43ec5779e0c278c64a5a2204c8427dc1b5c9</span></dd>
@@ -1230,7 +1241,7 @@ filmed from the site itself rather than mocked up.</p>
   <div class="top">
     <span class="fid">D5</span>
     <span class="ftitle">Which operation failed, and why?</span>
-    <span class="tags">public network &middot; ledger 65976218 &middot; 2026-12-13</span>
+    <span class="tags">public network &middot; ledger 65976218 &middot; 2026-12-13 &middot; F-005 open</span>
   </div>
   <dl>
     <dt>transaction</dt><dd><a class="hash tx" href="https://horizon.stellar.org/transactions/8723dedd422bdb6fbca8cd26dc73be870b2cbb4b4ec4c569520b5dd61ae7e457"
@@ -1238,6 +1249,7 @@ filmed from the site itself rather than mocked up.</p>
     title="open this transaction's record on public Horizon">8723dedd422bdb6fbca8cd26dc73be870b2cbb4b4ec4c569520b5dd61ae7e457</a></dd>
     <dt>the ledger says</dt><dd>operation 1 (create_account) failed with low_reserve; operation 2 failed with op_no_account; operation 3 failed with op_no_account, out of 4 operations in the transaction</dd>
     <dt>Horizon serves</dt><dd class="bad">the stored record serves successful:false and result_codes:null, so a reader of the JSON cannot learn which operation failed or why</dd>
+    
     <dt>fields on that record</dt><dd><span class="hash">created_at, envelope_xdr, fee_account, fee_charged, fee_meta_xdr, hash, id, ledger, max_fee, memo_type, operation_count, paging_token, preconditions, result_xdr, signatures, source_account, source_account_sequence, successful</span></dd>
     <dt>why it happens</dt><dd>When a transaction fails, the result names which operation failed and with which code. Horizon serves result_codes as null on the stored transaction record, so a reader of the JSON learns that the transaction failed and nothing about why.</dd>
     <dt>reproduce</dt><dd><span class="hash">curl -s https://horizon.stellar.org/transactions/8723dedd422bdb6fbca8cd26dc73be870b2cbb4b4ec4c569520b5dd61ae7e457</span></dd>
@@ -1253,7 +1265,7 @@ filmed from the site itself rather than mocked up.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-four exist because somebody built them on purpose.
-  Measured 2026-12-15T19:59:43Z against the public network with
+  Measured 2026-12-15T21:17:25Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1434,7 +1446,7 @@ filmed from the site itself rather than mocked up.</p>
     <span class="fid">no-core-goldens</span>
     <span class="ftitle">Its bytes agree with stellar-core&#39;s goldens, which are not captures of its own ledgers</span>
   </div>
-  <p>The request for proposals&#39; first acceptance check has two halves, and both now run in the release chain. Every stored entry round-trips through the canonical implementation: all 240 blobs across 54 shapes decode and re-encode byte for byte through the Rust stellar-xdr crate AND through the Go SDK, strictly, with trailing bytes and unknown arms refused rather than skipped, and the two have to agree on how many blobs there were to check. And stellar-core&#39;s own captured LedgerCloseMeta goldens, the ones its --check-lcm mode verifies, are read straight from its repository: 866 files across ten test suites, 15,306 records, every one of them decoding cleanly under the decoder this kit calls canonical. That needed no core binary and no --check-lcm run, which an earlier version of this entry said it would. What remains true is narrower and worth stating. Those goldens are stellar-core&#39;s own test scenarios, not captures of the exact testnet ledgers this corpus names, so what they establish is that the decoder agrees with the implementation that produced them, not that these particular fixtures were verified by core. Capturing this corpus&#39;s own ledgers through a captive core against the testnet history archives is still not done. The comparison does give a second authority&#39;s view of coverage: the goldens reach 57 arm names nothing here reaches, and this corpus reaches 35 theirs do not.</p>
+  <p>The request for proposals&#39; first acceptance check has two halves, and both now run in the release chain. Every stored transaction blob round-trips through the canonical implementation: all 240 of them across 54 shapes decode and re-encode byte for byte through the Rust stellar-xdr crate AND through the Go SDK, strictly, with trailing bytes and unknown arms refused rather than skipped, and the two have to agree on how many blobs there were to check. The corpus holds one further blob, F6&#39;s ledger header, which the external readers are not asked for because their request protocol carries transaction XDR only; it is decoded canonically by the re-derivation check instead, which rebuilds F6&#39;s answer from it, so it is checked but not by two decoders. And stellar-core&#39;s own captured LedgerCloseMeta goldens, the ones its --check-lcm mode verifies, are read straight from its repository: 866 files across ten test suites, 15,306 records, every one of them decoding cleanly under the decoder this kit calls canonical. That needed no core binary and no --check-lcm run, which an earlier version of this entry said it would. What remains true is narrower and worth stating. Those goldens are stellar-core&#39;s own test scenarios, not captures of the exact testnet ledgers this corpus names, so what they establish is that the decoder agrees with the implementation that produced them, not that these particular fixtures were verified by core. Capturing this corpus&#39;s own ledgers through a captive core against the testnet history archives is still not done. The comparison does give a second authority&#39;s view of coverage: the goldens reach 57 arm names nothing here reaches, and this corpus reaches 16 theirs do not, both sides filtered the same way.</p>
   <dl><dt>check it</dt><dd><a href="candidates.html">candidates.html</a></dd></dl>
 </div>
 <div class="finding">
@@ -1496,22 +1508,22 @@ filmed from the site itself rather than mocked up.</p>
   <br><br>The comparison is the useful half, and it is made by arm name, because one
   name can stand for more than one arm record and the two sides do not duplicate alike.
   Their goldens reach <b>213</b> distinct arm names, this
-  corpus reaches <b>191</b>, and <b>156</b>
+  corpus reaches <b>172</b>, and <b>156</b>
   are reached by both, which is a figure that adds up in both directions rather than
   comparing one side's records against the other side's names.
   <b>57</b> arm names their tests reach and this corpus does not, which
   is a gap list written by somebody with no interest in making this kit look finished, and
-  <b>35</b> this corpus reaches that their goldens do not, so it is not a subset of their
+  <b>16</b> this corpus reaches that their goldens do not, so it is not a subset of their
   test data. The whole list is in <code>corpus/goldens.json</code>.
   <br><br>
   <div class="sect"><h2>When each of these was measured</h2>
   <p>
-  the findings against the public network &nbsp; <b>2026-12-15 19:59Z, within the hour</b><br>
-  the published defects reproduced &nbsp; <b>2026-12-15 19:59Z, within the hour</b><br>
-  coverage of the schema &nbsp; <b>2026-12-15 19:59Z, within the hour</b><br>
-  the stored bytes, through both decoders &nbsp; <b>2026-12-15 19:59Z, within the hour</b><br>
-  defects reproduced before and after their fix &nbsp; <b>2026-12-15 09:36Z, 10 hours ago</b><br>
-  stellar-core&#39;s own goldens &nbsp; <b>2026-12-15 19:59Z, within the hour</b>
+  the findings against the public network &nbsp; <b>2026-12-15 21:17Z, within the hour</b><br>
+  the published defects reproduced &nbsp; <b>2026-12-15 21:17Z, within the hour</b><br>
+  coverage of the schema &nbsp; <b>2026-12-15 21:17Z, within the hour</b><br>
+  the stored bytes, through both decoders &nbsp; <b>2026-12-15 21:17Z, within the hour</b><br>
+  defects reproduced before and after their fix &nbsp; <b>2026-12-15 09:36Z, 12 hours ago</b><br>
+  stellar-core&#39;s own goldens &nbsp; <b>2026-12-15 21:17Z, within the hour</b>
   </p>
   <p>Every date above is read from the file that measurement writes, not written here. A kit
   that reports on other people's software has to say how old its own reading is, because a
@@ -1519,11 +1531,11 @@ filmed from the site itself rather than mocked up.</p>
   </div>
 
   recorded on testnet, in contract <b>CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN</b><br>
-  run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>57cba4a80d15b8ebbf0785ac0b685334ffb5008fdcd911dbb87295eef676d888</b><br>
-  transaction &nbsp;&nbsp;&nbsp; <a class="hash tx" href="https://horizon-testnet.stellar.org/transactions/e17817f665e18939942318c4aff94ac482f463a171ed7494f6c1b430816cd5ea"
+  run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>bf2fc32c0c8afb619a69904299fe278c355972b763fc2492e482fc08a8bf70fb</b><br>
+  transaction &nbsp;&nbsp;&nbsp; <a class="hash tx" href="https://horizon-testnet.stellar.org/transactions/87becea9f136a18345a39c2085c98f4aff481f78570a24b1f41c6c0fb733b60b"
     rel="noreferrer noopener" target="_blank"
-    title="open this transaction's record on testnet Horizon">e17817f665e18939942318c4aff94ac482f463a171ed7494f6c1b430816cd5ea</a><br>
-  ledger &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 6260767, 2026-12-15T09:38:08Z<br>
+    title="open this transaction's record on testnet Horizon">87becea9f136a18345a39c2085c98f4aff481f78570a24b1f41c6c0fb733b60b</a><br>
+  ledger &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 6268578, 2026-12-15T20:29:03Z<br>
   <br>
   The contract refuses to overwrite a run id it already holds, so this result hash existed at
   that ledger close and has not been edited since. Reading it back needs no key and no

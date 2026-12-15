@@ -110,6 +110,16 @@ const report = {
     // answer the question that matters when a new protocol lands: of what it
     // added, what does this corpus already reach.
     reached_arms: reachedArms.map(armId).sort(),
+    // The same list with the files no transaction corpus can reach removed:
+    // overlay, SCP, internal, exporter, contract spec and the meta envelopes.
+    // Anything comparing this corpus against another body of test data has to
+    // use this one, because that other body is filtered the same way. The
+    // goldens comparison used the unfiltered list against a filtered goldens
+    // side, and reported nineteen arms as reached here and not there which had
+    // been removed from the other side before the comparison ran, two of them
+    // an overlay authentication message and persisted SCP state that a
+    // transaction corpus cannot reach at all.
+    ledger_reached_arms: ledgerReached.map(armId).sort(),
     note: 'Arms are matched by the name the canonical decoder renders them under, which is '
       + 'checked against two spellings because the decoder uses both: MEMO_NONE is rendered '
       + '\"none\", with its union prefix removed, and txFEE_BUMP_INNER_SUCCESS is rendered '

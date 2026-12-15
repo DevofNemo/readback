@@ -140,6 +140,7 @@ test('every job that runs a decoder-dependent script installs the decoder', asyn
     'check-goldens.mjs',   // decodeFramedFile, spawns stellar
     'crosscheck/run.mjs',  // decodeStdin, spawns stellar
     'generate/attest.mjs', // run('stellar', ...)
+    'check-truth.mjs',     // decodeStdin, spawns stellar once per stored blob
   ];
 
   // Split into jobs by indentation rather than by a regex over the whole file.
