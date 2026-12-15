@@ -28,6 +28,8 @@ not real.
 | `rs-soroban-sdk#2099` | `5ad4708` | 2026-09-29 | `MuxedAddress` panicked on an `ScVal` that is not an address |
 | `js-stellar-sdk#1766` | `c103c9b` | 2026-09-30 | asset issuers and `ScVal` map keys ordered as text rather than as the network orders them |
 | `wallet-backend#729` | `2c87335` | 2026-09-08 | CAP-40 signed-payload signers not handled in ingestion |
+| `js-xdr#165` | `96862ad` | 2026-10-16 | `Writer` primitive methods coerced invalid input through `DataView` instead of refusing it. Established through pull request `#173`, whose body opens "Closes `#165`" |
+| `js-stellar-sdk#1823` | `c997839` | 2026-10-20 | the `.value` getter on `string<N>` union arms decodes leniently and can change bytes. Established through pull request `#1824`, which closes it by **documenting** the behaviour rather than changing it, so the lenient decode is still there and a reader still meets it |
 | `wallet-backend#731` | `c152783` | 2026-09-18 | a trustline created by a Stellar Asset Contract's `trust()` recorded no state change |
 
 `stellar-core#5435` is the odd one, and the most useful. It is not a defect at all: it is
@@ -94,7 +96,11 @@ check. `npm run sightings` re-runs them from scratch.
 ## Not established
 
 Seven sightings could not be verified first-hand, and are listed so that the count above is
-not mistaken for the whole list.
+not mistaken for the whole list. Two left this table on 15 December, when the repositories'
+own pull requests were read rather than only their commit subjects: `js-xdr#165` through
+`#173` and `js-stellar-sdk#1823` through `#1824`. Both are now in the table above. Before that
+pass this table held nine rows while the sentence above it said seven, which is the kind of
+disagreement this project exists to object to, and it was published for days.
 
 One left this table on 15 December. `wallet-backend#731` is resolved by the body of
 `c152783`, which reads "`#731` Record SAC-created trustline state changes": the number is in
@@ -106,11 +112,9 @@ guessed that one of three numbers was `9538b3c`. It was not: `#731` is `c152783`
 | Sighting | Why not |
 | --- | --- |
 | `rs-stellar-xdr#604` | no commit in the repository references it; the project does cite pull request numbers, so this is an issue number |
-| `js-xdr#165` | as above |
 | `stellar-etl#454` | as above |
 | `stellar-etl#460` | as above |
 | `stellar-etl#470` | as above |
-| `js-stellar-sdk#1823` | as above |
 | `wallet-backend#716` | no commit references it. Its own issue page describes it: `AddressBytea` stores a version byte and exactly 32 payload bytes, so muxed and signed-payload addresses are truncated into rows that cannot be decoded. `2c87335` fixes the signed-payload half of that, and this project reproduces it; see below |
 | `wallet-backend#753` | no commit references it. `9538b3c`, "derive Soroban participants from executed meta, not the auth tree", is the one unattributed fix of the right shape left in that repository's history, and naming it as this sighting would still be a guess |
 | `henyey#3941` | the repository could not be identified at all. No `henyey` project was found in the Stellar organisation or by search, so this entry is recorded as unidentified rather than guessed at |

@@ -435,3 +435,49 @@ test('the goldens figures in prose match corpus/goldens.json', async () => {
   }
   assert.deepEqual(offences, [], `stale goldens figures:\n  ${offences.join('\n  ')}`);
 });
+
+/**
+ * The catalogue's own arithmetic.
+ *
+ * Its "Not established" table held nine rows while the sentence above it said
+ * seven, and that disagreement was published for days on a page whose entire
+ * argument is that a figure should match what it counts. Two of the nine were
+ * then established from the repositories' pull requests, which brought the
+ * table to seven and made the sentence true, but a number that becomes correct
+ * by accident is not a number anybody should trust.
+ *
+ * Also checks the eighteen the RFP names are all still present, since the
+ * count appears in the page title and in the submission.
+ */
+test('the sightings catalogue agrees with its own tables', async () => {
+  const text = await fs.readFile(path.join(root, 'docs', 'sightings-catalogue.md'), 'utf8');
+
+  const words = {
+    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
+    eight: 8, nine: 9, ten: 10,
+  };
+
+  const section = (heading) => {
+    const from = text.indexOf(`## ${heading}`);
+    assert.ok(from !== -1, `the catalogue no longer has a "${heading}" section`);
+    const rest = text.slice(from + 3);
+    const to = rest.indexOf('\n## ');
+    return rest.slice(0, to === -1 ? undefined : to);
+  };
+
+  const notEstablished = section('Not established');
+  const rows = (notEstablished.match(/^\| `[a-z-]+#\d+`/gm) ?? []).length;
+
+  const claim = /(\w+) sightings could not be verified first-hand/.exec(notEstablished);
+  assert.ok(claim, 'the catalogue no longer states how many are unestablished');
+  const stated = words[claim[1].toLowerCase()];
+  assert.ok(stated, `unreadable number word: ${claim[1]}`);
+  assert.equal(
+    rows, stated,
+    `the catalogue says ${claim[1]} sightings are unestablished and lists ${rows}`,
+  );
+
+  // Every identifier the catalogue carries, across all its sections.
+  const ids = new Set((text.match(/`[a-z-]+#\d{3,5}`/g) ?? []));
+  assert.equal(ids.size, 18, `the catalogue carries ${ids.size} sightings, not the eighteen named`);
+});
