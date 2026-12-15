@@ -33,9 +33,11 @@ not real.
 `stellar-core#5435` is the odd one, and the most useful. It is not a defect at all: it is
 stellar-core gaining a mode that verifies golden LedgerCloseMeta data. The request for
 proposals lists it as a supporting signal and its own first acceptance check leans on it,
-asking that corpus entries match those goldens. This kit does not use `--check-lcm`, and the
-honest reading of that is a gap in this project rather than a point against the sighting.
-It is in the candidate queue.
+asking that corpus entries match those goldens. This was a gap here, recorded as one, and it
+is closed: the goldens `--check-lcm` verifies are committed in stellar-core's own repository,
+866 files across ten test suites, and `npm run check:goldens` reads them with no core binary
+and no `--check-lcm` run at all. All 866 decode under this kit's canonical decoder. The
+sighting is the reason that check exists, which makes it the most useful of the eighteen.
 
 ## Established from the code, without the number resolving
 

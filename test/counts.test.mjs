@@ -351,3 +351,87 @@ test('the goldens report distinguishes an unmeasured half from a zero', async ()
   assert.equal(report.failed, 0, 'a golden that did not decode must fail the check');
   assert.ok(report.files > 0 && report.records >= report.files);
 });
+
+/**
+ * No published document may say the goldens check is not done.
+ *
+ * Three places said so, written when it was true, and two of them were found
+ * hours apart: the limits entry on the report page, and the sightings
+ * catalogue's note on stellar-core#5435. Each was correct when written and
+ * false the moment the check landed, which is the ordinary way a repository
+ * and its published pages come apart.
+ *
+ * Past tense is allowed, because the candidate queue keeps the record of what
+ * the gap was and why it closed, and that record is worth having.
+ */
+test('no published page claims the goldens check is still undone', async () => {
+  let ran = false;
+  try {
+    const goldens = JSON.parse(
+      await fs.readFile(path.join(root, 'corpus', 'goldens.json'), 'utf8'),
+    );
+    ran = goldens.files > 0 && goldens.failed === 0;
+  } catch { /* the check has not run; the claims below would then be true */ }
+  if (!ran) return;
+
+  const present = [
+    /this kit does not use `?--check-lcm`?/i,
+    /does not run\b[^.]{0,80}golden/i,
+    /golden[^.]{0,60}\bit does not run\b/i,
+    /needs a core binary/i,
+  ];
+
+  const offences = [];
+  for (const file of ['README.md', 'docs/sightings-catalogue.md', 'docs/candidates.md',
+    'docs/hardening.md', 'corpus/limits.json']) {
+    let text;
+    try { text = await fs.readFile(path.join(root, file), 'utf8'); } catch { continue; }
+    for (const re of present) {
+      const hit = re.exec(text);
+      if (hit) offences.push(`${file}: "${hit[0].slice(0, 70)}"`);
+    }
+  }
+  assert.deepEqual(offences, [], `the goldens check runs, but:\n  ${offences.join('\n  ')}`);
+});
+
+/**
+ * The goldens figures in prose must match the file the check wrote.
+ *
+ * They were typed into the README and the sightings catalogue by hand, which
+ * is how every other stale figure in this repository got there. Commas count:
+ * the record total is written 15,306 in prose and 15306 in JSON, and a guard
+ * that only looked for the bare digits would have passed over a drift in the
+ * form the reader actually sees.
+ */
+test('the goldens figures in prose match corpus/goldens.json', async () => {
+  let goldens;
+  try {
+    goldens = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'goldens.json'), 'utf8'));
+  } catch { return; }
+
+  const commas = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const forms = (n) => [String(n), commas(n)];
+
+  const offences = [];
+  for (const file of ['README.md', 'docs/sightings-catalogue.md', 'corpus/limits.json']) {
+    let text;
+    try { text = await fs.readFile(path.join(root, file), 'utf8'); } catch { continue; }
+    if (!/golden/i.test(text)) continue;
+
+    // Each figure is tied to its own unit. An earlier version asked for both
+    // whenever either appeared, and flagged the catalogue for not quoting a
+    // record count it never claimed to quote: a guard demanding something the
+    // page was never asserting, which is its own kind of false finding.
+    for (const [label, value, unit] of [
+      ['files', goldens.files, /\b(\d{1,3}(?:,\d{3})*|\d+)\s+(?:golden\s+)?files\b/i],
+      ['records', goldens.records, /\b(\d{1,3}(?:,\d{3})*|\d+)\s+(?:LedgerCloseMeta\s+)?records\b/i],
+    ]) {
+      const quoted = unit.exec(text);
+      if (!quoted) continue;
+      if (!forms(value).includes(quoted[1])) {
+        offences.push(`${file} says ${quoted[1]} ${label} where the check reports ${value}`);
+      }
+    }
+  }
+  assert.deepEqual(offences, [], `stale goldens figures:\n  ${offences.join('\n  ')}`);
+});
