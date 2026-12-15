@@ -10,7 +10,7 @@
   "disclosures": {
     "D5/horizon": {
       "status": "none",
-      "note": "Not reported yet. A stored failed transaction serves no operation result codes, though extras.result_codes.operations is served on the submit path and documented there, so this is an asymmetry between the two paths rather than something Horizon does not know. The cause is recoverable from result_xdr. A report is written and checked against the live API in sightings/F-005-report.md; it is not filed, and this says so rather than implying otherwise."
+      "note": "Not reported yet. A stored failed transaction serves no operation result codes, though extras.result_codes.operations is served on the submit path and documented there, so this is an asymmetry between the two paths rather than something Horizon does not know. The cause is recoverable from result_xdr. A report is written and checked against the live API in sightings/F-005-report.md; it is not filed, and this says so rather than implying otherwise. It goes to stellar/stellar-horizon: the stellar/go monorepo was archived in December 2025 and Horizon removed from it, and stellar-deprecated/horizon points back at that archive, so both are dead ends."
     }
   }
 }

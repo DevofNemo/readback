@@ -1,6 +1,13 @@
 # Operation result codes are served on the submit path but not on the read path
 
-**Where to file:** https://github.com/stellar/go/issues (Horizon)
+**Where to file:** https://github.com/stellar/stellar-horizon/issues
+
+Not `stellar/go`. That monorepo was archived on 16 December 2025 and is read-only, and Horizon
+was removed from it before the archive; `stellar-deprecated/horizon` points back at the
+archived monorepo, so following either one is a loop. Horizon is developed at
+`stellar/stellar-horizon`. Worth knowing before filing: Horizon is nearing end of life, and the
+Stellar developers now point new work at RPC. That does not make this wrong, since anyone
+reading history through Horizon today meets it, but it does bear on how much anyone will care.
 
 ---
 

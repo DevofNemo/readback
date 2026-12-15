@@ -1,0 +1,87 @@
+# Readback
+
+## The problem
+
+Indexers, wallet backends, accounting systems and block explorers all answer questions about the Stellar ledger. Most of them are tested against the transactions they expect.
+
+The failure worth catching is not the crash. It is the confident wrong number. Software that raises an error tells somebody. Software that reports a balance short by the amount of a fee, or an asset conflated with a different asset of the same code, tells nobody, and the error travels downstream into balances, reports and reconciliations.
+
+Nothing existed to measure that. A reader could pass every test it had and still misread a muxed account, a sponsored reserve, a clawback, or an amount that only the meta carries.
+
+## How it works
+
+Readback is a conformance test kit. It holds 54 rare but entirely valid transaction shapes, each captured from the real network, each carrying one question and the canonical answer to it, derived from the canonical decoder rather than from another library.
+
+A reader is pointed at the corpus and asked each question. Its reply is graded into one of five verdicts: handled, wrong, crashed, not covered, or unmeasured. Adapter faults are counted apart, so a broken harness can never be reported as a defect in the software under test.
+
+The distinction that matters is between "this reader answered wrongly" and "this reader does not claim to answer". The second is not a defect, and a kit that conflates them floods maintainers with noise.
+
+## What this run found
+
+54 shapes put to 6 readers: go-sdk, horizon, ingest-sdk, js-sdk, rust-xdr and wallet-backend. 324 cells, 126 answers agreed with the ledger, 1 did not, 0 crashed, 197 are not covered by the reader in question.
+
+Five findings were raised during development. Four were withdrawn after checking every endpoint the subject's own model offers: Horizon served on `/effects` what the adapter had claimed was missing because it read only `/operations`. The withdrawal record is kept in the repository with the disproving transaction hash for each. One finding is open, and the published page counts it as not yet reported, because the project promises a report before publication and that promise has not been kept yet.
+
+Withdrawing four of five findings is the result, not an embarrassment hidden behind one. A tool for telling maintainers they have a bug is only useful if it is wrong less often than they are.
+
+## Key features
+
+**The corpus.** 54 shapes in 9 groups: identity, amounts, assets, authorization, sponsorship, transaction-level, Soroban, values hidden in the result, and compositions of several at once. 240 stored XDR blobs. Every shape carries the hash of the real transaction it came from.
+
+**Two independent decoders.** All 240 blobs decode and re-encode byte for byte through the Rust `stellar-xdr` crate and through the Go SDK, strictly, with trailing bytes and unknown arms refused rather than skipped, and the two must agree on how many blobs there were to check.
+
+**stellar-core's own goldens.** The golden LedgerCloseMeta data that stellar-core's `--check-lcm` mode verifies is read directly from its repository: 866 files across ten test suites, 15,306 records, every one decoding cleanly under this kit's canonical decoder. Their goldens reach 275 union arms, this corpus reaches 245, 207 are reached by both. 57 arm names their tests reach and this corpus does not, and 35 this corpus reaches that their goldens do not.
+
+**Regression harness.** Two real wallet-backend defects are reproduced on the commit before their fix and shown to pass on the fix itself: `stellar/wallet-backend#716` and `#729` through shape D7, `#731` through shape G6. The same adapter is built against both revisions and fed the same bytes, so the defect is shown rather than described.
+
+**A static linter.** A Go source checker for the pattern behind most of these defects: reading a union arm without testing its discriminant. It follows call sites and guard clauses, because most of what it first reported was correct code whose guard it could not see. 136 findings on its first run, then 130, 29, 27, 18, and 10 on wallet-backend's 220 Go files. Every correction is documented with what it got wrong.
+
+**Coverage against the schema.** 226 of 493 ledger-reachable union arms, 70 of 87 unions, computed from the schema rather than asserted.
+
+**A hardening guide.** Per protocol change, what the corpus covers and what it misses, generated from the manifest so the prose cannot drift from the measurement.
+
+**On-chain attestation.** The result hash of a run is written to a contract on testnet, keyed by a run id derived from the corpus digest and the subject versions. The contract refuses to overwrite a run id it already holds, so a published figure either matches what the ledger recorded or the page says it does not.
+
+**Run it in your browser.** The live site replays the corpus in WebAssembly, grades an answer you type, and runs the linter on a Go file you drop in. Nothing is uploaded.
+
+## Verify it without running anything
+
+| What | Where |
+| --- | --- |
+| Attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
+| The run it holds | result hash `a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f`, ledger 6260767 |
+| A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer behind shape D7 |
+| Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the SAC `trust()` call behind shape G6 |
+
+Reading the record back needs a public address and no key:
+
+```
+READBACK_ATTEST_READER=<any G... address> npm run verify
+```
+
+The read is simulated rather than submitted. Nothing is spent and nothing is signed.
+
+## Tech stack
+
+Node.js for the runner, report and release chain. Rust (`stellar-xdr`) and Go (`go-stellar-sdk`) for the two independent decoders, both compiled and run. Go compiled to WebAssembly for the in-browser linter. Soroban for the attestation contract. The Stellar CLI as the canonical decoder. Testnet for every fixture. The site is static, generated from the same data the measurements write, and published from the repository.
+
+## Run it
+
+```
+git clone https://github.com/DevofNemo/readback && cd readback && npm ci
+npm run list      # the 54 shapes
+npm run run       # every subject over every shape
+npm run report    # run, then write the page
+```
+
+Running the corpus needs no network and no testnet account. The fixtures are frozen, so testing a reader costs a read from disk.
+
+`npm run run` exits 1 when a reader answers wrongly, because it is the test command and a disagreement is what it exists to report. On a fresh clone it exits 1 for a real finding, not a broken install. A fresh clone measures `horizon` and `js-sdk`, which need nothing built; the other four name the one command that builds each.
+
+## Honesty, as a feature
+
+Everything above is computed and republished by a release chain that runs 112 tests, both decoders, the goldens, the regressions, coverage, the manifest, the layout at three widths, every internal link, and every control on every published page.
+
+The page carries what the kit does not do, as data rather than prose: shapes no subject answers, shapes captured only in part, findings not yet reported, and 11 recorded limits. Measurements carry the time they were taken, so they age visibly.
+
+The limits say so plainly. stellar-core's goldens are its own test scenarios, not captures of the exact testnet ledgers this corpus names, so they establish that the decoder agrees with the implementation that produced them, not that these particular fixtures were verified by core. A run recorded on a ledger is a run that has not been edited, not a run that is right.
