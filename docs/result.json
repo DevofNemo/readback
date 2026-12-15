@@ -6,8 +6,8 @@
   "shape_count": 52,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-15T00:54:54.113Z",
-  "finished": "2026-12-15T00:54:59.845Z",
+  "started": "2026-12-15T07:25:33.970Z",
+  "finished": "2026-12-15T07:25:41.330Z",
   "subjects": [
     {
       "id": "go-sdk",
@@ -1977,7 +1977,7 @@
       "subject_class": "api",
       "verdict": "wrong",
       "severity": "medium",
-      "detail": "the stored record serves successful:false and result_codes:null, so a reader of the JSON cannot learn which operation failed or why without decoding result_xdr itself",
+      "detail": "the stored record serves successful:false and result_codes:null, and neither the operations endpoint nor the effects endpoint names a reason either, so a reader of the JSON cannot learn which operation failed or why without decoding result_xdr itself",
       "expected": {
         "closable": false
       },

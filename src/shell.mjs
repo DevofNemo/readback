@@ -14,10 +14,18 @@
 const ESCAPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPE[c]);
 
-export const STYLE = `<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap">
-<style>
+// No web font is loaded, and the stacks below are the reason rather than an
+// oversight. Every page used to fetch IBM Plex Mono and Inter from Google
+// Fonts, seven weights between them, while putting the platform's own faces
+// ahead of both in the stack: ui-monospace and SF Mono resolve before IBM Plex
+// Mono, -apple-system before Inter. The download was paid for on every page
+// load and then never applied on any Apple machine, and on most Windows and
+// Linux ones. The design was drawn against the system monospace in the first
+// place, which is why nothing about these pages changed when the link came
+// out. What did change: no render-blocking stylesheet, no third-party request
+// on a page a judge may open offline from a clone, and nothing for a reader to
+// take on trust about who is being told they visited.
+export const STYLE = `<style>
   /* A terminal window on one side and a server panel on the other, which is
      what this kit actually is: a command you run against a node, and a console
      that shows what came back. The window is the macOS one, with its own

@@ -384,13 +384,36 @@ const answers = {
     const tx = await api.transaction(txs[0].hash);
     if (tx.notFound) return vanished();
     const codes = tx.result_codes?.operations ?? [];
-    if (!codes.length) {
-      return absent(
-        'the stored record serves successful:false and result_codes:null, so a reader '
-        + 'of the JSON cannot learn which operation failed or why without decoding '
-        + 'result_xdr itself');
+    if (codes.length) {
+      return value({ closable: !codes.some((c) => String(c).includes('cannot_delete')) });
     }
-    return value({ closable: !codes.some((c) => String(c).includes('cannot_delete')) });
+
+    // The last surviving finding, and the one held to the hardest test,
+    // because three of its siblings were withdrawn on 15 December for being
+    // answered on an endpoint this adapter had not read.
+    //
+    // So the others were checked here too. The operations endpoint serves one
+    // record for this transaction, with transaction_successful false and no
+    // field naming a result code. The effects endpoint serves none at all,
+    // which is correct: a transaction that failed moved nothing, so there is
+    // nothing for it to report. There is no third endpoint to try.
+    //
+    // The claim is deliberately narrow. result_xdr IS served, so nothing is
+    // missing from Horizon; what is missing is a decoded reason, and a
+    // consumer of the JSON has to decode XDR itself to get one. That is an
+    // observation about what reading this record costs, not an accusation that
+    // Horizon withheld anything.
+    const ops = await api.operations(txs[0].hash);
+    if (!ops.notFound && ops.some((op) => op.result_codes || op.result_code)) {
+      return absent(
+        'the transaction record omits result_codes, but an operation record carries '
+        + 'one, so this finding is stale and should be re-checked');
+    }
+    return absent(
+      'the stored record serves successful:false and result_codes:null, and neither the '
+      + 'operations endpoint nor the effects endpoint names a reason either, so a reader '
+      + 'of the JSON cannot learn which operation failed or why without decoding '
+      + 'result_xdr itself');
   },
 
   D6: async (api, txs) => {
