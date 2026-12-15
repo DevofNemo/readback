@@ -968,7 +968,15 @@ ${limits.map((l) => `<div class="finding">
 
 <footer>
   Readback is released under the Apache License 2.0. The corpus, the generated fixtures and the
-  findings above carry the same terms as the code.
+  findings above carry the same terms as the code. Copy it, change it, build on it: the licence
+  asks that the notices in <code>NOTICE</code> travel with any redistribution, and it grants no
+  rights to the name Readback or to the marks on these pages, so a fork needs a name of its own.
+  <br><br>
+  Written in the open on <a href="https://github.com/DevofNemo/readback">github.com/DevofNemo/readback</a>,
+  where the commit history and the workflow runs are the record of when each figure here
+  arrived. The run on this page is also recorded on the Stellar testnet, at ledger
+  ${esc(String(attestation?.ledger ?? ''))}, which is a timestamp the network issued and nobody
+  here can move. That is what tells an original from a copy.
 </footer>
 
 ${shellClose(panelState(result))}

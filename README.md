@@ -551,4 +551,38 @@ Node 20 or newer. Regenerating the corpus also needs the Stellar CLI, version 30
 ## Licence
 
 Apache License 2.0. The corpus, the generated fixtures and the findings carry the same terms as
-the code.
+the code. Copy it, change it, build on it, sell it. Two things the licence asks in return, and
+they are in `NOTICE`: keep the attribution notices, which section 4(d) makes a condition of
+redistribution, and pick your own name, because section 6 grants no rights to the name
+Readback or to the project's marks.
+
+## Provenance
+
+This section exists because a project that asks to be trusted about its figures should be
+checkable about its own history too.
+
+Everything here was written between 2026-12-13 and now, in the open, on
+`github.com/DevofNemo/readback`. The commit history is the record: every figure on the site
+arrived in a commit that says what changed and why, each one built and checked by the workflow
+in `.github/workflows/check.yml`, whose runs are public under the repository's Actions tab.
+Nothing was backdated and nothing was imported from earlier work.
+
+The strongest piece of that record is not on GitHub. The run this site publishes is recorded
+on the Stellar testnet, in a contract nobody here controls the clock of:
+
+| | |
+|---|---|
+| Contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` |
+| Network | testnet |
+| Transaction | `87becea9f136a18345a39c2085c98f4aff481f78570a24b1f41c6c0fb733b60b` |
+| Ledger | 6268578, closed 2026-12-15T20:29:03Z |
+| Result hash | `a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f` |
+
+That ledger close is a timestamp issued by the network, not by this project. It cannot be
+moved, and the record cannot be overwritten, because the contract refuses to write twice under
+one run id. Anybody can read it back with `npm run verify`, with no account and no key. So the
+question "who measured this, and when" has an answer that does not depend on trusting the
+repository, the site, or anybody's word.
+
+If you find this work republished without the notices in `NOTICE`, or under the name Readback
+by someone else, the record above is what distinguishes the original from the copy.

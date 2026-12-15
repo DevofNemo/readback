@@ -2,6 +2,26 @@ Readback
 Copyright 2026 Readback
 
 A conformance test kit for software that reads the Stellar ledger.
+Originated at https://github.com/DevofNemo/readback
+
+This product includes software developed as the Readback project.
+
+Section 4(d) of the License requires that a readable copy of the attribution
+notices in this file travel with any derivative work that is redistributed.
+The three lines above are those notices. A fork is free, and is welcome; a
+fork that removes them is not a fork, it is a licence violation.
+
+The name "Readback", the project's logo and the marks on its pages are not
+licensed by the Apache License. Section 6 of the License grants no trademark
+rights, and none are granted here. Use the code, change it, build on it, sell
+it; name the result something of your own.
+
+The measurements this project publishes are its own. The corpus, the recorded
+verdicts and the findings may be reused under the License, but a figure
+reproduced elsewhere stops being a Readback measurement the moment it is
+changed, because every figure here is tied to a corpus digest and a result
+hash that can be recomputed. Reproduce them with those identifiers, or
+remeasure and publish your own.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.

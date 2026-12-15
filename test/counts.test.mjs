@@ -664,3 +664,54 @@ test('no test reads out/ without tolerating a clean checkout', async () => {
   }
   assert.deepEqual(offences, [], offences.join('\n  '));
 });
+
+test('the attribution the licence makes a condition is actually in NOTICE', async () => {
+  // Apache-2.0 section 4(d) requires a redistributor to carry the attribution
+  // notices from NOTICE, and section 6 grants no trademark rights. Those two
+  // clauses are the only hold this project has on a copy of itself, and both
+  // work through text that is easy to delete in a tidy-up without anyone
+  // noticing, because nothing breaks when it goes.
+  //
+  // Everything below is compared with runs of whitespace flattened. The first
+  // version of this guard looked for exact strings and failed on two phrases
+  // that were present but wrapped across a line, which is the other way a
+  // check stops being useful: it fails on something that is fine, gets edited
+  // until it passes, and nobody trusts it after that.
+  const flat = (t) => t.replace(/\s+/g, ' ');
+  const has = (haystack, needle) => flat(haystack).includes(flat(needle));
+
+  const notice = await fs.readFile(path.join(root, 'NOTICE'), 'utf8');
+  for (const [what, needle] of [
+    ['the origin', 'github.com/DevofNemo/readback'],
+    ['the copyright line', 'Copyright 2026 Readback'],
+    ['the 4(d) attribution requirement', 'Section 4(d) of the License requires'],
+    ['the trademark reservation', 'are not licensed by the Apache License'],
+  ]) {
+    assert.ok(has(notice, needle), `NOTICE no longer states ${what}`);
+  }
+
+  // And the published page has to say the same thing, because that is where
+  // somebody deciding whether to copy this actually reads.
+  const index = await fs.readFile(path.join(root, 'docs', 'index.html'), 'utf8');
+  for (const [what, needle] of [
+    ['the licence', 'Apache License 2.0'],
+    ['the reservation of the name', 'no rights to the name Readback'],
+    ['where the work was written', 'github.com/DevofNemo/readback'],
+  ]) {
+    assert.ok(has(index, needle), `the page no longer names ${what}`);
+  }
+
+  // The ledger record is the part a copy cannot reproduce, so the page has to
+  // keep pointing at it, and the README has to carry every identifier a reader
+  // needs to check it without trusting this repository.
+  const attestation = JSON.parse(
+    await fs.readFile(path.join(root, 'corpus', 'attestation.json'), 'utf8'));
+  assert.ok(has(index, String(attestation.ledger)),
+    'the page no longer names the ledger its run was recorded at');
+
+  const readme = await fs.readFile(path.join(root, 'README.md'), 'utf8');
+  for (const value of [attestation.contract, attestation.transaction,
+    String(attestation.ledger), attestation.result_hash]) {
+    assert.ok(has(readme, value), `the README provenance no longer names ${value}`);
+  }
+});
