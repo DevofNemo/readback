@@ -611,7 +611,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 12:09:42Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 12:20:55Z</div>
     <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
   </div>
 </aside>
@@ -667,7 +667,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 12:09:42Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 12:20:55Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -799,7 +799,7 @@
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">127</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 7.802s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 7.577s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -848,7 +848,7 @@ reaches each cell.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">126 agreed, 0 crashed, 197 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-15 12:09:50Z</span></div>
+       <span class="s">2026-12-15 12:21:03Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1249,7 +1249,7 @@ reaches each cell.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-four exist because somebody built them on purpose.
-  Measured 2026-12-15T11:56:06Z against the public network with
+  Measured 2026-12-15T12:20:53Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1428,9 +1428,9 @@ reaches each cell.</p>
 <div class="finding">
   <div class="top">
     <span class="fid">no-core-goldens</span>
-    <span class="ftitle">Its bytes are checked against two SDKs, not against stellar-core</span>
+    <span class="ftitle">Its bytes agree with stellar-core&#39;s goldens, which are not captures of its own ledgers</span>
   </div>
-  <p>The request for proposals&#39; first acceptance check has two halves. The first, that every stored entry round-trips through the canonical implementation, this kit runs as part of its release chain, and runs twice: all 240 stored blobs across 54 shapes decode and re-encode byte for byte through the Rust stellar-xdr crate AND through the Go SDK, strictly, with trailing bytes and unknown arms refused rather than skipped, and the two have to agree on how many blobs there were to check. The second half, agreement with stellar-core&#39;s own --check-lcm golden data, it does not run. That needs a core binary built from C++ source and LedgerCloseMeta captures of the exact testnet ledgers this corpus names, which means catching up a captive core against the testnet history archives; neither is done here. Two independent SDKs agreeing is real evidence about the bytes, and it is still weaker than agreement with the implementation that produced the ledger, because both SDKs could share a misreading that core would not. Another project answering the same request does use the core goldens.</p>
+  <p>The request for proposals&#39; first acceptance check has two halves, and both now run in the release chain. Every stored entry round-trips through the canonical implementation: all 240 blobs across 54 shapes decode and re-encode byte for byte through the Rust stellar-xdr crate AND through the Go SDK, strictly, with trailing bytes and unknown arms refused rather than skipped, and the two have to agree on how many blobs there were to check. And stellar-core&#39;s own captured LedgerCloseMeta goldens, the ones its --check-lcm mode verifies, are read straight from its repository: 866 files across ten test suites, 15,306 records, every one of them decoding cleanly under the decoder this kit calls canonical. That needed no core binary and no --check-lcm run, which an earlier version of this entry said it would. What remains true is narrower and worth stating. Those goldens are stellar-core&#39;s own test scenarios, not captures of the exact testnet ledgers this corpus names, so what they establish is that the decoder agrees with the implementation that produced them, not that these particular fixtures were verified by core. Capturing this corpus&#39;s own ledgers through a captive core against the testnet history archives is still not done. The comparison does give a second authority&#39;s view of coverage: the goldens reach 57 arm names nothing here reaches, and this corpus reaches 35 theirs do not.</p>
   <dl><dt>check it</dt><dd><a href="candidates.html">candidates.html</a></dd></dl>
 </div>
 <div class="finding">
@@ -1481,13 +1481,30 @@ reaches each cell.</p>
   two SDKs agreeing is still weaker than agreement with the implementation that produced the
   ledger.
   <br><br>
+  core goldens &nbsp; <b>866</b> files, <b>15306</b> LedgerCloseMeta records, <b>0</b> failed to decode<br>
+  <br>
+  stellar-core commits the golden data its own <code>--check-lcm</code> mode verifies, written by
+  the people who wrote the protocol to exercise their own implementation. Every one of them
+  decodes under the decoder this page calls canonical. That is the stronger authority the
+  paragraph above says two SDKs cannot supply, and it is the half of this check that can fail:
+  if stellar-core's own output disagreed with this decoder, every expected answer here would
+  rest on a decoder the network's implementation contradicts.
+  <br><br>The comparison is the useful half. Their goldens reach
+  <b>275</b> union arms, this corpus reaches
+  <b>245</b>, and <b>207</b> are
+  reached by both. <b>57</b> arm names their tests reach and this corpus does not, which
+  is a gap list written by somebody with no interest in making this kit look finished, and
+  <b>35</b> this corpus reaches that their goldens do not, so it is not a subset of their
+  test data. The whole list is in <code>corpus/goldens.json</code>.
+  <br><br>
   <div class="sect"><h2>When each of these was measured</h2>
   <p>
-  the findings against the public network &nbsp; <b>2026-12-15 11:56Z, within the hour</b><br>
-  the published defects reproduced &nbsp; <b>2026-12-15 11:56Z, within the hour</b><br>
-  coverage of the schema &nbsp; <b>2026-12-15 11:56Z, within the hour</b><br>
-  the stored bytes, through both decoders &nbsp; <b>2026-12-15 11:55Z, within the hour</b><br>
-  defects reproduced before and after their fix &nbsp; <b>2026-12-15 09:36Z, 3 hours ago</b>
+  the findings against the public network &nbsp; <b>2026-12-15 12:20Z, within the hour</b><br>
+  the published defects reproduced &nbsp; <b>2026-12-15 12:20Z, within the hour</b><br>
+  coverage of the schema &nbsp; <b>2026-12-15 12:20Z, within the hour</b><br>
+  the stored bytes, through both decoders &nbsp; <b>2026-12-15 12:20Z, within the hour</b><br>
+  defects reproduced before and after their fix &nbsp; <b>2026-12-15 09:36Z, 3 hours ago</b><br>
+  stellar-core&#39;s own goldens &nbsp; <b>2026-12-15 12:20Z, within the hour</b>
   </p>
   <p>Every date above is read from the file that measurement writes, not written here. A kit
   that reports on other people's software has to say how old its own reading is, because a

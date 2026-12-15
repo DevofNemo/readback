@@ -47,6 +47,15 @@ export async function loadCorpus() {
     const raw = await fs.readFile(path.join(root, 'corpus', 'roundtrip.json'), 'utf8');
     roundtrip = JSON.parse(raw);
   } catch { /* the byte-level check has not been run against this corpus */ }
+  // stellar-core's own captured goldens, written by scripts/check-goldens.mjs.
+  // Absent until that check has run, and the page says so rather than letting
+  // a reader assume the comparison happened.
+  let goldens = null;
+  try {
+    goldens = JSON.parse(
+      await fs.readFile(path.join(root, 'corpus', 'goldens.json'), 'utf8'),
+    );
+  } catch { /* the goldens check has not been run against this corpus */ }
   // Defects in a real indexer, reproduced on the commit before each fix.
   // Written by scripts/regression.mjs from runs it has just made; absent until
   // it has been run, and the page says so rather than implying the work.
@@ -67,6 +76,7 @@ export async function loadCorpus() {
     ['coverage of the schema', 'out/coverage.json'],
     ['the stored bytes, through both decoders', 'corpus/roundtrip.json'],
     ['defects reproduced before and after their fix', 'corpus/regressions.json'],
+    ["stellar-core's own goldens", 'corpus/goldens.json'],
   ]) {
     try {
       const d = JSON.parse(await fs.readFile(path.join(root, file), 'utf8'));
@@ -136,6 +146,7 @@ export async function loadCorpus() {
     provenance,
     attestation,
     roundtrip,
+    goldens,
     regressions,
     measured,
     missing,

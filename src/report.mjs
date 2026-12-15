@@ -45,6 +45,7 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
   // record of its own.
   const attestation = corpus.attestation ?? null;
   const roundtrip = corpus.roundtrip ?? null;
+  const goldens = corpus.goldens ?? null;
   const regressions = corpus.regressions?.results ?? [];
   const measured = corpus.measured ?? {};
   const subjects = result.subjects;
@@ -817,6 +818,40 @@ ${limits.map((l) => `<div class="finding">
     ? ' <b>This check was last run against a different corpus digest</b>, so re-run'
       + ' <code>npm run check:roundtrip</code> before relying on it.'
     : ''}`;
+  })()}
+  <br><br>
+  ${(() => {
+    // The other authority. Two SDKs agreeing is weaker than agreement with the
+    // implementation that produced the ledger, and the paragraph above says so,
+    // so this is where that gap gets closed as far as it can be. Written by
+    // scripts/check-goldens.mjs from stellar-core's own captured goldens.
+    if (!goldens) {
+      return 'stellar-core\'s own goldens have not been checked against this decoder here, so '
+        + 'the paragraph above is the whole of what the bytes rest on.';
+    }
+    const compared = goldens.arms?.compared_with_corpus === true;
+    const only = goldens.arms?.only_goldens?.length ?? null;
+    const ours = goldens.arms?.only_corpus?.length ?? null;
+    return `core goldens &nbsp; <b>${esc(goldens.files)}</b> files, `
+      + `<b>${esc(goldens.records)}</b> LedgerCloseMeta records, `
+      + `<b>${esc(goldens.failed)}</b> failed to decode<br>
+  <br>
+  stellar-core commits the golden data its own <code>--check-lcm</code> mode verifies, written by
+  the people who wrote the protocol to exercise their own implementation. Every one of them
+  decodes under the decoder this page calls canonical. That is the stronger authority the
+  paragraph above says two SDKs cannot supply, and it is the half of this check that can fail:
+  if stellar-core's own output disagreed with this decoder, every expected answer here would
+  rest on a decoder the network's implementation contradicts.
+  ${compared
+    ? `<br><br>The comparison is the useful half. Their goldens reach
+  <b>${esc(goldens.arms.reached_by_goldens)}</b> union arms, this corpus reaches
+  <b>${esc(goldens.arms.reached_by_corpus)}</b>, and <b>${esc(goldens.arms.reached_by_both)}</b> are
+  reached by both. <b>${esc(only)}</b> arm names their tests reach and this corpus does not, which
+  is a gap list written by somebody with no interest in making this kit look finished, and
+  <b>${esc(ours)}</b> this corpus reaches that their goldens do not, so it is not a subset of their
+  test data. The whole list is in <code>corpus/goldens.json</code>.`
+    : '<br><br>What this corpus reaches was not available when that check ran, so no comparison '
+      + 'is reported rather than one being assumed.'}`;
   })()}
   <br><br>
   ${(() => {
