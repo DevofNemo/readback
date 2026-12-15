@@ -19,7 +19,7 @@
     "verify": "node generate/attest.mjs --verify",
     "check": "node scripts/check-syntax.mjs && node scripts/check-corpus.mjs",
     "docs": "node scripts/build-docs.mjs",
-    "release": "node scripts/check-syntax.mjs && npm test && npm run test:lint && node scripts/check-corpus.mjs && node scripts/check-roundtrip.mjs && node scripts/check-goldens.mjs && node scripts/check-claims.mjs && node sightings/run.mjs && node crosscheck/run.mjs && node scripts/coverage.mjs && node scripts/manifest.mjs && node scripts/hardening-check.mjs && node scripts/protocol-diff.mjs --from v28.0 --to v30.0 --verify --write && node src/cli.mjs report && node scripts/build-docs.mjs && node scripts/check-layout.mjs && node scripts/check-browser.mjs && node scripts/check-interactions.mjs",
+    "release": "node scripts/check-syntax.mjs && npm test && npm run test:lint && node scripts/check-corpus.mjs && node scripts/check-roundtrip.mjs && node scripts/check-goldens.mjs --require && node scripts/check-claims.mjs && node sightings/run.mjs && node crosscheck/run.mjs && node scripts/coverage.mjs && node scripts/manifest.mjs && node scripts/hardening-check.mjs && node scripts/protocol-diff.mjs --from v28.0 --to v30.0 --verify --write && node src/cli.mjs report && node scripts/build-docs.mjs && node scripts/check-layout.mjs && node scripts/check-browser.mjs && node scripts/check-interactions.mjs",
     "test": "node --test test/*.test.mjs",
     "build:readers": "node scripts/build-readers.mjs",
     "sightings": "node sightings/run.mjs",
@@ -41,7 +41,7 @@
     "hardening": "node scripts/hardening-check.mjs",
     "check:interactions": "node scripts/check-interactions.mjs",
     "regression": "node scripts/regression.mjs",
-    "check:goldens": "node scripts/check-goldens.mjs",
+    "check:goldens": "node scripts/check-goldens.mjs --require",
     "check:claims": "node scripts/check-claims.mjs"
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 {
   "note": "stellar-core's own captured LedgerCloseMeta goldens, decoded with the decoder this kit calls canonical. Every golden decoding is the agreement check the RFP asks for. The arms they reach and this corpus does not are the useful part: a list of what a reader could meet that nothing here tests, written by the people who wrote the protocol.",
-  "measured_at": "2026-12-15T19:35:04.136Z",
+  "measured_at": "2026-12-15T19:59:41.976Z",
   "source": "stellar/stellar-core/test-lcm-current",
   "suites": {
     "BeginSponsoringFutureReservesTests": {
@@ -49,10 +49,10 @@
   "decoded": 866,
   "failed": 0,
   "arms": {
-    "reached_by_goldens": 275,
     "compared_with_corpus": true,
-    "reached_by_corpus": 245,
-    "reached_by_both": 207,
+    "goldens_names": 213,
+    "corpus_names": 191,
+    "both_names": 156,
     "only_goldens": [
       "Stellar-contract.x:ContractExecutable::CONTRACT_EXECUTABLE_STELLAR_ASSET",
       "Stellar-contract.x:ContractExecutable::CONTRACT_EXECUTABLE_WASM",
@@ -149,6 +149,8 @@
       "Stellar-transaction.x:anonymous(OperationType)::MANAGE_DATA",
       "Stellar-transaction.x:anonymous(OperationType)::REVOKE_SPONSORSHIP"
     ],
-    "note": "The two counts are of arm records. The two lists are of names, deduplicated, because one name can stand for more than one arm record, so each list is shorter than the difference between the counts."
+    "goldens_records": 275,
+    "corpus_records": 245,
+    "note": "Arms are compared by name, because one name can stand for more than one arm record and the record counts are not comparable between the two sides. both_names + only_goldens equals goldens_names, and both_names + only_corpus equals corpus_names; the script refuses to write this file if either sum is wrong."
   }
 }

@@ -2,6 +2,7 @@
 //
 // The adapter is a single Go file in this repository that calls wallet-backend's
 // indexer directly. It cannot live in its own module: Go refuses an import of
+import { createHash } from 'node:crypto';
 // another module's internal packages, and wallet-backend's processors are all
 // under internal/. So the file is copied into a checkout of wallet-backend and
 // built from inside it, which is both the only way Go allows and an honest
@@ -13,7 +14,7 @@
 // run are ordinary Go commands printed as they happen.
 
 import { spawn } from 'node:child_process';
-import { mkdir, copyFile, access, writeFile } from 'node:fs/promises';
+import { mkdir, copyFile, access, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -86,8 +87,19 @@ async function main() {
     child.on('close', () => resolve(out.trim()));
   })) || REVISION;
 
-  await writeFile(path.join(root, 'adapters', 'wallet-backend', 'REVISION'), `${sha}\n`);
+  // The revision and the binary's own digest, on two lines. The revision alone
+  // was a label with nothing tying it to the file beside it: editing REVISION
+  // without rebuilding, or rebuilding after a checkout moved, relabelled an
+  // untouched binary and every figure it produced. The subject compares the
+  // digest before it runs, so a stale pairing is a skip with a reason instead
+  // of a measurement attributed to the wrong source.
+  const digest = createHash('sha256').update(await readFile(BINARY)).digest('hex');
+  await writeFile(
+    path.join(root, 'adapters', 'wallet-backend', 'REVISION'),
+    `${sha}\n${digest}\n`,
+  );
   console.log(`built ${path.relative(root, BINARY)} against wallet-backend ${sha}`);
+  console.log(`binary sha256 ${digest}`);
 }
 
 main().catch((e) => {

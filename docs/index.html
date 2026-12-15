@@ -611,7 +611,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 19:35:08Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 19:59:45Z</div>
     <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
   </div>
 </aside>
@@ -667,7 +667,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 19:35:08Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 19:59:45Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -799,7 +799,7 @@
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">127</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 8.578s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 8.000s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -851,7 +851,7 @@ filmed from the site itself rather than mocked up.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">126 agreed, 0 crashed, 197 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-15 19:35:16Z</span></div>
+       <span class="s">2026-12-15 19:59:53Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -915,7 +915,7 @@ filmed from the site itself rather than mocked up.</p>
   <tr><th scope="row" class="sid">ingest-sdk</th><td class="sid">pipeline</td><td class="sname">github.com/stellar/go-stellar-sdk/ingest, the layer indexers build on <span class="hash">go-stellar-sdk v0.9.0 ingest + token_transfer</span></td></tr>
   <tr><th scope="row" class="sid">js-sdk</th><td class="sid">sdk</td><td class="sname">@stellar/stellar-sdk reading stored XDR <span class="hash">17.5.0</span></td></tr>
   <tr><th scope="row" class="sid">rust-xdr</th><td class="sid">sdk</td><td class="sname">the stellar-xdr crate reading stored XDR, as a separate program <span class="hash">stellar-xdr 30.0.0</span></td></tr>
-  <tr><th scope="row" class="sid">wallet-backend</th><td class="sid">indexer</td><td class="sname">wallet-backend&#39;s participants and token transfer processors, called as a library <span class="hash">stellar/wallet-backend b6676f8</span></td></tr>
+  <tr><th scope="row" class="sid">wallet-backend</th><td class="sid">indexer</td><td class="sname">wallet-backend&#39;s participants and token transfer processors, called as a library <span class="hash">stellar/wallet-backend b6676f8f</span></td></tr>
   </tbody>
 </table>
 </div>
@@ -1253,7 +1253,7 @@ filmed from the site itself rather than mocked up.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-four exist because somebody built them on purpose.
-  Measured 2026-12-15T19:35:05Z against the public network with
+  Measured 2026-12-15T19:59:43Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1442,7 +1442,7 @@ filmed from the site itself rather than mocked up.</p>
     <span class="fid">sightings-unestablished</span>
     <span class="ftitle">Seven of the eighteen listed sightings were not verified first-hand</span>
   </div>
-  <p>Each was looked for in its own repository&#39;s history rather than read off an issue page. Seven left no trace that could be established, because GitHub numbers issues and pull requests in one sequence and several of these projects do not cite issues in commit messages. One of the seven names a repository that could not be identified at all. Two more were established on 15 December by reading the repositories&#39; pull requests rather than only their commit subjects, and left this count. They are listed as unestablished rather than filled in from somebody else&#39;s reading.</p>
+  <p>Each was looked for in its own repository&#39;s history rather than read off an issue page. Seven left no trace that could be established, because GitHub numbers issues and pull requests in one sequence and several of these projects do not cite issues in commit messages. One of the seven names a repository that could not be identified at all. Three sightings have left this count since it was first written, each by being established from the repository itself rather than assumed: wallet-backend#731 from a commit body, and js-xdr#165 and js-stellar-sdk#1823 from the pull requests that close them. The seven that remain are listed as unestablished rather than filled in from somebody else&#39;s reading.</p>
   <dl><dt>check it</dt><dd><a href="sightings-catalogue.html">sightings-catalogue.html</a></dd></dl>
 </div>
 <div class="finding">
@@ -1493,22 +1493,25 @@ filmed from the site itself rather than mocked up.</p>
   paragraph above says two SDKs cannot supply, and it is the half of this check that can fail:
   if stellar-core's own output disagreed with this decoder, every expected answer here would
   rest on a decoder the network's implementation contradicts.
-  <br><br>The comparison is the useful half. Their goldens reach
-  <b>275</b> union arms, this corpus reaches
-  <b>245</b>, and <b>207</b> are
-  reached by both. <b>57</b> arm names their tests reach and this corpus does not, which
+  <br><br>The comparison is the useful half, and it is made by arm name, because one
+  name can stand for more than one arm record and the two sides do not duplicate alike.
+  Their goldens reach <b>213</b> distinct arm names, this
+  corpus reaches <b>191</b>, and <b>156</b>
+  are reached by both, which is a figure that adds up in both directions rather than
+  comparing one side's records against the other side's names.
+  <b>57</b> arm names their tests reach and this corpus does not, which
   is a gap list written by somebody with no interest in making this kit look finished, and
   <b>35</b> this corpus reaches that their goldens do not, so it is not a subset of their
   test data. The whole list is in <code>corpus/goldens.json</code>.
   <br><br>
   <div class="sect"><h2>When each of these was measured</h2>
   <p>
-  the findings against the public network &nbsp; <b>2026-12-15 19:35Z, within the hour</b><br>
-  the published defects reproduced &nbsp; <b>2026-12-15 19:35Z, within the hour</b><br>
-  coverage of the schema &nbsp; <b>2026-12-15 19:35Z, within the hour</b><br>
-  the stored bytes, through both decoders &nbsp; <b>2026-12-15 19:34Z, within the hour</b><br>
+  the findings against the public network &nbsp; <b>2026-12-15 19:59Z, within the hour</b><br>
+  the published defects reproduced &nbsp; <b>2026-12-15 19:59Z, within the hour</b><br>
+  coverage of the schema &nbsp; <b>2026-12-15 19:59Z, within the hour</b><br>
+  the stored bytes, through both decoders &nbsp; <b>2026-12-15 19:59Z, within the hour</b><br>
   defects reproduced before and after their fix &nbsp; <b>2026-12-15 09:36Z, 10 hours ago</b><br>
-  stellar-core&#39;s own goldens &nbsp; <b>2026-12-15 19:35Z, within the hour</b>
+  stellar-core&#39;s own goldens &nbsp; <b>2026-12-15 19:59Z, within the hour</b>
   </p>
   <p>Every date above is read from the file that measurement writes, not written here. A kit
   that reports on other people's software has to say how old its own reading is, because a

@@ -153,7 +153,10 @@ test('the published limits quote the byte check correctly', async () => {
 
   const offences = [];
   for (const limit of limits.limits) {
-    for (const m of String(limit.detail).matchAll(/(\d+) stored blobs across (\d+) shapes/g)) {
+    // The pattern said "stored blobs"; the limits say "blobs". It matched
+    // nothing, so the loop never ran and this test could not fail. A check
+    // that cannot fail is not a check, and this one guarded the byte count.
+    for (const m of String(limit.detail).matchAll(/(\d+) blobs across (\d+) shapes/g)) {
       if (Number(m[1]) !== record.blobs || Number(m[2]) !== record.shapes) {
         offences.push(`${limit.id} says "${m[0]}" where the check recorded `
           + `${record.blobs} blobs across ${record.shapes} shapes`);
@@ -336,7 +339,7 @@ test('the goldens report distinguishes an unmeasured half from a zero', async ()
   assert.equal(typeof report.arms.compared_with_corpus, 'boolean');
 
   if (!report.arms.compared_with_corpus) {
-    for (const key of ['reached_by_corpus', 'reached_by_both', 'only_goldens', 'only_corpus']) {
+    for (const key of ['corpus_names', 'both_names', 'only_goldens', 'only_corpus']) {
       assert.equal(
         report.arms[key], null,
         `${key} must be null when no comparison was made, never 0 or an empty list`,
@@ -345,7 +348,14 @@ test('the goldens report distinguishes an unmeasured half from a zero', async ()
     return;
   }
 
-  assert.ok(report.arms.reached_by_corpus > 0, 'a comparison was claimed against nothing');
+  assert.ok(report.arms.corpus_names > 0, 'a comparison was claimed against nothing');
+  // The published figures have to be one description of one pair of sets. They
+  // were not: golden records were compared against corpus names and the result
+  // was published as the overlap, which reconciled with neither side.
+  assert.equal(report.arms.both_names + report.arms.only_goldens.length,
+    report.arms.goldens_names, 'both + only-goldens does not equal the goldens total');
+  assert.equal(report.arms.both_names + report.arms.only_corpus.length,
+    report.arms.corpus_names, 'both + only-corpus does not equal the corpus total');
   assert.ok(Array.isArray(report.arms.only_goldens));
   assert.ok(Array.isArray(report.arms.only_corpus));
   assert.equal(report.failed, 0, 'a golden that did not decode must fail the check');

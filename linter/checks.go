@@ -299,8 +299,32 @@ func tagNamesAType(tag ast.Expr) bool {
 // the accessor is MustTrustLine and the constant is LedgerEntryTypeTrustline,
 // with the L capitalised in one and not the other. An exact comparison walked
 // past every trustline guard in a real indexer for that one letter.
+// namesArm reports whether a type constant names the arm being read.
+//
+// Compared against the part of the constant after its type prefix, exactly.
+// The generated names are <Union>Type<Arm>, so the arm is what follows the
+// last "Type", and anything looser lets one union's guard silence another
+// union's read:
+//
+//	Contains:  OperationTypeAccountMerge contains "account", so a guard on an
+//	           operation type silenced a read of the Account ledger entry.
+//	HasSuffix: LedgerEntryTypeContractData ends with "data", so a guard on
+//	           contract data silenced a read of the Data entry.
+//
+// Both are the case docs/linter.md promises is still reported, and both went
+// quiet. The two fixtures for that promise chose arm pairs where neither name
+// sits inside the other, so they passed either way.
+//
+// Case is ignored because the generated names are not consistent about it:
+// the accessor is MustTrustLine and the constant is LedgerEntryTypeTrustline.
+// An exact comparison walked past every trustline guard in a real indexer for
+// that one letter.
 func namesArm(constant, arm string) bool {
-	return strings.Contains(strings.ToLower(constant), strings.ToLower(arm))
+	c, a := strings.ToLower(constant), strings.ToLower(arm)
+	if i := strings.LastIndex(c, "type"); i != -1 {
+		c = c[i+len("type"):]
+	}
+	return c == a
 }
 
 // armName reduces a Must accessor to the union arm it reads.

@@ -5,7 +5,7 @@ be reproduced properly, and this file is where everything else waits, with the r
 waiting. The point of keeping it is that a corpus with no visible queue looks either finished or
 arbitrary, and it is neither.
 
-Current ceiling: 57 shapes, which from 51 leaves room for six. The rule was written when the
+Current ceiling: 57 shapes, which from 54 leaves room for three. The rule was written when the
 corpus held 53 and allowed ten more, and the two numbers never agreed; the hard stop is the one
 that counts, because it is the one that keeps the corpus a corpus rather than a backlog.
 

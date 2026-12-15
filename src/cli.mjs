@@ -91,16 +91,37 @@ const corpus = await loadCorpus();
 if (corpus.missing.length) {
   console.error(`corpus incomplete, no fixture for: ${corpus.missing.join(', ')}`);
   console.error('run generate/capture.mjs to rebuild it.');
-  process.exit(1);
+  // 2, not 1: the kit is broken, no reader was judged. Exiting 1 here made a
+  // corrupted corpus indistinguishable from a conformance failure, which is
+  // the distinction this exit code exists to make.
+  process.exit(2);
+}
+
+// Before `list`, not after it. The guard used to sit below the list branch,
+// which returns, so `list -g Z` printed an empty corpus and exited zero while
+// `run -g Z` correctly refused. A group is upper-cased on the way in, because
+// the groups are single upper-case letters and -g b is a typo, not a filter
+// that matches nothing.
+if (args.group) {
+  args.group = args.group.toUpperCase();
+  if (!corpus.groups[args.group]) {
+    console.error(`readback: no such group: ${args.group}`);
+    console.error(`groups: ${Object.keys(corpus.groups).join(', ')}`);
+    process.exit(2);
+  }
 }
 
 if (args.command === 'list') {
-  for (const s of corpus.shapes) {
-    if (args.group && s.group !== args.group) continue;
+  const shown = corpus.shapes.filter((s) => !args.group || s.group === args.group);
+  for (const s of shown) {
     const gap = corpus.fixtures[s.id].truth.gap ? '  [partial]' : '';
     console.log(`${s.id.padEnd(4)} ${s.basis.padEnd(16)} ${s.name}${gap}`);
   }
-  console.log(`\n${corpus.shapes.length} shapes in ${Object.keys(corpus.groups).length} groups`);
+  // The footer counts what was printed. It used to report the whole corpus
+  // whatever the filter, so `list -g B` showed five shapes and then said 54.
+  console.log(args.group
+    ? `\n${shown.length} shapes in group ${args.group}, of ${corpus.shapes.length}`
+    : `\n${shown.length} shapes in ${Object.keys(corpus.groups).length} groups`);
   process.exit(0);
 }
 
@@ -112,7 +133,12 @@ if (args.subjects) {
     (id) => !found.includes(id) && !skipped.some((s) => s.id === id));
   if (unknown.length) {
     console.error(`readback: no such subject: ${unknown.join(', ')}`);
-    console.error(`available: ${found.concat(skipped.map((s) => s.id)).join(', ')}`);
+    // Loaded again without the filter, because `subjects` and `skipped` above
+    // were already narrowed by the name that does not exist, so both are
+    // empty here and the message offered an empty list of alternatives.
+    const all = await loadSubjects();
+    const names = all.subjects.map((s) => s.id).concat(all.skipped.map((s) => s.id)).sort();
+    console.error(`available: ${names.join(', ')}`);
     process.exit(2);
   }
 }
@@ -135,7 +161,13 @@ if (args.command !== 'run' && args.command !== 'report') {
 
 if (!subjects.length) {
   console.error('no subjects to run');
-  process.exit(1);
+  // With the reason for each, which this exit used to withhold: a run that
+  // measured nothing said only that it measured nothing, and the one line
+  // explaining why was printed further down, after this exit.
+  for (const s of skipped) console.error(`  ${s.id}: ${s.reason}`);
+  // Also the tool failing rather than a reader being wrong: an adapter that
+  // would not build leaves nothing to measure.
+  process.exit(2);
 }
 
 if (args.shapes) {
@@ -148,12 +180,6 @@ if (args.shapes) {
   }
 }
 
-if (args.group && !corpus.groups[args.group]) {
-  console.error(`readback: no such group: ${args.group}`);
-  console.error(`groups: ${Object.keys(corpus.groups).join(', ')}`);
-  process.exit(2);
-}
-
 let shapeIds = args.shapes;
 if (args.group) {
   const inGroup = corpus.shapes.filter((s) => s.group === args.group).map((s) => s.id);
@@ -162,6 +188,20 @@ if (args.group) {
 
 const printing = !args.json;
 let lastShape = null;
+
+// Say which readers are not in this run, and how to build each.
+//
+// The README promised this and the code did not do it: on a fresh clone four
+// of the six readers simply were not in the matrix, with nothing on screen to
+// say they existed. The reasons were in --json and in the HTML report and
+// under the `subjects` subcommand, which is everywhere except the first
+// command anybody runs.
+if (printing && skipped.length && args.command !== 'subjects') {
+  for (const s of skipped) {
+    console.error(`skipped ${s.id}: ${s.reason}`);
+  }
+  console.error('');
+}
 
 if (shapeIds && shapeIds.length === 0) {
   console.error('readback: that combination of filters selects no shapes.');
@@ -229,4 +269,11 @@ if (args.command === 'report') {
 // and a pre-commit hook want. `report` is a build command, and a report that
 // contains findings is a report that did its job, so it exits zero and can be
 // chained with the steps that publish it.
-if (args.command === 'run' && result.tally.wrong > 0) process.exitCode = 1;
+//
+// A crash counts as a failure too. It did not, and so a run in which every
+// subject threw on every shape exited zero, which is the one outcome nobody
+// could mistake for success and the exit code called it fine. The README said
+// CI checks that no subject crashed; nothing did.
+if (args.command === 'run' && (result.tally.wrong > 0 || result.tally.crashed > 0)) {
+  process.exitCode = 1;
+}

@@ -28,3 +28,12 @@ film/frames/
 film/*.mp4
 film/*.wav
 film/marks.json
+
+# Regression binaries: one build of the adapter per wallet-backend revision,
+# about 56 MB each. Four of them were committed, against the rule three lines
+# above, and a clone came to 450 MB. They are rebuilt by
+# `npm run regression -- --all`, and what they prove is in
+# corpus/regressions.json, which is committed and is the evidence. Removing
+# them from tracking does not shrink an existing clone, because the history
+# still carries them; it stops the next one growing.
+adapters/wallet-backend/readback-*

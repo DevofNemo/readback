@@ -192,20 +192,45 @@ try {
 // armId is a name, not a key. Two distinct arms in one file can generate the
 // same one: anonymous(OperationType)::ALLOW_TRUST is both the operation body
 // and the operation result, and the arm records carry nothing that separates
-// them. The counts above are of arm records and are right; the lists below are
-// of names, deduplicated, and are smaller than the counts for that reason. It
-// is written this way rather than quietly deduplicated everywhere, because a
-// list that silently drops half its entries is worse than one that says why.
+// them. So each side has two sizes: how many arm records were seen, and how
+// many distinct names those records carry.
+//
+// Everything compared below is compared at the name level, because that is the
+// only level at which the two sides mean the same thing. The first version of
+// this mixed them: it counted golden records, compared them against a set of
+// corpus names, and published the result as "reached by both". That number
+// reconciled with nothing. 275 records minus 207 is 68, the list of names only
+// the goldens reach has 57 entries, and no reader could get from one to the
+// other. The record counts are still reported, under names that say what they
+// are, because they show how much duplication each side carries; they are not
+// the subject of any comparison.
 const goldenIds = reachedByGoldens.map(armId);
-const goldenSet = new Set(goldenIds);
+const goldenNames = new Set(goldenIds);
 const compared = reachedByCorpus !== null;
-const corpusSet = new Set(reachedByCorpus ?? []);
+const corpusNames = new Set(reachedByCorpus ?? []);
 const onlyGoldens = compared
-  ? [...new Set(goldenIds.filter((id) => !corpusSet.has(id)))].sort()
+  ? [...goldenNames].filter((id) => !corpusNames.has(id)).sort()
   : null;
 const onlyCorpus = compared
-  ? [...new Set(reachedByCorpus.filter((id) => !goldenSet.has(id)))].sort()
+  ? [...corpusNames].filter((id) => !goldenNames.has(id)).sort()
   : null;
+const bothNames = compared
+  ? [...goldenNames].filter((id) => corpusNames.has(id)).length
+  : null;
+
+// The three name figures have to add up, in both directions, or the comparison
+// is not describing one pair of sets. This is the check that the published
+// version failed, so it runs before anything is written rather than after.
+if (compared) {
+  const g = bothNames + onlyGoldens.length;
+  const c = bothNames + onlyCorpus.length;
+  if (g !== goldenNames.size || c !== corpusNames.size) {
+    console.error('the arm comparison does not reconcile:');
+    console.error(`  goldens ${goldenNames.size} names, both ${bothNames} + only-goldens ${onlyGoldens.length} = ${g}`);
+    console.error(`  corpus  ${corpusNames.size} names, both ${bothNames} + only-corpus  ${onlyCorpus.length} = ${c}`);
+    process.exit(1);
+  }
+}
 
 const report = {
   note: "stellar-core's own captured LedgerCloseMeta goldens, decoded with the decoder this "
@@ -220,15 +245,23 @@ const report = {
   decoded: files,
   failed: failures.length,
   arms: {
-    reached_by_goldens: goldenIds.length,
     compared_with_corpus: compared,
-    reached_by_corpus: compared ? reachedByCorpus.length : null,
-    reached_by_both: compared ? goldenIds.filter((id) => corpusSet.has(id)).length : null,
+    // Names, which is what the three figures below compare and what every
+    // published sentence about this comparison uses.
+    goldens_names: goldenNames.size,
+    corpus_names: compared ? corpusNames.size : null,
+    both_names: bothNames,
     only_goldens: onlyGoldens,
     only_corpus: onlyCorpus,
-    note: 'The two counts are of arm records. The two lists are of names, deduplicated, '
-      + 'because one name can stand for more than one arm record, so each list is shorter '
-      + 'than the difference between the counts.',
+    // Arm records, including the duplicates described above. Reported so the
+    // duplication is visible, compared against nothing.
+    goldens_records: goldenIds.length,
+    corpus_records: compared ? reachedByCorpus.length : null,
+    note: 'Arms are compared by name, because one name can stand for more than '
+      + 'one arm record and the record counts are not comparable between the two '
+      + 'sides. both_names + only_goldens equals goldens_names, and '
+      + 'both_names + only_corpus equals corpus_names; the script refuses to '
+      + 'write this file if either sum is wrong.',
   },
 };
 
@@ -245,7 +278,7 @@ if (!compared) {
   console.log('and no comparison is reported. Run `npm run coverage` first for that half.');
 } else {
   console.log(`arms reached by this corpus  ${reachedByCorpus.length}`);
-  console.log(`reached by both              ${report.arms.reached_by_both}`);
+  console.log(`reached by both (names)      ${report.arms.both_names}`);
   console.log(`\n${onlyGoldens.length} arm name${onlyGoldens.length === 1 ? '' : 's'} stellar-core's own tests reach and this corpus does not:`);
   for (const id of onlyGoldens) console.log(`  ${id}`);
   console.log(`\n${onlyCorpus.length} this corpus reaches and stellar-core's goldens do not.`);

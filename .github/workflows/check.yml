@@ -64,6 +64,26 @@ jobs:
         run: node scripts/check-corpus.mjs
       - name: A run, offline, against the frozen corpus
         run: node src/cli.mjs run --subject js-sdk
+      # The README said CI checks that the result hash is the same on two
+      # consecutive runs. It did not: there was one run and no comparison.
+      # Rather than delete the claim, here is the check it described. A
+      # verdict that changes shows up as a changed hash, and a hash that
+      # changes between two runs of the same bytes means something in the kit
+      # is not deterministic, which would quietly undermine every figure it
+      # attests to.
+      - name: The same bytes produce the same hash twice
+        run: |
+          set -o pipefail
+          a=$(node src/cli.mjs run --subject js-sdk --json | node -e \
+            'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).result_hash))')
+          b=$(node src/cli.mjs run --subject js-sdk --json | node -e \
+            'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).result_hash))')
+          echo "first  $a"
+          echo "second $b"
+          if [ "$a" != "$b" ]; then
+            echo "the same corpus and the same reader produced two different hashes" >&2
+            exit 1
+          fi
       # Carried over from the workflow this one replaces. Reproducing the
       # published SDK defects is the kit's oldest claim and nothing else here
       # checks it.

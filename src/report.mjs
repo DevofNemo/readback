@@ -857,10 +857,13 @@ ${limits.map((l) => `<div class="finding">
   if stellar-core's own output disagreed with this decoder, every expected answer here would
   rest on a decoder the network's implementation contradicts.
   ${compared
-    ? `<br><br>The comparison is the useful half. Their goldens reach
-  <b>${esc(goldens.arms.reached_by_goldens)}</b> union arms, this corpus reaches
-  <b>${esc(goldens.arms.reached_by_corpus)}</b>, and <b>${esc(goldens.arms.reached_by_both)}</b> are
-  reached by both. <b>${esc(only)}</b> arm names their tests reach and this corpus does not, which
+    ? `<br><br>The comparison is the useful half, and it is made by arm name, because one
+  name can stand for more than one arm record and the two sides do not duplicate alike.
+  Their goldens reach <b>${esc(goldens.arms.goldens_names)}</b> distinct arm names, this
+  corpus reaches <b>${esc(goldens.arms.corpus_names)}</b>, and <b>${esc(goldens.arms.both_names)}</b>
+  are reached by both, which is a figure that adds up in both directions rather than
+  comparing one side's records against the other side's names.
+  <b>${esc(only)}</b> arm names their tests reach and this corpus does not, which
   is a gap list written by somebody with no interest in making this kit look finished, and
   <b>${esc(ours)}</b> this corpus reaches that their goldens do not, so it is not a subset of their
   test data. The whole list is in <code>corpus/goldens.json</code>.`

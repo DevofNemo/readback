@@ -115,12 +115,26 @@ test('the CLI uses the exit codes the README documents', async () => {
   assert.equal(await code(['help']), 0, 'help must exit 0');
   assert.equal(await code(['nosuchcommand']), 2, 'an unknown command must exit 2');
 
+  // Run it, rather than match its source. The source pattern this used to
+  // assert was written around one spelling of the condition and went stale the
+  // moment a crash was added to it, so a check that existed to protect the
+  // documented exit codes failed over a rephrasing while the codes themselves
+  // were right. The subjects below are fixed by the corpus: horizon answers D5
+  // wrongly and js-sdk answers everything it covers correctly, so one of each
+  // case is available without building anything.
+  assert.equal(await code(['run', '--subject', 'horizon']), 1,
+    'a wrong answer must make `run` exit 1');
+  assert.equal(await code(['run', '--subject', 'js-sdk']), 0,
+    'a clean run must exit 0');
+  assert.equal(await code(['run', '--subject', 'nosuchreader']), 2,
+    'a reader that does not exist is the tool failing, not a wrong answer');
+  assert.equal(await code(['list', '--group', 'Z']), 2,
+    'a group that does not exist is the tool failing');
+
+  // `report` writes the page and must not fail the release chain over findings
+  // it is reporting. Still read from the source, because the only way to
+  // observe it is to run a full report, which the chain does immediately after.
   const source = await fs.readFile(cli, 'utf8');
-  assert.match(
-    source,
-    /args\.command === 'run' && result\.tally\.wrong > 0\) process\.exitCode = 1/,
-    'a wrong answer must still make `run` exit 1',
-  );
   assert.ok(
     !/args\.command === 'report'[^\n]*exitCode = 1/.test(source),
     '`report` must not exit non-zero on findings; the release chain depends on it',

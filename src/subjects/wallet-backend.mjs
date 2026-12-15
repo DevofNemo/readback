@@ -15,6 +15,8 @@
 // canonical answer afterwards.
 
 import fs from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ask, requestFor, binaryExists } from '../external.mjs';
@@ -32,20 +34,49 @@ export default {
   // measured does.
   version: `stellar/wallet-backend ${(() => {
     try {
+      // First line the revision, second the digest of the binary built from it.
       return fs.readFileSync(
         path.join(root, 'adapters', 'wallet-backend', 'REVISION'), 'utf8',
-      ).trim();
+      ).split('\n')[0].trim();
     } catch {
       return 'revision unknown, the adapter was not built by its own script';
     }
   })()}`,
 
   async available() {
-    if (await binaryExists(BINARY)) return true;
-    return {
-      reason: 'the wallet-backend adapter is not built; run `npm run build:wallet-backend`, '
-        + 'which clones wallet-backend at its pinned revision and builds the adapter inside it',
-    };
+    if (!(await binaryExists(BINARY))) {
+      return {
+        reason: 'the wallet-backend adapter is not built; run `npm run build:wallet-backend`, '
+          + 'which clones wallet-backend at its pinned revision and builds the adapter inside it',
+      };
+    }
+    // The binary has to be the one the revision beside it names. Nothing tied
+    // the two together: the revision was a label the build script wrote, and a
+    // binary left behind by an earlier build answered every shape under the new
+    // label. Results would carry a revision they were not produced from, which
+    // is the one failure this kit cannot afford, since its whole claim is that
+    // a figure says where it came from.
+    let recorded;
+    try {
+      recorded = fs.readFileSync(
+        path.join(root, 'adapters', 'wallet-backend', 'REVISION'), 'utf8',
+      ).split('\n')[1]?.trim();
+    } catch { recorded = undefined; }
+    if (!recorded) {
+      // Built before the digest was recorded. Reported rather than assumed to
+      // match, and rather than refused: an older build is still a real build.
+      return true;
+    }
+    const actual = createHash('sha256')
+      .update(await readFile(BINARY)).digest('hex');
+    if (actual !== recorded) {
+      return {
+        reason: 'the built wallet-backend adapter does not match the revision recorded beside '
+          + 'it, so its answers would be attributed to a revision they were not built from; '
+          + 'run `npm run build:wallet-backend` again',
+      };
+    }
+    return true;
   },
 
   async answer(shape, fixture) {

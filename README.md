@@ -156,8 +156,8 @@ established. It is not a defect, and every finding carries what it would take to
 Two of the checks are structural and one rests on naming, which each finding says of
 itself.
 
-It was corrected three times by being pointed at a real indexer: 136 findings on the first
-run against stellar/wallet-backend, 27 on the fourth. The tool turned out not to know that a
+It was corrected five times by being pointed at a real indexer: 136 findings on the first
+run against stellar/wallet-backend, 10 on the sixth. The tool turned out not to know that a
 discriminant is not always called `Type`, that a package constructor is not a union read,
 that a guard written on an ancestor counts, and that the one finding which looked like a
 real defect was a reading of the maintainers' own fix for exactly that defect, committed
@@ -175,8 +175,11 @@ implementation.
 All 866 decode cleanly under this kit's canonical decoder, 15,306 LedgerCloseMeta records in
 total, none failing. That is the agreement half of the check, and it is the half that can fail.
 
-The useful half is the comparison. The goldens reach 275 union arms, this corpus reaches 245,
-and 207 are reached by both. 57 arm names stellar-core's own tests reach and this corpus does
+The useful half is the comparison, and it is made by arm name. One name can stand for more
+than one arm record, and the two sides do not duplicate alike, so the record counts are not
+comparable: the goldens carry 275 arm records and this corpus 245. By name the goldens reach
+213, this corpus reaches 191, and 156 are reached by both, which adds up in both directions.
+57 arm names stellar-core's own tests reach and this corpus does
 not, which is a list of what a reader could meet that nothing here tests, produced by somebody
 with no interest in making this kit look finished. 35 this corpus reaches and their goldens do
 not, mostly contract spec types and the composed shapes in group X, so this corpus is not a
@@ -207,7 +210,9 @@ transactions nobody constructed, picked out of recent ledgers. The ledger's answ
 the canonical decoder, the public Horizon is asked the same question the same way, and the
 result is written to `crosscheck/result.json` with the transaction hash of each case.
 
-Three of the four findings reproduce there. The fourth, `X3`, did not occur naturally in the
+Three of the four findings that were raised here reproduce in public-network cases. All four
+were later withdrawn, and the record of each retraction is in `corpus/withdrawn.json`; what
+follows is why they were raised, which is worth keeping. The fourth, `X3`, did not occur naturally in the
 twelve thousand most recent public-network operations scanned, and no public-network case is
 claimed for it. A case reproduces the mechanism a finding rests on, not the whole shape; a
 shape pins a precise combination, and most of the fifty-four exist because somebody built them
@@ -249,11 +254,11 @@ be false.
 | A | Identity and address | 6 |
 | B | Amount and precision | 5 |
 | C | Asset identity | 5 |
-| D | Authorization and trustlines | 6 |
+| D | Authorization and trustlines | 7 |
 | E | Sponsorship and set-aside balances | 6 |
 | F | Transaction level and new protocol | 8 |
-| G | The Soroban seam | 5 |
-| H | What the operation does not say | 6 |
+| G | The Soroban seam | 6 |
+| H | What the operation does not say | 7 |
 | X | Compositions | 4 |
 
 Three examples, to show the kind of thing this is:
@@ -312,7 +317,7 @@ recorded with the other limits rather than left implied.
 `wallet-backend` is the one that is not a library at all but a service, and it is the audience
 this kit's hardening guide is addressed to. It is driven through the two processors its
 ingestion calls on every transaction, so it needs no database, no RPC endpoint and no
-credentials. It answers five shapes and declines the rest with a reason, which is the point: the
+credentials. It answers seven shapes and declines the rest with a reason, which is the point: the
 adapter reports what wallet-backend itself derives rather than stretching to produce an answer.
 An earlier draft of that adapter did stretch, and reported amounts exactly twice the truth,
 which is why every shape it keeps was checked against the canonical answer afterwards. On the
@@ -328,7 +333,8 @@ into befores and afters, contract events, the fee actually charged, and the toke
 events that answer who paid whom what. A question answered correctly by the decoder and wrongly
 by the layer above it is the shape of nearly every ingestion defect ever filed.
 
-It also changes what three of the four findings mean. Horizon's operation record for an account
+It also changes what three of the four findings meant, and is part of why all four were
+withdrawn. Horizon's operation record for an account
 merge carries no amount; the ingestion library from the same organisation derives the transfer
 with the amount in it. So the figure was never unavailable, and the comparison is no longer this
 kit's reading against theirs. It is one of their surfaces against another.
@@ -398,8 +404,7 @@ A cell that could not be measured fails nothing at all, because a missed measure
 not evidence about anybody's software.
 
 `action.yml` makes that a few lines in a GitHub workflow; see the adapter page for the
-shape of it. It has not run on GitHub yet, because this repository has not been pushed
-to one.
+shape of it, and it runs on every push to github.com/DevofNemo/readback.
 
 ## Reporting what you find
 
@@ -440,8 +445,11 @@ non-zero, which reads as "nothing is attested" while the record is there and `--
 it. The claim was wrong rather than the storage, and the command now says only what it can
 show.
 
-Nothing in this repository is attested yet. The report page states the hashes and makes no
-attestation claim, which is the honest state until a run is recorded.
+A run is attested. `corpus/attestation.json` carries the run id, the result hash, the
+transaction and the ledger it closed in, and the report page says so and shows a caveat when
+the page's own figures and the attested ones do not match. What that establishes is on the
+ledger: that these figures existed at that close and have not been edited since, not that
+they are right.
 
 ## Tests
 
@@ -491,6 +499,8 @@ passes `--require` to the round trip and checks for the line each browser step p
 A partial round trip also leaves `corpus/roundtrip.json` alone, so a run with one decoder cannot
 quietly replace a published claim of two.
 
+Three of its steps can skip rather than fail when a tool is missing: the browser comparison without Playwright, the linter comparison without Go, and the goldens check without the Stellar CLI. Each prints a line saying it skipped. The goldens check is the one that decides published figures, so `release` and `npm run check:goldens` both pass `--require` to it, and a release on a machine without the Stellar CLI fails instead of quietly reporting a check it did not make. The other two compare an already-checked result a second way.
+
 The interaction check exists because every test written for the try page once passed while
 two of its buttons did nothing: a section heading and a button shared an id, and
 `getElementById` returns the first match. Tests that call the code cannot see that. Something
@@ -502,7 +512,7 @@ has to press the button.
 corpus/shapes.json      the shape register: question, citation, severity, compared keys
 corpus/sources.json     which transactions each shape was captured from
 corpus/checks.mjs       one check per shape, proving the shape is present in the capture
-corpus/fixtures/        51 frozen fixtures, raw XDR plus canonical answer
+corpus/fixtures/        54 frozen fixtures, raw XDR plus canonical answer
 src/canonical.mjs       the canonical decoder, the only source of expected answers
 src/verdict.mjs         the verdict model
 src/runner.mjs          loads the corpus, runs subjects, grades replies
