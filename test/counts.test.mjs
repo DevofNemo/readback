@@ -119,6 +119,17 @@ test('the linter documents the number of findings it actually reports', async ()
     if (!new RegExp(`What the ${recorded.findings} are`).test(text)) {
       offences.push(`${file} does not describe the ${recorded.findings} findings it reports`);
     }
+    // How much was read is as much a measurement as what was found, and it
+    // drifted by one without anything noticing: the documents said 219 Go
+    // files while the check reported 220. A figure that close to right is the
+    // hardest kind to catch by eye, which is the argument for not using eyes.
+    const scanned = /(\d+) Go files scanned/.exec(text);
+    if (!scanned) {
+      offences.push(`${file} does not say how many files were scanned`);
+    } else if (Number(scanned[1]) !== recorded.files_scanned) {
+      offences.push(`${file} says ${scanned[1]} Go files scanned where the check reports `
+        + `${recorded.files_scanned}`);
+    }
   }
 
   assert.deepEqual(offences, [], `the linter's documents are stale:\n  ${offences.join('\n  ')}`);

@@ -611,7 +611,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 12:20:55Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 12:49:25Z</div>
     <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
   </div>
 </aside>
@@ -624,7 +624,7 @@
 cd linter &amp;&amp; go build -o readback-lint . &amp;&amp; ./readback-lint /tmp/wallet-backend</code></pre>
 <h2>The six runs</h2>
 <div class="twrap"><table><thead><tr><th></th><th>findings</th><th>what changed</th></tr></thead><tbody><tr><td>First</td><td>136</td><td>as first written</td></tr><tr><td>Second</td><td>130</td><td>the discriminant is not always called <code>Type</code></td></tr><tr><td>Third</td><td>29</td><td>a package constructor is not a union read; a guard on an ancestor counts</td></tr><tr><td>Fourth</td><td>27</td><td>a function that tests the outcome, or that only enumerates and delegates, is not deriving participants from the envelope</td></tr><tr><td>Fifth</td><td>18</td><td>the arm can be established by whoever calls the function, not only inside it</td></tr><tr><td>Sixth</td><td>10</td><td>a guard clause establishes it as firmly as a switch case, and the arm match has to ignore case</td></tr></tbody></table></div>
-<p>219 Go files scanned, none unparseable.</p>
+<p>220 Go files scanned, none unparseable.</p>
 <p><strong>The first correction.</strong> Stellar&#39;s XDR does not spell its discriminant one way. Most unions carry <code>Type</code>, the versioned transaction metas carry <code>V</code>. The check knew only <code>Type</code>, so every guarded read of a <code>TransactionMeta</code> in the indexer came back as suspect, including this, which is correct:</p>
 <pre><code>switch tx.UnsafeMeta.V {
 case 1:

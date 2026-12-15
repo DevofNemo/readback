@@ -23,7 +23,7 @@ cd linter && go build -o readback-lint . && ./readback-lint /tmp/wallet-backend
 | Fifth | 18 | the arm can be established by whoever calls the function, not only inside it |
 | Sixth | 10 | a guard clause establishes it as firmly as a switch case, and the arm match has to ignore case |
 
-219 Go files scanned, none unparseable.
+220 Go files scanned, none unparseable.
 
 **The first correction.** Stellar's XDR does not spell its discriminant one way. Most
 unions carry `Type`, the versioned transaction metas carry `V`. The check knew only
