@@ -53,6 +53,10 @@ func TestEachCheckFiresOnItsMistake(t *testing.T) {
 		// dispatch rather than on the arm it names, this is the case that
 		// catches it.
 		{"unvalidated_bad_mismatch.go", "unvalidated-field"},
+		// The guard-clause version of the same mistake: the guard names one
+		// arm and the helper reads another, so every entry that passes the
+		// guard panics.
+		{"unvalidated_bad_guard_mismatch.go", "unvalidated-field"},
 	}
 	for _, c := range cases {
 		got := countOf(analyse(t, c.file), c.check)
@@ -79,6 +83,11 @@ func TestEachCheckStaysQuietOnCorrectCode(t *testing.T) {
 		// parameter. Before the check followed call sites, this pattern was
 		// most of what it reported on a real indexer.
 		{"unvalidated_good_dispatch.go", "unvalidated-field"},
+		// A guard clause rather than a dispatch case, which is how a loop over
+		// mixed ledger entries filters. Also the fixture for the
+		// case-insensitive arm match: MustTrustLine against
+		// LedgerEntryTypeTrustline.
+		{"unvalidated_good_guard.go", "unvalidated-field"},
 	}
 	for _, c := range cases {
 		if got := countOf(analyse(t, c.file), c.check); got != 0 {

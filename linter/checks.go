@@ -198,13 +198,22 @@ func inCaseForArm(file *ast.File, call *ast.CallExpr, arm string) bool {
 		if n != ast.Node(call) {
 			return true
 		}
+		// A guard clause earlier in this same function, rather than in whoever
+		// called it. Both appear in real code: a helper can be protected by its
+		// caller, or protect itself on its first line, and a check that
+		// recognised only the first reported the second.
+		if guardedBefore(stack, call, arm) {
+			inside = true
+			return false
+		}
+
 		for i := len(stack) - 2; i >= 1; i-- {
 			clause, ok := stack[i].(*ast.CaseClause)
 			if !ok {
 				continue
 			}
 			for _, expr := range clause.List {
-				if sel, ok := expr.(*ast.SelectorExpr); ok && strings.Contains(sel.Sel.Name, arm) {
+				if sel, ok := expr.(*ast.SelectorExpr); ok && namesArm(sel.Sel.Name, arm) {
 					inside = true
 					return false
 				}
@@ -214,6 +223,57 @@ func inCaseForArm(file *ast.File, call *ast.CallExpr, arm string) bool {
 	})
 
 	return inside
+}
+
+// guardedBefore reports whether a statement before this call, in the same
+// block, rejects every entry that is not the arm being read.
+//
+// The shape is a guard clause: a condition comparing something's type against
+// the arm's constant with !=, and a body that leaves. Anything after it in that
+// block runs only for the arm named, which is the same guarantee a case clause
+// gives.
+//
+// It is deliberately narrow. The comparison has to be !=, the body has to be a
+// bare continue, break or return, and the constant has to name the arm being
+// read, so a guard on one type protecting a read of another is still reported.
+func guardedBefore(stack []ast.Node, call *ast.CallExpr, arm string) bool {
+	for i := len(stack) - 2; i >= 1; i-- {
+		block, ok := stack[i].(*ast.BlockStmt)
+		if !ok {
+			continue
+		}
+		// The statement of this block that contains the call.
+		owner := stack[i+1]
+		for _, stmt := range block.List {
+			if stmt == owner {
+				break // nothing after the call can guard it
+			}
+			ifStmt, ok := stmt.(*ast.IfStmt)
+			if !ok || ifStmt.Else != nil || len(ifStmt.Body.List) != 1 {
+				continue
+			}
+			switch leave := ifStmt.Body.List[0].(type) {
+			case *ast.BranchStmt:
+				if leave.Tok != token.CONTINUE && leave.Tok != token.BREAK {
+					continue
+				}
+			case *ast.ReturnStmt:
+			default:
+				continue
+			}
+			binary, ok := ifStmt.Cond.(*ast.BinaryExpr)
+			if !ok || binary.Op != token.NEQ {
+				continue
+			}
+			if !tagNamesAType(binary.X) {
+				continue
+			}
+			if sel, ok := binary.Y.(*ast.SelectorExpr); ok && namesArm(sel.Sel.Name, arm) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // tagNamesAType reports whether a switch is dispatching on a union's
@@ -231,6 +291,16 @@ func tagNamesAType(tag ast.Expr) bool {
 		return strings.HasSuffix(calleeName(t.Fun), "Type")
 	}
 	return false
+}
+
+// namesArm reports whether a type constant names the arm being read.
+//
+// Case-insensitively, because the generated names are not consistent about it:
+// the accessor is MustTrustLine and the constant is LedgerEntryTypeTrustline,
+// with the L capitalised in one and not the other. An exact comparison walked
+// past every trustline guard in a real indexer for that one letter.
+func namesArm(constant, arm string) bool {
+	return strings.Contains(strings.ToLower(constant), strings.ToLower(arm))
 }
 
 // armName reduces a Must accessor to the union arm it reads.
@@ -293,6 +363,13 @@ func dispatchEstablished(file *ast.File, fnName, arm string) bool {
 		}
 		found++
 
+		// A guard clause before the call, in the same block: the shape a loop
+		// over mixed ledger entries uses instead of a dispatch table.
+		if guardedBefore(stack, call, arm) {
+			guarded++
+			return true
+		}
+
 		// Walk outwards for a case clause whose switch tests a .Type and whose
 		// own expressions name this arm.
 		// From 1, not 0: the body below reads stack[i-1], and a bound that is
@@ -317,7 +394,7 @@ func dispatchEstablished(file *ast.File, fnName, arm string) bool {
 				continue
 			}
 			for _, expr := range clause.List {
-				if sel, ok := expr.(*ast.SelectorExpr); ok && strings.Contains(sel.Sel.Name, arm) {
+				if sel, ok := expr.(*ast.SelectorExpr); ok && namesArm(sel.Sel.Name, arm) {
 					guarded++
 					return true
 				}
