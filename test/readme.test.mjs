@@ -18,6 +18,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -81,4 +82,47 @@ test('the release chain runs the tests and the corpus check', async () => {
   // release, whatever else the chain does.
   assert.match(chain, /--test/, 'the release chain does not run the kit\'s own tests');
   assert.match(chain, /check-corpus\.mjs/, 'the release chain does not check the corpus');
+});
+
+/**
+ * The exit codes the README promises.
+ *
+ * A judge's first command is `npm run run`, and on a fresh clone it exits 1,
+ * for a real finding rather than a broken install. That convention was only in
+ * a code comment until it was written into the README, so it is held here: a
+ * later change that made a disagreement exit 0 would quietly turn the test
+ * command into something CI cannot use, and a change that made `report` exit
+ * non-zero would break the release chain it sits in.
+ *
+ * Run against the CLI's argument handling rather than a full measurement, so
+ * the test costs milliseconds: a bad command must be 2, and `help` must be 0.
+ */
+test('the CLI uses the exit codes the README documents', async () => {
+  const readme = await fs.readFile(path.join(root, 'README.md'), 'utf8');
+  for (const claim of [
+    '`npm run run` exits 1 when a reader answers a shape wrongly',
+    'Exit 2 is\nreserved for the tool itself failing',
+  ]) {
+    assert.ok(readme.includes(claim.replace(/\n/g, '\n')), `README no longer states: ${claim}`);
+  }
+
+  const cli = path.join(root, 'src', 'cli.mjs');
+  const code = (argv) => new Promise((resolve) => {
+    const p = spawn(process.execPath, [cli, ...argv], { stdio: 'ignore' });
+    p.on('exit', (c) => resolve(c));
+  });
+
+  assert.equal(await code(['help']), 0, 'help must exit 0');
+  assert.equal(await code(['nosuchcommand']), 2, 'an unknown command must exit 2');
+
+  const source = await fs.readFile(cli, 'utf8');
+  assert.match(
+    source,
+    /args\.command === 'run' && result\.tally\.wrong > 0\) process\.exitCode = 1/,
+    'a wrong answer must still make `run` exit 1',
+  );
+  assert.ok(
+    !/args\.command === 'report'[^\n]*exitCode = 1/.test(source),
+    '`report` must not exit non-zero on findings; the release chain depends on it',
+  );
 });

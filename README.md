@@ -49,6 +49,17 @@ npm test                       # the kit's own tests
 Not on npm yet, so these run from a clone. `npm link` puts `readback` on your path if you
 prefer the short form.
 
+`npm run run` exits 1 when a reader answers a shape wrongly, because it is the test command and
+a disagreement is what it exists to report: CI and a pre-commit hook both want that. On a fresh
+clone it exits 1 for a real finding, not a broken install. `npm run report` is a build command,
+so a report carrying findings still exits 0 and chains into the steps that publish it. Exit 2 is
+reserved for the tool itself failing: a bad argument, a missing fixture, an adapter that would
+not build. A reader that cannot be reached at all is recorded as unmeasured rather than wrong,
+and does not change the exit code.
+
+A fresh clone measures two subjects, `horizon` and `js-sdk`, because they need nothing built.
+The other four say so and name the one command that builds each; nothing fails quietly.
+
 Running the corpus needs no network and no testnet account. The fixtures are frozen: each one
 carries the raw XDR of a real transaction together with the canonical answer, so testing a
 reader costs a read from disk.
