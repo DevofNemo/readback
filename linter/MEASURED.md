@@ -12,7 +12,7 @@ git clone --depth 1 https://github.com/stellar/wallet-backend /tmp/wallet-backen
 cd linter && go build -o readback-lint . && ./readback-lint /tmp/wallet-backend
 ```
 
-## The four runs
+## The six runs
 
 | | findings | what changed |
 | --- | --- | --- |
@@ -20,6 +20,8 @@ cd linter && go build -o readback-lint . && ./readback-lint /tmp/wallet-backend
 | Second | 130 | the discriminant is not always called `Type` |
 | Third | 29 | a package constructor is not a union read; a guard on an ancestor counts |
 | Fourth | 27 | a function that tests the outcome, or that only enumerates and delegates, is not deriving participants from the envelope |
+| Fifth | 18 | the arm can be established by whoever calls the function, not only inside it |
+| Sixth | 10 | a guard clause establishes it as firmly as a switch case, and the arm match has to ignore case |
 
 219 Go files scanned, none unparseable.
 
@@ -87,14 +89,35 @@ call, which is how the real indexer writes its delegation, and so it still flagg
 that delegated to a plain function. Go writes the same thing two ways and the check has to
 know both.
 
-## What the 27 are
+## What the 10 are
 
-They are all `unvalidated-field`, and they fall into two kinds, which the output
-distinguishes for the reader rather than for the count.
+Most of what this check used to report was correct code it could not see the guard for.
 
-Most are a `Must` accessor whose guard is in the caller, typically a dispatcher that
-switches on the operation type before calling the handler. That is correct code, and no
-check that reads one function at a time can see it. Each finding says so in its own words.
+**The fifth correction.** A `Must` accessor whose arm is established by the caller, typically
+a dispatcher switching on the operation type before calling a handler, is correct code, and a
+check reading one function at a time cannot tell it from an unguarded read. The check now
+follows the call site: when every call of a function sits inside a switch case naming the arm
+that function reads, the arm is established. Nine findings went, all of them dispatch tables.
+
+**The sixth correction.** The other way real code filters a mixed stream is a guard clause:
+a loop over ledger entry changes rejects every type but one and then calls a helper. The
+check reads that now too, at a call site and inside a function itself. Eight more went.
+
+Two of those eight were hidden by one letter. The accessor is `MustTrustLine` and the
+constant is `LedgerEntryTypeTrustline`, with the L capitalised in one and not the other,
+which is how the generated names actually are. An exact comparison walked past every
+trustline guard in this repository over that, so the arm match ignores case.
+
+Suppression never rests on the shape of a dispatch or a guard alone. The case or the
+condition has to name the arm being read, so a dispatch table whose branches and reads are
+swapped, and a guard naming one type while the helper reads another, are both still
+reported. There is a test fixture for each, in the suite that asserts the check fires on its
+own mistakes.
+
+The ten that remain fall into two kinds, which the output distinguishes for the reader
+rather than for the count. Most are an arm established somewhere the shape of the code does
+not show: a value coming back from a helper that filters on type, or a validation that a
+comment names and the code does not. Each finding says so in its own words.
 
 Some are worth the reader's time. The sharpest found so far is this, and its own comment
 is the evidence:
@@ -158,6 +181,11 @@ rather than from the line number, so inserting something above a finding does no
 scanning report it as new.
 
 ## Not a defect report
+
+Two defects in this repository are reproduced rather than read: `D7` and `G6` run the same
+adapter against the commit before each fix and against the fix itself, for
+`wallet-backend#716`/`#729` and `#731`. That is a separate exercise from this linter and is
+described in the sightings catalogue.
 
 Nothing here has been reported to the wallet-backend maintainers, and nothing here should
 be, in this form. The one finding that did look like a real defect turned out to be a

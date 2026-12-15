@@ -360,15 +360,24 @@ then goes unchecked.
 
 ```
 npm run verify                                    # needs READBACK_ATTEST_READER, a public address
-node generate/attest.mjs --holdings               # needs no account at all
+node generate/attest.mjs --holdings               # the contract itself, with no account
 READBACK_ATTEST_SOURCE=<key> npm run attest       # writes, and only this needs a key
 ```
 
 A read is simulated rather than submitted, so `READBACK_ATTEST_READER` is any account that
-exists on the network, given as a `G...` address, never a secret. `--holdings` reads the
-contract's persistent storage directly and needs nothing: it can say whether the contract holds
-an entry carrying a given result hash, and it cannot say which run id that entry sits under, so
-it reports both as separate facts rather than merging them.
+exists on the network, given as a `G...` address, never a secret. That is the keyless check: the
+contract answers whether it holds a record under a run id, and answering costs nothing and
+signs nothing.
+
+`--holdings` needs no account at all, and does less than that. It reports that the contract is
+deployed, with the code hash and ledger anyone can check, and stops there. It used to claim
+more: that it could say whether the contract held an entry carrying a given result hash, by
+listing the contract's persistent entries. That listing returns the contract instance and
+nothing else, because the records sit under keys it cannot name and the Stellar CLI cannot
+enumerate a contract's storage without them. So it reported zero records every time and exited
+non-zero, which reads as "nothing is attested" while the record is there and `--verify` finds
+it. The claim was wrong rather than the storage, and the command now says only what it can
+show.
 
 Nothing in this repository is attested yet. The report page states the hashes and makes no
 attestation claim, which is the honest state until a run is recorded.

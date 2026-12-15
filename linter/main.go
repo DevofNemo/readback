@@ -32,12 +32,14 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 func main() {
 	asJSON := flag.Bool("json", false, "write the report as JSON")
 	asSARIF := flag.Bool("sarif", false, "write the report as SARIF 2.1.0, for code scanning")
 	listChecks := flag.Bool("checks", false, "describe the checks and exit")
+	record := flag.String("record", "", "also write the run's totals to this file, as JSON")
 	flag.Parse()
 
 	if *listChecks {
@@ -121,6 +123,16 @@ func main() {
 		rep.Findings = append(rep.Findings, Analyse(fset, file, f)...)
 	}
 
+	// A record of what this run found, for the documents that quote it.
+	//
+	// Two of them, docs/linter.md and linter/MEASURED.md, carry a table of
+	// what each run reported, and both sat at a figure two corrections out of
+	// date while every other check passed. They are prose and stay prose; this
+	// gives the test suite something measured to hold them against.
+	if *record != "" {
+		recordRun(*record, rep)
+	}
+
 	switch {
 	case *asSARIF:
 		writeSARIF(rep)
@@ -134,6 +146,35 @@ func main() {
 
 	if len(rep.Findings) > 0 {
 		os.Exit(1)
+	}
+}
+
+// recordRun writes the totals the documents quote, and nothing else: a count
+// per check and the total, with no file names or line numbers, so that a
+// document can be held to it without the record itself going stale every time
+// a line moves.
+func recordRun(file string, rep report) {
+	byCheck := map[string]int{}
+	for _, f := range rep.Findings {
+		byCheck[f.Check]++
+	}
+	out, err := json.MarshalIndent(struct {
+		MeasuredAt string         `json:"measured_at"`
+		Scanned    int            `json:"files_scanned"`
+		Findings   int            `json:"findings"`
+		ByCheck    map[string]int `json:"by_check"`
+	}{
+		MeasuredAt: time.Now().UTC().Format(time.RFC3339),
+		Scanned:    rep.Scanned,
+		Findings:   len(rep.Findings),
+		ByCheck:    byCheck,
+	}, "", "  ")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "recording the run: %v\n", err)
+		return
+	}
+	if err := os.WriteFile(file, append(out, '\n'), 0o644); err != nil {
+		fmt.Fprintf(os.Stderr, "recording the run: %v\n", err)
 	}
 }
 

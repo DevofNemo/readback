@@ -611,7 +611,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 10:02:19Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 10:45:24Z</div>
     <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
   </div>
 </aside>
@@ -622,8 +622,8 @@
 <p>Everything below is reproducible:</p>
 <pre><code>git clone --depth 1 https://github.com/stellar/wallet-backend /tmp/wallet-backend
 cd linter &amp;&amp; go build -o readback-lint . &amp;&amp; ./readback-lint /tmp/wallet-backend</code></pre>
-<h2>The four runs</h2>
-<div class="twrap"><table><thead><tr><th></th><th>findings</th><th>what changed</th></tr></thead><tbody><tr><td>First</td><td>136</td><td>as first written</td></tr><tr><td>Second</td><td>130</td><td>the discriminant is not always called <code>Type</code></td></tr><tr><td>Third</td><td>29</td><td>a package constructor is not a union read; a guard on an ancestor counts</td></tr><tr><td>Fourth</td><td>27</td><td>a function that tests the outcome, or that only enumerates and delegates, is not deriving participants from the envelope</td></tr></tbody></table></div>
+<h2>The six runs</h2>
+<div class="twrap"><table><thead><tr><th></th><th>findings</th><th>what changed</th></tr></thead><tbody><tr><td>First</td><td>136</td><td>as first written</td></tr><tr><td>Second</td><td>130</td><td>the discriminant is not always called <code>Type</code></td></tr><tr><td>Third</td><td>29</td><td>a package constructor is not a union read; a guard on an ancestor counts</td></tr><tr><td>Fourth</td><td>27</td><td>a function that tests the outcome, or that only enumerates and delegates, is not deriving participants from the envelope</td></tr><tr><td>Fifth</td><td>18</td><td>the arm can be established by whoever calls the function, not only inside it</td></tr><tr><td>Sixth</td><td>10</td><td>a guard clause establishes it as firmly as a switch case, and the arm match has to ignore case</td></tr></tbody></table></div>
 <p>219 Go files scanned, none unparseable.</p>
 <p><strong>The first correction.</strong> Stellar&#39;s XDR does not spell its discriminant one way. Most unions carry <code>Type</code>, the versioned transaction metas carry <code>V</code>. The check knew only <code>Type</code>, so every guarded read of a <code>TransactionMeta</code> in the indexer came back as suspect, including this, which is correct:</p>
 <pre><code>switch tx.UnsafeMeta.V {
@@ -645,9 +645,13 @@ beforeAccount := change.Pre.Data.MustAccount()</code></pre>
 <p>So the mistake the RFP names was real in this indexer, was found by its own maintainers, and was fixed three months before this tool existed. The current code carries the reasoning in a comment and attributes only the source and the fee-bump source when a transaction failed. The two findings were against the fix.</p>
 <p>The check now stands down on two signals, both learned from that code. A function that distinguishes a failed transaction from a successful one has engaged with the exact question, because the mistake is attributing what the envelope names whatever the outcome. And a function that enumerates the operations and hands each to another is not the one deciding anything: reading the envelope to find out which operations exist is not optional.</p>
 <p>One detail of that correction is worth keeping. The first attempt watched only for a method call, which is how the real indexer writes its delegation, and so it still flagged a fixture that delegated to a plain function. Go writes the same thing two ways and the check has to know both.</p>
-<h2>What the 27 are</h2>
-<p>They are all <code>unvalidated-field</code>, and they fall into two kinds, which the output distinguishes for the reader rather than for the count.</p>
-<p>Most are a <code>Must</code> accessor whose guard is in the caller, typically a dispatcher that switches on the operation type before calling the handler. That is correct code, and no check that reads one function at a time can see it. Each finding says so in its own words.</p>
+<h2>What the 10 are</h2>
+<p>Most of what this check used to report was correct code it could not see the guard for.</p>
+<p><strong>The fifth correction.</strong> A <code>Must</code> accessor whose arm is established by the caller, typically a dispatcher switching on the operation type before calling a handler, is correct code, and a check reading one function at a time cannot tell it from an unguarded read. The check now follows the call site: when every call of a function sits inside a switch case naming the arm that function reads, the arm is established. Nine findings went, all of them dispatch tables.</p>
+<p><strong>The sixth correction.</strong> The other way real code filters a mixed stream is a guard clause: a loop over ledger entry changes rejects every type but one and then calls a helper. The check reads that now too, at a call site and inside a function itself. Eight more went.</p>
+<p>Two of those eight were hidden by one letter. The accessor is <code>MustTrustLine</code> and the constant is <code>LedgerEntryTypeTrustline</code>, with the L capitalised in one and not the other, which is how the generated names actually are. An exact comparison walked past every trustline guard in this repository over that, so the arm match ignores case.</p>
+<p>Suppression never rests on the shape of a dispatch or a guard alone. The case or the condition has to name the arm being read, so a dispatch table whose branches and reads are swapped, and a guard naming one type while the helper reads another, are both still reported. There is a test fixture for each, in the suite that asserts the check fires on its own mistakes.</p>
+<p>The ten that remain fall into two kinds, which the output distinguishes for the reader rather than for the count. Most are an arm established somewhere the shape of the code does not show: a value coming back from a helper that filters on type, or a validation that a comment names and the code does not. Each finding says so in its own words.</p>
 <p>Some are worth the reader&#39;s time. The sharpest found so far is this, and its own comment is the evidence:</p>
 <pre><code>// SDK&#39;s ContractBalanceFromContractData already validated: map[0]=amount(i128), ...
 entries := *val.MustMap()
@@ -665,6 +669,7 @@ return amount.String128(entries[0].Val.MustI128()), entries[1].Val.MustB(), entr
 <p>Every finding is emitted at level <code>note</code> rather than <code>warning</code>, and that is a decision rather than modesty. This tool cannot know a program is wrong. It knows that correctness there rests on an assumption it cannot see established. Shipping these as warnings would put a red mark on correct code in somebody else&#39;s repository, and a linter that does that is switched off, after which it finds nothing at all. The help text on every rule carries what that check cannot see, so a reviewer who meets a finding meets its limits in the same breath.</p>
 <p>Each finding carries a fingerprint built from the check, the file and the text of the line rather than from the line number, so inserting something above a finding does not make code scanning report it as new.</p>
 <h2>Not a defect report</h2>
+<p>Two defects in this repository are reproduced rather than read: <code>D7</code> and <code>G6</code> run the same adapter against the commit before each fix and against the fix itself, for <code>wallet-backend#716</code>/<code>#729</code> and <code>#731</code>. That is a separate exercise from this linter and is described in the sightings catalogue.</p>
 <p>Nothing here has been reported to the wallet-backend maintainers, and nothing here should be, in this form. The one finding that did look like a real defect turned out to be a reading of their fix, which is the clearest argument available for the rule. These are the output of a tool reading one function at a time with no type information. Confirming any of them means reading the callers, and this project does not publish a finding it has not confirmed.</p>
     </main>
   </div>

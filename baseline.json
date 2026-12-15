@@ -1,0 +1,185 @@
+{
+  "kit": "readback",
+  "note": "The verdicts of one run, kept so that later runs can be compared against them. Re-record it deliberately, with the change explained, rather than when a check fails: a baseline rewritten to make a failure go away is a baseline that measures nothing.",
+  "recorded": "2026-12-15T10:41:36.745Z",
+  "corpus_version": "0.1.0",
+  "corpus_digest": "429113fe5ff9165e",
+  "tool_version": "0.1.0",
+  "subjects": {
+    "js-sdk": "17.5.0"
+  },
+  "tally": {
+    "handled": 51,
+    "crashed": 0,
+    "wrong": 0,
+    "undefined": 3,
+    "unmeasured": 0,
+    "measured": 51,
+    "cells": 54
+  },
+  "result_hash": "086f700e75b02dfbfa2654a2e76a30c9a2cd02563997e959ab86491678edb78d",
+  "verdicts": {
+    "A1": {
+      "js-sdk": "handled"
+    },
+    "A2": {
+      "js-sdk": "handled"
+    },
+    "A3": {
+      "js-sdk": "handled"
+    },
+    "A4": {
+      "js-sdk": "handled"
+    },
+    "A5": {
+      "js-sdk": "handled"
+    },
+    "A6": {
+      "js-sdk": "handled"
+    },
+    "B1": {
+      "js-sdk": "handled"
+    },
+    "B2": {
+      "js-sdk": "handled"
+    },
+    "B3": {
+      "js-sdk": "handled"
+    },
+    "B4": {
+      "js-sdk": "handled"
+    },
+    "B5": {
+      "js-sdk": "handled"
+    },
+    "C1": {
+      "js-sdk": "handled"
+    },
+    "C2": {
+      "js-sdk": "handled"
+    },
+    "C3": {
+      "js-sdk": "handled"
+    },
+    "C4": {
+      "js-sdk": "handled"
+    },
+    "C5": {
+      "js-sdk": "handled"
+    },
+    "D1": {
+      "js-sdk": "handled"
+    },
+    "D2": {
+      "js-sdk": "handled"
+    },
+    "D3": {
+      "js-sdk": "handled"
+    },
+    "D4": {
+      "js-sdk": "handled"
+    },
+    "D5": {
+      "js-sdk": "handled"
+    },
+    "D6": {
+      "js-sdk": "handled"
+    },
+    "D7": {
+      "js-sdk": "undefined"
+    },
+    "E1": {
+      "js-sdk": "handled"
+    },
+    "E2": {
+      "js-sdk": "handled"
+    },
+    "E3": {
+      "js-sdk": "handled"
+    },
+    "E4": {
+      "js-sdk": "handled"
+    },
+    "E5": {
+      "js-sdk": "handled"
+    },
+    "E6": {
+      "js-sdk": "handled"
+    },
+    "F1": {
+      "js-sdk": "handled"
+    },
+    "F2": {
+      "js-sdk": "handled"
+    },
+    "F3": {
+      "js-sdk": "handled"
+    },
+    "F4": {
+      "js-sdk": "handled"
+    },
+    "F5": {
+      "js-sdk": "handled"
+    },
+    "F6": {
+      "js-sdk": "undefined"
+    },
+    "F7": {
+      "js-sdk": "handled"
+    },
+    "F8": {
+      "js-sdk": "handled"
+    },
+    "G1": {
+      "js-sdk": "handled"
+    },
+    "G2": {
+      "js-sdk": "handled"
+    },
+    "G3": {
+      "js-sdk": "handled"
+    },
+    "G4": {
+      "js-sdk": "handled"
+    },
+    "G5": {
+      "js-sdk": "handled"
+    },
+    "G6": {
+      "js-sdk": "undefined"
+    },
+    "H1": {
+      "js-sdk": "handled"
+    },
+    "H2": {
+      "js-sdk": "handled"
+    },
+    "H3": {
+      "js-sdk": "handled"
+    },
+    "H4": {
+      "js-sdk": "handled"
+    },
+    "H5": {
+      "js-sdk": "handled"
+    },
+    "H6": {
+      "js-sdk": "handled"
+    },
+    "H7": {
+      "js-sdk": "handled"
+    },
+    "X1": {
+      "js-sdk": "handled"
+    },
+    "X2": {
+      "js-sdk": "handled"
+    },
+    "X3": {
+      "js-sdk": "handled"
+    },
+    "X4": {
+      "js-sdk": "handled"
+    }
+  }
+}

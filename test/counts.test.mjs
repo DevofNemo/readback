@@ -88,6 +88,42 @@ test('no published text claims a shape count the register contradicts', async ()
   assert.deepEqual(offences, [], `stale shape counts:\n  ${offences.join('\n  ')}`);
 });
 
+test('the linter documents the number of findings it actually reports', async () => {
+  // Two documents carry a table of what each run of the linter found, and both
+  // sat at 27 after the check twice got sharper. They are prose, written as a
+  // history rather than generated, so what is asserted here is only that the
+  // newest row agrees with what the check reports now, and that the two
+  // documents agree with each other.
+  let recorded;
+  try {
+    recorded = JSON.parse(
+      await fs.readFile(path.join(root, 'linter', 'measured.json'), 'utf8'),
+    );
+  } catch {
+    return; // the linter has not been run against a subject in this checkout
+  }
+
+  const offences = [];
+  for (const file of ['docs/linter.md', 'linter/MEASURED.md']) {
+    const text = await fs.readFile(path.join(root, file), 'utf8');
+    const rows = [...text.matchAll(/^\|\s*\w+\s*\|\s*(\d+)\s*\|/gm)].map((m) => Number(m[1]));
+    if (!rows.length) {
+      offences.push(`${file} records no run at all`);
+      continue;
+    }
+    const newest = rows[rows.length - 1];
+    if (newest !== recorded.findings) {
+      offences.push(`${file}'s newest run says ${newest} findings where the check reports `
+        + `${recorded.findings}`);
+    }
+    if (!new RegExp(`What the ${recorded.findings} are`).test(text)) {
+      offences.push(`${file} does not describe the ${recorded.findings} findings it reports`);
+    }
+  }
+
+  assert.deepEqual(offences, [], `the linter's documents are stale:\n  ${offences.join('\n  ')}`);
+});
+
 test('the published limits quote the byte check correctly', async () => {
   // corpus/roundtrip.json is written by the check itself, so it is the figure
   // of record. A sentence that disagrees with it is a sentence nobody measured.

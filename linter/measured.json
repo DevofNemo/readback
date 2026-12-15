@@ -1,0 +1,8 @@
+{
+  "measured_at": "2026-12-15T10:40:49Z",
+  "files_scanned": 220,
+  "findings": 10,
+  "by_check": {
+    "unvalidated-field": 10
+  }
+}

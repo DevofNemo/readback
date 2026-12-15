@@ -879,10 +879,11 @@ ${limits.map((l) => `<div class="finding">
   <br>
   The contract refuses to overwrite a run id it already holds, so this result hash existed at
   that ledger close and has not been edited since. Reading it back needs no key and no
-  permission: <code>npm run verify</code> with any account, or
-  <code>node generate/attest.mjs --holdings</code> with none. What it establishes is narrow. It
-  says the figures have not changed, not that they are right, and a wrong measurement recorded
-  on a ledger is a wrong measurement with a timestamp.${caveat}`;
+  signature: <code>npm run verify</code> with any account that exists on the network, given as
+  a public address. The read is simulated rather than submitted, so nothing is spent and
+  nothing is signed. What it establishes is narrow. It says the figures have not changed, not
+  that they are right, and a wrong measurement recorded on a ledger is a wrong measurement with
+  a timestamp.${caveat}`;
   })()}
 </div>
 

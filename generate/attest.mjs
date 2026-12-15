@@ -263,6 +263,22 @@ async function read() {
  * result hash, and it cannot say that the entry sits under this run id. Both
  * facts are reported as what they are rather than merged into one claim.
  */
+/**
+ * What can be read from the contract with no account at all.
+ *
+ * Less than this command used to claim. It reported how many records the
+ * contract holds and whether one carried a given result hash, by listing the
+ * contract's persistent entries. That listing returns the contract instance and
+ * nothing else: the records sit under keys this read cannot name, and the
+ * Stellar CLI cannot enumerate a contract's storage without them. So the old
+ * command reported zero records every time and exited non-zero, which reads as
+ * "nothing is attested" while the record is there and --verify finds it.
+ *
+ * What is true, and what this reports now: the contract is deployed, with the
+ * code hash and ledger anyone can check. Whether a particular run is recorded
+ * is a question the contract answers itself, through --verify, which needs a
+ * public address and no key.
+ */
 async function holdings() {
   try {
     const out = await stellar([
@@ -270,12 +286,8 @@ async function holdings() {
       '--durability', 'persistent',
     ]);
     const lines = out.split('\n').map((l) => l.trim()).filter(Boolean);
-    const records = lines.filter((l) => !l.startsWith('LedgerKeyContractInstance'));
-    return {
-      entries: records.length,
-      carries_this_hash: records.some((l) => l.toLowerCase().includes(result.result_hash)),
-      raw: records.slice(0, 20),
-    };
+    const instance = lines.find((l) => l.startsWith('LedgerKeyContractInstance'));
+    return { exists: Boolean(instance), instance: instance ?? null };
   } catch (e) {
     return { error: String(e.stderr ?? e.message ?? e).trim().split('\n').pop()?.slice(0, 240) };
   }
@@ -284,16 +296,24 @@ async function holdings() {
 if (args.includes('--holdings')) {
   const h = await holdings();
   if (h.error) {
-    console.log(`\ncould not read the contract's storage: ${h.error}`);
+    console.log(`\ncould not read the contract: ${h.error}`);
     console.log('this says nothing about whether the run is attested.');
     process.exit(2);
   }
-  console.log(`\nrecords held  ${h.entries}`);
-  console.log(h.carries_this_hash
-    ? 'one of them carries this result hash, though this read cannot say under which run id'
-    : 'none of them carries this result hash');
-  for (const line of h.raw) console.log(`  ${line}`);
-  process.exit(h.carries_this_hash ? 0 : 1);
+  if (!h.exists) {
+    console.log(`\nno contract instance at ${CONTRACT} on ${NETWORK}.`);
+    process.exit(1);
+  }
+  console.log(`\ncontract instance  ${h.instance}`);
+  console.log('');
+  console.log('That is the whole of what can be read here without an account: the contract is');
+  console.log('deployed, with that code hash, at that ledger. Its records sit under keys this');
+  console.log('read cannot name, and the CLI cannot list a contract\'s storage without them.');
+  console.log('');
+  console.log('To ask whether this run is recorded, use --verify with any public address:');
+  console.log('  READBACK_ATTEST_READER=G... node generate/attest.mjs --verify');
+  console.log('The read is simulated, not submitted, so no key and no signature are involved.');
+  process.exit(0);
 }
 
 if (verifyOnly) {
