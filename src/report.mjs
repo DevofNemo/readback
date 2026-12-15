@@ -750,13 +750,19 @@ ${limits.map((l) => `<div class="finding">
         + 'this corpus, so their fidelity is assumed here rather than shown.';
     }
     const stale = roundtrip.corpus_digest && roundtrip.corpus_digest !== result.corpus_digest;
+    const decoders = roundtrip.decoders ?? [roundtrip.crate].filter(Boolean);
     return `bytes round-tripped &nbsp; <b>${esc(roundtrip.blobs)}</b> blobs across `
-      + `<b>${esc(roundtrip.shapes)}</b> shapes, through ${esc(roundtrip.crate)}<br>
+      + `<b>${esc(roundtrip.shapes)}</b> shapes, through ${esc(decoders.length)} `
+      + `independent implementations<br>
+  ${decoders.map((d) => `&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ${esc(d)}`).join('<br>\n  ')}<br>
   <br>
   Every stored envelope, result, meta and fee meta decodes and encodes again to the same bytes,
-  strictly: trailing bytes and unknown union arms are refused rather than skipped. That is the
-  earlier claim this page rests on, before any verdict. It says the recording is faithful, not
-  that the reading of it is right.${stale
+  strictly: trailing bytes and unknown union arms are refused rather than skipped. Both decoders
+  also have to agree on how many blobs there were to check, so one of them quietly skipping what
+  the other reads cannot pass as two confirmations. That is the earlier claim this page rests on,
+  before any verdict. It says the recording is faithful, not that the reading of it is right, and
+  two SDKs agreeing is still weaker than agreement with the implementation that produced the
+  ledger.${stale
     ? ' <b>This check was last run against a different corpus digest</b>, so re-run'
       + ' <code>npm run check:roundtrip</code> before relying on it.'
     : ''}`;

@@ -83,11 +83,11 @@ jobs:
           node -e 'JSON.parse(require("fs").readFileSync("/tmp/readback.sarif","utf8"))'
         working-directory: linter
 
-  # The Rust reader is both a subject and the kit's byte-level authority, so
-  # this job proves two things at once: that it builds from a clean checkout
-  # the way a reviewer will build it, and that every stored blob survives a
-  # strict decode and re-encode through it unchanged.
-  rust:
+  # The Rust and Go readers are both subjects and, together, the kit's
+  # byte-level authority. This job proves two things at once: that each builds
+  # from a clean checkout the way a reviewer will build it, and that every
+  # stored blob survives a strict decode and re-encode through both unchanged.
+  decoders:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -98,9 +98,19 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: readers/rust
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache-dependency-path: readers/go/go.sum
       - run: npm ci --ignore-scripts
       - name: The Rust reader builds
         run: cargo build --release
         working-directory: readers/rust
-      - name: Every stored blob round-trips through stellar-xdr
+      - name: The Go reader builds
+        run: go build -o readback-go .
+        working-directory: readers/go
+      # Two implementations, by different people, in different languages. The
+      # check fails if either one changes a byte, and also if they disagree on
+      # how many blobs there were to check.
+      - name: Every stored blob round-trips through both decoders
         run: node scripts/check-roundtrip.mjs

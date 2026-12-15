@@ -25,6 +25,7 @@ type transaction struct {
 	Envelope string `json:"envelope"`
 	Result   string `json:"result"`
 	Meta     string `json:"meta"`
+	FeeMeta  string `json:"fee_meta"`
 }
 
 type request struct {
@@ -38,7 +39,93 @@ type reply struct {
 	Unsupported string         `json:"unsupported,omitempty"`
 }
 
+// roundTrip decodes every stored blob and encodes it again, byte for byte.
+//
+// The Rust reader does the same thing behind the same flag, and the point of
+// having both is that they are different implementations by different people.
+// A corpus whose bytes survive one decoder proves that decoder self-consistent;
+// a corpus whose bytes survive two independent ones is evidence about the bytes
+// themselves.
+//
+// This is not the acceptance check that asks for agreement with stellar-core's
+// own golden data. Two SDKs agreeing is weaker than an SDK agreeing with the
+// implementation that produced the ledger, and the difference is recorded as a
+// limit rather than blurred.
+func roundTrip(req request) reply {
+	checked := 0
+	var failures []string
+
+	for _, tx := range req.Transactions {
+		blobs := []struct {
+			name string
+			b64  string
+			into func() (any, error)
+		}{
+			{"envelope", tx.Envelope, func() (any, error) {
+				var v xdr.TransactionEnvelope
+				return &v, xdr.SafeUnmarshalBase64(tx.Envelope, &v)
+			}},
+			{"result", tx.Result, func() (any, error) {
+				var v xdr.TransactionResult
+				return &v, xdr.SafeUnmarshalBase64(tx.Result, &v)
+			}},
+			{"meta", tx.Meta, func() (any, error) {
+				var v xdr.TransactionMeta
+				return &v, xdr.SafeUnmarshalBase64(tx.Meta, &v)
+			}},
+			{"fee_meta", tx.FeeMeta, func() (any, error) {
+				var v xdr.LedgerEntryChanges
+				return &v, xdr.SafeUnmarshalBase64(tx.FeeMeta, &v)
+			}},
+		}
+
+		for _, b := range blobs {
+			if b.b64 == "" {
+				continue
+			}
+			value, err := b.into()
+			if err != nil {
+				failures = append(failures, fmt.Sprintf("%s/%s: %v", tx.Hash, b.name, err))
+				continue
+			}
+			again, err := xdr.MarshalBase64(value)
+			if err != nil {
+				failures = append(failures, fmt.Sprintf("%s/%s: re-encoding failed: %v", tx.Hash, b.name, err))
+				continue
+			}
+			if again != b.b64 {
+				failures = append(failures, fmt.Sprintf(
+					"%s/%s: re-encoded to %d bytes of base64, not the %d it came from",
+					tx.Hash, b.name, len(again), len(b.b64)))
+				continue
+			}
+			checked++
+		}
+	}
+
+	if len(failures) == 0 {
+		return reply{Value: map[string]any{
+			"round_trips":   true,
+			"blobs_checked": checked,
+		}}
+	}
+	return reply{Value: map[string]any{
+		"round_trips":   false,
+		"blobs_checked": checked,
+		"failures":      failures,
+	}}
+}
+
 func main() {
+	// One flag, for the one other job this binary has: showing that the stored
+	// bytes survive a second, independent decoder unchanged.
+	round := false
+	for _, a := range os.Args[1:] {
+		if a == "--round-trip" {
+			round = true
+		}
+	}
+
 	var req request
 	if err := json.NewDecoder(os.Stdin).Decode(&req); err != nil {
 		emit(reply{Unsupported: fmt.Sprintf("could not read the request: %v", err)})
@@ -52,6 +139,10 @@ func main() {
 			os.Exit(2)
 		}
 	}()
+	if round {
+		emit(roundTrip(req))
+		return
+	}
 	emit(answer(req))
 }
 

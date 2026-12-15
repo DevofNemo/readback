@@ -597,7 +597,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 00:14:00Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 00:22:10Z</div>
     <div class="srow"><i class="dot"></i>c9dbb9eb44fd4506&hellip;</div>
   </div>
 </aside>
@@ -613,7 +613,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 00:14:00Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 00:22:10Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -742,7 +742,7 @@
 <div class="l req"><span class="ix">122</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">123</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">124</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">51 shapes &times; 6 subjects &middot; 124 measured in 5.805s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 120 &middot; wrong 4 &middot; crashed 0 &middot; not covered 182</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result c9dbb9eb44fd45062ee94823601d70f89374f3aa53310c4c00a22fc1349e0868</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">51 shapes &times; 6 subjects &middot; 124 measured in 6.438s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 120 &middot; wrong 4 &middot; crashed 0 &middot; not covered 182</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result c9dbb9eb44fd45062ee94823601d70f89374f3aa53310c4c00a22fc1349e0868</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -791,7 +791,7 @@ reaches each cell.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">4</span>
        <span class="s">120 agreed, 0 crashed, 182 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-15 00:14:05Z</span></div>
+       <span class="s">2026-12-15 00:22:17Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1441,9 +1441,9 @@ reaches each cell.</p>
 <div class="finding">
   <div class="top">
     <span class="fid">no-core-goldens</span>
-    <span class="ftitle">It checks its bytes against one authority, not two</span>
+    <span class="ftitle">Its bytes are checked against two SDKs, not against stellar-core</span>
   </div>
-  <p>The request for proposals&#39; first acceptance check has two halves. The first, that every stored entry round-trips through the canonical Rust implementation, this kit does run, as part of its release chain: all 228 stored blobs across 51 shapes decode and re-encode byte for byte through stellar-xdr, strictly, with trailing bytes and unknown arms refused rather than skipped. The second half, agreement with stellar-core&#39;s own --check-lcm golden data, it does not run, because it does not build a core binary. So the bytes are proven faithful, but what they are taken to MEAN still rests on one canonical decoder rather than two independent authorities. Another project answering the same request does use the core goldens.</p>
+  <p>The request for proposals&#39; first acceptance check has two halves. The first, that every stored entry round-trips through the canonical implementation, this kit runs as part of its release chain, and runs twice: all 228 stored blobs across 51 shapes decode and re-encode byte for byte through the Rust stellar-xdr crate AND through the Go SDK, strictly, with trailing bytes and unknown arms refused rather than skipped, and the two have to agree on how many blobs there were to check. The second half, agreement with stellar-core&#39;s own --check-lcm golden data, it does not run. That needs a core binary built from C++ source and LedgerCloseMeta captures of the exact testnet ledgers this corpus names, which means catching up a captive core against the testnet history archives; neither is done here. Two independent SDKs agreeing is real evidence about the bytes, and it is still weaker than agreement with the implementation that produced the ledger, because both SDKs could share a misreading that core would not. Another project answering the same request does use the core goldens.</p>
   <dl><dt>check it</dt><dd><a href="candidates.html">candidates.html</a></dd></dl>
 </div>
 <div class="finding">
@@ -1474,12 +1474,17 @@ reaches each cell.</p>
   corpus against the same software produce the same hash. Every figure above is traceable to the
   transaction hash beside it.
   <br><br>
-  bytes round-tripped &nbsp; <b>228</b> blobs across <b>51</b> shapes, through stellar-xdr 30.0.0<br>
+  bytes round-tripped &nbsp; <b>228</b> blobs across <b>51</b> shapes, through 2 independent implementations<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; stellar-xdr (Rust)<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; go-stellar-sdk (Go)<br>
   <br>
   Every stored envelope, result, meta and fee meta decodes and encodes again to the same bytes,
-  strictly: trailing bytes and unknown union arms are refused rather than skipped. That is the
-  earlier claim this page rests on, before any verdict. It says the recording is faithful, not
-  that the reading of it is right.
+  strictly: trailing bytes and unknown union arms are refused rather than skipped. Both decoders
+  also have to agree on how many blobs there were to check, so one of them quietly skipping what
+  the other reads cannot pass as two confirmations. That is the earlier claim this page rests on,
+  before any verdict. It says the recording is faithful, not that the reading of it is right, and
+  two SDKs agreeing is still weaker than agreement with the implementation that produced the
+  ledger.
   <br><br>
   recorded on testnet, in contract <b>CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN</b><br>
   run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>d6994eb5f139478f7f2068ab058a1eb340bf103d5abe7859775f6d14af3cecb7</b><br>

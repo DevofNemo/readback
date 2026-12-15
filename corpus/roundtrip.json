@@ -1,6 +1,9 @@
 {
-  "checked_at": "2026-12-15T00:13:57.155Z",
-  "crate": "stellar-xdr 30.0.0",
+  "checked_at": "2026-12-15T00:22:10.206Z",
+  "decoders": [
+    "stellar-xdr (Rust)",
+    "go-stellar-sdk (Go)"
+  ],
   "shapes": 51,
   "blobs": 228,
   "corpus_digest": "5f4c92b9e73deed9"

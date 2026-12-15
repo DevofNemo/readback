@@ -25,8 +25,23 @@ import { loadCorpus } from '../src/runner.mjs';
 import { requestFor } from '../src/external.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BINARY = process.env.READBACK_RUST_BINARY
-  ?? path.join(root, 'readers', 'rust', 'target', 'release', 'readback-rust');
+// Two implementations, by different people, in different languages. A corpus
+// whose bytes survive one decoder shows that decoder to be self-consistent; a
+// corpus whose bytes survive two independent ones is evidence about the bytes.
+const DECODERS = [
+  {
+    id: 'stellar-xdr (Rust)',
+    binary: process.env.READBACK_RUST_BINARY
+      ?? path.join(root, 'readers', 'rust', 'target', 'release', 'readback-rust'),
+    build: '`npm run build:readers`, or `cargo build --release` in readers/rust',
+  },
+  {
+    id: 'go-stellar-sdk (Go)',
+    binary: process.env.READBACK_GO_BINARY
+      ?? path.join(root, 'readers', 'go', 'readback-go'),
+    build: '`npm run build:readers`, or `go build -o readback-go .` in readers/go',
+  },
+];
 
 /**
  * Hand one request to the reader on stdin and read its one reply off stdout.
@@ -34,9 +49,9 @@ const BINARY = process.env.READBACK_RUST_BINARY
  * runs a subject the way the runner does, and this is not a subject: it asks
  * the same binary a different question, behind its own flag.
  */
-function askRoundTrip(request) {
+function askRoundTrip(binary, request) {
   return new Promise((resolve, reject) => {
-    const child = spawn(BINARY, ['--round-trip']);
+    const child = spawn(binary, ['--round-trip']);
     let out = '';
     let err = '';
     child.stdout.on('data', (d) => { out += d; });
@@ -51,67 +66,89 @@ function askRoundTrip(request) {
 }
 
 async function main() {
-  try {
-    await access(BINARY);
-  } catch {
-    console.log('cannot run: readers/rust is not built.');
-    console.log('build it with `npm run build:readers`, or `cargo build --release` in readers/rust.');
-    process.exit(2);
+  const available = [];
+  for (const d of DECODERS) {
+    try {
+      await access(d.binary);
+      available.push(d);
+    } catch {
+      console.log(`cannot run: ${d.id} is not built. Build it with ${d.build}.`);
+      process.exit(2);
+    }
   }
 
   const corpus = await loadCorpus();
-  let blobs = 0;
-  const failures = [];
+  const results = [];
 
-  for (const shape of corpus.shapes) {
-    const fixture = corpus.fixtures[shape.id];
-    if (!fixture) continue;
+  for (const decoder of available) {
+    let blobs = 0;
+    const failures = [];
 
-    const request = requestFor(shape, fixture);
-    let reply;
-    try {
-      reply = JSON.parse(await askRoundTrip(request));
-    } catch (e) {
-      failures.push({ shape: shape.id, why: `the reader could not be asked: ${e.message}` });
-      continue;
-    }
+    for (const shape of corpus.shapes) {
+      const fixture = corpus.fixtures[shape.id];
+      if (!fixture) continue;
 
-    const answer = reply.value;
-    if (!answer || answer.round_trips !== true) {
-      for (const why of answer?.failures ?? [reply.unsupported ?? 'no answer']) {
-        failures.push({ shape: shape.id, why });
+      const request = requestFor(shape, fixture);
+      let reply;
+      try {
+        reply = JSON.parse(await askRoundTrip(decoder.binary, request));
+      } catch (e) {
+        failures.push({ shape: shape.id, why: `the reader could not be asked: ${e.message}` });
+        continue;
       }
-      blobs += answer?.blobs_checked ?? 0;
-      continue;
+
+      const answer = reply.value;
+      if (!answer || answer.round_trips !== true) {
+        for (const why of answer?.failures ?? [reply.unsupported ?? 'no answer']) {
+          failures.push({ shape: shape.id, why });
+        }
+        blobs += answer?.blobs_checked ?? 0;
+        continue;
+      }
+      blobs += answer.blobs_checked;
     }
-    blobs += answer.blobs_checked;
+
+    results.push({ decoder, blobs, failures });
+    console.log(`${decoder.id}: ${blobs} blob(s) decoded and re-encoded byte for byte`
+      + (failures.length ? `, ${failures.length} failed` : ''));
+    for (const f of failures) console.log(`  ${f.shape}: ${f.why}`);
   }
 
-  console.log(`shapes: ${corpus.shapes.length}`);
-  console.log(`blobs decoded and re-encoded byte for byte: ${blobs}`);
-
-  if (failures.length) {
+  const broken = results.filter((r) => r.failures.length > 0);
+  if (broken.length) {
     console.log('');
-    console.log(`${failures.length} did not survive the round trip:`);
-    for (const f of failures) console.log(`  ${f.shape}: ${f.why}`);
+    console.log('the stored bytes did not survive every decoder, so they are not a faithful recording.');
     process.exit(1);
   }
 
-  // Recorded so that the published page states a result this script actually
-  // reached, rather than a claim written by hand beside it. The report reads
-  // this file; with no file, the page says the check has not been run.
+  // The two have to agree on how much there was to check, not merely each
+  // report success. One decoder quietly skipping a blob the other reads would
+  // otherwise look like two confirmations.
+  const counts = new Set(results.map((r) => r.blobs));
+  if (counts.size > 1) {
+    console.log('');
+    console.log('the decoders disagree on how many blobs there were to check:');
+    for (const r of results) console.log(`  ${r.decoder.id}: ${r.blobs}`);
+    console.log('one of them is skipping something the other reads, which has to be understood');
+    console.log('before either count means anything.');
+    process.exit(1);
+  }
+
+  const blobs = results[0].blobs;
   await writeFile(
     path.join(root, 'corpus', 'roundtrip.json'),
     `${JSON.stringify({
       checked_at: new Date().toISOString(),
-      crate: 'stellar-xdr 30.0.0',
+      decoders: results.map((r) => r.decoder.id),
       shapes: corpus.shapes.length,
       blobs,
       corpus_digest: corpus.corpus_digest,
     }, null, 2)}\n`,
   );
 
-  console.log('every stored blob round-trips through stellar-xdr unchanged.');
+  console.log('');
+  console.log(`every stored blob round-trips unchanged through ${results.length} independent `
+    + 'implementations.');
 }
 
 main().catch((e) => {

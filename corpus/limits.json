@@ -45,8 +45,8 @@
     },
     {
       "id": "no-core-goldens",
-      "heading": "It checks its bytes against one authority, not two",
-      "detail": "The request for proposals' first acceptance check has two halves. The first, that every stored entry round-trips through the canonical Rust implementation, this kit does run, as part of its release chain: all 228 stored blobs across 51 shapes decode and re-encode byte for byte through stellar-xdr, strictly, with trailing bytes and unknown arms refused rather than skipped. The second half, agreement with stellar-core's own --check-lcm golden data, it does not run, because it does not build a core binary. So the bytes are proven faithful, but what they are taken to MEAN still rests on one canonical decoder rather than two independent authorities. Another project answering the same request does use the core goldens.",
+      "heading": "Its bytes are checked against two SDKs, not against stellar-core",
+      "detail": "The request for proposals' first acceptance check has two halves. The first, that every stored entry round-trips through the canonical implementation, this kit runs as part of its release chain, and runs twice: all 228 stored blobs across 51 shapes decode and re-encode byte for byte through the Rust stellar-xdr crate AND through the Go SDK, strictly, with trailing bytes and unknown arms refused rather than skipped, and the two have to agree on how many blobs there were to check. The second half, agreement with stellar-core's own --check-lcm golden data, it does not run. That needs a core binary built from C++ source and LedgerCloseMeta captures of the exact testnet ledgers this corpus names, which means catching up a captive core against the testnet history archives; neither is done here. Two independent SDKs agreeing is real evidence about the bytes, and it is still weaker than agreement with the implementation that produced the ledger, because both SDKs could share a misreading that core would not. Another project answering the same request does use the core goldens.",
       "where": "candidates.html"
     },
     {
