@@ -176,7 +176,7 @@ func toSARIF(rep report) sarifLog {
 			RuleID:    f.Check,
 			RuleIndex: index[f.Check],
 			Level:     "note",
-			Message: sarifText{Text: fmt.Sprintf("%s To be sure: %s", sentence(f.Says), f.ToBeSure)},
+			Message:   sarifText{Text: fmt.Sprintf("%s To be sure: %s", sentence(f.Says), f.ToBeSure)},
 			Locations: []sarifLocation{{
 				PhysicalLocation: sarifPhysical{
 					ArtifactLocation: sarifArtifact{URI: sarifURI(f.File)},

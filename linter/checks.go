@@ -295,7 +295,10 @@ func dispatchEstablished(file *ast.File, fnName, arm string) bool {
 
 		// Walk outwards for a case clause whose switch tests a .Type and whose
 		// own expressions name this arm.
-		for i := len(stack) - 2; i >= 0; i-- {
+		// From 1, not 0: the body below reads stack[i-1], and a bound that is
+		// only safe because a case clause is never the file node is a bound
+		// waiting to be wrong.
+		for i := len(stack) - 2; i >= 1; i-- {
 			clause, ok := stack[i].(*ast.CaseClause)
 			if !ok {
 				continue

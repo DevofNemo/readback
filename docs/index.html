@@ -594,7 +594,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 07:25:33Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 07:47:37Z</div>
     <div class="srow"><i class="dot"></i>2b90fb7e16444f28&hellip;</div>
   </div>
 </aside>
@@ -610,7 +610,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 07:25:33Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 07:47:37Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -740,7 +740,7 @@
 <div class="l req"><span class="ix">123</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">124</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">52 shapes &times; 6 subjects &middot; 125 measured in 7.360s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 124 &middot; wrong 1 &middot; crashed 0 &middot; not covered 187</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result 2b90fb7e16444f28decab84d3fcb79b28b495b7aaa447184e8abca51110e21d3</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">52 shapes &times; 6 subjects &middot; 125 measured in 7.839s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 124 &middot; wrong 1 &middot; crashed 0 &middot; not covered 187</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result 2b90fb7e16444f28decab84d3fcb79b28b495b7aaa447184e8abca51110e21d3</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -789,7 +789,7 @@ reaches each cell.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">124 agreed, 0 crashed, 187 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-15 07:25:41Z</span></div>
+       <span class="s">2026-12-15 07:47:45Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1188,7 +1188,7 @@ reaches each cell.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-two exist because somebody built them on purpose.
-  Measured 2026-12-15T07:21:41Z against the public network with
+  Measured 2026-12-15T07:47:36Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1313,7 +1313,7 @@ reaches each cell.</p>
     <span class="fid">no-replay-harness</span>
     <span class="ftitle">One indexer is measured end to end; yours still is not</span>
   </div>
-  <p>node src/serve.mjs serves the fifty-one shapes over HTTP in the shape Horizon serves a transaction, in ledger order, with no network and no accounts, so an ingestion pipeline can be pointed at localhost and fed the whole corpus. Since then one real consumer has been measured directly rather than only served: adapters/wallet-backend calls stellar/wallet-backend&#39;s participants and token transfer processors on every shape and grades their answers, and it holds on all five shapes it reaches. That is one indexer, through two of its processors, and the adapter declines far more shapes than it answers. What the replay server still does not do is look at what YOUR pipeline wrote: comparing your tables with the ledger is yours to do, and the ledger&#39;s own answer for every shape is on the corpus page to compare against. It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core rather than from the REST API cannot use it.</p>
+  <p>node src/serve.mjs serves the fifty-two shapes over HTTP in the shape Horizon serves a transaction, in ledger order, with no network and no accounts, so an ingestion pipeline can be pointed at localhost and fed the whole corpus. Since then one real consumer has been measured directly rather than only served: adapters/wallet-backend calls stellar/wallet-backend&#39;s participants and token transfer processors on every shape and grades their answers, and it holds on all five shapes it reaches. That is one indexer, through two of its processors, and the adapter declines far more shapes than it answers. What the replay server still does not do is look at what YOUR pipeline wrote: comparing your tables with the ledger is yours to do, and the ledger&#39;s own answer for every shape is on the corpus page to compare against. It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core rather than from the REST API cannot use it.</p>
   <dl><dt>check it</dt><dd><span class="hash">src/serve.mjs</span></dd></dl>
 </div>
 <div class="finding">
@@ -1369,7 +1369,7 @@ reaches each cell.</p>
     <span class="fid">no-core-goldens</span>
     <span class="ftitle">Its bytes are checked against two SDKs, not against stellar-core</span>
   </div>
-  <p>The request for proposals&#39; first acceptance check has two halves. The first, that every stored entry round-trips through the canonical implementation, this kit runs as part of its release chain, and runs twice: all 228 stored blobs across 51 shapes decode and re-encode byte for byte through the Rust stellar-xdr crate AND through the Go SDK, strictly, with trailing bytes and unknown arms refused rather than skipped, and the two have to agree on how many blobs there were to check. The second half, agreement with stellar-core&#39;s own --check-lcm golden data, it does not run. That needs a core binary built from C++ source and LedgerCloseMeta captures of the exact testnet ledgers this corpus names, which means catching up a captive core against the testnet history archives; neither is done here. Two independent SDKs agreeing is real evidence about the bytes, and it is still weaker than agreement with the implementation that produced the ledger, because both SDKs could share a misreading that core would not. Another project answering the same request does use the core goldens.</p>
+  <p>The request for proposals&#39; first acceptance check has two halves. The first, that every stored entry round-trips through the canonical implementation, this kit runs as part of its release chain, and runs twice: all 232 stored blobs across 52 shapes decode and re-encode byte for byte through the Rust stellar-xdr crate AND through the Go SDK, strictly, with trailing bytes and unknown arms refused rather than skipped, and the two have to agree on how many blobs there were to check. The second half, agreement with stellar-core&#39;s own --check-lcm golden data, it does not run. That needs a core binary built from C++ source and LedgerCloseMeta captures of the exact testnet ledgers this corpus names, which means catching up a captive core against the testnet history archives; neither is done here. Two independent SDKs agreeing is real evidence about the bytes, and it is still weaker than agreement with the implementation that produced the ledger, because both SDKs could share a misreading that core would not. Another project answering the same request does use the core goldens.</p>
   <dl><dt>check it</dt><dd><a href="candidates.html">candidates.html</a></dd></dl>
 </div>
 <div class="finding">

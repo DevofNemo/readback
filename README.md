@@ -37,7 +37,11 @@ npm run report                 # run, then write out/index.html and out/result.j
 npm run sightings              # published SDK defects, on the release before each fix
 npm run crosscheck             # do the findings hold on the public network
 npm run manifest               # per protocol change: what covers it, what it misses
-npm run check:roundtrip        # every stored byte, decoded and re-encoded through Rust
+npm run coverage               # what the corpus reaches of the XDR definitions
+npm run protocol               # what changed in the schema since the last release
+npm run hardening              # the guide against the manifest, and its publication gate
+npm run serve                  # replay the corpus over HTTP, for your own indexer
+npm run check:roundtrip        # every stored byte, through two independent decoders
 npm test                       # the kit's own tests
 ```
 
@@ -389,13 +393,22 @@ consecutive runs. A verdict that changes shows up as a changed hash.
 ## What is checked before a release
 
 ```
-npm run check:syntax        every JavaScript file parses
-npm test                    95 tests
-npm run test:lint           the Go linter's own tests
-node scripts/check-corpus.mjs    the corpus is complete and self-consistent
-npm run check:layout        links, anchors, duplicate ids, nothing scrolls sideways
-npm run check:browser       the page's own run agrees with the recorded one
-npm run check:interactions  every control on every page does what it says
+node scripts/check-syntax.mjs      every JavaScript file parses
+npm test                           the kit's own tests
+npm run test:lint                  the Go linter's own tests
+node scripts/check-corpus.mjs      the corpus is complete and self-consistent
+node scripts/check-roundtrip.mjs   every stored byte survives both decoders
+node sightings/run.mjs             the published defects still reproduce
+node crosscheck/run.mjs            the findings still hold on the public network
+node scripts/coverage.mjs          what the corpus reaches of the XDR definitions
+node scripts/manifest.mjs          the per-change manifest, and the corpus agrees with it
+node scripts/hardening-check.mjs   the guide agrees with the manifest
+node scripts/protocol-diff.mjs     the pinned schema matches the release
+node src/cli.mjs report            the run, and the pages it writes
+node scripts/build-docs.mjs        the published pages
+node scripts/check-layout.mjs      links, anchors, duplicate ids, nothing scrolls sideways
+node scripts/check-browser.mjs     the page's own run agrees with the recorded one
+node scripts/check-interactions.mjs every control on every page does what it says
 ```
 
 `npm run release` runs all of it in order. Three steps need something a fresh clone does not

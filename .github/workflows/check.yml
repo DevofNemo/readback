@@ -71,6 +71,14 @@ jobs:
 
   linter:
     runs-on: ubuntu-latest
+    # Every step here runs inside the linter module. Without this, go vet and
+    # go test ran at the repository root, where there is no go.mod, and failed
+    # with "directory prefix . does not contain main module". The job had been
+    # written that way from the start and never run, because the repository had
+    # no remote until the day before submission.
+    defaults:
+      run:
+        working-directory: linter
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -79,7 +87,12 @@ jobs:
           cache-dependency-path: linter/go.sum
       - name: Vet
         run: go vet ./...
-        working-directory: linter
+      # gofmt is the first thing a Go reviewer runs, and one file in this
+      # repository was not formatted until the pre-release audit found it, with
+      # go vet and the tests passing the whole time. Checked here so the next
+      # one fails a build instead of a reviewer's first impression.
+      - name: Every Go file is gofmt clean
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - name: Tests
         run: go test ./...
         working-directory: linter
@@ -122,3 +135,10 @@ jobs:
       # how many blobs there were to check.
       - name: Every stored blob round-trips through both decoders
         run: node scripts/check-roundtrip.mjs --require
+      # The wallet-backend adapter has no module of its own: it is one Go file
+      # that gets copied into a checkout of wallet-backend and built from
+      # inside it, because Go refuses an import of another module's internal
+      # packages. Nothing compiled it in CI, so a break in it would have
+      # surfaced for the first time in front of whoever ran the build.
+      - name: The wallet-backend adapter builds
+        run: node scripts/wallet-backend.mjs

@@ -27,6 +27,11 @@ const WORDS = {
 
 const FILES = [
   'README.md',
+  // The published limits carry figures too, and one of them sat on the live
+  // page saying 228 blobs across 51 shapes after the fifty-second shape added
+  // four more. Every other check passed, because nothing compared a sentence
+  // to a measurement.
+  'corpus/limits.json',
   'docs/adapters.md',
   'docs/hardening.md',
   'docs/sightings-catalogue.md',
@@ -77,4 +82,33 @@ test('no published text claims a shape count the register contradicts', async ()
   }
 
   assert.deepEqual(offences, [], `stale shape counts:\n  ${offences.join('\n  ')}`);
+});
+
+test('the published limits quote the byte check correctly', async () => {
+  // corpus/roundtrip.json is written by the check itself, so it is the figure
+  // of record. A sentence that disagrees with it is a sentence nobody measured.
+  let record;
+  try {
+    record = JSON.parse(
+      await fs.readFile(path.join(root, 'corpus', 'roundtrip.json'), 'utf8'),
+    );
+  } catch {
+    return; // the byte check has not been run in this checkout
+  }
+
+  const limits = JSON.parse(
+    await fs.readFile(path.join(root, 'corpus', 'limits.json'), 'utf8'),
+  );
+
+  const offences = [];
+  for (const limit of limits.limits) {
+    for (const m of String(limit.detail).matchAll(/(\d+) stored blobs across (\d+) shapes/g)) {
+      if (Number(m[1]) !== record.blobs || Number(m[2]) !== record.shapes) {
+        offences.push(`${limit.id} says "${m[0]}" where the check recorded `
+          + `${record.blobs} blobs across ${record.shapes} shapes`);
+      }
+    }
+  }
+
+  assert.deepEqual(offences, [], `stale figures in the published limits:\n  ${offences.join('\n  ')}`);
 });

@@ -1,0 +1,84 @@
+// The README may not promise a command that does not exist, and the release
+// chain may not contain a step the README never mentions.
+//
+// Both directions had drifted. The README listed the test suite and the corpus
+// check as things that run before a release, and neither was in the chain, so
+// `npm run release` passed without running a single unit test. The chain, for
+// its part, had grown five steps the README never named, one of them the replay
+// server, which is the piece another project is most likely to want. Every other
+// check passed throughout, because nothing in the project compared the two.
+//
+// This is the same failure as the stale shape count in counts.test.mjs and it
+// gets the same treatment: a test, not a resolution to be careful. A judge
+// reading the README and running what it says is the most likely first contact
+// anyone has with this repository, and the two have to agree.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+async function load() {
+  const pkg = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
+  const readme = await fs.readFile(path.join(root, 'README.md'), 'utf8');
+  return { scripts: pkg.scripts, readme };
+}
+
+/** The chain's steps, with `npm run x` expanded to what x actually runs. */
+function expand(scripts, line, seen = new Set()) {
+  return line.split('&&').flatMap((part) => {
+    const step = part.trim();
+    // Both spellings: `npm run coverage` and the bare `npm test`, which npm
+    // defines without the run. Matching only the first left `npm test` in the
+    // chain unexpanded, and the assertion below looked for a flag that was one
+    // indirection away.
+    const named = /^npm (?:run )?([a-z:0-9-]+)/.exec(step);
+    if (named && scripts[named[1]] && !seen.has(named[1])) {
+      seen.add(named[1]);
+      return expand(scripts, scripts[named[1]], seen);
+    }
+    return step ? [step] : [];
+  });
+}
+
+test('every command the README promises exists', async () => {
+  const { scripts, readme } = await load();
+  const promised = [...readme.matchAll(/npm run ([a-z:0-9-]+)/g)].map((m) => m[1]);
+  const missing = [...new Set(promised)].filter((name) => !scripts[name]);
+  assert.deepEqual(missing, [], `the README promises commands that do not exist: ${missing.join(', ')}`);
+});
+
+test('every step of the release chain is named in the README', async () => {
+  const { scripts, readme } = await load();
+  const steps = expand(scripts, scripts.release);
+
+  // A step is named if the README mentions the file it runs. Matching on the
+  // file rather than the whole command line keeps the test from failing over a
+  // flag, while still catching a step nobody documented at all.
+  const undocumented = [];
+  for (const step of steps) {
+    const file = /(?:scripts|src|generate|sightings|crosscheck)\/[a-z.-]+\.mjs/.exec(step)?.[0];
+    if (!file) continue; // `node --test test/` and the like
+    if (!readme.includes(file)) undocumented.push(step);
+  }
+
+  assert.deepEqual(
+    undocumented,
+    [],
+    `the release chain runs steps the README never mentions:\n  ${undocumented.join('\n  ')}`,
+  );
+});
+
+test('the release chain runs the tests and the corpus check', async () => {
+  const { scripts } = await load();
+  const chain = expand(scripts, scripts.release).join(' ');
+
+  // Named explicitly because these are the two that were missing, and because
+  // a release that publishes pages without having run the tests is not a
+  // release, whatever else the chain does.
+  assert.match(chain, /--test/, 'the release chain does not run the kit\'s own tests');
+  assert.match(chain, /check-corpus\.mjs/, 'the release chain does not check the corpus');
+});

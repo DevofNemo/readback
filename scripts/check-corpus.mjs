@@ -13,7 +13,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const problems = [];
@@ -79,6 +79,22 @@ for (const shape of doc.shapes) {
   for (const key of shape.primary ?? []) {
     if (!(key in (fixture.truth?.answer ?? {}))) {
       note(`${shape.id} compares on "${key}", which its captured answer does not contain`);
+  }
+
+  // A compared field's expected value may not be null, and the reason is in the
+  // verdict model. This kit deliberately distinguishes a subject that reports
+  // null from one that omits the field: the first answers, the second omits
+  // silently, and separating those two is most of the point. That distinction
+  // only works while the ledger's own answer is a value. If a shape expected
+  // null, a subject that correctly left the field out would be graded wrong for
+  // it, and the kit would be manufacturing exactly the kind of false finding it
+  // withdrew three of in December. No shape does this today; this is here so
+  // that none can start.
+  for (const key of shape.primary ?? []) {
+    if (fixture?.truth?.answer?.[key] === null) {
+      note(`${shape.id} expects null for "${key}"; a compared field needs a value, `
+        + 'because a subject that omits the field would otherwise be graded wrong for agreeing');
+    }
     }
   }
 }
@@ -88,6 +104,30 @@ for (const id of Object.keys(sources.sources)) {
 }
 for (const id of Object.keys(checks)) {
   if (!ids.has(id)) note(`a check exists for ${id}, which is not in the register`);
+}
+
+// A shape also has to be rebuildable. The register, the fixtures, the sources
+// and the checks were all cross-referenced here, and the builders were not, so
+// a shape could have had an entry everywhere a reader looks and still have had
+// no code able to produce it again. That is the one thing a corpus cannot do
+// without: a fixture nobody can regenerate is a number on a page.
+const builders = new Set();
+for (const file of (await fs.readdir(path.join(root, 'generate', 'shapes')))
+  .filter((f) => f.endsWith('.mjs'))
+  .sort()) {
+  const mod = await import(pathToFileURL(path.join(root, 'generate', 'shapes', file)).href);
+  for (const shape of mod.default ?? []) {
+    if (builders.has(shape.id)) {
+      note(`two builders claim to produce ${shape.id}`);
+    }
+    builders.add(shape.id);
+    if (!ids.has(shape.id)) {
+      note(`generate/shapes/${file} builds ${shape.id}, which is not in the register`);
+    }
+  }
+}
+for (const id of ids) {
+  if (!builders.has(id)) note(`${id} has no builder, so it cannot be produced again`);
 }
 
 // The hardening guide cites shapes by id. A citation to a shape that does not
