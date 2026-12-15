@@ -267,7 +267,7 @@ ${(() => {
   An account merge moves an entire balance and the operation never says how much. The figure
   exists only in the transaction result. Software that walks operations and stops there reports
   this transfer as zero, and the error is the whole balance of the account that closed. Nothing
-  crashes. Nothing warns. That is the kind of failure this corpus is built to find, fifty-two
+  crashes. Nothing warns. That is the kind of failure this corpus is built to find, fifty-three
   times over.
 </p>
 ${!pipeline.length ? '' : `<p>
@@ -540,7 +540,7 @@ ${!crosscheck ? '' : (() => {
   const broken = crosscheck.cases.filter((c) => c.error);
   return `<h2 id="public">Does this hold on the public network?</h2>
 <p>
-  Everything above was measured on testnet. That is a deliberate choice: constructing fifty-two
+  Everything above was measured on testnet. That is a deliberate choice: constructing fifty-three
   edge cases on the public network would mean spending real money and writing junk into a ledger
   other people depend on. It also invites a fair objection, which is that a defect seen on testnet
   might already be fixed on the network that matters. Two measurements answer it.
@@ -603,7 +603,7 @@ ${(crosscheck.not_reproduced ?? []).length === 0 ? '' : `<p>
 </tbody></table></div>`}
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
-  precise combination, and most of the fifty-two exist because somebody built them on purpose.
+  precise combination, and most of the fifty-three exist because somebody built them on purpose.
   Measured ${esc(String(crosscheck.measured_at).slice(0, 19))}Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>

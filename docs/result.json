@@ -2,12 +2,12 @@
   "kit": "readback",
   "tool_version": "0.1.0",
   "corpus_version": "0.1.0",
-  "corpus_digest": "3b4540c9e9c9caed",
-  "shape_count": 52,
+  "corpus_digest": "82def5cefdddd543",
+  "shape_count": 53,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-15T09:07:25.550Z",
-  "finished": "2026-12-15T09:07:33.694Z",
+  "started": "2026-12-15T09:21:41.563Z",
+  "finished": "2026-12-15T09:21:49.340Z",
   "subjects": [
     {
       "id": "go-sdk",
@@ -48,7 +48,7 @@
   ],
   "subjects_skipped": [],
   "measurement": {
-    "frozen": 87,
+    "frozen": 88,
     "live": 38,
     "live_subjects": [
       "horizon"
@@ -56,13 +56,13 @@
     "note": "Frozen measurements read bytes captured once and stored in this repository; they stay true as long as the bytes do. Live measurements were taken against a running service at the time stated, and say nothing about that service afterwards."
   },
   "tally": {
-    "handled": 124,
+    "handled": 125,
     "crashed": 0,
     "wrong": 1,
-    "undefined": 187,
+    "undefined": 192,
     "unmeasured": 0,
-    "measured": 125,
-    "cells": 312
+    "measured": 126,
+    "cells": 318
   },
   "cells": [
     {
@@ -3929,6 +3929,91 @@
       "gap": null
     },
     {
+      "shape": "G6",
+      "group": "G",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
+      "source": "frozen",
+      "reproduce": "readback run --shape G6 --subject go-sdk",
+      "gap": null
+    },
+    {
+      "shape": "G6",
+      "group": "G",
+      "subject": "horizon",
+      "subject_class": "api",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "no adapter written for this shape",
+      "evidence": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
+      "source": "live",
+      "reproduce": "readback run --shape G6 --subject horizon",
+      "gap": null
+    },
+    {
+      "shape": "G6",
+      "group": "G",
+      "subject": "ingest-sdk",
+      "subject_class": "pipeline",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the shapes an ingestion pipeline derives, not the whole corpus",
+      "evidence": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
+      "source": "frozen",
+      "reproduce": "readback run --shape G6 --subject ingest-sdk",
+      "gap": null
+    },
+    {
+      "shape": "G6",
+      "group": "G",
+      "subject": "js-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "no adapter written for this shape",
+      "evidence": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
+      "source": "frozen",
+      "reproduce": "readback run --shape G6 --subject js-sdk",
+      "gap": null
+    },
+    {
+      "shape": "G6",
+      "group": "G",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
+      "source": "frozen",
+      "reproduce": "readback run --shape G6 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "G6",
+      "group": "G",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "trustlines_created": 1,
+        "change_trust_operations": 0
+      },
+      "actual": {
+        "change_trust_operations": 0,
+        "trustlines_created": 1
+      },
+      "evidence": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
+      "source": "frozen",
+      "reproduce": "readback run --shape G6 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "H1",
       "group": "H",
       "subject": "go-sdk",
@@ -4968,5 +5053,5 @@
       "gap": null
     }
   ],
-  "result_hash": "2b90fb7e16444f28decab84d3fcb79b28b495b7aaa447184e8abca51110e21d3"
+  "result_hash": "b900f0625d9f83b15abaa84c17e6c11884ab58a44e9a613b374532a4797cc6e1"
 }

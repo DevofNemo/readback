@@ -73,8 +73,12 @@ test('no published text claims a shape count the register contradicts', async ()
         offences.push(`${file} says "${word}" where the register says ${count}`);
       }
     }
-    // The digit form, but only where a shape count is what is being counted.
-    for (const m of text.matchAll(/\b(5[0-6])\s+(shapes?|transaction shapes?)\b/gi)) {
+    // The digit form, where a shape count is what is being counted. The window
+    // is deliberately loose: the README's opening sentence read "51 rare but
+    // entirely valid transaction shapes", and a pattern that wanted the number
+    // directly beside the word walked straight past the first sentence a
+    // reader sees.
+    for (const m of text.matchAll(/\b(5[0-6])\b(?:\s+[\w-]+){0,6}?\s+(?:transaction\s+)?shapes?\b/gi)) {
       if (Number(m[1]) !== count) {
         offences.push(`${file} says "${m[0].trim()}" where the register says ${count}`);
       }

@@ -49,6 +49,14 @@ operations-only pipeline loses it and an effects-aware one does not. This projec
 stronger claim first, that the amount was not served at all, and withdrew it; the retraction is
 in `corpus/withdrawn.json` under F-001. `H1`
 
+**A trustline can appear with no operation to key on.** CAP-73 gives a Stellar Asset Contract a
+`trust(address)` entry point. Calling it for a classic account creates that account's trustline,
+and the transaction holds one host function invocation and nothing else: no `change_trust` to
+key on, and for a classic account no contract event either. An indexer that learns about
+trustlines from operations or from events records that something was invoked, and not that an
+account can now hold an asset it could not hold a moment ago. Read the ledger entry changes for
+trustlines where the pre-image is absent and the post-image is not. `G6`
+
 **A pool withdrawal's amounts are floors, not totals.** The operation carries `min_amount_a`
 and `min_amount_b`, the least the submitter was willing to accept, and the shares being burned.
 What actually came back out of the pool is in the meta and nowhere else, and it is normally well
@@ -258,7 +266,7 @@ short of it drops real operations. `F3`
 <!-- generated: coverage table, by scripts/hardening-check.mjs -->
 | section | shapes behind it | protocol changes |
 | --- | --- | --- |
-| Read the result, not just the operation | F1, H1, H7, H6, D5, H2 | CAP-15, CAP-23, CAP-38, core |
+| Read the result, not just the operation | F1, H1, G6, H7, H6, D5, H2 | CAP-15, CAP-23, CAP-38, CAP-73, core |
 | Keep amounts exact | B1, B5, G3, B3 | SEP-41, core |
 | Zero and one are values, not absences | B2, B4 | core |
 | Identity is not what it looks like | A3, A1, A2, A5, X1, X3, A6, G2, G5 | CAP-15, CAP-27, CAP-38, CAP-71, CAP-84, Soroban, core |
@@ -268,8 +276,8 @@ short of it drops real operations. `F3`
 | The seam between the two worlds | F7, G1 | SAC, Soroban |
 | Things that are simply not where you expect | H5, A4, X3, H3, H4, F4, F5, F8, F2, F6, F3 | CAP-15, CAP-21, CAP-27, CAP-38, CAP-88, core |
 
-Generated from `corpus/manifest.json` at corpus digest `3b4540c9e9c9caed`.
-Every one of the 52 shapes in the corpus is cited by some section above,
+Generated from `corpus/manifest.json` at corpus digest `82def5cefdddd543`.
+Every one of the 53 shapes in the corpus is cited by some section above,
 and every citation names a shape that exists; `npm run hardening` fails otherwise.
 <!-- end generated -->
 

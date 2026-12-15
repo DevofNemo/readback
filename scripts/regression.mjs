@@ -1,0 +1,178 @@
+// Run one corpus entry against a subject before and after a named fix.
+//
+// Everything else in this kit measures software as it is today. This measures a
+// fix: it builds the same adapter against the commit that fixed a defect and
+// against that commit's parent, feeds both the same bytes, and reports what
+// each said. A corpus entry that cannot tell those two builds apart is not
+// evidence that the defect existed, whatever the issue tracker says.
+//
+// That is the strict version of the claim this kit makes. Saying "wallet-backend
+// missed SAC-created trustlines" is a claim about the past that a reader has to
+// take on trust. Showing the same entry answered one way at 764a4f5 and another
+// at c152783 is a claim they can re-run.
+//
+//   node scripts/regression.mjs --shape G6 --fix c152783
+//
+// The checkout, the two builds and both answers are printed as they happen.
+// Nothing is cached and nothing is asserted that was not just measured.
+
+import { spawn } from 'node:child_process';
+import { mkdir, copyFile, access, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadCorpus } from '../src/runner.mjs';
+import { requestFor } from '../src/external.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CHECKOUT = process.env.READBACK_WALLET_BACKEND ?? path.join(root, '.wallet-backend');
+const HARNESS = path.join(root, 'adapters', 'wallet-backend', 'harness.go');
+
+// The defects this kit can demonstrate rather than assert. Each names the
+// commit that fixed it; the parent of that commit is the build that still has
+// it. Kept here rather than passed on the command line so that a reader can see
+// what has been shown and what has only been claimed.
+const KNOWN = {
+  G6: {
+    fix: 'c152783',
+    issue: 'stellar/wallet-backend#731',
+    fixed_by: 'stellar/wallet-backend#734',
+    what: 'a Stellar Asset Contract\'s trust(address) creates a trustline for a classic '
+      + 'account, and nothing recorded it: no change_trust operation to key on, and for a '
+      + 'classic account no contract event either',
+  },
+};
+
+function run(cmd, args, opts = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { stdio: 'inherit', ...opts });
+    child.on('error', reject);
+    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} exited ${code}`))));
+  });
+}
+
+function ask(binary, request) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(binary, []);
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { err += d; });
+    child.on('error', reject);
+    child.on('close', (code) => (code === 0
+      ? resolve(out)
+      : reject(new Error(`the adapter exited ${code}: ${err.trim()}`))));
+    child.stdin.end(JSON.stringify(request));
+  });
+}
+
+function arg(name, fallback = null) {
+  const i = process.argv.indexOf(`--${name}`);
+  return i === -1 ? fallback : process.argv[i + 1];
+}
+
+/** Build the adapter inside the checkout at one revision, and answer one shape. */
+async function answerAt(revision, shape, fixture) {
+  console.log('');
+  console.log(`--- ${revision} ---`);
+  await run('git', ['-C', CHECKOUT, 'checkout', '--quiet', revision]);
+  await run('git', ['-C', CHECKOUT, 'log', '--oneline', '-1']);
+
+  const into = path.join(CHECKOUT, 'cmd', 'readback-harness');
+  await mkdir(into, { recursive: true });
+  await copyFile(HARNESS, path.join(into, 'main.go'));
+
+  const binary = path.join(root, 'adapters', 'wallet-backend', `readback-${revision}`);
+  await run('go', ['build', '-o', binary, './cmd/readback-harness'], { cwd: CHECKOUT });
+
+  const reply = JSON.parse(await ask(binary, requestFor(shape, fixture)));
+  console.log(`  answered: ${JSON.stringify(reply)}`);
+  return reply;
+}
+
+async function main() {
+  const id = arg('shape');
+  if (!id) {
+    console.log('usage: node scripts/regression.mjs --shape <id> [--fix <commit>]');
+    console.log(`shapes with a known fix: ${Object.keys(KNOWN).join(', ')}`);
+    process.exit(2);
+  }
+
+  const known = KNOWN[id];
+  const fix = arg('fix', known?.fix);
+  if (!fix) {
+    console.log(`cannot run: no fix commit for ${id}. Pass --fix <commit>.`);
+    process.exit(2);
+  }
+
+  try {
+    await access(path.join(CHECKOUT, '.git'));
+  } catch {
+    console.log(`cannot run: no checkout at ${path.relative(root, CHECKOUT)}.`);
+    console.log('run `npm run build:wallet-backend` first, which clones it.');
+    process.exit(2);
+  }
+
+  const corpus = await loadCorpus();
+  const shape = corpus.shapes.find((s) => s.id === id);
+  const fixture = corpus.fixtures[id];
+  if (!shape || !fixture) {
+    console.log(`cannot run: ${id} is not in the corpus.`);
+    process.exit(2);
+  }
+
+  console.log(`${id}: ${shape.name}`);
+  if (known) {
+    console.log(`  ${known.issue}, fixed by ${known.fixed_by}`);
+    console.log(`  ${known.what}`);
+  }
+  console.log(`  transaction ${fixture.transactions[0].hash}`);
+  console.log(`  the ledger's answer: ${JSON.stringify(
+    Object.fromEntries(shape.primary.map((k) => [k, fixture.truth.answer[k]])),
+  )}`);
+
+  // The fix, and the build that still has the defect.
+  const after = await answerAt(fix, shape, fixture);
+  const before = await answerAt(`${fix}^`, shape, fixture);
+
+  console.log('');
+  const brokeBefore = before.absent !== undefined || before.unsupported !== undefined
+    || shape.primary.some((k) => String(before.value?.[k]) !== String(fixture.truth.answer[k]));
+  const holdsAfter = before.absent === undefined
+    ? false
+    : shape.primary.every((k) => String(after.value?.[k]) === String(fixture.truth.answer[k]));
+
+  if (brokeBefore && holdsAfter) {
+    console.log(`${id} separates the two builds: the parent of ${fix} answers wrongly and ${fix} `
+      + 'answers as the ledger does.');
+    await writeFile(
+      path.join(root, 'corpus', 'regressions.json'),
+      `${JSON.stringify({
+        checked_at: new Date().toISOString(),
+        results: [{
+          shape: id,
+          issue: known?.issue ?? null,
+          fixed_by: known?.fixed_by ?? null,
+          fix_commit: fix,
+          transaction: fixture.transactions[0].hash,
+          before: before.absent ?? before.value ?? before,
+          after: after.value ?? after,
+          expected: Object.fromEntries(shape.primary.map((k) => [k, fixture.truth.answer[k]])),
+        }],
+      }, null, 2)}\n`,
+    );
+    console.log('wrote corpus/regressions.json');
+    return;
+  }
+
+  console.log(`${id} does NOT separate the two builds.`);
+  console.log(`  before the fix: ${JSON.stringify(before)}`);
+  console.log(`  after the fix:  ${JSON.stringify(after)}`);
+  console.log('Either the entry does not exercise the defect, or the adapter is not reading the');
+  console.log('processor the fix changed. Both are reasons not to claim the defect was caught.');
+  process.exit(1);
+}
+
+main().catch((e) => {
+  console.error(e.message);
+  process.exit(2);
+});

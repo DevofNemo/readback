@@ -1,6 +1,6 @@
 # The corpus
 
-52 transaction shapes in 9 groups.
+53 transaction shapes in 9 groups.
 Every one is valid, every one has been constructed on a live network, and every one is
 a place where a reasonable assumption about the ledger turns out to be false.
 
@@ -10,7 +10,7 @@ transaction it was captured from.
 
 | | |
 | --- | --- |
-| shapes | 52 |
+| shapes | 53 |
 | network | testnet |
 | decoder | stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390) |
 
@@ -686,6 +686,22 @@ transaction it was captured from.
 **Captured from.**
 
 - [`ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75`](https://horizon-testnet.stellar.org/transactions/ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75)
+
+### G6. Trustline created by a contract, with no operation to key on
+
+*CAP-73*
+
+**Asks.** Can this account hold an asset it could not hold before?
+
+**The ledger's answer.** a trustline appears in the ledger entry changes with no change_trust operation to key on.
+
+**Found at.** `meta ledger entry changes -> a trustline created, with no change_trust operation anywhere in the transaction`
+
+**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+
+**Captured from.**
+
+- [`95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6)
 
 ## H. What the operation does not say
 

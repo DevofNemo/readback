@@ -39,7 +39,8 @@
     "build:wallet-backend": "node scripts/wallet-backend.mjs",
     "manifest": "node scripts/manifest.mjs",
     "hardening": "node scripts/hardening-check.mjs",
-    "check:interactions": "node scripts/check-interactions.mjs"
+    "check:interactions": "node scripts/check-interactions.mjs",
+    "regression": "node scripts/regression.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

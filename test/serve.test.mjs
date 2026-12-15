@@ -1,6 +1,6 @@
 // The replay server has to serve the corpus, not a version of it.
 //
-// It exists so that an indexer can ingest the fifty-two shapes without a
+// It exists so that an indexer can ingest the fifty-three shapes without a
 // network, which is only worth anything if the bytes it hands out are the
 // bytes the fixtures hold. A server that re-encoded, reordered or quietly
 // dropped a field would send a team hunting for a defect in their own code

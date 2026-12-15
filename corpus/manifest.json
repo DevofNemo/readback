@@ -1,5 +1,5 @@
 {
-  "corpus_digest": "3b4540c9e9c9caed",
+  "corpus_digest": "82def5cefdddd543",
   "generated_from": "corpus/caps.json, corpus/shapes.json, corpus/fixtures, out/coverage.json",
   "schema": "schema-xdr, pinned to the release scripts/protocol-diff.mjs verifies",
   "changes": {
@@ -164,7 +164,8 @@
       "title": "Soroban state archival and restoration",
       "why_it_matters": "an entry can be archived and restored, so an entry present now may have been absent at the ledger a reader is replaying",
       "shapes": [
-        "G4"
+        "G4",
+        "G6"
       ],
       "arms_attributed": 0,
       "arms_reached": [],
@@ -1553,6 +1554,39 @@
           {
             "hash": "ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75",
             "ledger": 6252392
+          }
+        ]
+      }
+    },
+    {
+      "shape": "G6",
+      "group": "G",
+      "name": "Trustline created by a contract, with no operation to key on",
+      "question": "Can this account hold an asset it could not hold before?",
+      "rests_on": [
+        "CAP-73"
+      ],
+      "severity_if_wrong": "critical",
+      "fields_asked_for": [
+        "trustlines_created",
+        "change_trust_operations"
+      ],
+      "expected": {
+        "trustlines_created": 1,
+        "change_trust_operations": 0,
+        "operation_kinds": [
+          "invoke_host_function"
+        ]
+      },
+      "located_at": "meta ledger entry changes -> a trustline created, with no change_trust operation anywhere in the transaction",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-15T09:15:04.451Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
+            "ledger": 6260490
           }
         ]
       }

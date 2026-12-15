@@ -1,0 +1,21 @@
+{
+  "checked_at": "2026-12-15T09:19:36.719Z",
+  "results": [
+    {
+      "shape": "G6",
+      "issue": "stellar/wallet-backend#731",
+      "fixed_by": "stellar/wallet-backend#734",
+      "fix_commit": "c152783",
+      "transaction": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
+      "before": "wallet-backend reports no trustline creation for this transaction, so an account that can now hold this asset leaves no record of how",
+      "after": {
+        "change_trust_operations": 0,
+        "trustlines_created": 1
+      },
+      "expected": {
+        "trustlines_created": 1,
+        "change_trust_operations": 0
+      }
+    }
+  ]
+}

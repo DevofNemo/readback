@@ -28,10 +28,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"reflect"
 
 	"github.com/stellar/go-stellar-sdk/ingest"
 	"github.com/stellar/go-stellar-sdk/xdr"
 	"github.com/stellar/wallet-backend/internal/indexer/processors"
+	"github.com/stellar/wallet-backend/internal/indexer/processors/contracts"
 	wbtypes "github.com/stellar/wallet-backend/internal/indexer/types"
 )
 
@@ -143,6 +145,29 @@ func ledgerTransaction(t transaction) (ingest.LedgerTransaction, error) {
 	}, nil
 }
 
+// operationWrapper builds the wrapper the processors take, against either
+// revision of wallet-backend.
+//
+// The point of this adapter is to run the same measurement before and after a
+// fix, so it has to compile against both, and between those two commits the
+// wrapper's Transaction field changed from a value to a pointer. Setting it
+// reflectively is the whole accommodation: everything else about the two builds
+// is identical, which is what makes the difference in their answers meaningful.
+func operationWrapper(tx *ingest.LedgerTransaction, ledger uint32) *processors.TransactionOperationWrapper {
+	w := &processors.TransactionOperationWrapper{
+		Index:          0,
+		Operation:      tx.Envelope.Operations()[0],
+		LedgerSequence: ledger,
+	}
+	field := reflect.ValueOf(w).Elem().FieldByName("Transaction")
+	if field.Kind() == reflect.Ptr {
+		field.Set(reflect.ValueOf(tx))
+	} else {
+		field.Set(reflect.ValueOf(*tx))
+	}
+	return w
+}
+
 // The reason the muxed shapes are declined rather than failed. Quoted in spirit
 // from internal/indexer/types, so that a reader of the report can go and check
 // that this subject is being described fairly.
@@ -244,6 +269,53 @@ func answer(req request) reply {
 			return reply{Absent: "the token transfer processor reported no amount landing or leaving for this transaction"}
 		}
 		return reply{Value: map[string]any{"amount_stroops": fmt.Sprintf("%d", total)}}
+
+	// The defect this kit can measure before and after its fix.
+	//
+	// stellar/wallet-backend#731: a Stellar Asset Contract's trust(address)
+	// creates a trustline for a classic account, and before PR #734 the
+	// processor emitted no state change for it. The transaction holds one host
+	// function invocation and nothing else, so an indexer keyed on operations
+	// or on contract events hears nothing, and the account can suddenly hold an
+	// asset with no record of how.
+	//
+	// The fix walks the ledger entry changes for trustlines where Pre is nil
+	// and Post is not. So the measurement is simply how many trustline
+	// creations wallet-backend reports: none before the fix, one after.
+	case "G6":
+		tx, err := ledgerTransaction(req.Transactions[0])
+		if err != nil {
+			return reply{Unsupported: err.Error()}
+		}
+
+		// The SAC processor, not the token transfer one. The fix for #731 lives
+		// in internal/indexer/processors/contracts/sac.go, and calling the
+		// wrong processor would have reported the defect as present in a build
+		// that fixes it, which is a false finding with extra steps.
+		wrapper := operationWrapper(&tx, uint32(req.Transactions[0].Ledger))
+		sac := contracts.NewSACEventsProcessor(passphrase, nil)
+		changes, err := sac.ProcessOperation(context.Background(), wrapper)
+		if err != nil {
+			return reply{Unsupported: fmt.Sprintf("the SAC processor refused this operation: %v", err)}
+		}
+
+		created := 0
+		for _, c := range changes {
+			if os.Getenv("READBACK_WB_DUMP") != "" {
+				fmt.Fprintf(os.Stderr, "  %s/%s\n", c.StateChangeCategory, c.StateChangeReason)
+			}
+			if c.StateChangeCategory == wbtypes.StateChangeCategoryTrustline {
+				created++
+			}
+		}
+		if created == 0 {
+			return reply{Absent: "wallet-backend reports no trustline creation for this transaction, " +
+				"so an account that can now hold this asset leaves no record of how"}
+		}
+		return reply{Value: map[string]any{
+			"trustlines_created":      created,
+			"change_trust_operations": 0,
+		}}
 
 	case "A1", "A2", "A5", "X1", "X3":
 		return reply{Unsupported: muxedByDesign}

@@ -14,6 +14,7 @@
 // twice the truth; the shapes that survived are the ones checked against the
 // canonical answer afterwards.
 
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ask, requestFor, binaryExists } from '../external.mjs';
@@ -26,7 +27,18 @@ export default {
   id: 'wallet-backend',
   subject_class: 'indexer',
   describe: "wallet-backend's participants and token transfer processors, called as a library",
-  version: 'stellar/wallet-backend b6676f8',
+  // Written by scripts/wallet-backend.mjs from the checkout it built against,
+  // not typed here. A measurement's identity has to move when the thing
+  // measured does.
+  version: `stellar/wallet-backend ${(() => {
+    try {
+      return fs.readFileSync(
+        path.join(root, 'adapters', 'wallet-backend', 'REVISION'), 'utf8',
+      ).trim();
+    } catch {
+      return 'revision unknown, the adapter was not built by its own script';
+    }
+  })()}`,
 
   async available() {
     if (await binaryExists(BINARY)) return true;

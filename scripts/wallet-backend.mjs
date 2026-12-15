@@ -72,7 +72,22 @@ async function main() {
   console.log('building the adapter from inside the checkout');
   await run('go', ['build', '-o', BINARY, './cmd/readback-harness'], { cwd: CHECKOUT });
 
-  console.log(`built ${path.relative(root, BINARY)} against wallet-backend ${REVISION}`);
+  // Recorded so the subject reports the revision it was actually built
+  // against rather than a string somebody typed. The attestation's run id
+  // covers the subject's version, so a build against a different revision has
+  // to produce a different id: otherwise two different measurements collide on
+  // one record, which is exactly what happened the first time this adapter was
+  // rebuilt at another commit.
+  const sha = (await new Promise((resolve, reject) => {
+    const child = spawn('git', ['-C', CHECKOUT, 'rev-parse', '--short', 'HEAD']);
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.on('error', reject);
+    child.on('close', () => resolve(out.trim()));
+  })) || REVISION;
+
+  await writeFile(path.join(root, 'adapters', 'wallet-backend', 'REVISION'), `${sha}\n`);
+  console.log(`built ${path.relative(root, BINARY)} against wallet-backend ${sha}`);
 }
 
 main().catch((e) => {

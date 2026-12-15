@@ -721,6 +721,29 @@ export const checks = {
     };
   },
 
+  G6(ctx) {
+    const tx = only(ctx.txs);
+    const ops = P.operations(tx.envelope).map((o) => P.opArm(o));
+    need(ops.length === 1, `expected one operation, found ${ops.length}`);
+    need(ops[0].kind === 'invoke_host_function',
+      `operation is ${ops[0].kind}, not a host function invocation`);
+    need(tx.meta, 'no meta available, so the created trustline cannot be shown');
+
+    const lines = P.changesOfType(tx.meta, 'trustline');
+    const created = lines.filter((c) => c.change === 'created');
+    need(created.length >= 1,
+      `the meta shows ${created.length} trustlines created, expected at least one`);
+
+    return {
+      answer: {
+        trustlines_created: created.length,
+        change_trust_operations: ops.filter((o) => o.kind === 'change_trust').length,
+        operation_kinds: ops.map((o) => o.kind),
+      },
+      evidence: 'a trustline appears in the ledger entry changes with no change_trust operation to key on',
+    };
+  },
+
   H7(ctx) {
     const tx = only(ctx.txs);
     const op = soleOp(tx.envelope);

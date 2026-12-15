@@ -1,7 +1,7 @@
 {
   "corpus": "readback",
   "version": "0.1.0",
-  "shape_count": 52,
+  "shape_count": 53,
   "groups": {
     "A": "Identity and address",
     "B": "Amount and precision",
@@ -557,6 +557,20 @@
       "primary": [
         "authorized_by",
         "delegates"
+      ]
+    },
+    {
+      "id": "G6",
+      "group": "G",
+      "group_name": "The Soroban seam",
+      "name": "Trustline created by a contract, with no operation to key on",
+      "basis": "CAP-73",
+      "question": "Can this account hold an asset it could not hold before?",
+      "truth": "meta ledger entry changes -> a trustline created, with no change_trust operation anywhere in the transaction",
+      "severity_if_wrong": "critical",
+      "primary": [
+        "trustlines_created",
+        "change_trust_operations"
       ]
     },
     {

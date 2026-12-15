@@ -19,7 +19,7 @@ import {
   rpc,
   xdr,
 } from '@stellar/stellar-sdk';
-import { FEE, NETWORK, newAccount, settled, trust } from '../lib/chain.mjs';
+import { FEE, NETWORK, issuedAsset, load, newAccount, settled, trust } from '../lib/chain.mjs';
 import { call, deployAssetContract, sendContract, soroban } from '../lib/soroban.mjs';
 
 const i128 = (value) => nativeToScVal(String(value), { type: 'i128' });
@@ -182,6 +182,78 @@ export const G4 = {
   },
 };
 
+export const G6 = {
+  id: 'G6',
+  name: 'Trustline created by a contract, with no operation to key on',
+  // The defect class behind stellar/wallet-backend#731, built so that it can be
+  // measured rather than described.
+  //
+  // CAP-73 gives a Stellar Asset Contract a trust(address) entry point. Calling
+  // it for a classic account creates that account's trustline for the asset,
+  // and the transaction holds one host function invocation and nothing else: no
+  // change_trust operation, and for a classic account no contract event either.
+  // An indexer that learns about trustlines from change_trust, or from contract
+  // events, records that something was invoked and not that an account can now
+  // hold an asset it could not hold a moment ago.
+  //
+  // That is not hypothetical. wallet-backend shipped exactly this gap and fixed
+  // it in #734 by walking the ledger entry changes for created trustlines.
+  async build() {
+    const { issuer, asset } = await issuedAsset({ code: 'TRUSTC' });
+    const contractId = await deployAssetContract({ asset, deployer: issuer });
+
+    // A funded account with no trustline for this asset. Whatever trustline
+    // exists afterwards can only have come from the contract call.
+    const holder = await newAccount('trust-target');
+
+    // The account has to authorize this itself: a trustline consumes its own
+    // reserve, so the contract cannot create one for somebody who has not
+    // agreed to it. Signing only as the issuer traps the invocation, which is
+    // what the first version of this shape did.
+    const account = await load(issuer.publicKey());
+    const operation = call(contractId, 'trust', [
+      new Address(holder.publicKey()).toScVal(),
+    ]);
+    const unprepared = new TransactionBuilder(account, {
+      fee: String(Number(FEE) * 10),
+      networkPassphrase: NETWORK,
+    }).addOperation(operation).setTimeout(120).build();
+
+    const simulated = await soroban.simulateTransaction(unprepared);
+    if (rpc.Api.isSimulationError(simulated)) {
+      throw new Error(`simulation refused it: ${simulated.error}`);
+    }
+
+    const validUntil = (await soroban.getLatestLedger()).sequence + 200;
+    const signedAuth = await Promise.all(
+      (simulated.result?.auth ?? []).map((entry) => authorizeEntry(
+        entry, holder, validUntil, NETWORK,
+      )),
+    );
+
+    const assembled = rpc.assembleTransaction(unprepared, {
+      ...simulated,
+      result: { ...simulated.result, auth: signedAuth },
+    }).build();
+    assembled.sign(issuer);
+
+    const hash = Buffer.from(assembled.hash()).toString('hex');
+    const sent = await soroban.sendTransaction(assembled);
+    if (sent.status === 'ERROR') {
+      throw new Error(`the network refused it: ${JSON.stringify(sent.errorResult ?? sent)}`);
+    }
+    for (let i = 0; i < 30; i += 1) {
+      const got = await soroban.getTransaction(hash);
+      if (got.status === 'SUCCESS') return [hash];
+      if (got.status === 'FAILED') {
+        throw new Error(`the call failed: ${JSON.stringify(got.resultXdr ?? got)}`);
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    throw new Error('the call did not settle');
+  },
+};
+
 export const F7 = {
   id: 'F7',
   name: 'Contract event with no matching operation',
@@ -336,4 +408,4 @@ export const G5 = {
   },
 };
 
-export default [G1, G2, G3, G4, F7, A2, G5];
+export default [G1, G2, G3, G4, F7, A2, G5, G6];
