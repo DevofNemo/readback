@@ -26,3 +26,5 @@ readers/ingest/readback-ingest
 adapters/wallet-backend/readback-wallet-backend
 film/frames/
 film/*.mp4
+film/*.wav
+film/marks.json

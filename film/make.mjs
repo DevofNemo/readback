@@ -30,6 +30,8 @@ const H = 675;
 const SCALE = 1.6;
 
 let frame = 0;
+const MARKS = [];
+const mark = (name) => MARKS.push({ name, frame });
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
 
 /** The caption layer, styled to belong to the page rather than sit on it. */
@@ -90,6 +92,29 @@ const typeInto = (page, sel, value) => page.evaluate(([s, v]) => {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }, [sel, value]);
 
+
+/**
+ * Where a phrase sits on the page.
+ *
+ * Several of the bands this films have no element of their own: the report
+ * writes them as text inside a much larger block, so the smallest enclosing
+ * element is most of the page. A range around the text node itself gives the
+ * position the element cannot.
+ */
+const textY = (page, phrase) => page.evaluate((needle) => {
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const i = n.nodeValue.indexOf(needle);
+    if (i === -1) continue;
+    const r = document.createRange();
+    r.setStart(n, i);
+    r.setEnd(n, Math.min(n.nodeValue.length, i + needle.length));
+    const box = r.getBoundingClientRect();
+    if (box.height) return document.documentElement.scrollTop + box.top;
+  }
+  throw new Error('not on the page: ' + needle);
+}, phrase);
+
 async function shoot(page, n = 1, tickMs = MS) {
   for (let i = 0; i < n; i += 1) {
     if (tickMs) await page.clock.runFor(tickMs);
@@ -149,37 +174,43 @@ async function main() {
   const index = `file://${path.join(root, 'docs', 'index.html')}`;
   const tryPage = `file://${path.join(root, 'docs', 'try.html')}`;
 
-  // ---- 1. the thesis ------------------------------------------------------
+  // ---- 1. the problem ----------------------------------------------------
+  mark('1');
   await page.goto(index);
   await page.evaluate(OVERLAY);
   await page.clock.runFor(400);
-  await shoot(page, 10);
+  await shoot(page, 14);
   await say(page,
-    'Indexers, wallets and explorers all answer questions about the ledger.'
-    + '<small>Most are tested against the transactions they expect.</small>', 42);
+    'Indexers, wallets, explorers and accounting systems all answer questions'
+    + ' about the ledger.'
+    + '<small>Most of them are tested against the transactions they expect.</small>', 68);
   await say(page,
     'The failure worth catching is not the crash. '
     + 'It is the <b>confident wrong number</b>.'
-    + '<small>Software that raises an error tells somebody. A balance short by a fee tells nobody.</small>', 52);
+    + '<small>Software that raises an error tells somebody.</small>', 74);
+  await say(page,
+    'A balance short by the amount of a fee. An asset conflated with another of'
+    + ' the same code.'
+    + '<small>Nobody is told, and the error travels downstream into reports and reconciliations.</small>', 80);
 
-  // ---- 2. the run, replayed ----------------------------------------------
+  // ---- 2. the run ---------------------------------------------------------
+  mark('2');
   const termY = await page.evaluate(() => {
     const el = document.querySelector('#out');
     return el ? window.scrollY + el.getBoundingClientRect().top : 0;
   });
-  await glide(page, Math.max(0, termY - 190), 22);
-  await page.evaluate(() => {
-    const b = document.querySelector('[data-act="replay"]');
-    if (b) b.click();
-  });
-  await caption(page,
+  await glide(page, Math.max(0, termY - 190), 26);
+  mark('click:replay');
+  await press(page, '[data-act="replay"]');
+  // A beat of just watching it run, before anything is said over it.
+  await shoot(page, 46);
+  await say(page,
     '<b>54</b> rare but entirely valid transaction shapes, put to <b>6</b> readers.'
-    + '<small>Every answer graded against the canonical decoder, not against another library.</small>', 0);
-  for (let i = 0; i < 8; i += 1) { await caption(page, null, ease((i + 1) / 8)); await shoot(page); }
-  await shoot(page, 86);
-  for (let i = 0; i < 8; i += 1) { await caption(page, null, 1 - ease((i + 1) / 8)); await shoot(page); }
+    + '<small>Each carries one question, and the answer the ledger itself recorded.</small>', 82);
+  await say(page,
+    'Every answer is graded against the canonical decoder.'
+    + '<small>Never against another library, which could share the same misreading.</small>', 74);
 
-  // ---- 3. what it found ---------------------------------------------------
   const meters = await page.evaluate(() => {
     const el = document.querySelector('[data-meter="measured"]');
     if (!el) return null;
@@ -187,13 +218,52 @@ async function main() {
     const r = host.getBoundingClientRect();
     return { x: r.x, y: r.y, width: r.width, height: r.height };
   });
-  if (meters) { await ring(page, meters, 0); for (let i = 0; i < 6; i += 1) { await ring(page, null, ease((i + 1) / 6) * 0.9); await shoot(page); } }
+  mark('ring:on');
+  if (meters) { await ring(page, meters, 0); for (let i = 0; i < 7; i += 1) { await ring(page, null, ease((i + 1) / 7) * 0.9); await shoot(page); } }
   await say(page,
-    '<i>126</i> answers agreed with the ledger. <b>1</b> did not.'
-    + '<small>Five findings were raised. Four were withdrawn after checking every endpoint the reader offers.</small>', 48);
-  if (meters) { for (let i = 0; i < 6; i += 1) { await ring(page, null, 0.9 * (1 - ease((i + 1) / 6))); await shoot(page); } }
+    '<i>126</i> answers agreed with the ledger. <b>1</b> did not.', 66);
+  await say(page,
+    'Five findings were raised here. <b>Four were withdrawn.</b>'
+    + '<small>Each was checked against every endpoint the reader offers, and four did not survive it.</small>', 84);
+  if (meters) { for (let i = 0; i < 7; i += 1) { await ring(page, null, 0.9 * (1 - ease((i + 1) / 7))); await shoot(page); } }
 
-  // ---- 4. grade a reader yourself ----------------------------------------
+  await shoot(page, 16);
+
+  // ---- 3. defects in real software, reproduced ---------------------------
+  mark('3');
+  const regY = await textY(page, 'reproduces stellar/wallet-backend');
+  await glide(page, Math.max(0, regY - 210), 24);
+  await say(page,
+    'Two defects in a real indexer, reproduced on the commit <b>before</b> their fix.'
+    + '<small>wallet-backend #716 and #729 through shape D7, #731 through shape G6.</small>', 88);
+  await say(page,
+    'The same adapter is built against both revisions and fed the same bytes.'
+    + '<small>So the defect is <i>shown</i> rather than described, and passes on the fix itself.</small>', 84);
+
+  await shoot(page, 16);
+
+  // ---- 4. two authorities on the bytes -----------------------------------
+  mark('4');
+  const rtY = await textY(page, 'bytes round-tripped');
+  await glide(page, Math.max(0, rtY - 150), 24);
+  await press(page, '[data-act="end"]');
+  await say(page,
+    '<b>240</b> stored blobs, through two independent decoders, byte for byte.'
+    + '<small>Rust and Go, strictly: trailing bytes and unknown arms refused rather than skipped.</small>', 82);
+
+  const goldY = await textY(page, 'core goldens');
+  await glide(page, Math.max(0, goldY - 120), 20);
+  await press(page, '[data-act="end"]');
+  await shoot(page, 3);
+  await say(page,
+    "<b>866</b> of stellar-core's own goldens. <b>15,306</b> records. Every one decoding."
+    + '<small>The implementation that produced the ledger, agreeing with the decoder this rests on.</small>', 88);
+  await say(page,
+    '<b>57</b> arm names their own tests reach and this corpus does not.'
+    + '<small>And <i>35</i> it reaches that their goldens do not, so it is not a subset of their test data.</small>', 84);
+
+  // ---- 5. grade a reader yourself ----------------------------------------
+  mark('5');
   await page.goto(tryPage);
   await page.evaluate(OVERLAY);
   await page.clock.runFor(700);
@@ -201,96 +271,87 @@ async function main() {
     const el = document.querySelector('#shape');
     if (el) document.documentElement.scrollTop += el.getBoundingClientRect().top - 150;
   });
-  await shoot(page, 8);
+  await shoot(page, 10);
   await say(page,
     'Point it at your own reader, or answer by hand here.'
-    + '<small>The same corpus, the same grading, running in this page.</small>', 24);
+    + '<small>The same corpus and the same grading, running in this page.</small>', 56);
 
+  mark('type:start');
   const typed = '{"subaccount_id":"42"}';
   await typeInto(page, '#answer', '');
   for (let i = 1; i <= typed.length; i += 1) {
     await typeInto(page, '#answer', typed.slice(0, i));
-    await shoot(page);
+    await shoot(page, 2);
   }
-  await shoot(page, 6);
+  mark('type:end');
+  await shoot(page, 8);
+  mark('click:grade');
   await press(page, '#grade');
-  await shoot(page, 5);
-  await say(page, 'A wrong answer is <b>wrong</b>.'
-    + '<small>And a reader that does not claim to answer is not a defect. The two are never conflated.</small>', 30);
-
+  await shoot(page, 6);
+  await say(page, 'A wrong answer is <b>wrong</b>.', 58);
+  mark('click:unsupported');
   await press(page, '#unsupported');
-  await shoot(page, 4);
-  await say(page, 'No surface for it is <i>not covered</i>, and is never reported as a bug.', 28);
+  await shoot(page, 6);
+  await say(page,
+    'A reader with no surface for a question is <i>not covered</i>, and is never a defect.'
+    + '<small>A kit that conflates the two floods maintainers with noise.</small>', 82);
 
-  // ---- 5. the linter ------------------------------------------------------
+  await shoot(page, 14);
+
+  // ---- 6. the linter ------------------------------------------------------
+  mark('6');
   await press(page, '#lintdemo');
   await page.clock.runFor(200);
   const lintY = await page.evaluate(() => {
     const el = document.querySelector('#lint');
     return el ? window.scrollY + el.getBoundingClientRect().top : 0;
   });
-  await glide(page, Math.max(0, lintY - 430), 18);
+  await glide(page, Math.max(0, lintY - 430), 20);
+  mark('click:lint');
   await press(page, '#lint');
   await page.clock.runFor(900);
-  await shoot(page, 6);
+  await shoot(page, 8);
   await say(page,
     'A linter for the pattern behind these defects: reading a union arm without testing it.'
-    + '<small>Compiled to WebAssembly. Your Go source is read inside this page and sent nowhere.</small>', 58);
+    + '<small>Compiled to WebAssembly. Your Go source is read inside this page and sent nowhere.</small>', 84);
+  await say(page,
+    '<b>136</b> findings on its first run. <i>10</i> now, after six corrections.'
+    + '<small>Most of what it first reported was correct code whose guard it could not see. Each correction is written down.</small>', 88);
 
-  // ---- 6. the other authority --------------------------------------------
+  await shoot(page, 14);
+
+  // ---- 7. on the ledger ---------------------------------------------------
+  mark('7');
   await page.goto(index);
   await page.evaluate(OVERLAY);
-  await page.clock.runFor(400);
-  // The smallest element that still contains the band, so the scroll lands on
-  // the band itself rather than on whatever ancestor also happens to contain
-  // it. An earlier version took the first match and filmed the hero instead.
-  // The band has no element of its own: the report writes it as text inside a
-  // much larger block, so the smallest enclosing element is 75,000 characters
-  // of page. A range around the text node itself gives the position the
-  // element cannot.
-  const gold = await page.evaluate(() => {
-    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-      const i = n.nodeValue.indexOf('core goldens');
-      if (i === -1) continue;
-      const r = document.createRange();
-      r.setStart(n, i);
-      r.setEnd(n, Math.min(n.nodeValue.length, i + 12));
-      const box = r.getBoundingClientRect();
-      if (box.height) return { y: document.documentElement.scrollTop + box.top };
-    }
-    return null;
-  });
-  if (!gold) throw new Error('the goldens band was not found on the page');
-  await glide(page, Math.max(0, gold.y - 120), 20);
-  // The page restarts its replay whenever the console comes back into view, so
-  // the counters were still climbing under the closing captions, which reads as
-  // the run being redone rather than reported. Emulating reduced motion did not
-  // stop it. Pressing skip once the scroll has landed does, and it is pressed
-  // here rather than before the glide because the glide is what re-triggers it.
+  await page.clock.runFor(300);
+  const attY = await textY(page, 'result hash existed at');
+  await glide(page, Math.max(0, attY - 190), 22);
   await press(page, '[data-act="end"]');
-  await page.clock.runFor(80);
   await shoot(page, 3);
   await say(page,
-    "<b>866</b> of stellar-core's own goldens, <b>15,306</b> records, every one decoding."
-    + '<small>The implementation that produced the ledger, agreeing with the decoder every answer here rests on.</small>', 50);
+    'The result hash of this run is written to a contract on testnet.'
+    + '<small>Reading it back needs a public address and no key. The contract refuses to overwrite a run it holds.</small>', 84);
   await say(page,
-    'The result hash is written to a contract on testnet.'
-    + '<small>Reading it back needs a public address and no key. The contract refuses to overwrite a run it holds.</small>', 44);
+    'What that establishes is narrow, and the page says so.'
+    + '<small>A wrong measurement recorded on a ledger is a wrong measurement with a timestamp.</small>', 78);
 
-  // ---- 7. end -------------------------------------------------------------
+  // ---- 8. end -------------------------------------------------------------
+  mark('8');
   await caption(page, '', 0);
-  for (let i = 0; i < 12; i += 1) {
+  for (let i = 0; i < 14; i += 1) {
     await page.evaluate((o) => {
       document.getElementById('film-end').style.opacity = String(o);
       document.getElementById('film-cap').style.opacity = '0';
-    }, ease((i + 1) / 12));
+    }, ease((i + 1) / 14));
     await shoot(page);
   }
-  await shoot(page, 74);
+  await shoot(page, 86);
 
   await browser.close();
   console.log(`${frame} frames, ${(frame / FPS).toFixed(1)}s`);
+  await fs.writeFile(path.join(root, 'film', 'marks.json'),
+    JSON.stringify({ fps: FPS, frames: frame, marks: MARKS }, null, 2));
 }
 
 await main();

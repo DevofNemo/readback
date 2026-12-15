@@ -27,3 +27,33 @@ cost a take:
 - The run restarts whenever its console scrolls back into view, so the counters
   were still climbing under the closing captions. Skip is pressed after the
   scroll lands, because the scroll is what re-triggers it.
+
+## The score
+
+`score.py` composes the music and the effects against `marks.json`, which the
+capture writes with the frame every act and every click landed on. So the music
+is written to the cut rather than a loop stretched under it. Everything is
+synthesised: no sample, no library, nothing borrowed. A minor at 96 BPM, which
+puts a bar at 2.5 seconds.
+
+The arrangement follows the argument: sparse while the problem is stated, a
+pulse once the run starts, fullest where the evidence is strongest, thinner
+where the viewer is invited to try it, resolving at the end.
+
+Two things were caught by measuring the output rather than by listening, which
+is worth writing down because the same measurements will catch them again:
+
+- The first mix put 92 percent of its energy below 400 Hz and almost nothing
+  above 1.2 kHz. On a laptop speaker that is a blanket over the whole piece.
+  Opening the pad filter, brightening the figure, raising the hats and adding a
+  high shelf spread it across the band.
+- Half the effects were swallowed by the arrangement. The body of a click is
+  not what the ear locates in time; the bright part is. Each one now carries
+  two short high components above its body.
+
+```
+python3 film/score.py
+ffmpeg -y -framerate 25 -i film/frames/f%05d.jpg -i film/score.wav \
+  -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p \
+  -c:a aac -b:a 192k -shortest -movflags +faststart film/readback.mp4
+```
