@@ -14,7 +14,7 @@ That method has a limit worth stating first, because it shapes the whole table. 
 numbers issues and pull requests in one sequence. A number that names a merged pull request
 appears in the commit that merged it and resolves immediately; a number that names an issue
 appears only if the fixing commit happens to cite it, and several of these projects do not
-cite issues in commit messages. Eight of the eighteen are therefore unresolved here. That is
+cite issues in commit messages. Seven of the eighteen are therefore unresolved here. That is
 a property of how those projects write commit messages, not evidence that the sightings are
 not real.
 
@@ -28,6 +28,7 @@ not real.
 | `rs-soroban-sdk#2099` | `5ad4708` | 2026-09-29 | `MuxedAddress` panicked on an `ScVal` that is not an address |
 | `js-stellar-sdk#1766` | `c103c9b` | 2026-09-30 | asset issuers and `ScVal` map keys ordered as text rather than as the network orders them |
 | `wallet-backend#729` | `2c87335` | 2026-09-08 | CAP-40 signed-payload signers not handled in ingestion |
+| `wallet-backend#731` | `c152783` | 2026-09-18 | a trustline created by a Stellar Asset Contract's `trust()` recorded no state change |
 
 `stellar-core#5435` is the odd one, and the most useful. It is not a defect at all: it is
 stellar-core gaining a mode that verifies golden LedgerCloseMeta data. The request for
@@ -58,6 +59,21 @@ functions in the file that commit touched. Both reports were against the fix, no
 the defect. What that cost and what it taught is in
 [linter/MEASURED.md](https://github.com/DevofNemo/readback/blob/main/linter/MEASURED.md).
 
+## Reproduced on the commit before the fix, and after it
+
+Two of these are no longer read at all. `scripts/regression.mjs` builds the same adapter
+against the commit that fixed a defect and against that commit's parent, feeds both the same
+bytes from this corpus, and reports what each said.
+
+| Sighting | Corpus entry | Before the fix | After |
+| --- | --- | --- | --- |
+| `wallet-backend#716`, `#729` | `D7` | the account column refuses a 100-byte key payload, so the row cannot be encoded | the signer is stored, and its kind and payload length read back |
+| `wallet-backend#731` | `G6` | no trustline creation reported at all | one, as the ledger says |
+
+That is a stronger claim than either of the sections above. A sighting established from a
+commit message says somebody fixed something; this says what the software did before and
+after, on bytes anyone can re-read.
+
 ## Reproduced rather than read
 
 Three of the eighteen are not taken on anyone's word, including the maintainers'. They are
@@ -75,8 +91,15 @@ check. `npm run sightings` re-runs them from scratch.
 
 ## Not established
 
-Eight sightings could not be verified first-hand, and are listed so that the count above is
+Seven sightings could not be verified first-hand, and are listed so that the count above is
 not mistaken for the whole list.
+
+One left this table on 15 December. `wallet-backend#731` is resolved by the body of
+`c152783`, which reads "`#731` Record SAC-created trustline state changes": the number is in
+the repository's own history after all, in the commit message's body rather than its subject,
+where the first pass did not look. That also retires the note this table used to carry, which
+guessed that one of three numbers was `9538b3c`. It was not: `#731` is `c152783`, so
+`9538b3c` is one of the other two, and which one is still unestablished.
 
 | Sighting | Why not |
 | --- | --- |
@@ -86,7 +109,8 @@ not mistaken for the whole list.
 | `stellar-etl#460` | as above |
 | `stellar-etl#470` | as above |
 | `js-stellar-sdk#1823` | as above |
-| `wallet-backend#716`, `#731`, `#753` | one of the three is almost certainly `9538b3c`; the other two are unresolved, and no claim is made about which is which |
+| `wallet-backend#716` | no commit references it. Its own issue page describes it: `AddressBytea` stores a version byte and exactly 32 payload bytes, so muxed and signed-payload addresses are truncated into rows that cannot be decoded. `2c87335` fixes the signed-payload half of that, and this project reproduces it; see below |
+| `wallet-backend#753` | no commit references it. `9538b3c`, "derive Soroban participants from executed meta, not the auth tree", is the one unattributed fix of the right shape left in that repository's history, and naming it as this sighting would still be a guess |
 | `henyey#3941` | the repository could not be identified at all. No `henyey` project was found in the Stellar organisation or by search, so this entry is recorded as unidentified rather than guessed at |
 
 ## What this says about the corpus
