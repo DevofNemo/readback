@@ -47,6 +47,17 @@ export async function loadCorpus() {
     const raw = await fs.readFile(path.join(root, 'corpus', 'roundtrip.json'), 'utf8');
     roundtrip = JSON.parse(raw);
   } catch { /* the byte-level check has not been run against this corpus */ }
+  // The linter's correction history, from the table it keeps, so the report's
+  // prose about it cannot drift from the table the linter page shows.
+  let linterRuns = 0; let linterFirst = 0; let linterLast = 0;
+  try {
+    const measured = await fs.readFile(path.join(root, 'linter', 'MEASURED.md'), 'utf8');
+    const rows = [...measured.matchAll(/^\| (?:\w+) \| (\d+) \|/gm)].map((m) => Number(m[1]));
+    if (rows.length) {
+      linterRuns = rows.length; [linterFirst] = rows; linterLast = rows[rows.length - 1];
+    }
+  } catch { /* the report says nothing about the linter's history without it */ }
+
   // stellar-core's own captured goldens, written by scripts/check-goldens.mjs.
   // Absent until that check has run, and the page says so rather than letting
   // a reader assume the comparison happened.
@@ -147,6 +158,9 @@ export async function loadCorpus() {
     attestation,
     roundtrip,
     goldens,
+    linterRuns,
+    linterFirst,
+    linterLast,
     regressions,
     measured,
     missing,

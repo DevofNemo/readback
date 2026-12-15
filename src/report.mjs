@@ -46,6 +46,16 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
   const attestation = corpus.attestation ?? null;
   const roundtrip = corpus.roundtrip ?? null;
   const goldens = corpus.goldens ?? null;
+  // Small numbers are spelled out in this page's prose, so a figure read from
+  // a file has to be spelled too, or it reads as a different voice.
+  const spell = (n) => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven',
+    'eight', 'nine', 'ten', 'eleven', 'twelve'][n] ?? String(n);
+  // The linter's own history, read from the file it writes rather than typed
+  // into this paragraph. It said "three times" and "then 27" long after the
+  // check had been corrected five times and come down to ten.
+  const linterRuns = (corpus.linterRuns ?? 0);
+  const linterFirst = (corpus.linterFirst ?? 0);
+  const linterLast = (corpus.linterLast ?? 0);
   const regressions = corpus.regressions?.results ?? [];
   const measured = corpus.measured ?? {};
   const subjects = result.subjects;
@@ -473,13 +483,14 @@ ${x.disagreed.length === 0
   It is not a defect, and every finding carries what it would take to be sure.
 </p>
 <p>
-  What is worth reading is not the checks but the three times a real indexer proved them wrong.
-  Pointed at stellar/wallet-backend it reported 136 findings, then 27, after it turned out not
-  to know that a discriminant is not always spelled the same way, that a package constructor is
-  not a union read, that a guard written on an ancestor counts, and that its one finding which
-  looked like a real defect was a reading of the maintainers' own fix for that very defect,
-  committed three months before the tool existed.
-  <a href="linter.html">All three corrections are published</a>, with what each cost.
+  What is worth reading is not the checks but the ${spell(linterRuns - 1)} times a real indexer proved
+  them wrong. Pointed at stellar/wallet-backend it reported ${linterFirst} findings and now
+  reports ${linterLast}, after it turned out not to know that a discriminant is not always
+  spelled the same way, that a package constructor is not a union read, that a function which
+  only tests an outcome or delegates is not a read, that an arm can be established by whoever
+  calls the function rather than only inside it, and that a guard clause establishes it as
+  firmly as a switch case.
+  <a href="linter.html">Every correction is published</a>, with what each cost.
 </p>
 
 <h2>Conformance matrix</h2>`;

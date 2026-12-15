@@ -51,8 +51,8 @@
     },
     {
       "id": "sightings-unestablished",
-      "heading": "Eight of the eighteen listed sightings were not verified first-hand",
-      "detail": "Each was looked for in its own repository's history rather than read off an issue page. Eight left no trace there, because GitHub numbers issues and pull requests in one sequence and several of these projects do not cite issues in commit messages. One names a repository that could not be identified at all. They are listed as unestablished rather than filled in from somebody else's reading.",
+      "heading": "Seven of the eighteen listed sightings were not verified first-hand",
+      "detail": "Each was looked for in its own repository's history rather than read off an issue page. Seven left no trace that could be established, because GitHub numbers issues and pull requests in one sequence and several of these projects do not cite issues in commit messages. One of the seven names a repository that could not be identified at all. Two more were established on 15 December by reading the repositories' pull requests rather than only their commit subjects, and left this count. They are listed as unestablished rather than filled in from somebody else's reading.",
       "where": "sightings-catalogue.html"
     },
     {

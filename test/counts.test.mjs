@@ -561,3 +561,51 @@ test('the limits agree with each subject reach', async () => {
   }
   assert.deepEqual(offences, [], offences.join('\n  '));
 });
+
+/**
+ * The report's prose about the linter, and the limits' count of unestablished
+ * sightings, must match the files that hold those figures.
+ *
+ * Both had drifted. The report said the linter had been corrected three times
+ * and reported "136 findings, then 27" after it had been corrected five times
+ * and come down to ten. The limits said eight sightings were unestablished
+ * while the catalogue listed seven.
+ */
+test('the report and the limits match the linter table and the catalogue', async () => {
+  const measured = await fs.readFile(path.join(root, 'linter', 'MEASURED.md'), 'utf8');
+  const runs = [...measured.matchAll(/^\| (?:\w+) \| (\d+) \|/gm)].map((m) => Number(m[1]));
+  assert.ok(runs.length >= 2, 'the linter table no longer records its runs');
+
+  // Whitespace is normalised before matching: the template wraps these
+  // sentences, so a phrase that reads as one line in the browser is split by
+  // a newline in the file, and an exact match on the raw HTML misses it. The
+  // first version of this test failed for that reason and not for the one it
+  // was written to catch, which is the worst way for a test to fail.
+  const page = (await fs.readFile(path.join(root, 'docs', 'index.html'), 'utf8'))
+    .replace(/\s+/g, ' ');
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
+    'nine', 'ten', 'eleven', 'twelve'];
+  const corrections = words[runs.length - 1] ?? String(runs.length - 1);
+  assert.ok(
+    page.includes(`the ${corrections} times a real indexer proved them wrong`),
+    `the page does not say the linter was corrected ${corrections} times`,
+  );
+  assert.ok(page.includes(`reported ${runs[0]} findings`), 'the page misstates the first run');
+  assert.ok(
+    page.includes(`reports ${runs[runs.length - 1]}`),
+    'the page misstates what the linter reports now',
+  );
+
+  const catalogue = await fs.readFile(path.join(root, 'docs', 'sightings-catalogue.md'), 'utf8');
+  const notEstablished = catalogue.slice(catalogue.indexOf('## Not established'));
+  const rows = (notEstablished.match(/^\| `[a-z-]+#\d+`/gm) ?? []).length;
+  const limitsFile = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'limits.json'), 'utf8'));
+  const limits = limitsFile.limits ?? limitsFile;
+  const entry = limits.find((l) => /listed sightings were not verified/.test(l.heading ?? ''));
+  assert.ok(entry, 'the limits no longer carry the unestablished-sightings entry');
+  const stated = words.indexOf(entry.heading.split(' ')[0].toLowerCase());
+  assert.equal(
+    stated, rows,
+    `the limits say ${entry.heading.split(' ')[0]} unestablished, the catalogue lists ${rows}`,
+  );
+});
