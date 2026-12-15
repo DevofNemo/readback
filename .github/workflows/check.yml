@@ -30,6 +30,8 @@ jobs:
       # said so plainly rather than inventing an answer, which is the behaviour
       # the kit is built on. Cached because building it takes minutes and its
       # version only moves when this file says so.
+      - name: A binary installer, so the decoder does not have to be compiled
+        uses: cargo-bins/cargo-binstall@v1.15.11
       - name: Cache the canonical decoder
         id: decoder-cache
         uses: actions/cache@v4
@@ -38,7 +40,22 @@ jobs:
           key: stellar-cli-30-${{ runner.os }}
       - name: Install the canonical decoder
         if: steps.decoder-cache.outputs.cache-hit != 'true'
-        run: cargo install --locked stellar-cli --version '^30'
+        # Prefer the published binary. Building from source takes about twenty
+        # minutes and failed outright: stellar-cli pulls in libdbus-sys for its
+        # keyring, which needs a system package no runner has by default. The
+        # fallback keeps a cold cache working if a release ever ships without a
+        # binary for this target, and installs that package first so it can.
+        run: |
+          set -o pipefail
+          if cargo binstall --no-confirm --locked stellar-cli --version '^30'; then
+            echo "installed the published binary"
+          else
+            echo "no published binary for this target; building from source"
+            sudo apt-get update
+            sudo apt-get install -y libdbus-1-dev pkg-config
+            cargo install --locked stellar-cli --version '^30'
+          fi
+          stellar version
       - name: Every JavaScript file parses
         run: node scripts/check-syntax.mjs
       - name: Tests
@@ -178,6 +195,8 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: A binary installer, so the decoder does not have to be compiled
+        uses: cargo-bins/cargo-binstall@v1.15.11
       - name: Cache the canonical decoder
         id: decoder-cache
         uses: actions/cache@v4
@@ -186,7 +205,22 @@ jobs:
           key: stellar-cli-30-${{ runner.os }}
       - name: Install the canonical decoder
         if: steps.decoder-cache.outputs.cache-hit != 'true'
-        run: cargo install --locked stellar-cli --version '^30'
+        # Prefer the published binary. Building from source takes about twenty
+        # minutes and failed outright: stellar-cli pulls in libdbus-sys for its
+        # keyring, which needs a system package no runner has by default. The
+        # fallback keeps a cold cache working if a release ever ships without a
+        # binary for this target, and installs that package first so it can.
+        run: |
+          set -o pipefail
+          if cargo binstall --no-confirm --locked stellar-cli --version '^30'; then
+            echo "installed the published binary"
+          else
+            echo "no published binary for this target; building from source"
+            sudo apt-get update
+            sudo apt-get install -y libdbus-1-dev pkg-config
+            cargo install --locked stellar-cli --version '^30'
+          fi
+          stellar version
       - name: Do the findings still hold on the public network
         run: node crosscheck/run.mjs
       - uses: actions/upload-artifact@v4
