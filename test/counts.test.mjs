@@ -179,3 +179,45 @@ test('published text carries no em dash', async () => {
   }
   assert.deepEqual(guilty, [], `em dash in: ${guilty.join(', ')}`);
 });
+
+/**
+ * The ledger evidence the README prints must match the record on disk.
+ *
+ * The README names the contract, the result hash, the ledger and two fixture
+ * transactions, so that somebody can check the claim without running anything.
+ * Hard-coded facts go stale: a later run that re-attests would leave the
+ * README pointing a reader at a hash the ledger no longer holds, which is
+ * worse than printing nothing, because it invites a check that fails.
+ */
+test('the README ledger evidence matches the attestation and the fixtures', async () => {
+  const readme = await fs.readFile(path.join(root, 'README.md'), 'utf8');
+  const attestation = JSON.parse(
+    await fs.readFile(path.join(root, 'corpus', 'attestation.json'), 'utf8'),
+  );
+
+  assert.ok(readme.includes(attestation.contract), 'the README names another contract');
+  assert.ok(readme.includes(attestation.result_hash), 'the README prints a stale result hash');
+  assert.ok(
+    readme.includes(String(attestation.ledger)),
+    `the README does not name ledger ${attestation.ledger}`,
+  );
+
+  for (const shape of ['D7', 'G6']) {
+    const fixture = JSON.parse(
+      await fs.readFile(path.join(root, 'corpus', 'fixtures', `${shape}.json`), 'utf8'),
+    );
+    const hashes = (fixture.transactions ?? []).map((t) => t.hash).filter(Boolean);
+    assert.ok(hashes.length, `${shape} carries no transaction hash`);
+    assert.ok(
+      hashes.some((h) => readme.includes(h)),
+      `the README cites a transaction ${shape} was not captured from`,
+    );
+  }
+
+  const result = JSON.parse(await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8'));
+  assert.equal(
+    result.result_hash,
+    attestation.result_hash,
+    'the attested hash and the latest run disagree; re-attest or stop citing it',
+  );
+});

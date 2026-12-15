@@ -11,6 +11,33 @@ A conformance test kit for software that reads the Stellar ledger.
 [Reporting what this kit finds](SECURITY.md) &middot;
 [What this does not do](corpus/limits.json)
 
+## On the ledger
+
+Everything below is checkable by somebody who has never run this kit, with no account and no
+key, which is the point: a conformance claim nobody can check is a claim nobody should accept.
+
+| What | Where |
+| --- | --- |
+| The attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
+| The run it holds | result hash `a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f`, written at ledger 6260767, 2026-12-15T09:38:08Z |
+| A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer that shape D7 is built from |
+| Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the Stellar Asset Contract `trust()` call behind shape G6 |
+
+Every one of the 54 shapes carries the hash of the transaction it was captured from, listed in
+[the corpus page](docs/corpus.md), and each of those is a real transaction on testnet rather
+than a constructed example. The contract refuses to overwrite a run id it already holds, so the
+figures on the report page either match what the ledger recorded or the page says they do not.
+
+To check the record yourself:
+
+```
+READBACK_ATTEST_READER=<any G... address> npm run verify
+```
+
+That read is simulated rather than submitted. It spends nothing, signs nothing, and needs no
+key. What it proves is narrow and worth stating plainly: that these figures have not been
+edited since that ledger closed, not that they are right.
+
 Indexers, wallet backends, accounting systems and block explorers all answer questions about
 the ledger. Most of them are tested against the transactions they expect. Readback tests them
 against the ones they do not: 54 rare but entirely valid transaction shapes, each captured from
