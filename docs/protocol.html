@@ -585,6 +585,7 @@
       <div class="plabel">what it rests on</div>
       <a href="corpus.html"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 51 shapes, and what each asks</em></span></a>
       <a href="coverage.html"><i class="dot" aria-hidden="true"></i><span class="pl">coverage<em class="pn">what it reaches, and what it misses</em></span></a>
+      <a href="manifest.html"><i class="dot" aria-hidden="true"></i><span class="pl">manifest<em class="pn">per protocol change</em></span></a>
       <a href="protocol.html" aria-current="page"><i class="dot" aria-hidden="true"></i><span class="pl">protocol diff<em class="pn">what the last protocol added</em></span></a>
       <a href="linter.html"><i class="dot" aria-hidden="true"></i><span class="pl">linter<em class="pn">what it found, and got wrong</em></span></a>
       <a href="sightings-catalogue.html"><i class="dot" aria-hidden="true"></i><span class="pl">sightings<em class="pn">the 18 the RFP names</em></span></a>
@@ -596,7 +597,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 00:01:42Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 00:14:00Z</div>
     <div class="srow"><i class="dot"></i>c9dbb9eb44fd4506&hellip;</div>
   </div>
 </aside>
@@ -604,12 +605,12 @@
 
 <h1>What v30.0 added</h1>
 <p>Union arms declared in the XDR at v28.0, against the schema this corpus is built on. A corpus is a photograph; this is how it finds out what moved.</p>
-<div class="twrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>from</td><td>v28.0</td></tr><tr><td>to</td><td>v30.0</td></tr><tr><td>arms before</td><td>581</td></tr><tr><td>arms after</td><td>583</td></tr><tr><td>added</td><td>2</td></tr><tr><td>added and reachable from a transaction</td><td>2</td></tr><tr><td>of those, reached by this corpus</td><td>0</td></tr></tbody></table></div>
+<div class="twrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>from</td><td>v28.0</td></tr><tr><td>to</td><td>v30.0</td></tr><tr><td>arms before</td><td>581</td></tr><tr><td>arms after</td><td>583</td></tr><tr><td>added</td><td>2</td></tr><tr><td>added and reachable from a transaction</td><td>2</td></tr><tr><td>of those, reached by this corpus</td><td>1</td></tr></tbody></table></div>
 <h2>Where the denominator comes from</h2>
 <p>Every coverage number this project publishes is computed from the <code>.x</code> files vendored in <code>schema-xdr/</code>. Against <code>v30.0</code>:</p>
 <p>every file is present and byte for byte identical.</p>
 <h2>Arms added, and whether anything here meets them</h2>
-<div class="twrap"><table><thead><tr><th>arm</th><th>carries</th><th>reached</th></tr></thead><tbody><tr><td><code>Stellar-ledger.x:anonymous(StellarValueType)::STELLAR_VALUE_SIGNED_MS</code></td><td>void</td><td>no</td></tr><tr><td><code>Stellar-ledger.x:anonymous(StellarValueType)::STELLAR_VALUE_EMPTY_TX_SET_MS</code></td><td>void</td><td>no</td></tr></tbody></table></div>
+<div class="twrap"><table><thead><tr><th>arm</th><th>carries</th><th>reached</th></tr></thead><tbody><tr><td><code>Stellar-ledger.x:anonymous(StellarValueType)::STELLAR_VALUE_SIGNED_MS</code></td><td>void</td><td>yes</td></tr><tr><td><code>Stellar-ledger.x:anonymous(StellarValueType)::STELLAR_VALUE_EMPTY_TX_SET_MS</code></td><td>void</td><td>no</td></tr></tbody></table></div>
 <p>An arm nothing reaches is a shape this corpus could be given. It is not a defect in anybody&#39;s software, and it will not become one until somebody measures it.</p>
     </main>
   </div>

@@ -119,6 +119,7 @@ const PAGES = [
   ['linter.md', 'The linter, and what it got wrong'],
   ['corpus.md', 'The corpus'],
   ['coverage.md', 'Coverage'],
+  ['manifest.md', 'Manifest'],
   ['security.md', 'Reporting what this kit finds'],
 ];
 for (const [file, title] of PAGES) {

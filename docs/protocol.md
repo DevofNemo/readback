@@ -11,7 +11,7 @@ built on. A corpus is a photograph; this is how it finds out what moved.
 | arms after | 583 |
 | added | 2 |
 | added and reachable from a transaction | 2 |
-| of those, reached by this corpus | 0 |
+| of those, reached by this corpus | 1 |
 
 ## Where the denominator comes from
 
@@ -24,7 +24,7 @@ every file is present and byte for byte identical.
 
 | arm | carries | reached |
 | --- | --- | --- |
-| `Stellar-ledger.x:anonymous(StellarValueType)::STELLAR_VALUE_SIGNED_MS` | void | no |
+| `Stellar-ledger.x:anonymous(StellarValueType)::STELLAR_VALUE_SIGNED_MS` | void | yes |
 | `Stellar-ledger.x:anonymous(StellarValueType)::STELLAR_VALUE_EMPTY_TX_SET_MS` | void | no |
 
 An arm nothing reaches is a shape this corpus could be given. It is not a defect

@@ -33,10 +33,10 @@ Stellar's own protocol repository by hand.
 
 ## XDR union arms
 
-**115 of 493** arms that a
+**221 of 493** arms that a
 transaction corpus could reach are reached by at least one fixture.
 Across every XDR definition in the protocol, including the ones no corpus of transactions
-can reach, it is 121 of 583.
+can reach, it is 240 of 583.
 
 A union arm is a case in an XDR union: a payment operation, a pool-share trustline, a muxed
 account. Most readers break on an arm they have never seen, so the arms a corpus never

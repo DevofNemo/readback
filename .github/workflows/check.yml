@@ -30,6 +30,8 @@ jobs:
         run: node scripts/check-corpus.mjs
       - name: A run, offline, against the frozen corpus
         run: node src/cli.mjs run --subject js-sdk
+      - name: Coverage, and the per-change manifest it feeds
+        run: node scripts/coverage.mjs && node scripts/manifest.mjs
       - name: The published pages
         run: node src/cli.mjs report && node scripts/build-docs.mjs
       # Installed without saving, so that a browser automation library does

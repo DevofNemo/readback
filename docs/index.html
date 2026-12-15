@@ -585,6 +585,7 @@
       <div class="plabel">what it rests on</div>
       <a href="corpus.html"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 51 shapes, and what each asks</em></span></a>
       <a href="coverage.html"><i class="dot" aria-hidden="true"></i><span class="pl">coverage<em class="pn">what it reaches, and what it misses</em></span></a>
+      <a href="manifest.html"><i class="dot" aria-hidden="true"></i><span class="pl">manifest<em class="pn">per protocol change</em></span></a>
       <a href="protocol.html"><i class="dot" aria-hidden="true"></i><span class="pl">protocol diff<em class="pn">what the last protocol added</em></span></a>
       <a href="linter.html"><i class="dot" aria-hidden="true"></i><span class="pl">linter<em class="pn">what it found, and got wrong</em></span></a>
       <a href="sightings-catalogue.html"><i class="dot" aria-hidden="true"></i><span class="pl">sightings<em class="pn">the 18 the RFP names</em></span></a>
@@ -596,7 +597,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 00:01:42Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 00:14:00Z</div>
     <div class="srow"><i class="dot"></i>c9dbb9eb44fd4506&hellip;</div>
   </div>
 </aside>
@@ -612,7 +613,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 00:01:42Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 00:14:00Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -741,7 +742,7 @@
 <div class="l req"><span class="ix">122</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">123</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">124</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">51 shapes &times; 6 subjects &middot; 124 measured in 5.458s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 120 &middot; wrong 4 &middot; crashed 0 &middot; not covered 182</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result c9dbb9eb44fd45062ee94823601d70f89374f3aa53310c4c00a22fc1349e0868</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">51 shapes &times; 6 subjects &middot; 124 measured in 5.805s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 120 &middot; wrong 4 &middot; crashed 0 &middot; not covered 182</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result c9dbb9eb44fd45062ee94823601d70f89374f3aa53310c4c00a22fc1349e0868</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -790,7 +791,7 @@ reaches each cell.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">4</span>
        <span class="s">120 agreed, 0 crashed, 182 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-15 00:01:48Z</span></div>
+       <span class="s">2026-12-15 00:14:05Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1160,7 +1161,7 @@ reaches each cell.</p>
 <p>
   First, both networks are served by the same software. Each Horizon deployment publishes the
   commit it was built from at its own root, and on
-  2026-12-14 they reported this:
+  2026-12-15 they reported this:
 </p>
 <div class="mwrap">
 <table class="matrix">
@@ -1246,7 +1247,7 @@ reaches each cell.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-one exist because somebody built them on purpose.
-  Measured 2026-12-14T23:45:49Z against the public network with
+  Measured 2026-12-15T00:13:58Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1432,9 +1433,9 @@ reaches each cell.</p>
 <div class="finding">
   <div class="top">
     <span class="fid">linter-residual</span>
-    <span class="ftitle">Most of the linter&#39;s findings are correct code</span>
+    <span class="ftitle">The linter still reports correct code, though less of it</span>
   </div>
-  <p>The unvalidated-field check reads one function at a time with no type information, so it cannot see a guard established by a caller, and on a real indexer most of what it reports is exactly that. Each finding says so in its own words. Three corrections and what they cost are published rather than hidden.</p>
+  <p>The unvalidated-field check has no type information, so it reasons about where a union arm was established from the shape of the code alone. It now follows a call site: when every call of a function sits inside a switch case naming the arm that function reads, the arm is established and the finding is dropped, and the same applies when the read is already inside such a branch. On stellar/wallet-backend that took it from 27 findings to 18, and the nine it stopped reporting were all correct dispatch tables. The remaining 18 are mostly a pattern it still cannot see: an arm established by a value coming back from a helper that filters on type, or by a validation the surrounding comment names but the code does not. Each finding says what would settle it. Suppression never rests on the shape of a dispatch alone: the case has to name the arm being read, so a dispatch table whose branches and reads are swapped, which is an easy mistake and a hard one to see on review, is still reported. There is a test fixture for exactly that.</p>
   <dl><dt>check it</dt><dd><a href="linter.html">linter.html</a></dd></dl>
 </div>
 <div class="finding">

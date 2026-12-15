@@ -1,0 +1,1889 @@
+{
+  "corpus_digest": "5f4c92b9e73deed9",
+  "generated_from": "corpus/caps.json, corpus/shapes.json, corpus/fixtures, out/coverage.json",
+  "schema": "schema-xdr, pinned to the release scripts/protocol-diff.mjs verifies",
+  "changes": {
+    "CAP-15": {
+      "title": "Fee-bump transactions",
+      "why_it_matters": "a transaction can be paid for by an account that did not sign it, so attributing the fee to the signer is wrong",
+      "shapes": [
+        "A4",
+        "H2",
+        "H5",
+        "X1"
+      ],
+      "arms_attributed": 2,
+      "arms_reached": [
+        "Stellar-transaction.x:TransactionEnvelope::ENVELOPE_TYPE_TX_FEE_BUMP",
+        "Stellar-transaction.x:anonymous(TransactionResultCode)::txFEE_BUMP_INNER_SUCCESS"
+      ],
+      "arms_not_reached": [],
+      "arms_not_observable": [],
+      "gap": null
+    },
+    "CAP-18": {
+      "title": "Fine-grained control of authorization",
+      "why_it_matters": "a trustline can be authorized only to maintain liabilities, which is neither authorized nor unauthorized",
+      "shapes": [
+        "D1",
+        "D4"
+      ],
+      "arms_attributed": 0,
+      "arms_reached": [],
+      "arms_not_reached": [],
+      "arms_not_observable": [],
+      "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
+    },
+    "CAP-21": {
+      "title": "Generalized transaction preconditions",
+      "why_it_matters": "a transaction can carry time, ledger, sequence-age and signer preconditions that a reader showing only a time bound will not report",
+      "shapes": [
+        "F2"
+      ],
+      "arms_attributed": 1,
+      "arms_reached": [
+        "Stellar-transaction.x:Preconditions::PRECOND_V2"
+      ],
+      "arms_not_reached": [],
+      "arms_not_observable": [],
+      "gap": null
+    },
+    "CAP-23": {
+      "title": "Two-part payments with claimable balances",
+      "why_it_matters": "value can sit in a balance entry owned by nobody, with a predicate tree deciding who may claim it and when",
+      "shapes": [
+        "E3",
+        "E4",
+        "E5",
+        "H6",
+        "X4"
+      ],
+      "arms_attributed": 3,
+      "arms_reached": [
+        "Stellar-ledger-entries.x:LedgerKey::CLAIMABLE_BALANCE",
+        "Stellar-transaction.x:anonymous(OperationType)::CREATE_CLAIMABLE_BALANCE",
+        "Stellar-transaction.x:anonymous(OperationType)::CLAIM_CLAIMABLE_BALANCE"
+      ],
+      "arms_not_reached": [],
+      "arms_not_observable": [],
+      "gap": null
+    },
+    "CAP-27": {
+      "title": "First-class multiplexed accounts",
+      "why_it_matters": "one Stellar account can address many users, and a reader that reduces the address to its base loses which user was paid",
+      "shapes": [
+        "A1",
+        "A5",
+        "X1",
+        "X3"
+      ],
+      "arms_attributed": 0,
+      "arms_reached": [],
+      "arms_not_reached": [],
+      "arms_not_observable": [
+        {
+          "arm": "Stellar-transaction.x:MuxedAccount::KEY_TYPE_MUXED_ED25519",
+          "why": "the canonical decoder renders a muxed account as an M-strkey string rather than a keyed union, so no key in its output names this arm and a name-based match cannot see it. The shapes beside this change exercise it on the ledger regardless."
+        }
+      ],
+      "gap": "the arms this change introduced are rendered as strkey strings by the canonical decoder, so arm coverage cannot see them either way; this is a limit of the measurement and not a gap in the corpus, and the shapes above exercise the change on the ledger regardless"
+    },
+    "CAP-33": {
+      "title": "Sponsored reserves",
+      "why_it_matters": "the account that owns an entry and the account that paid its reserve can be different, and only one of them is visible on the entry itself",
+      "shapes": [
+        "E1",
+        "E2",
+        "E6",
+        "X2"
+      ],
+      "arms_attributed": 3,
+      "arms_reached": [
+        "Stellar-transaction.x:anonymous(OperationType)::BEGIN_SPONSORING_FUTURE_RESERVES",
+        "Stellar-transaction.x:anonymous(OperationType)::END_SPONSORING_FUTURE_RESERVES",
+        "Stellar-transaction.x:anonymous(OperationType)::REVOKE_SPONSORSHIP"
+      ],
+      "arms_not_reached": [],
+      "arms_not_observable": [],
+      "gap": null
+    },
+    "CAP-35": {
+      "title": "Asset clawback",
+      "why_it_matters": "an issuer can remove value from a holder with no transfer, so a balance can fall with nothing received anywhere",
+      "shapes": [
+        "D2",
+        "D3",
+        "X2",
+        "X4"
+      ],
+      "arms_attributed": 3,
+      "arms_reached": [
+        "Stellar-transaction.x:anonymous(OperationType)::CLAWBACK",
+        "Stellar-transaction.x:anonymous(OperationType)::CLAWBACK_CLAIMABLE_BALANCE",
+        "Stellar-transaction.x:anonymous(OperationType)::SET_TRUST_LINE_FLAGS"
+      ],
+      "arms_not_reached": [],
+      "arms_not_observable": [],
+      "gap": null
+    },
+    "CAP-38": {
+      "title": "Automated market makers",
+      "why_it_matters": "a payment can fill against a pool rather than an order book, and the trade has no counterparty account to name",
+      "shapes": [
+        "C4",
+        "D5",
+        "H3",
+        "H4",
+        "X3"
+      ],
+      "arms_attributed": 4,
+      "arms_reached": [
+        "Stellar-ledger-entries.x:LedgerKey::LIQUIDITY_POOL",
+        "Stellar-transaction.x:anonymous(OperationType)::LIQUIDITY_POOL_DEPOSIT",
+        "Stellar-transaction.x:ClaimAtom::CLAIM_ATOM_TYPE_LIQUIDITY_POOL"
+      ],
+      "arms_not_reached": [
+        "Stellar-transaction.x:anonymous(OperationType)::LIQUIDITY_POOL_WITHDRAW"
+      ],
+      "arms_not_observable": [],
+      "gap": "1 of 4 attributed arms are not reached by any shape"
+    },
+    "CAP-71": {
+      "title": "Soroban authorization with delegated signers",
+      "why_it_matters": "an authorization can name delegates alongside the address, so the signer and the authorizer are not the same field",
+      "shapes": [
+        "G5"
+      ],
+      "arms_attributed": 0,
+      "arms_reached": [],
+      "arms_not_reached": [],
+      "arms_not_observable": [],
+      "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
+    },
+    "CAP-73": {
+      "title": "Soroban state archival and restoration",
+      "why_it_matters": "an entry can be archived and restored, so an entry present now may have been absent at the ledger a reader is replaying",
+      "shapes": [
+        "G4"
+      ],
+      "arms_attributed": 0,
+      "arms_reached": [],
+      "arms_not_reached": [],
+      "arms_not_observable": [],
+      "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
+    },
+    "CAP-84": {
+      "title": "Multiplexed contract addresses",
+      "why_it_matters": "a contract address can carry a multiplexing id of its own, which a reader built for muxed accounts alone will not decode",
+      "shapes": [
+        "A2"
+      ],
+      "arms_attributed": 0,
+      "arms_reached": [],
+      "arms_not_reached": [],
+      "arms_not_observable": [
+        {
+          "arm": "Stellar-contract.x:SCAddress::SC_ADDRESS_TYPE_MUXED_CONTRACT",
+          "why": "rendered as a W-strkey string for the same reason as the muxed account above, and invisible to the same method."
+        }
+      ],
+      "gap": "the arms this change introduced are rendered as strkey strings by the canonical decoder, so arm coverage cannot see them either way; this is a limit of the measurement and not a gap in the corpus, and the shapes above exercise the change on the ledger regardless"
+    },
+    "CAP-88": {
+      "title": "Ledger close time in milliseconds",
+      "why_it_matters": "close time gained sub-second precision, and a reader truncating to seconds reports two ledgers as closing at the same instant",
+      "shapes": [
+        "F6"
+      ],
+      "arms_attributed": 0,
+      "arms_reached": [],
+      "arms_not_reached": [],
+      "arms_not_observable": [],
+      "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
+    },
+    "SAC": {
+      "title": "Stellar Asset Contract",
+      "why_it_matters": "the same asset is visible to the classic ledger and to the contract world at once, and the two views can disagree",
+      "shapes": [
+        "G1"
+      ],
+      "arms_attributed": 0,
+      "arms_reached": [],
+      "arms_not_reached": [],
+      "arms_not_observable": [],
+      "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
+    },
+    "SEP-41": {
+      "title": "Token interface",
+      "why_it_matters": "contract token movements are reported as events rather than operations, so a reader watching operations alone sees nothing move",
+      "shapes": [
+        "G3"
+      ],
+      "arms_attributed": 0,
+      "arms_reached": [],
+      "arms_not_reached": [],
+      "arms_not_observable": [],
+      "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
+    },
+    "Soroban": {
+      "title": "Smart contract invocation",
+      "why_it_matters": "value can move inside a host function call with no classic operation describing it",
+      "shapes": [
+        "F7",
+        "G2"
+      ],
+      "arms_attributed": 1,
+      "arms_reached": [
+        "Stellar-transaction.x:anonymous(OperationType)::INVOKE_HOST_FUNCTION"
+      ],
+      "arms_not_reached": [],
+      "arms_not_observable": [],
+      "gap": null
+    },
+    "core": {
+      "title": "Core protocol, no single change",
+      "why_it_matters": "the oldest and most used parts of the protocol, where a reader's mistakes are quietest because nobody thinks to test them",
+      "shapes": [
+        "A3",
+        "A6",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "D6",
+        "F1",
+        "F3",
+        "F4",
+        "F5",
+        "F8",
+        "H1"
+      ],
+      "arms_attributed": 0,
+      "arms_reached": [],
+      "arms_not_reached": [],
+      "arms_not_observable": [],
+      "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
+    }
+  },
+  "entries": [
+    {
+      "shape": "A1",
+      "group": "A",
+      "name": "Payment to a muxed account",
+      "question": "Which subaccount number does this payment name?",
+      "rests_on": [
+        "CAP-27"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "subaccount_id"
+      ],
+      "expected": {
+        "subaccount_id": "1234567890123456789",
+        "base_account": "GDGIQAG32QXQX7GZKQDYTWGUXZLPU7SGNFH3R5WV5VYDH5D7AQVO7F4E",
+        "destination_strkey": "MDGIQAG32QXQX7GZKQDYTWGUXZLPU7SGNFH3R5WV5VYDH5D7AQVO6EJCCD2H32MBCUSUE"
+      },
+      "located_at": "envelope.operations[0].body.payment.destination -> muxed_ed25519.id",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:12:19.516Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "7401c1061ac8740cdcdd2735ba77124fc2b9b5a211afd2eba47eb183a5744e5f",
+            "ledger": 6251817
+          }
+        ]
+      }
+    },
+    {
+      "shape": "A2",
+      "group": "A",
+      "name": "Transfer to a muxed contract address",
+      "question": "Which multiplexing identifier does this transfer name?",
+      "rests_on": [
+        "CAP-84"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "multiplexing_id"
+      ],
+      "expected": {
+        "multiplexing_id": "7654321",
+        "base_contract": "CDAJX2KLNK3WTKFTIJ2BE4BX32GRTSOQTMLUYFPQFWNVD5437RYJLVF7",
+        "destination_strkey": "WDAJX2KLNK3WTKFTIJ2BE4BX32GRTSOQTMLUYFPQFWNVD5437RYJKAAAAAAAA5GLWECA4"
+      },
+      "located_at": "envelope.operations[0].body.invoke_host_function.host_function.invoke_contract.args[1].address -> muxed_contract.id",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:51:43.959Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4",
+            "ledger": 6252290
+          }
+        ]
+      }
+    },
+    {
+      "shape": "A3",
+      "group": "A",
+      "name": "Operation source differs from transaction source",
+      "question": "Which account performed the payment in this transaction?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "operation_sources"
+      ],
+      "expected": {
+        "transaction_source": "GCYXPJFRNJP47HDZU3Y4RAI3O34D4MAJK6XIHVPMAJIMPNA52YSB7R57",
+        "operation_sources": [
+          {
+            "index": 1,
+            "source": "GCGPN4QN5Y4O6Z6UMCWVXJJLT6GP3K3EUDJMEGG5RZDGOBB7SJL23524"
+          }
+        ]
+      },
+      "located_at": "envelope.operations[0].source_account, which is not the transaction source",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:12:39.383Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40",
+            "ledger": 6251821
+          }
+        ]
+      }
+    },
+    {
+      "shape": "A4",
+      "group": "A",
+      "name": "Fee paid by a different account",
+      "question": "Which hash identifies this transaction, and which account paid its fee?",
+      "rests_on": [
+        "CAP-15"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "identity_hash",
+        "fee_paid_by"
+      ],
+      "expected": {
+        "identity_hash": "9f99c5c9078125650ed95ddf365931a6c3a4ba86dece9c8a3a00a9b669198afb",
+        "fee_paid_by": "GDILY54225B4JYKABVUOAQJSFNHV5YL4JBRUJ4C7PS3BYDIZI53U2K5V",
+        "inner_source": "GDCJAWEW3WVJMLTYX6UGYPHTK2FPNWER4XHZMDP3UYPUTI4K7GRKADO3"
+      },
+      "located_at": "envelope.tx_fee_bump.tx.inner_tx hash for identity, fee_source for the payer",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:12:59.514Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "77bcf07e2130cef68535e2a38a2a19155b2ac73ed26a8682d88d4534f25a3f51",
+            "ledger": 6251825
+          },
+          {
+            "hash": "9f99c5c9078125650ed95ddf365931a6c3a4ba86dece9c8a3a00a9b669198afb",
+            "ledger": 6251825
+          }
+        ]
+      }
+    },
+    {
+      "shape": "A5",
+      "group": "A",
+      "name": "Account merge into a muxed account",
+      "question": "Which subaccount received the merged balance?",
+      "rests_on": [
+        "CAP-27"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "subaccount_id"
+      ],
+      "expected": {
+        "subaccount_id": "987654321",
+        "base_account": "GDYOVAMST7BSPNE62GQFPINHOJJXE3H6LJUCT6X3UR5NEPVNPVIVNJT2"
+      },
+      "located_at": "envelope.operations[0].body.destination -> muxed_ed25519.id",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:13:14.034Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "e98827ff289dceeb88de85268bbbab03e2f804149daa9525c88b475ae0339cac",
+            "ledger": 6251828
+          }
+        ]
+      }
+    },
+    {
+      "shape": "A6",
+      "group": "A",
+      "name": "Transaction signed by a non-source signer",
+      "question": "Which account owns the action in this transaction?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "medium",
+      "fields_asked_for": [
+        "action_owner"
+      ],
+      "expected": {
+        "action_owner": "GAIKHAWGUIJZ2X5CUVVMHCTJC2HZ2UC64WSI4KXB7T3RM2TFVXSRA3ZQ",
+        "signature_count": 1,
+        "signature_hint": "ecb02ba5"
+      },
+      "located_at": "envelope.tx.source_account, independent of which key signed",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:13:39.122Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "92ef2ea8c3fda2bdecde2392687258d8450b0d989c9169f9e44aa09b34943ca5",
+            "ledger": 6251833
+          }
+        ]
+      }
+    },
+    {
+      "shape": "B1",
+      "group": "B",
+      "name": "Maximum amount",
+      "question": "What exact amount did this payment move?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "critical",
+      "fields_asked_for": [
+        "stroops"
+      ],
+      "expected": {
+        "stroops": "9223372036854775807",
+        "units": "922337203685.4775807"
+      },
+      "located_at": "envelope.operations[0].body.payment.amount, an int64 count of stroops",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:07:18.980Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "8f041cdc6ba34cb30d400bf1738afa6a659d756b1b540fea46a4797337949c70",
+            "ledger": 6251757
+          }
+        ]
+      }
+    },
+    {
+      "shape": "B2",
+      "group": "B",
+      "name": "A single stroop",
+      "question": "What exact amount did this payment move?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "stroops"
+      ],
+      "expected": {
+        "stroops": "1",
+        "units": "0.0000001"
+      },
+      "located_at": "envelope.operations[0].body.payment.amount, an int64 count of stroops",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:07:34.500Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "c20d1d0d12107f112c83695d48b293cc53c8c3eaaaa6e2060ebd256ddc16eadb",
+            "ledger": 6251760
+          }
+        ]
+      }
+    },
+    {
+      "shape": "B3",
+      "group": "B",
+      "name": "Offer price as a large ratio",
+      "question": "What price was this offer placed at?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "price_n",
+        "price_d"
+      ],
+      "expected": {
+        "price_n": 2147483647,
+        "price_d": 2147483646
+      },
+      "located_at": "envelope.operations[0].body.manage_sell_offer.price -> {n, d} as a ratio",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:07:59.421Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "9ca347898aabeef279745537715b494715bf665ceb11c2689f80f31c496cb5fe",
+            "ledger": 6251765
+          }
+        ]
+      }
+    },
+    {
+      "shape": "B4",
+      "group": "B",
+      "name": "Path payment with a zero destination minimum",
+      "question": "What minimum did the sender accept for the destination?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "medium",
+      "fields_asked_for": [
+        "dest_min_stroops"
+      ],
+      "expected": {
+        "dest_min_stroops": "1"
+      },
+      "located_at": "envelope.operations[0].body.path_payment_strict_send.dest_min",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:08:14.387Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
+            "ledger": 6251768
+          }
+        ]
+      }
+    },
+    {
+      "shape": "B5",
+      "group": "B",
+      "name": "Multi-operation transaction whose total overflows",
+      "question": "What total amount moved across this transaction's operations?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "critical",
+      "fields_asked_for": [
+        "total_stroops"
+      ],
+      "expected": {
+        "operation_count": 100,
+        "total_stroops": "18446744073709551600",
+        "int64_max": "9223372036854775807",
+        "excess_stroops": "9223372036854775793"
+      },
+      "located_at": "sum of envelope.operations[].body.payment.amount, which exceeds int64",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T22:06:29.443Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "d0d37b03dc8b255fdf0c1ac94b21f9dfd5a77a9d0f92d01dbdb9a9ee759d88bf",
+            "ledger": 6252467
+          }
+        ]
+      }
+    },
+    {
+      "shape": "C1",
+      "group": "C",
+      "name": "Five-character asset code",
+      "question": "Which asset did this payment move?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "asset_code",
+        "issuer"
+      ],
+      "expected": {
+        "asset_code": "SHARE",
+        "issuer": "GDZI2IIHO3SIKVKTRDWUC5YTWR3MNEK276WXZXBAWOFES647MKFLGONW",
+        "code_type": "credit_alphanum12"
+      },
+      "located_at": "envelope.operations[0].body.payment.asset -> credit_alphanum12 {asset_code, issuer}",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:17:39.003Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "087470f90ff46866990a85ee60b462298f0817372c968d7f12caaa0942a3d56a",
+            "ledger": 6251881
+          }
+        ]
+      }
+    },
+    {
+      "shape": "C2",
+      "group": "C",
+      "name": "Issued asset whose code is XLM",
+      "question": "Which asset did this payment move, and is it the native asset?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "critical",
+      "fields_asked_for": [
+        "asset_code",
+        "is_native"
+      ],
+      "expected": {
+        "asset_code": "XLM",
+        "issuer": "GDVND3BEU2LH7FR3PG76DBBUREDZVXZKNQJZCAFEFUQPG4ZNOWERBJMA",
+        "is_native": false
+      },
+      "located_at": "envelope.operations[0].body.payment.asset -> credit_alphanum4 with code XLM and an issuer",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:18:14.417Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b",
+            "ledger": 6251888
+          }
+        ]
+      }
+    },
+    {
+      "shape": "C3",
+      "group": "C",
+      "name": "Two assets with the same code in one transaction",
+      "question": "How many distinct assets does this transaction touch?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "critical",
+      "fields_asked_for": [
+        "distinct_assets"
+      ],
+      "expected": {
+        "distinct_assets": [
+          "USD:GB22TRS2V5ZT6DHS7Q2K76SDIXRAKCGZ4GQAS5CFDESUNF634JYMLKFW",
+          "USD:GAPGYTZU3YM5RUDFPKTOEPG2ZXI3YYFHUV4U5Q2ARGAAEBAHI3SK4UAJ"
+        ],
+        "shared_code": "USD"
+      },
+      "located_at": "envelope.operations[].body.payment.asset, two codes equal, two issuers distinct",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:19:08.960Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "88cba5dab355dd0e61f293cee0b74745de85328c4dab1bb10c1fee7ca7df3c99",
+            "ledger": 6251899
+          }
+        ]
+      }
+    },
+    {
+      "shape": "C4",
+      "group": "C",
+      "name": "Pool share with no issuer",
+      "question": "Which asset does this trustline refer to, and who issues it?",
+      "rests_on": [
+        "CAP-38"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "asset_type"
+      ],
+      "expected": {
+        "asset_type": "pool_share",
+        "issuer": null,
+        "asset_a": null,
+        "asset_b": null
+      },
+      "located_at": "envelope.operations[0].body.change_trust.line -> pool_share, which carries no issuer",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:19:33.908Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2",
+            "ledger": 6251904
+          }
+        ]
+      }
+    },
+    {
+      "shape": "C5",
+      "group": "C",
+      "name": "Asset code of digits only",
+      "question": "Which asset code does this payment name?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "medium",
+      "fields_asked_for": [
+        "asset_codes"
+      ],
+      "expected": {
+        "asset_codes": [
+          "0042",
+          "42"
+        ]
+      },
+      "located_at": "envelope.operations[0].body.payment.asset.asset_code, as text and not a number",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:20:29.037Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7",
+            "ledger": 6251915
+          }
+        ]
+      }
+    },
+    {
+      "shape": "D1",
+      "group": "D",
+      "name": "Half-authorized trustline",
+      "question": "What authorization state does this trustline hold?",
+      "rests_on": [
+        "CAP-18"
+      ],
+      "severity_if_wrong": "critical",
+      "fields_asked_for": [
+        "state"
+      ],
+      "expected": {
+        "set_flags": 2,
+        "clear_flags": 1,
+        "state": "maintain_liabilities"
+      },
+      "located_at": "meta ledger entry changes -> trust_line.flags, three states not two",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:21:59.049Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6",
+            "ledger": 6251933
+          }
+        ]
+      }
+    },
+    {
+      "shape": "D2",
+      "group": "D",
+      "name": "Clawback",
+      "question": "Why did this balance fall, and was it a payment?",
+      "rests_on": [
+        "CAP-35"
+      ],
+      "severity_if_wrong": "critical",
+      "fields_asked_for": [
+        "amount_stroops",
+        "payment_present"
+      ],
+      "expected": {
+        "from": "GA6AZBQW6SK4YIWVDRKOV6EWLCJIDH7MHKO44SS2BZBR4K5ZIWVR2FWD",
+        "asset": "CLAWED:GDZTU57GT4UKI773AVTWHXAOXDW4RLB7QLJA64ZSQVNQ5SJX6DIC74XM",
+        "amount_stroops": "200000000",
+        "payment_present": false
+      },
+      "located_at": "envelope.operations[0].body.clawback, with no payment anywhere",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:22:34.399Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223",
+            "ledger": 6251940
+          }
+        ]
+      }
+    },
+    {
+      "shape": "D3",
+      "group": "D",
+      "name": "Clawback of a claimable balance",
+      "question": "What became of the set-aside balance?",
+      "rests_on": [
+        "CAP-35"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "balance_id",
+        "claimed"
+      ],
+      "expected": {
+        "balance_id": "BAAMWFOFNDLRJTELBXSHGZRSWW5MHTVSHMDQ7EGVANFIHDIH63OXFJSGYQ",
+        "claimed": false
+      },
+      "located_at": "envelope.operations[0].body.clawback_claimable_balance, destroyed unclaimed",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:23:19.028Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1",
+            "ledger": 6251949
+          }
+        ]
+      }
+    },
+    {
+      "shape": "D4",
+      "group": "D",
+      "name": "Authorization revoked while offers are open",
+      "question": "What happened to the account's open offers?",
+      "rests_on": [
+        "CAP-18"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "offers_removed"
+      ],
+      "expected": {
+        "operation_result": "success",
+        "offers_removed": 1,
+        "offers_named_in_result": 0
+      },
+      "located_at": "meta ledger entry changes -> offer entry removed; the operation result says only success",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:23:58.991Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "a5047418fcbfa077c361f313bce4a5ad7125df0e95d4c7bf21672d712de8ae80",
+            "ledger": 6251957
+          }
+        ]
+      }
+    },
+    {
+      "shape": "D5",
+      "group": "D",
+      "name": "Trustline that cannot be closed because a pool references it",
+      "question": "Can this zero-balance trustline be closed?",
+      "rests_on": [
+        "CAP-38"
+      ],
+      "severity_if_wrong": "medium",
+      "fields_asked_for": [
+        "closable"
+      ],
+      "expected": {
+        "operation_result": "change_trust_cannot_delete",
+        "closable": false
+      },
+      "located_at": "result.operations[0] -> change_trust_result: op_cannot_delete",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:25:59.482Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de",
+            "ledger": 6251981
+          }
+        ]
+      }
+    },
+    {
+      "shape": "D6",
+      "group": "D",
+      "name": "Trustline created and authorized in one transaction",
+      "question": "What states did this trustline pass through in this transaction?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "medium",
+      "fields_asked_for": [
+        "operation_order"
+      ],
+      "expected": {
+        "operation_order": [
+          "change_trust",
+          "set_trust_line_flags"
+        ],
+        "intermediate_state": "unauthorized between the two operations"
+      },
+      "located_at": "envelope.operations in order: change_trust then set_trust_line_flags",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:24:58.965Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66",
+            "ledger": 6251969
+          }
+        ]
+      }
+    },
+    {
+      "shape": "E1",
+      "group": "E",
+      "name": "Sponsored account creation",
+      "question": "Who owns this account and who paid its reserve?",
+      "rests_on": [
+        "CAP-33"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "owner",
+        "reserve_paid_by"
+      ],
+      "expected": {
+        "owner": "GD6WLENDPH2UXQ7SLS5BRGIMVMY4PBFM6HXPUQYQME5OEBJB52H5ROVM",
+        "reserve_paid_by": "GDL22UTKRPTLQJCOUGZOZUHRGAYAFAHLFI4SB3K7MTOEIEAZK47NYDK3",
+        "starting_balance": "0"
+      },
+      "located_at": "meta ledger entry changes -> account entry with a sponsoring id distinct from the owner",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:29:58.968Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7",
+            "ledger": 6252029
+          }
+        ]
+      }
+    },
+    {
+      "shape": "E2",
+      "group": "E",
+      "name": "Sponsorship revoked",
+      "question": "Why did the reserve move, and was there a payment?",
+      "rests_on": [
+        "CAP-33"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "payment_present"
+      ],
+      "expected": {
+        "revoked": "ledger_entry",
+        "payment_present": false
+      },
+      "located_at": "envelope.operations[0].body.revoke_sponsorship, with no payment",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:28:19.006Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de",
+            "ledger": 6252009
+          }
+        ]
+      }
+    },
+    {
+      "shape": "E3",
+      "group": "E",
+      "name": "Claimable balance with several claimants and time conditions",
+      "question": "Who may claim this balance and under what conditions?",
+      "rests_on": [
+        "CAP-23"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "claimant_count",
+        "predicates"
+      ],
+      "expected": {
+        "claimant_count": 2,
+        "predicates": [
+          "before_relative_time",
+          "not"
+        ],
+        "asset": "native",
+        "amount_stroops": "250000000"
+      },
+      "located_at": "envelope.operations[0].body.create_claimable_balance.claimants[].v0.predicate",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:28:38.988Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c",
+            "ledger": 6252013
+          }
+        ]
+      }
+    },
+    {
+      "shape": "E4",
+      "group": "E",
+      "name": "Claimable balance claimed by the second party",
+      "question": "Which party claimed this balance?",
+      "rests_on": [
+        "CAP-23"
+      ],
+      "severity_if_wrong": "medium",
+      "fields_asked_for": [
+        "balance_id"
+      ],
+      "expected": {
+        "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534"
+      },
+      "located_at": "envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by the second claimant",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:28:58.985Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d",
+            "ledger": 6252017
+          }
+        ]
+      }
+    },
+    {
+      "shape": "E5",
+      "group": "E",
+      "name": "Claimable balance with a nested predicate",
+      "question": "What condition governs this balance?",
+      "rests_on": [
+        "CAP-23"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "predicate_depth"
+      ],
+      "expected": {
+        "predicate_depth": 3,
+        "root": "and"
+      },
+      "located_at": "claimants[0].v0.predicate, a recursive tree of and/or/not",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:29:13.984Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999",
+            "ledger": 6252020
+          }
+        ]
+      }
+    },
+    {
+      "shape": "E6",
+      "group": "E",
+      "name": "Trustline whose sponsor is later removed",
+      "question": "Who holds this trustline's reserve now?",
+      "rests_on": [
+        "CAP-33"
+      ],
+      "severity_if_wrong": "medium",
+      "fields_asked_for": [
+        "revoked_entry"
+      ],
+      "expected": {
+        "revoked_entry": "trust_line",
+        "reserve_returns_to": "the trustline owner"
+      },
+      "located_at": "meta ledger entry changes -> trust_line entry sponsoring id, after revocation",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:29:39.009Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f",
+            "ledger": 6252025
+          }
+        ]
+      }
+    },
+    {
+      "shape": "F1",
+      "group": "F",
+      "name": "Failed transaction that still consumed a fee",
+      "question": "Did this transaction charge a fee, and did it succeed?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "critical",
+      "fields_asked_for": [
+        "succeeded",
+        "fee_charged_stroops"
+      ],
+      "expected": {
+        "succeeded": false,
+        "fee_charged_stroops": "100"
+      },
+      "located_at": "result.fee_charged together with result.result -> tx_failed",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:14:44.167Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340",
+            "ledger": 6251846
+          }
+        ]
+      }
+    },
+    {
+      "shape": "F2",
+      "group": "F",
+      "name": "Transaction with preconditions",
+      "question": "What preconditions did this transaction carry?",
+      "rests_on": [
+        "CAP-21"
+      ],
+      "severity_if_wrong": "medium",
+      "fields_asked_for": [
+        "min_seq_age",
+        "min_seq_ledger_gap",
+        "extra_signers"
+      ],
+      "expected": {
+        "form": "v2",
+        "min_seq_age": "0",
+        "min_seq_ledger_gap": 1,
+        "extra_signers": 1
+      },
+      "located_at": "envelope.tx.cond -> v2 {min_seq_age, min_seq_ledger_gap, extra_signers}",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:15:04.358Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478",
+            "ledger": 6251850
+          }
+        ]
+      }
+    },
+    {
+      "shape": "F3",
+      "group": "F",
+      "name": "Transaction with one hundred operations",
+      "question": "How many operations does this transaction contain?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "operation_count"
+      ],
+      "expected": {
+        "operation_count": 100,
+        "protocol_maximum": 100
+      },
+      "located_at": "length of envelope.tx.operations, the protocol maximum of one hundred",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:15:18.957Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "36452553698fec513c033af2ef4c1465309e59cf654b56311c38026b87d8830f",
+            "ledger": 6251853
+          }
+        ]
+      }
+    },
+    {
+      "shape": "F4",
+      "group": "F",
+      "name": "Sequence number with a large jump",
+      "question": "What is this account's sequence number after the operation?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "medium",
+      "fields_asked_for": [
+        "to"
+      ],
+      "expected": {
+        "from": "26851508469366785",
+        "to": "26851512469366784",
+        "gap": "3999999999"
+      },
+      "located_at": "envelope.operations[0].body.bump_sequence.bump_to, not contiguous with the previous value",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:15:29.336Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "d2366c31421fd032f5aaa447b300f45438c91f4a39d4c286c52600f52f3f6acf",
+            "ledger": 6251855
+          }
+        ]
+      }
+    },
+    {
+      "shape": "F5",
+      "group": "F",
+      "name": "Three distinct states of a memo",
+      "question": "Does this transaction carry a memo, and of what kind?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "states"
+      ],
+      "expected": {
+        "states": [
+          {
+            "hash": "525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375",
+            "kind": "none",
+            "value": null
+          },
+          {
+            "hash": "85bf86f34707253e90c73e44177754e45493ea784680a844f4f223c92a853b43",
+            "kind": "text",
+            "value": "readback"
+          },
+          {
+            "hash": "55b1b30d074942face0e53f4a61b623b89ed93686b12979658cbddfff126d2c0",
+            "kind": "hash",
+            "value": "abababababababababababababababababababababababababababababababab"
+          }
+        ]
+      },
+      "located_at": "envelope.tx.memo, where absent, empty text and a hash are three distinct states",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:15:54.720Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375",
+            "ledger": 6251858
+          },
+          {
+            "hash": "85bf86f34707253e90c73e44177754e45493ea784680a844f4f223c92a853b43",
+            "ledger": 6251859
+          },
+          {
+            "hash": "55b1b30d074942face0e53f4a61b623b89ed93686b12979658cbddfff126d2c0",
+            "ledger": 6251860
+          }
+        ]
+      }
+    },
+    {
+      "shape": "F6",
+      "group": "F",
+      "name": "Millisecond ledger close time",
+      "question": "At what time did the ledger holding this transaction close?",
+      "rests_on": [
+        "CAP-88"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "close_time_ms"
+      ],
+      "expected": {
+        "ledger": 6251858,
+        "close_time_ms": "1797282943250",
+        "close_time_seconds": "1797282943",
+        "ext_arm": "signed_ms"
+      },
+      "located_at": "ledger header scp_value.ext -> signed_ms.close_time_ms, in milliseconds",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:16:09.493Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d",
+            "ledger": 6251863
+          }
+        ]
+      }
+    },
+    {
+      "shape": "F7",
+      "group": "F",
+      "name": "Contract event with no matching operation",
+      "question": "Which transfers happened in this transaction?",
+      "rests_on": [
+        "Soroban"
+      ],
+      "severity_if_wrong": "critical",
+      "fields_asked_for": [
+        "transfer_events"
+      ],
+      "expected": {
+        "operation_kinds": [
+          "invoke_host_function"
+        ],
+        "transfer_events": 1,
+        "classic_payments": 0
+      },
+      "located_at": "meta contract events -> transfer, with no classic operation to match it",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:47:14.510Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56",
+            "ledger": 6252236
+          }
+        ]
+      }
+    },
+    {
+      "shape": "F8",
+      "group": "F",
+      "name": "Data entry that is not text",
+      "question": "What value does this data entry hold?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "medium",
+      "fields_asked_for": [
+        "bytes_hex"
+      ],
+      "expected": {
+        "bytes_hex": "fffe0080c0afeda080",
+        "byte_length": 9,
+        "is_valid_text": false
+      },
+      "located_at": "envelope.operations[0].body.manage_data.data_value, raw bytes and not text",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:16:19.333Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a",
+            "ledger": 6251865
+          }
+        ]
+      }
+    },
+    {
+      "shape": "G1",
+      "group": "G",
+      "name": "One asset moving in both worlds",
+      "question": "What is this asset's total movement across both worlds?",
+      "rests_on": [
+        "SAC"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "transfer_events"
+      ],
+      "expected": {
+        "operation_kinds": [
+          "invoke_host_function"
+        ],
+        "transfer_events": 1,
+        "event_names": [
+          "fee",
+          "transfer"
+        ]
+      },
+      "located_at": "classic payment operations and contract transfer events for the same asset",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:47:53.902Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
+            "ledger": 6252244
+          }
+        ]
+      }
+    },
+    {
+      "shape": "G2",
+      "group": "G",
+      "name": "Contract transfer made on behalf of another account",
+      "question": "Which account authorized this contract transfer?",
+      "rests_on": [
+        "Soroban"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "authorized_by"
+      ],
+      "expected": {
+        "authorized_by": "GD2V3IDH23KAZ4HO5R3CUAB7LKTULIFI7GAEEKIO567FRR7QOYD37XQM",
+        "transaction_sent_by": "GCKGWAQKSL7JXUOZ5NCBLDJ7PMBEIKNU33VQS2XUUG6KBV3564M3GHD4",
+        "credentials_arm": "address_v2"
+      },
+      "located_at": "envelope.operations[0].body.invoke_host_function.auth[0].credentials -> address_v2.address",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:52:29.810Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252",
+            "ledger": 6252299
+          }
+        ]
+      }
+    },
+    {
+      "shape": "G3",
+      "group": "G",
+      "name": "Contract amount above the classic maximum",
+      "question": "What amount did this contract transfer move?",
+      "rests_on": [
+        "SEP-41"
+      ],
+      "severity_if_wrong": "critical",
+      "fields_asked_for": [
+        "amount"
+      ],
+      "expected": {
+        "amount": "9223372036854776807",
+        "int64_max": "9223372036854775807",
+        "width": "i128"
+      },
+      "located_at": "invoke_contract.args[2] as i128, above the int64 ceiling",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:50:19.440Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a",
+            "ledger": 6252273
+          }
+        ]
+      }
+    },
+    {
+      "shape": "G4",
+      "group": "G",
+      "name": "Balance created with no classic operation",
+      "question": "Where did this balance come from?",
+      "rests_on": [
+        "CAP-73"
+      ],
+      "severity_if_wrong": "critical",
+      "fields_asked_for": [
+        "entries_created"
+      ],
+      "expected": {
+        "operation_kinds": [
+          "invoke_host_function"
+        ],
+        "entries_created": 1,
+        "classic_setup_operations": 0
+      },
+      "located_at": "meta ledger entry changes -> an account entry created, with no classic operation",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:48:04.005Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db",
+            "ledger": 6252246
+          }
+        ]
+      }
+    },
+    {
+      "shape": "G5",
+      "group": "G",
+      "name": "Delegated authentication",
+      "question": "Which address granted the authorization for this transfer?",
+      "rests_on": [
+        "CAP-71"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "authorized_by",
+        "delegates"
+      ],
+      "expected": {
+        "authorized_by": "GBU7JLHTOW4BCPNLZ2LE3FBZTSVWJY5QVTZVVUXD5IBU3HGHVXKMO2RM",
+        "own_signature": "void",
+        "delegates": [
+          {
+            "address": "GD4MALJXGAIGWU3LM3B4OFCI2QT3HWEXRBZJ7MFJI4T2SKDCE5CAB4JU",
+            "signature": "void",
+            "nested": []
+          }
+        ]
+      },
+      "located_at": "auth[0].credentials -> address_with_delegates, the account plus its recursive delegate list",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T22:00:14.758Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75",
+            "ledger": 6252392
+          }
+        ]
+      }
+    },
+    {
+      "shape": "H1",
+      "group": "H",
+      "name": "Merge amount lives only in the result",
+      "question": "How much was transferred by this account merge?",
+      "rests_on": [
+        "core"
+      ],
+      "severity_if_wrong": "critical",
+      "fields_asked_for": [
+        "amount_stroops"
+      ],
+      "expected": {
+        "amount_stroops": "99999999900",
+        "present_on_operation": false
+      },
+      "located_at": "result.tx_success[0].op_inner.account_merge.success, an int64 of stroops",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:32:09.070Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c",
+            "ledger": 6252055
+          }
+        ]
+      }
+    },
+    {
+      "shape": "H2",
+      "group": "H",
+      "name": "Inner result fee is always zero",
+      "question": "What fee did the inner transaction pay?",
+      "rests_on": [
+        "CAP-15"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "inner_fee_charged"
+      ],
+      "expected": {
+        "inner_fee_charged": "0",
+        "outer_fee_charged": "200",
+        "meaning": "the inner field is a placeholder kept for binary compatibility"
+      },
+      "located_at": "result.tx_fee_bump_inner_success.result.fee_charged, defined by the specification as always zero",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:32:29.429Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed",
+            "ledger": 6252059
+          }
+        ]
+      }
+    },
+    {
+      "shape": "H3",
+      "group": "H",
+      "name": "One offer operation, many trades of mixed types",
+      "question": "Which trades filled this offer operation?",
+      "rests_on": [
+        "CAP-38"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "trade_count"
+      ],
+      "expected": {
+        "trade_count": 2,
+        "atom_types": [
+          "order_book",
+          "liquidity_pool"
+        ],
+        "distinct_atom_types": 2,
+        "mixed_types_present": true
+      },
+      "located_at": "result.tx_success[0].op_inner.path_payment_strict_receive.success.offers, a variable list of mixed claim atom types",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T22:54:28.970Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c",
+            "ledger": 6253043
+          }
+        ]
+      }
+    },
+    {
+      "shape": "H4",
+      "group": "H",
+      "name": "Pool deposit that moves two balances at once",
+      "question": "Which balances moved in this pool deposit?",
+      "rests_on": [
+        "CAP-38"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "trustline_changes"
+      ],
+      "expected": {
+        "operation_kinds": [
+          "liquidity_pool_deposit"
+        ],
+        "trustline_changes": 4,
+        "pool_changes": 2
+      },
+      "located_at": "meta ledger entry changes -> two trustline entries and one liquidity_pool entry",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:35:54.000Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543",
+            "ledger": 6252100
+          }
+        ]
+      }
+    },
+    {
+      "shape": "H5",
+      "group": "H",
+      "name": "One transaction under two identities",
+      "question": "Under which hash can this transaction be found?",
+      "rests_on": [
+        "CAP-15"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "envelope_hash",
+        "inner_hash"
+      ],
+      "expected": {
+        "envelope_hash": "e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee",
+        "inner_hash": "1fece8098273723d4848da4645df2250a9b234260909635a26e4714bddee12fd",
+        "both_resolve": true,
+        "ledger": 6252077
+      },
+      "located_at": "both the fee-bump envelope hash and the inner transaction hash identify it",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:33:59.291Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee",
+            "ledger": 6252077
+          },
+          {
+            "hash": "1fece8098273723d4848da4645df2250a9b234260909635a26e4714bddee12fd",
+            "ledger": 6252077
+          }
+        ]
+      }
+    },
+    {
+      "shape": "H6",
+      "group": "H",
+      "name": "Set-aside balance whose identity is only in the result",
+      "question": "What is the identity of the balance this operation set aside?",
+      "rests_on": [
+        "CAP-23"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "balance_id"
+      ],
+      "expected": {
+        "balance_id": "BAAEMKOFB6P6XTQOWTZCSYAAHQQ3H3HVCUMFT3UF33XPZEB753KLR7QC3I",
+        "present_on_operation": false
+      },
+      "located_at": "result.tx_success[0].op_inner.create_claimable_balance.success, absent from the operation",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:34:13.949Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e",
+            "ledger": 6252080
+          }
+        ]
+      }
+    },
+    {
+      "shape": "X1",
+      "group": "X",
+      "name": "Fee-bumped payment to a muxed account",
+      "question": "Which hash identifies this transaction, who paid the fee, and which subaccount received the payment?",
+      "rests_on": [
+        "CAP-15",
+        "CAP-27"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "identity_hash",
+        "fee_paid_by",
+        "subaccount_id"
+      ],
+      "expected": {
+        "identity_hash": "15074556cd8b2ea8ce8945acf4d22b146680f62b6b6c1a896364cea1e3201e3e",
+        "fee_paid_by": "GD2KNUVMTEWL6B2BAKA6XYKCM3AYWL2O7FE3QX2HFMJZLBKJTLYEYFTL",
+        "subaccount_id": "555000111222"
+      },
+      "located_at": "inner tx hash, tx_fee_bump.tx.fee_source, and the inner payment destination muxed id",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:37:24.184Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "4d0ce7951833fd2640d7b7fe3fd637d3a4f83f2f4938ac891145e28f0e80f5e3",
+            "ledger": 6252118
+          },
+          {
+            "hash": "15074556cd8b2ea8ce8945acf4d22b146680f62b6b6c1a896364cea1e3201e3e",
+            "ledger": 6252118
+          }
+        ]
+      }
+    },
+    {
+      "shape": "X2",
+      "group": "X",
+      "name": "Clawback through a sponsored trustline",
+      "question": "Why did the balance fall, and who still holds the reserve?",
+      "rests_on": [
+        "CAP-33",
+        "CAP-35"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "amount_stroops"
+      ],
+      "expected": {
+        "from": "GABZJENRNWSXWYLBCQPXYTDMZ7P2V6JIR57TLYNUNZ4IKDR3HBY5YHCL",
+        "asset": "SPCLAW:GAMIGM33XNC7H3JQ5ZTOODZTKHEG5ZBCCGHPSNNOGDAW6KSH3UOOUKTZ",
+        "amount_stroops": "150000000",
+        "reserve_holder": "unchanged, still the sponsor"
+      },
+      "located_at": "clawback operation for the balance, sponsoring id for the reserve, two separate books",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:37:58.979Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
+            "ledger": 6252125
+          }
+        ]
+      }
+    },
+    {
+      "shape": "X3",
+      "group": "X",
+      "name": "Path payment through a pool to a muxed account",
+      "question": "What route filled this payment, and which subaccount received it?",
+      "rests_on": [
+        "CAP-38",
+        "CAP-27"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "subaccount_id",
+        "route"
+      ],
+      "expected": {
+        "subaccount_id": "42424242",
+        "route": [
+          "liquidity_pool"
+        ],
+        "result_destination": "GCVXJS3GTAIHLPJMMGBNNEKCMQDY5UBYXAYPTRLZL7HLE7L4EH6POW3D"
+      },
+      "located_at": "result.tx_success[0].op_inner.path_payment_strict_send.success.offers -> liquidity_pool, and the envelope destination muxed id",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:38:49.008Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce",
+            "ledger": 6252135
+          }
+        ]
+      }
+    },
+    {
+      "shape": "X4",
+      "group": "X",
+      "name": "Claimable balance created by a differing source, then clawed back",
+      "question": "Who created this set-aside balance, and what became of it?",
+      "rests_on": [
+        "CAP-23",
+        "CAP-35"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "created_by"
+      ],
+      "expected": {
+        "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5",
+        "transaction_sent_by": "GCKHY6T6OBV5ZKB5E54RSVURV54ACQUQDL7MCOIHBPBZWBLX4RP2HGOA",
+        "fate": "clawed back without ever being claimed"
+      },
+      "located_at": "the creating operation's own source_account, then clawback_claimable_balance",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-14T21:39:34.480Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd",
+            "ledger": 6252143
+          },
+          {
+            "hash": "aa05ff5ab5cfa7d019c4da76898d71389476e3087d142028f896a020783ac8e2",
+            "ledger": 6252144
+          }
+        ]
+      }
+    }
+  ]
+}

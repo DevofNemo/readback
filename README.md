@@ -36,6 +36,8 @@ npm run run                    # run every subject over every shape
 npm run report                 # run, then write out/index.html and out/result.json
 npm run sightings              # published SDK defects, on the release before each fix
 npm run crosscheck             # do the findings hold on the public network
+npm run manifest               # per protocol change: what covers it, what it misses
+npm run check:roundtrip        # every stored byte, decoded and re-encoded through Rust
 npm test                       # the kit's own tests
 ```
 

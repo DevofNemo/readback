@@ -589,6 +589,8 @@ export const PAGES = [
         description: 'The 51 transaction shapes, what each one asks, and where the ledger keeps the answer.' },
       { href: 'coverage.html', label: 'coverage', note: 'what it reaches, and what it misses',
         description: 'What the corpus reaches of the XDR definitions, and what it does not.' },
+      { href: 'manifest.html', label: 'manifest', note: 'per protocol change',
+        description: 'Every protocol change this corpus rests on, which shapes cover it, and which of its union arms no shape reaches.' },
       { href: 'protocol.html', label: 'protocol diff', note: 'what the last protocol added',
         description: 'What the last protocol added to the XDR, and whether this corpus reaches it.' },
       { href: 'linter.html', label: 'linter', note: 'what it found, and got wrong',

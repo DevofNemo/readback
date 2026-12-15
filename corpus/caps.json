@@ -1,0 +1,139 @@
+{
+  "note": [
+    "Which XDR union arms each protocol change brought in, for the changes this corpus addresses.",
+    "",
+    "This mapping is editorial: it comes from reading the CAPs, because nothing in the schema says",
+    "which change introduced a given arm. That makes it the weakest data in the repository, so it is",
+    "Some arms cannot be seen by arm coverage at all, because the canonical decoder renders them as a",
+    "strkey string rather than as a keyed union. Those are listed under arms_not_observable with the",
+    "reason, so that the manifest reports them as a limit of the measurement rather than as a gap in",
+    "the corpus. They are still checked against the schema.",
+    "",
+    "kept checkable rather than trusted. scripts/manifest.mjs fails if an arm named here does not",
+    "exist in schema-xdr/, if a shape names a basis absent from this file, or if a CAP here has no",
+    "shape covering it, and CI runs it.",
+    "",
+    "No protocol number is recorded. Attributing an arm to a protocol version from memory is exactly",
+    "the kind of claim a reviewer cannot confirm, and the schema tags this repository caches only",
+    "reach back to v28, which is later than most of these. scripts/protocol-diff.mjs reports what",
+    "changed between the tags it can see, and says nothing about what came before them."
+  ],
+  "caps": {
+    "CAP-15": {
+      "title": "Fee-bump transactions",
+      "why_it_matters": "a transaction can be paid for by an account that did not sign it, so attributing the fee to the signer is wrong",
+      "arms": [
+        "Stellar-transaction.x:TransactionEnvelope::ENVELOPE_TYPE_TX_FEE_BUMP",
+        "Stellar-transaction.x:anonymous(TransactionResultCode)::txFEE_BUMP_INNER_SUCCESS"
+      ]
+    },
+    "CAP-18": {
+      "title": "Fine-grained control of authorization",
+      "why_it_matters": "a trustline can be authorized only to maintain liabilities, which is neither authorized nor unauthorized",
+      "arms": []
+    },
+    "CAP-21": {
+      "title": "Generalized transaction preconditions",
+      "why_it_matters": "a transaction can carry time, ledger, sequence-age and signer preconditions that a reader showing only a time bound will not report",
+      "arms": [
+        "Stellar-transaction.x:Preconditions::PRECOND_V2"
+      ]
+    },
+    "CAP-23": {
+      "title": "Two-part payments with claimable balances",
+      "why_it_matters": "value can sit in a balance entry owned by nobody, with a predicate tree deciding who may claim it and when",
+      "arms": [
+        "Stellar-ledger-entries.x:LedgerKey::CLAIMABLE_BALANCE",
+        "Stellar-transaction.x:anonymous(OperationType)::CREATE_CLAIMABLE_BALANCE",
+        "Stellar-transaction.x:anonymous(OperationType)::CLAIM_CLAIMABLE_BALANCE"
+      ]
+    },
+    "CAP-27": {
+      "title": "First-class multiplexed accounts",
+      "why_it_matters": "one Stellar account can address many users, and a reader that reduces the address to its base loses which user was paid",
+      "arms": [],
+      "arms_not_observable": [
+        {
+          "arm": "Stellar-transaction.x:MuxedAccount::KEY_TYPE_MUXED_ED25519",
+          "why": "the canonical decoder renders a muxed account as an M-strkey string rather than a keyed union, so no key in its output names this arm and a name-based match cannot see it. The shapes beside this change exercise it on the ledger regardless."
+        }
+      ]
+    },
+    "CAP-33": {
+      "title": "Sponsored reserves",
+      "why_it_matters": "the account that owns an entry and the account that paid its reserve can be different, and only one of them is visible on the entry itself",
+      "arms": [
+        "Stellar-transaction.x:anonymous(OperationType)::BEGIN_SPONSORING_FUTURE_RESERVES",
+        "Stellar-transaction.x:anonymous(OperationType)::END_SPONSORING_FUTURE_RESERVES",
+        "Stellar-transaction.x:anonymous(OperationType)::REVOKE_SPONSORSHIP"
+      ]
+    },
+    "CAP-35": {
+      "title": "Asset clawback",
+      "why_it_matters": "an issuer can remove value from a holder with no transfer, so a balance can fall with nothing received anywhere",
+      "arms": [
+        "Stellar-transaction.x:anonymous(OperationType)::CLAWBACK",
+        "Stellar-transaction.x:anonymous(OperationType)::CLAWBACK_CLAIMABLE_BALANCE",
+        "Stellar-transaction.x:anonymous(OperationType)::SET_TRUST_LINE_FLAGS"
+      ]
+    },
+    "CAP-38": {
+      "title": "Automated market makers",
+      "why_it_matters": "a payment can fill against a pool rather than an order book, and the trade has no counterparty account to name",
+      "arms": [
+        "Stellar-ledger-entries.x:LedgerKey::LIQUIDITY_POOL",
+        "Stellar-transaction.x:anonymous(OperationType)::LIQUIDITY_POOL_DEPOSIT",
+        "Stellar-transaction.x:anonymous(OperationType)::LIQUIDITY_POOL_WITHDRAW",
+        "Stellar-transaction.x:ClaimAtom::CLAIM_ATOM_TYPE_LIQUIDITY_POOL"
+      ]
+    },
+    "CAP-71": {
+      "title": "Soroban authorization with delegated signers",
+      "why_it_matters": "an authorization can name delegates alongside the address, so the signer and the authorizer are not the same field",
+      "arms": []
+    },
+    "CAP-73": {
+      "title": "Soroban state archival and restoration",
+      "why_it_matters": "an entry can be archived and restored, so an entry present now may have been absent at the ledger a reader is replaying",
+      "arms": []
+    },
+    "CAP-84": {
+      "title": "Multiplexed contract addresses",
+      "why_it_matters": "a contract address can carry a multiplexing id of its own, which a reader built for muxed accounts alone will not decode",
+      "arms": [],
+      "arms_not_observable": [
+        {
+          "arm": "Stellar-contract.x:SCAddress::SC_ADDRESS_TYPE_MUXED_CONTRACT",
+          "why": "rendered as a W-strkey string for the same reason as the muxed account above, and invisible to the same method."
+        }
+      ]
+    },
+    "CAP-88": {
+      "title": "Ledger close time in milliseconds",
+      "why_it_matters": "close time gained sub-second precision, and a reader truncating to seconds reports two ledgers as closing at the same instant",
+      "arms": []
+    },
+    "SAC": {
+      "title": "Stellar Asset Contract",
+      "why_it_matters": "the same asset is visible to the classic ledger and to the contract world at once, and the two views can disagree",
+      "arms": []
+    },
+    "SEP-41": {
+      "title": "Token interface",
+      "why_it_matters": "contract token movements are reported as events rather than operations, so a reader watching operations alone sees nothing move",
+      "arms": []
+    },
+    "Soroban": {
+      "title": "Smart contract invocation",
+      "why_it_matters": "value can move inside a host function call with no classic operation describing it",
+      "arms": [
+        "Stellar-transaction.x:anonymous(OperationType)::INVOKE_HOST_FUNCTION"
+      ]
+    },
+    "core": {
+      "title": "Core protocol, no single change",
+      "why_it_matters": "the oldest and most used parts of the protocol, where a reader's mistakes are quietest because nobody thinks to test them",
+      "arms": []
+    }
+  }
+}

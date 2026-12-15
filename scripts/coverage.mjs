@@ -105,7 +105,18 @@ const report = {
     // answer the question that matters when a new protocol lands: of what it
     // added, what does this corpus already reach.
     reached_arms: reachedArms.map(armId).sort(),
-    note: 'Arms are matched by the field name the canonical decoder renders them under. '
+    note: 'Arms are matched by the name the canonical decoder renders them under, which is '
+      + 'checked against two spellings because the decoder uses both: MEMO_NONE is rendered '
+      + '\"none\", with its union prefix removed, and txFEE_BUMP_INNER_SUCCESS is rendered '
+      + '\"tx_fee_bump_inner_success\", with nothing removed. This matching has two limits worth '
+      + 'knowing before the figure is used. It cannot see an arm the decoder renders as a strkey '
+      + 'string rather than a keyed union, which is why muxed accounts and muxed contracts count '
+      + 'as unreached although the corpus exercises both; corpus/caps.json names those arms and '
+      + 'why. And it matches by name rather than by union, so two arms of the same name in '
+      + 'different unions cannot be told apart. An earlier version of this matching stripped one '
+      + 'leading segment with a pattern instead of comparing a union\'s cases, and reported 115 '
+      + 'arms where 221 are reached: the figure at the top of this project\'s own page was wrong '
+      + 'by nearly half until the manifest asked it a question it could not answer. '
       + 'The ledger figures leave out overlay, consensus, configuration and contract-spec '
       + 'definitions, which no transaction corpus can reach. A corpus of fifty-one '
       + 'transactions cannot reach most of the rest either, and the number is published so '

@@ -60,7 +60,60 @@ export async function declaredArms(dir) {
       }
     }
   }
+  attachRenderedNames(arms);
   return arms;
+}
+
+/**
+ * Work out, per union, how the canonical decoder names each void arm.
+ *
+ * A void arm has no field to be met under, so it is met under its own name
+ * with the union's shared prefix removed: MuxedAccount's cases are
+ * KEY_TYPE_ED25519 and KEY_TYPE_MUXED_ED25519, and the decoder renders the
+ * second as muxed_ed25519. The prefix is not guessable from one arm, which is
+ * why it is computed here across all of a union's cases rather than stripped
+ * with a pattern.
+ *
+ * It used to be stripped with a pattern, and the pattern removed exactly one
+ * leading segment. That made BEGIN_SPONSORING_FUTURE_RESERVES, whose union is
+ * OperationType and which therefore has no prefix to remove at all, look for
+ * sponsoring_future_reserves in the decoder's output and never find it. Six
+ * protocol changes were reported as reaching none of their arms when the
+ * corpus reaches all of them, and the published coverage figure was lower than
+ * the truth. A kit whose argument is that measurements should be checkable had
+ * an unchecked measurement at the top of its own page.
+ */
+function attachRenderedNames(arms) {
+  const byUnion = new Map();
+  for (const arm of arms) {
+    const key = `${arm.file}:${arm.union}`;
+    if (!byUnion.has(key)) byUnion.set(key, []);
+    byUnion.get(key).push(arm);
+  }
+
+  for (const group of byUnion.values()) {
+    const segments = group.map((a) => a.case.split('_'));
+    let shared = 0;
+    if (segments.length > 1) {
+      const first = segments[0];
+      // Never strip every segment: an arm has to keep a name.
+      const most = Math.min(...segments.map((s) => s.length)) - 1;
+      while (shared < most && segments.every((s) => s[shared] === first[shared])) shared += 1;
+    }
+    for (let i = 0; i < group.length; i += 1) {
+      // Two renderings turn up in the decoder's own output and neither can be
+      // predicted from the arm alone, so both are candidates. MemoType's
+      // MEMO_NONE is rendered "none", with the union's prefix removed, while
+      // TransactionResultCode's txFEE_BUMP_INNER_SUCCESS is rendered
+      // "tx_fee_bump_inner_success", with nothing removed. Checking both is
+      // what a name-based match can honestly do; see the note on this method's
+      // limits in scripts/coverage.mjs.
+      group[i].rendered = [
+        segments[i].slice(shared).join('_').toLowerCase(),
+        snake(group[i].case).toLowerCase(),
+      ];
+    }
+  }
 }
 
 /**
@@ -106,6 +159,9 @@ export const UNREACHABLE_FILES = new Set([
  */
 export function armReached(arm, observed) {
   const field = arm.field ? snake(arm.field) : null;
-  const voidName = arm.case.replace(/^[A-Z0-9_]*?_(?=[A-Z])/, '').toLowerCase();
-  return (field !== null && observed.has(field)) || observed.has(voidName);
+  if (field !== null && observed.has(field)) return true;
+  // The rendered name is computed per union by attachRenderedNames. The
+  // fallback covers an arm record built by hand in a test.
+  const names = arm.rendered ?? [arm.case.toLowerCase()];
+  return names.some((n) => observed.has(n));
 }
