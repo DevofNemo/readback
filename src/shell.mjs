@@ -48,7 +48,6 @@ export const STYLE = `<style>
     --line2: #323a4a;
     --fg: #ccd3de;
     --dim: #8a92a3;
-    --faint: #58607100;
     --faint: #586071;
     --acc: #a996f5;
     --ok: #3fd07e;
@@ -649,20 +648,26 @@ export const ALL_PAGES = PAGES.flatMap((g) => g.items);
  * in chat and on a submission page, and a link with nothing behind it shows a
  * bare URL where a sentence saying what the page is would do.
  *
- * The icon is an inline SVG rather than a file: two lines of a matrix, one
- * agreeing and one not, which is the whole project in sixteen pixels and costs
- * no request.
+ * The icon is an inline SVG rather than a file, so it costs no request. It is
+ * the logo reduced to what survives at sixteen pixels: the green prompt
+ * chevron and the orange one turning back, in the logo's own colours. The
+ * logo's terminal frame, its three window dots and the arrow's shaft are all
+ * dropped, because at that size they close up into a smudge; the two chevrons
+ * are the part that still reads, and they carry the same idea, which is a
+ * reader asked something and the answer coming back.
+ *
+ * It used to be a different mark altogether: two rows of a verdict matrix, one
+ * cell disagreeing. That was legible and meant something, but it was not the
+ * logo, and the logo is what goes out with the project.
  */
 export function head({ title, description = '', themeColor = '#0f1219' }) {
   const icon = 'data:image/svg+xml,'
-    + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">'
-      + '<rect width="16" height="16" rx="3" fill="#0f1219"/>'
-      + '<rect x="3" y="4" width="4" height="2" rx="1" fill="#3fd07e"/>'
-      + '<rect x="9" y="4" width="4" height="2" rx="1" fill="#3fd07e"/>'
-      + '<rect x="3" y="7" width="4" height="2" rx="1" fill="#3fd07e"/>'
-      + '<rect x="9" y="7" width="4" height="2" rx="1" fill="#ff5f57"/>'
-      + '<rect x="3" y="10" width="4" height="2" rx="1" fill="#a996f5"/>'
-      + '<rect x="9" y="10" width="4" height="2" rx="1" fill="#3fd07e"/></svg>');
+    + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+      + '<rect width="32" height="32" rx="6" fill="#0e0f11"/>'
+      + '<path d="M8 10l5.5 6-5.5 6" fill="none" stroke="#59ca6b" stroke-width="3.6"'
+      + ' stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<path d="M24 10l-5.5 6 5.5 6" fill="none" stroke="#fa8c33" stroke-width="3.6"'
+      + ' stroke-linecap="round" stroke-linejoin="round"/></svg>');
   const meta = description
     ? `<meta name="description" content="${esc(description)}">
 <meta property="og:description" content="${esc(description)}">

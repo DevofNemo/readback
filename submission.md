@@ -30,7 +30,7 @@ Withdrawing four of five findings is the result, not an embarrassment hidden beh
 
 **Two independent decoders.** All 240 blobs decode and re-encode byte for byte through the Rust `stellar-xdr` crate and through the Go SDK, strictly, with trailing bytes and unknown arms refused rather than skipped, and the two must agree on how many blobs there were to check.
 
-**stellar-core's own goldens.** The golden LedgerCloseMeta data that stellar-core's `--check-lcm` mode verifies is read directly from its repository: 866 files across ten test suites, 15,306 records, every one decoding cleanly under this kit's canonical decoder. Their goldens reach 275 union arms, this corpus reaches 245, 207 are reached by both. 57 arm names their tests reach and this corpus does not, and 35 this corpus reaches that their goldens do not.
+**stellar-core's own goldens.** The golden LedgerCloseMeta data that stellar-core's `--check-lcm` mode verifies is read directly from its repository: 866 files across ten test suites, 15,306 records, every one decoding cleanly under this kit's canonical decoder. Compared by arm name, with the files no transaction corpus reaches removed from both sides, their goldens reach 213 names, this corpus reaches 172, and 156 are reached by both. 57 arm names their tests reach and this corpus does not, and 16 this corpus reaches that their goldens do not.
 
 **Regression harness.** Two real wallet-backend defects are reproduced on the commit before their fix and shown to pass on the fix itself: `stellar/wallet-backend#716` and `#729` through shape D7, `#731` through shape G6. The same adapter is built against both revisions and fed the same bytes, so the defect is shown rather than described.
 
