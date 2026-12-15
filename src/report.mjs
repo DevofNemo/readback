@@ -46,6 +46,7 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
   const attestation = corpus.attestation ?? null;
   const roundtrip = corpus.roundtrip ?? null;
   const regressions = corpus.regressions?.results ?? [];
+  const measured = corpus.measured ?? {};
   const subjects = result.subjects;
   const byShape = new Map();
   for (const cell of result.cells) {
@@ -818,6 +819,35 @@ ${limits.map((l) => `<div class="finding">
     : ''}`;
   })()}
   <br><br>
+  ${(() => {
+    // How fresh each claim on this page is. A conformance kit's figures are
+    // statements about software and a network at a moment, and both move: a
+    // finding can be fixed, a release can be made, a schema can gain an arm.
+    // The dates come from the files the measurements themselves write, so a
+    // reader can tell a figure taken today from one taken a month ago without
+    // taking anybody's word for it.
+    const rows = Object.entries(measured);
+    if (!rows.length) return '';
+    const now = Date.now();
+    const age = (iso) => {
+      if (!iso) return 'not measured in this checkout';
+      const hours = (now - Date.parse(iso)) / 3600000;
+      if (!Number.isFinite(hours)) return esc(iso);
+      if (hours < 1) return `${esc(iso.slice(0, 16).replace('T', ' '))}Z, within the hour`;
+      if (hours < 48) return `${esc(iso.slice(0, 16).replace('T', ' '))}Z, `
+        + `${Math.round(hours)} hours ago`;
+      return `${esc(iso.slice(0, 10))}, ${Math.round(hours / 24)} days ago`;
+    };
+    return `<div class="sect"><h2>When each of these was measured</h2>
+  <p>
+  ${rows.map(([what, when]) => `${esc(what)} &nbsp; <b>${age(when)}</b>`).join('<br>\n  ')}
+  </p>
+  <p>Every date above is read from the file that measurement writes, not written here. A kit
+  that reports on other people's software has to say how old its own reading is, because a
+  finding can be fixed and a schema can gain an arm between one run and the next.</p>
+  </div>`;
+  })()}
+
   ${(() => {
     // Read rather than written down here, so that the page cannot claim a
     // record the ledger does not hold. generate/attest.mjs writes this file

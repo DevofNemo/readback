@@ -86,6 +86,11 @@ const totalByUnion = new Map();
 for (const arm of arms) totalByUnion.set(arm.union, (totalByUnion.get(arm.union) ?? 0) + 1);
 
 const report = {
+  // When this was measured, because coverage is a statement about a schema
+  // and a corpus at a moment, and both move. Every other generated file here
+  // carries one; this was the last that did not, so a reader could not tell a
+  // figure taken today from one taken a month ago.
+  measured_at: new Date().toISOString(),
   corpus_version: shapes.version,
   shapes: shapes.shapes.length,
   per_cap: {

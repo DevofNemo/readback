@@ -58,6 +58,10 @@ for (const sighting of sightings) {
 
 const document = {
   kit: 'readback',
+  // Reproducing a published defect is a claim with a shelf life: the pinned
+  // release stays where it is, but whether this kit still reproduces it is
+  // only true as of a run.
+  measured_at: new Date().toISOString(),
   what: 'published defects reproduced on the release before their fix',
   builds: loaded.map((b) => ({ id: b.id, available: !b.error, error: b.error ?? null })),
   sightings: rows,

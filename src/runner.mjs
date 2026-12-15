@@ -56,6 +56,23 @@ export async function loadCorpus() {
       await fs.readFile(path.join(root, 'corpus', 'regressions.json'), 'utf8'),
     );
   } catch { /* the regression runs have not been made in this checkout */ }
+  // When each kind of evidence was last measured. Read from the files the
+  // measurements themselves write, so the page reports freshness it can show
+  // rather than a date somebody typed. A missing file means that measurement
+  // has not been made in this checkout, and the page says so.
+  const measured = {};
+  for (const [name, file] of [
+    ['the findings against the public network', 'crosscheck/result.json'],
+    ['the published defects reproduced', 'out/sightings.json'],
+    ['coverage of the schema', 'out/coverage.json'],
+    ['the stored bytes, through both decoders', 'corpus/roundtrip.json'],
+    ['defects reproduced before and after their fix', 'corpus/regressions.json'],
+  ]) {
+    try {
+      const d = JSON.parse(await fs.readFile(path.join(root, file), 'utf8'));
+      measured[name] = d.measured_at ?? d.checked_at ?? null;
+    } catch { measured[name] = null; }
+  }
   // What this project does not do, kept as data so that the published page and
   // the repository cannot drift apart.
   let limits = [];
@@ -120,6 +137,7 @@ export async function loadCorpus() {
     attestation,
     roundtrip,
     regressions,
+    measured,
     missing,
     corpus_digest: missing.length ? null : digest.digest('hex').slice(0, 16),
   };
