@@ -152,3 +152,30 @@ test('the published limits quote the byte check correctly', async () => {
 
   assert.deepEqual(offences, [], `stale figures in the published limits:\n  ${offences.join('\n  ')}`);
 });
+
+/**
+ * No em dash in anything published.
+ *
+ * One had reached the report generator and from there the published page. It is
+ * a small thing, but the page argues that its figures were measured rather than
+ * written, and a reader who finds the prose carelessly punctuated has one more
+ * reason to doubt that. Checked in the generators as well as the output, so a
+ * rebuild cannot reintroduce it.
+ */
+test('published text carries no em dash', async () => {
+  const roots = ['src', 'scripts', 'docs', 'sightings', 'crosscheck', 'generate'];
+  const files = ['README.md'];
+  for (const dir of roots) {
+    let entries = [];
+    try { entries = await fs.readdir(path.join(root, dir), { withFileTypes: true }); } catch { continue; }
+    for (const e of entries) {
+      if (e.isFile() && /\.(mjs|md|html)$/.test(e.name)) files.push(path.join(dir, e.name));
+    }
+  }
+  const guilty = [];
+  for (const f of files) {
+    const text = await fs.readFile(path.join(root, f), 'utf8').catch(() => '');
+    if (text.includes('\u2014')) guilty.push(f);
+  }
+  assert.deepEqual(guilty, [], `em dash in: ${guilty.join(', ')}`);
+});

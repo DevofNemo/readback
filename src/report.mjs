@@ -1064,7 +1064,7 @@ export function summarise(shape, answer) {
       ? `operation ${f.index} (${f.operation}) failed with ${f.code}`
       : `operation ${f.index} failed with ${f.code}`));
     const total = (answer.operation_results ?? []).length;
-    return `${parts.join('; ')} — out of ${total} operation${total === 1 ? '' : 's'} in the transaction`;
+    return `${parts.join('; ')}, out of ${total} operation${total === 1 ? '' : 's'} in the transaction`;
   }
 
   return JSON.stringify(answer);
