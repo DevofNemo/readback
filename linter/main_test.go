@@ -45,6 +45,14 @@ func TestEachCheckFiresOnItsMistake(t *testing.T) {
 		{"unvalidated_bad.go", "unvalidated-field"},
 		{"recursion_bad.go", "uncapped-recursion"},
 		{"participants_bad.go", "participants-from-envelope"},
+		// The check follows a call site to see whether a caller established the
+		// arm, which is what keeps it quiet on an ordinary dispatch table. This
+		// file has a dispatch table whose branches and reads are swapped, so
+		// every helper panics on the first transaction of its kind. If
+		// following the caller ever starts suppressing on the shape of the
+		// dispatch rather than on the arm it names, this is the case that
+		// catches it.
+		{"unvalidated_bad_mismatch.go", "unvalidated-field"},
 	}
 	for _, c := range cases {
 		got := countOf(analyse(t, c.file), c.check)
@@ -66,6 +74,11 @@ func TestEachCheckStaysQuietOnCorrectCode(t *testing.T) {
 		// functions here: one that tests the outcome before attributing, and one
 		// that only enumerates and delegates. Neither is the mistake.
 		{"participants_good_outcome.go", "participants-from-envelope"},
+		// Correct code in the shape real ingestion is written in: a dispatch
+		// table with one helper per arm, and a lookup whose switch tests a
+		// parameter. Before the check followed call sites, this pattern was
+		// most of what it reported on a real indexer.
+		{"unvalidated_good_dispatch.go", "unvalidated-field"},
 	}
 	for _, c := range cases {
 		if got := countOf(analyse(t, c.file), c.check); got != 0 {

@@ -39,8 +39,8 @@
     },
     {
       "id": "linter-residual",
-      "heading": "Most of the linter's findings are correct code",
-      "detail": "The unvalidated-field check reads one function at a time with no type information, so it cannot see a guard established by a caller, and on a real indexer most of what it reports is exactly that. Each finding says so in its own words. Three corrections and what they cost are published rather than hidden.",
+      "heading": "The linter still reports correct code, though less of it",
+      "detail": "The unvalidated-field check has no type information, so it reasons about where a union arm was established from the shape of the code alone. It now follows a call site: when every call of a function sits inside a switch case naming the arm that function reads, the arm is established and the finding is dropped, and the same applies when the read is already inside such a branch. On stellar/wallet-backend that took it from 27 findings to 18, and the nine it stopped reporting were all correct dispatch tables. The remaining 18 are mostly a pattern it still cannot see: an arm established by a value coming back from a helper that filters on type, or by a validation the surrounding comment names but the code does not. Each finding says what would settle it. Suppression never rests on the shape of a dispatch alone: the case has to name the arm being read, so a dispatch table whose branches and reads are swapped, which is an easy mistake and a hard one to see on review, is still reported. There is a test fixture for exactly that.",
       "where": "linter.html"
     },
     {

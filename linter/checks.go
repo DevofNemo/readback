@@ -163,6 +163,169 @@ func calleeName(fun ast.Expr) string {
 	return ""
 }
 
+// inCaseForArm reports whether a Must call sits inside a switch case whose own
+// constant names the arm being read.
+//
+// This is the same argument as dispatchEstablished, one scope in rather than
+// one out. wallet-backend's pre-image lookup is written as
+//
+//	switch ledgerEntryType {
+//	case xdr.LedgerEntryTypeAccount:
+//	    if pre.Data.MustAccount().AccountId.Address() != effect.Address {
+//
+// where the arm is plainly established, but the switch tests a parameter rather
+// than the subject's own Type field, so the guard test above, which looks for a
+// test naming the subject, does not see it.
+//
+// Reading the Account arm inside the branch for the Account type is correct by
+// construction unless the switch is dispatching on something unrelated to the
+// value, and a mismatch between the two is still reported because the case
+// constant has to name the arm being read.
+func inCaseForArm(file *ast.File, call *ast.CallExpr, arm string) bool {
+	if arm == "" {
+		return false
+	}
+
+	var stack []ast.Node
+	inside := false
+
+	ast.Inspect(file, func(n ast.Node) bool {
+		if n == nil {
+			stack = stack[:len(stack)-1]
+			return true
+		}
+		stack = append(stack, n)
+		if n != ast.Node(call) {
+			return true
+		}
+		for i := len(stack) - 2; i >= 1; i-- {
+			clause, ok := stack[i].(*ast.CaseClause)
+			if !ok {
+				continue
+			}
+			for _, expr := range clause.List {
+				if sel, ok := expr.(*ast.SelectorExpr); ok && strings.Contains(sel.Sel.Name, arm) {
+					inside = true
+					return false
+				}
+			}
+		}
+		return false
+	})
+
+	return inside
+}
+
+// tagNamesAType reports whether a switch is dispatching on a union's
+// discriminant.
+//
+// Both spellings turn up in the same file. A field read is op.Body.Type, and an
+// accessor is operation.OperationType(), which is the one wallet-backend's
+// effects dispatcher uses. Matching only the field read was why the first
+// version of the caller-following pass suppressed nothing at all.
+func tagNamesAType(tag ast.Expr) bool {
+	switch t := tag.(type) {
+	case *ast.SelectorExpr:
+		return strings.HasSuffix(t.Sel.Name, "Type")
+	case *ast.CallExpr:
+		return strings.HasSuffix(calleeName(t.Fun), "Type")
+	}
+	return false
+}
+
+// armName reduces a Must accessor to the union arm it reads.
+//
+// MustCreateAccountOp reads the CreateAccount arm; MustAccount reads Account.
+// The trailing Op is the Stellar XDR naming convention for an operation body
+// and is not part of the arm's name in the type constant.
+func armName(method string) string {
+	name := strings.TrimPrefix(method, "Must")
+	return strings.TrimSuffix(name, "Op")
+}
+
+// dispatchEstablished reports whether every call of fn within this file sits
+// inside a switch case that has already established the arm the Must accessor
+// reads.
+//
+// This is the pattern the check's own advice points at. Real ingestion code is
+// written as a dispatch table:
+//
+//	switch op.Body.Type {
+//	case xdr.OperationTypeCreateAccount:
+//	    wrapper.addAccountCreatedEffects()
+//	}
+//
+// and the helper then reads MustCreateAccountOp. The helper itself never names
+// a type, so a check that reads one function at a time reports it, and on a
+// real indexer that is most of what it reports. Following the call site turns
+// that advice into something the tool does rather than something it asks a
+// human to do.
+//
+// Three things keep this from hiding a real defect. The arm in the case has to
+// match the arm being read, so dispatching on one type and reading another,
+// which is a genuine bug and a nasty one, is still reported. EVERY call site
+// has to be guarded, so one unguarded caller keeps the finding. And a function
+// with no call site in this file establishes nothing, so the finding stands:
+// the check reads one file and does not pretend to know what another one does.
+func dispatchEstablished(file *ast.File, fnName, arm string) bool {
+	if fnName == "" || arm == "" {
+		return false
+	}
+
+	// A stack of enclosing nodes, because go/ast gives no parent pointers and
+	// the question here is entirely about what a call is nested inside.
+	var stack []ast.Node
+	found, guarded := 0, 0
+
+	ast.Inspect(file, func(n ast.Node) bool {
+		if n == nil {
+			stack = stack[:len(stack)-1]
+			return true
+		}
+		stack = append(stack, n)
+
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		if calleeName(call.Fun) != fnName {
+			return true
+		}
+		found++
+
+		// Walk outwards for a case clause whose switch tests a .Type and whose
+		// own expressions name this arm.
+		for i := len(stack) - 2; i >= 0; i-- {
+			clause, ok := stack[i].(*ast.CaseClause)
+			if !ok {
+				continue
+			}
+			sw, ok := stack[i-1].(*ast.SwitchStmt)
+			if !ok {
+				// A case clause's parent is the switch body, then the switch.
+				if i >= 2 {
+					sw, ok = stack[i-2].(*ast.SwitchStmt)
+				}
+				if !ok {
+					continue
+				}
+			}
+			if !tagNamesAType(sw.Tag) {
+				continue
+			}
+			for _, expr := range clause.List {
+				if sel, ok := expr.(*ast.SelectorExpr); ok && strings.Contains(sel.Sel.Name, arm) {
+					guarded++
+					return true
+				}
+			}
+		}
+		return true
+	})
+
+	return found > 0 && found == guarded
+}
+
 // isPackageLike reports whether a receiver is a package rather than a value: a
 // single lower-case identifier with no field path. Go's own convention is the
 // only thing available here, since this tool deliberately does no type
@@ -203,14 +366,14 @@ type funcScan struct {
 	// question, since the mistake is attributing accounts the envelope names
 	// whatever the outcome; and a function that enumerates the operations and
 	// hands each to another function is not the one deciding anything.
-	testsOutcome bool
-	delegates    bool
-	mustCalls       []*ast.CallExpr
-	derefs          []*ast.StarExpr
-	selfCalls       []*ast.CallExpr
-	hasDepthParam   bool
-	comparesBound   bool
-	xdrParam        bool
+	testsOutcome  bool
+	delegates     bool
+	mustCalls     []*ast.CallExpr
+	derefs        []*ast.StarExpr
+	selfCalls     []*ast.CallExpr
+	hasDepthParam bool
+	comparesBound bool
+	xdrParam      bool
 }
 
 // scanFunc gathers, in one pass, everything the three checks need to know about
@@ -367,6 +530,16 @@ func Analyse(fset *token.FileSet, file *ast.File, filename string) []Finding {
 			// Requiring the two to be spelled identically reported correct code
 			// throughout.
 			if s.guarded(subject) {
+				continue
+			}
+			// The arm may be established by whoever calls this function. The
+			// check used to ask a human to go and look; now it looks.
+			arm := armName(sel.Sel.Name)
+			if dispatchEstablished(file, fn.Name.Name, arm) {
+				continue
+			}
+			// Or by the branch this read is already standing in.
+			if inCaseForArm(file, call, arm) {
 				continue
 			}
 			out = append(out, Finding{
