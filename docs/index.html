@@ -183,6 +183,23 @@
   /* What a visitor can do here, said once, directly under the run they have
      just watched. Three things, each a verb, because a reader who has to work
      out what a page is for usually stops working it out. */
+  .who { margin: 1.4rem 0 1.1rem; }
+  .found {
+    font-size: .9rem; color: var(--fg); line-height: 1.6; margin: 0 0 1rem;
+    padding-left: .8rem; border-left: 2px solid var(--acc);
+  }
+  .found b { color: #eef1f6; }
+  .roles {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem;
+  }
+  .role {
+    border: 1px solid var(--line); border-radius: var(--r); padding: .7rem .8rem;
+    background: var(--sunk); display: flex; flex-direction: column; gap: .35rem;
+  }
+  .role b { font-size: .9rem; color: #eef1f6; font-weight: 600; }
+  .role span { font-size: .82rem; color: var(--dim); line-height: 1.5; }
+  .role a { color: var(--acc); }
+  @media (max-width: 44rem) { .roles { grid-template-columns: 1fr; } }
   .ways {
     display: grid; gap: .6rem; margin: 0 0 1.9rem;
     grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
@@ -594,7 +611,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 09:21:41Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 09:30:37Z</div>
     <div class="srow"><i class="dot"></i>b900f0625d9f83b1&hellip;</div>
   </div>
 </aside>
@@ -608,9 +625,40 @@
   <b>It is the confident wrong number</b>, which tells nobody.
 </p>
 
+<div class="who">
+  <p class="found">
+    This run put <b>53</b> of them to <b>6</b> readers.
+    125 answers agreed with the ledger and <b>1</b> did not. Five of the six readers disagreed with it nowhere, which is a finding of its own: being able to say that is the point, and it needs the same evidence as a defect.
+  </p>
+
+  <div class="roles">
+    <div class="role">
+      <b>You run an indexer or a wallet backend</b>
+      <span>Start with the <a href="hardening.html">hardening guide</a>: every claim in it cites
+      the shape that produced it and every shape has a transaction on the ledger. Then
+      <a href="try.html#grade-an-answer">grade your own answers</a> against the same bytes, or serve the
+      whole corpus to your pipeline with <code>npm run serve</code>.</span>
+    </div>
+    <div class="role">
+      <b>You maintain an SDK</b>
+      <span>Wire your reader in with about twenty lines and it joins the matrix beside the
+      6 already there. The
+      <a href="sightings-catalogue.html">sightings</a> are defects
+      already published against SDKs, each reproduced here on the release before its fix.</span>
+    </div>
+    <div class="role">
+      <b>You work on the protocol</b>
+      <span>The <a href="manifest.html">manifest</a> says, per protocol change, which shapes
+      cover it and which of its union arms nothing reaches. The
+      <a href="coverage.html">coverage</a> page says the same across the whole schema, and names
+      what the measurement itself cannot see.</span>
+    </div>
+  </div>
+</div>
+
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 09:21:41Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 09:30:37Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -741,7 +789,7 @@
 <div class="l req"><span class="ix">124</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">125</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">53 shapes &times; 6 subjects &middot; 126 measured in 7.777s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 125 &middot; wrong 1 &middot; crashed 0 &middot; not covered 192</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result b900f0625d9f83b15abaa84c17e6c11884ab58a44e9a613b374532a4797cc6e1</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">53 shapes &times; 6 subjects &middot; 126 measured in 7.694s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 125 &middot; wrong 1 &middot; crashed 0 &middot; not covered 192</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result b900f0625d9f83b15abaa84c17e6c11884ab58a44e9a613b374532a4797cc6e1</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -790,7 +838,7 @@ reaches each cell.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">125 agreed, 0 crashed, 192 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-15 09:21:49Z</span></div>
+       <span class="s">2026-12-15 09:30:44Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">

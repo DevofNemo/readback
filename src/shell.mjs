@@ -194,6 +194,23 @@ export const STYLE = `<style>
   /* What a visitor can do here, said once, directly under the run they have
      just watched. Three things, each a verb, because a reader who has to work
      out what a page is for usually stops working it out. */
+  .who { margin: 1.4rem 0 1.1rem; }
+  .found {
+    font-size: .9rem; color: var(--fg); line-height: 1.6; margin: 0 0 1rem;
+    padding-left: .8rem; border-left: 2px solid var(--acc);
+  }
+  .found b { color: #eef1f6; }
+  .roles {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem;
+  }
+  .role {
+    border: 1px solid var(--line); border-radius: var(--r); padding: .7rem .8rem;
+    background: var(--sunk); display: flex; flex-direction: column; gap: .35rem;
+  }
+  .role b { font-size: .9rem; color: #eef1f6; font-weight: 600; }
+  .role span { font-size: .82rem; color: var(--dim); line-height: 1.5; }
+  .role a { color: var(--acc); }
+  @media (max-width: 44rem) { .roles { grid-template-columns: 1fr; } }
   .ways {
     display: grid; gap: .6rem; margin: 0 0 1.9rem;
     grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));

@@ -97,6 +97,19 @@ try {
 
   check(await page.locator('.ways .way').count() === 3,
     'the report does not offer the three ways in');
+
+  // The band that tells a reader which of them they are. It was added after a
+  // look at the live page found the tagline clear and the question "what do I
+  // do with this" unanswered, so it is held to the same standard as the rest:
+  // three entries, and every link in them going somewhere.
+  check(await page.locator('.roles .role').count() === 3,
+    'the report does not say who it is for');
+  for (const href of await page.locator('.roles .role a').evaluateAll(
+    (as) => as.map((a) => a.getAttribute('href')),
+  )) {
+    check(Boolean(href) && !href.startsWith('#'),
+      `a link in the roles band goes nowhere: ${href}`);
+  }
   check(await page.locator('.m .v').count() > 100, 'the matrix did not render');
 
   // The replay is the first thing a visitor watches, and it has to end.

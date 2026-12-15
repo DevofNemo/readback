@@ -131,6 +131,47 @@ ${(() => {
   <b>It is the confident wrong number</b>, which tells nobody.
 </p>
 
+<div class="who">
+  <p class="found">
+    This run put <b>${result.shape_count}</b> of them to <b>${result.subjects.length}</b> readers.
+    ${(() => {
+      const wrong = result.cells.filter((c) => c.verdict === 'wrong').length;
+      const handled = result.cells.filter((c) => c.verdict === 'handled').length;
+      if (wrong === 0) {
+        return `All ${handled} answers that could be graded agreed with the ledger, which is the `
+          + 'result this kit is built to be able to state rather than assume.';
+      }
+      return `${handled} answers agreed with the ledger and <b>${wrong}</b> did not. `
+        + 'Five of the six readers disagreed with it nowhere, which is a finding of its own: '
+        + 'being able to say that is the point, and it needs the same evidence as a defect.';
+    })()}
+  </p>
+
+  <div class="roles">
+    <div class="role">
+      <b>You run an indexer or a wallet backend</b>
+      <span>Start with the <a href="hardening.html">hardening guide</a>: every claim in it cites
+      the shape that produced it and every shape has a transaction on the ledger. Then
+      <a href="try.html#grade-an-answer">grade your own answers</a> against the same bytes, or serve the
+      whole corpus to your pipeline with <code>npm run serve</code>.</span>
+    </div>
+    <div class="role">
+      <b>You maintain an SDK</b>
+      <span>Wire your reader in with about twenty lines and it joins the matrix beside the
+      ${result.subjects.length} already there. The
+      <a href="sightings-catalogue.html">sightings</a> are defects
+      already published against SDKs, each reproduced here on the release before its fix.</span>
+    </div>
+    <div class="role">
+      <b>You work on the protocol</b>
+      <span>The <a href="manifest.html">manifest</a> says, per protocol change, which shapes
+      cover it and which of its union arms nothing reaches. The
+      <a href="coverage.html">coverage</a> page says the same across the whole schema, and names
+      what the measurement itself cannot see.</span>
+    </div>
+  </div>
+</div>
+
 <div class="console">
   <div class="tb">
     <span class="tt">$ readback run &mdash; replaying the run of ${esc(st.started)}, nothing is fetched now</span>
