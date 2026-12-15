@@ -12,6 +12,9 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
 
 jobs:
   node:
@@ -22,6 +25,21 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
+      # Coverage and the report decode XDR with the Stellar CLI, which is the
+      # kit's only source of ground truth and which it refuses to guess around.
+      # The first CI run failed here: nothing installed it, and the decoder
+      # said so plainly rather than inventing an answer, which is the behaviour
+      # the kit is built on. Cached because building it takes minutes and its
+      # version only moves when this file says so.
+      - name: Cache the canonical decoder
+        id: decoder-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/stellar
+          key: stellar-cli-30-${{ runner.os }}
+      - name: Install the canonical decoder
+        if: steps.decoder-cache.outputs.cache-hit != 'true'
+        run: cargo install --locked stellar-cli --version '^30'
       - name: Every JavaScript file parses
         run: node scripts/check-syntax.mjs
       - name: Tests
@@ -30,6 +48,11 @@ jobs:
         run: node scripts/check-corpus.mjs
       - name: A run, offline, against the frozen corpus
         run: node src/cli.mjs run --subject js-sdk
+      # Carried over from the workflow this one replaces. Reproducing the
+      # published SDK defects is the kit's oldest claim and nothing else here
+      # checks it.
+      - name: The published defects still reproduce
+        run: node sightings/run.mjs
       - name: Coverage, and the per-change manifest it feeds
         run: node scripts/coverage.mjs && node scripts/manifest.mjs
       # Fails if the guide cites a shape that does not exist, if a shape in the
@@ -142,3 +165,33 @@ jobs:
       # surfaced for the first time in front of whoever ran the build.
       - name: The wallet-backend adapter builds
         run: node scripts/wallet-backend.mjs
+
+  # Whether the findings still hold on the public network is a question with an
+  # expiry date, so it is asked on a schedule rather than when someone
+  # remembers. Carried over from the workflow this one replaces.
+  crosscheck:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Cache the canonical decoder
+        id: decoder-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/stellar
+          key: stellar-cli-30-${{ runner.os }}
+      - name: Install the canonical decoder
+        if: steps.decoder-cache.outputs.cache-hit != 'true'
+        run: cargo install --locked stellar-cli --version '^30'
+      - name: Do the findings still hold on the public network
+        run: node crosscheck/run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crosscheck-result
+          path: crosscheck/result.json
