@@ -611,7 +611,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 09:38:14Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 09:44:40Z</div>
     <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
   </div>
 </aside>
@@ -667,7 +667,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 09:38:14Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 09:44:40Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -799,7 +799,7 @@
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">127</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 7.391s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 9.296s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -848,7 +848,7 @@ reaches each cell.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">126 agreed, 0 crashed, 197 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-15 09:38:22Z</span></div>
+       <span class="s">2026-12-15 09:44:49Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1249,7 +1249,7 @@ reaches each cell.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-four exist because somebody built them on purpose.
-  Measured 2026-12-15T07:47:36Z against the public network with
+  Measured 2026-12-15T09:44:38Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1422,7 +1422,7 @@ reaches each cell.</p>
     <span class="fid">linter-residual</span>
     <span class="ftitle">The linter still reports correct code, though less of it</span>
   </div>
-  <p>The unvalidated-field check has no type information, so it reasons about where a union arm was established from the shape of the code alone. It now follows a call site: when every call of a function sits inside a switch case naming the arm that function reads, the arm is established and the finding is dropped, and the same applies when the read is already inside such a branch. On stellar/wallet-backend that took it from 27 findings to 18, and the nine it stopped reporting were all correct dispatch tables. The remaining 18 are mostly a pattern it still cannot see: an arm established by a value coming back from a helper that filters on type, or by a validation the surrounding comment names but the code does not. Each finding says what would settle it. Suppression never rests on the shape of a dispatch alone: the case has to name the arm being read, so a dispatch table whose branches and reads are swapped, which is an easy mistake and a hard one to see on review, is still reported. There is a test fixture for exactly that.</p>
+  <p>The unvalidated-field check has no type information, so it reasons about where a union arm was established from the shape of the code alone. It follows a call site, and it reads a guard clause: when every call of a function sits inside a switch case naming the arm that function reads, or behind an if that rejects every other type, the arm is established and the finding is dropped. The same applies when the read is already inside such a branch or behind such a guard in its own function. On stellar/wallet-backend that took it from 27 findings to 10, and every one it stopped reporting was correct code. The arm match is case-insensitive, because the generated names are not consistent: the accessor is MustTrustLine and the constant is LedgerEntryTypeTrustline, and an exact comparison walked past every trustline guard in that repository over one letter. The remaining 10 are a pattern it still cannot see: an arm established by a value coming back from a helper that filters on type, or by a validation a comment names and the code does not. Each finding says what would settle it. Suppression never rests on the shape of a dispatch or a guard alone: the case or the condition has to name the arm being read, so a dispatch table whose branches and reads are swapped, or a guard on one type protecting a read of another, is still reported. There is a test fixture for each.</p>
   <dl><dt>check it</dt><dd><a href="linter.html">linter.html</a></dd></dl>
 </div>
 <div class="finding">
