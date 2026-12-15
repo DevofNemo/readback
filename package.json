@@ -36,6 +36,7 @@
     "serve": "node src/serve.mjs",
     "check:syntax": "node scripts/check-syntax.mjs",
     "check:roundtrip": "node scripts/check-roundtrip.mjs",
+    "build:wallet-backend": "node scripts/wallet-backend.mjs",
     "check:interactions": "node scripts/check-interactions.mjs"
   },
   "dependencies": {

@@ -1,0 +1,81 @@
+// Build and run the wallet-backend adapter.
+//
+// The adapter is a single Go file in this repository that calls wallet-backend's
+// indexer directly. It cannot live in its own module: Go refuses an import of
+// another module's internal packages, and wallet-backend's processors are all
+// under internal/. So the file is copied into a checkout of wallet-backend and
+// built from inside it, which is both the only way Go allows and an honest
+// description of what the adapter is, namely a consumer of that code rather
+// than a fork of it.
+//
+// Nothing here is hidden from a reviewer. The checkout is a shallow clone at a
+// pinned revision, the copied file is the one in adapters/, and the build and
+// run are ordinary Go commands printed as they happen.
+
+import { spawn } from 'node:child_process';
+import { mkdir, copyFile, access, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// Pinned so that a run is repeatable and so that a result can be attributed to
+// a revision rather than to whatever the default branch happened to be.
+const REPO = 'https://github.com/stellar/wallet-backend';
+const REVISION = 'b6676f8';
+const CHECKOUT = process.env.READBACK_WALLET_BACKEND ?? path.join(root, '.wallet-backend');
+const HARNESS = path.join(root, 'adapters', 'wallet-backend', 'harness.go');
+const BINARY = path.join(root, 'adapters', 'wallet-backend', 'readback-wallet-backend');
+
+function run(cmd, args, opts = {}) {
+  return new Promise((resolve, reject) => {
+    console.log(`  ${cmd} ${args.join(' ')}`);
+    const child = spawn(cmd, args, { stdio: 'inherit', ...opts });
+    child.on('error', reject);
+    child.on('close', (code) => (code === 0
+      ? resolve()
+      : reject(new Error(`${cmd} exited ${code}`))));
+  });
+}
+
+async function exists(p) {
+  try {
+    await access(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function main() {
+  if (!await exists(path.join(CHECKOUT, '.git'))) {
+    console.log(`cloning ${REPO} into ${path.relative(root, CHECKOUT)}`);
+    await mkdir(path.dirname(CHECKOUT), { recursive: true });
+    await run('git', ['clone', '--filter=blob:none', REPO, CHECKOUT]);
+  }
+  await run('git', ['-C', CHECKOUT, 'checkout', '--quiet', REVISION]);
+
+  const into = path.join(CHECKOUT, 'cmd', 'readback-harness');
+  await mkdir(into, { recursive: true });
+  await copyFile(HARNESS, path.join(into, 'main.go'));
+  // So that nobody reading the checkout later wonders where this came from.
+  await writeFile(path.join(into, 'ORIGIN'), [
+    'This directory is not part of wallet-backend.',
+    '',
+    'main.go was copied here from adapters/wallet-backend/harness.go in the',
+    'Readback repository, because Go refuses an import of another module\'s',
+    'internal packages and wallet-backend\'s processors are under internal/.',
+    'Nothing else in this checkout is modified.',
+    '',
+  ].join('\n'));
+
+  console.log('building the adapter from inside the checkout');
+  await run('go', ['build', '-o', BINARY, './cmd/readback-harness'], { cwd: CHECKOUT });
+
+  console.log(`built ${path.relative(root, BINARY)} against wallet-backend ${REVISION}`);
+}
+
+main().catch((e) => {
+  console.error(e.message);
+  process.exit(1);
+});

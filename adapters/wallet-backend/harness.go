@@ -1,0 +1,274 @@
+// Subject: wallet-backend's own indexer, called as a library.
+//
+// This is the closest thing in the kit to the thing the hardening guide is
+// addressed to. The other Go subject drives the shared ingestion layer that
+// many pipelines are built on; this one drives one real consumer of that layer,
+// stellar/wallet-backend, through the processors its ingestion service calls on
+// every transaction: the participants processor that decides which accounts a
+// transaction touched, and the token transfer processor that decides what moved.
+//
+// Calling the processors rather than running the service is a deliberate
+// narrowing. The service wants a database, an RPC endpoint and credentials, and
+// a conformance kit that needs those is a kit nobody runs. The processors are
+// the part that reads the ledger, they take a transaction and return a value,
+// and they are where an ingestion defect lives.
+//
+// What this subject does NOT do is claim that every question it declines is a
+// defect. wallet-backend documents, in internal/indexer/types, that ingestion
+// normalises muxed addresses to their base address before its storage layer
+// sees them. A sub-account id lost that way is a design decision, not a silent
+// omission, so those shapes are answered "unsupported" with that reason, and
+// the runner leaves them ungraded. A kit that recorded a documented boundary as
+// a bug would be a kit whose findings nobody could trust.
+package main
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"os"
+
+	"github.com/stellar/go-stellar-sdk/ingest"
+	"github.com/stellar/go-stellar-sdk/xdr"
+	"github.com/stellar/wallet-backend/internal/indexer/processors"
+	wbtypes "github.com/stellar/wallet-backend/internal/indexer/types"
+)
+
+// Testnet, because that is where the corpus was built.
+const passphrase = "Test SDF Network ; September 2015"
+
+type transaction struct {
+	Hash     string `json:"hash"`
+	Envelope string `json:"envelope"`
+	Result   string `json:"result"`
+	Meta     string `json:"meta"`
+	FeeMeta  string `json:"fee_meta"`
+	Ledger   uint32 `json:"ledger"`
+}
+
+type request struct {
+	Shape        string        `json:"shape"`
+	Primary      []string      `json:"primary"`
+	Transactions []transaction `json:"transactions"`
+}
+
+type reply struct {
+	Value       map[string]any `json:"value,omitempty"`
+	Absent      string         `json:"absent,omitempty"`
+	Unsupported string         `json:"unsupported,omitempty"`
+}
+
+func main() {
+	var req request
+	if err := json.NewDecoder(os.Stdin).Decode(&req); err != nil {
+		fmt.Fprintf(os.Stderr, "reading the request: %v\n", err)
+		os.Exit(2)
+	}
+	defer func() {
+		// A panic inside wallet-backend is the single most interesting thing
+		// this subject can find, so it is reported as a crash rather than
+		// smoothed into a reply.
+		if r := recover(); r != nil {
+			fmt.Fprintf(os.Stderr, "panic: %v\n", r)
+			os.Exit(2)
+		}
+	}()
+	emit(answer(req))
+}
+
+func emit(r reply) {
+	if len(r.Value) == 0 && r.Absent == "" && r.Unsupported == "" {
+		fmt.Fprintln(os.Stderr, "this reader produced an empty reply, which is its own bug")
+		os.Exit(2)
+	}
+	if err := json.NewEncoder(os.Stdout).Encode(r); err != nil {
+		fmt.Fprintf(os.Stderr, "writing the reply: %v\n", err)
+		os.Exit(2)
+	}
+}
+
+func decode(b64 string, into any) error {
+	raw, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil {
+		return err
+	}
+	return xdr.SafeUnmarshal(raw, into)
+}
+
+// One transaction, shaped the way wallet-backend's processors expect to receive
+// it from the ingestion layer. The Ledger field is built rather than left zero
+// for the reason the sibling reader records: the layer dereferences it and the
+// process dies, and a harness measuring its own misuse measures nothing.
+func ledgerTransaction(t transaction) (ingest.LedgerTransaction, error) {
+	var env xdr.TransactionEnvelope
+	if err := decode(t.Envelope, &env); err != nil {
+		return ingest.LedgerTransaction{}, fmt.Errorf("envelope: %w", err)
+	}
+	var res xdr.TransactionResult
+	if err := decode(t.Result, &res); err != nil {
+		return ingest.LedgerTransaction{}, fmt.Errorf("result: %w", err)
+	}
+	var meta xdr.TransactionMeta
+	if t.Meta != "" {
+		if err := decode(t.Meta, &meta); err != nil {
+			return ingest.LedgerTransaction{}, fmt.Errorf("meta: %w", err)
+		}
+	}
+	var feeChanges xdr.LedgerEntryChanges
+	if t.FeeMeta != "" {
+		if err := decode(t.FeeMeta, &feeChanges); err != nil {
+			return ingest.LedgerTransaction{}, fmt.Errorf("fee meta: %w", err)
+		}
+	}
+
+	return ingest.LedgerTransaction{
+		Index:         1,
+		Envelope:      env,
+		Result:        xdr.TransactionResultPair{Result: res},
+		UnsafeMeta:    meta,
+		FeeChanges:    feeChanges,
+		LedgerVersion: 30,
+		Ledger: xdr.LedgerCloseMeta{
+			V: 1,
+			V1: &xdr.LedgerCloseMetaV1{
+				LedgerHeader: xdr.LedgerHeaderHistoryEntry{
+					Header: xdr.LedgerHeader{
+						LedgerVersion: 30,
+						LedgerSeq:     xdr.Uint32(t.Ledger),
+					},
+				},
+			},
+		},
+	}, nil
+}
+
+// The reason the muxed shapes are declined rather than failed. Quoted in spirit
+// from internal/indexer/types, so that a reader of the report can go and check
+// that this subject is being described fairly.
+const muxedByDesign = "wallet-backend documents that ingestion normalises muxed addresses to their " +
+	"base address before storage (internal/indexer/types), so a sub-account id is out of scope by " +
+	"design here rather than silently dropped"
+
+func answer(req request) reply {
+	switch req.Shape {
+
+	// How many operations the participants processor walked. A wallet that
+	// stops short of the hundredth operation stops telling one of its users
+	// about their payment, so the count is worth asserting on its own.
+	case "F3":
+		tx, err := ledgerTransaction(req.Transactions[0])
+		if err != nil {
+			return reply{Unsupported: err.Error()}
+		}
+		p := processors.NewParticipantsProcessor(passphrase)
+
+		ops, err := p.GetOperationsParticipants(tx)
+		if err != nil {
+			return reply{Unsupported: fmt.Sprintf("the participants processor refused this transaction: %v", err)}
+		}
+
+		return reply{Value: map[string]any{"operation_count": len(ops)}}
+
+	// What moved. The token transfer processor turns a transaction into the
+	// state changes a wallet shows its user, so a movement missing here is a
+	// balance that silently disagrees with the ledger.
+	case "F7", "G1", "H1", "X2":
+		tx, err := ledgerTransaction(req.Transactions[0])
+		if err != nil {
+			return reply{Unsupported: err.Error()}
+		}
+		// Nil metrics on purpose: the processor checks for it, and a
+		// conformance run should not need a metrics backend standing up.
+		p := processors.NewTokenTransferProcessor(passphrase, nil)
+		changes, err := p.ProcessTransaction(context.Background(), tx)
+		if err != nil {
+			return reply{Unsupported: fmt.Sprintf("the token transfer processor refused this transaction: %v", err)}
+		}
+
+		// A movement appears twice in this list, once as a DEBIT on the
+		// paying side and once as a CREDIT on the receiving side. Counting
+		// every amount-bearing change counts each movement twice and counting
+		// every change at all counts the fee as a transfer. Both are mistakes
+		// this harness made before it was checked against the canonical
+		// answer, which is the whole argument for checking adapters against a
+		// known truth rather than trusting them. The credit side is counted,
+		// once, and the fee is left out of it.
+		// An auditor needs to see what the processor actually said before
+		// trusting what this harness makes of it, so the raw list is one flag
+		// away rather than something to patch in.
+		if os.Getenv("READBACK_WB_DUMP") != "" {
+			for _, c := range changes {
+				fmt.Fprintf(os.Stderr, "  %s/%s amount=%q valid=%v\n",
+					c.StateChangeCategory, c.StateChangeReason, c.Amount.String, c.Amount.Valid)
+			}
+		}
+
+		// Two different questions need two different sides of this list, and
+		// conflating them is how the first draft of this harness produced
+		// numbers that were exactly double the truth.
+		//
+		// A transfer is a movement that lands somewhere, so it is counted on
+		// the receiving side: CREDIT, or MINT where the value is created.
+		// An amount moved includes value that lands nowhere, so it also counts
+		// BURN, which is how a clawback appears here and which has no credit to
+		// pair with. Either way each movement is counted once, and the fee,
+		// which arrives as a bare DEBIT, is left out of both.
+		var received, moved []wbtypes.StateChange
+		for _, c := range changes {
+			if c.StateChangeCategory != wbtypes.StateChangeCategoryBalance || !c.Amount.Valid {
+				continue
+			}
+			switch c.StateChangeReason {
+			case wbtypes.StateChangeReasonCredit, wbtypes.StateChangeReasonMint:
+				received = append(received, c)
+				moved = append(moved, c)
+			case wbtypes.StateChangeReasonBurn:
+				moved = append(moved, c)
+			}
+		}
+
+		if req.Shape == "F7" || req.Shape == "G1" {
+			return reply{Value: map[string]any{"transfer_events": len(received)}}
+		}
+
+		var total int64
+		var seen bool
+		for _, c := range moved {
+			if n, ok := amountStroops(c); ok {
+				total += n
+				seen = true
+			}
+		}
+		if !seen {
+			return reply{Absent: "the token transfer processor reported no amount landing or leaving for this transaction"}
+		}
+		return reply{Value: map[string]any{"amount_stroops": fmt.Sprintf("%d", total)}}
+
+	case "A1", "A2", "A5", "X1", "X3":
+		return reply{Unsupported: muxedByDesign}
+
+	case "A4":
+		// Worth being exact about, because the easy thing here is to report a
+		// defect that is not one. The participants processor does attribute a
+		// fee bump to its fee payer, correctly, which this harness checked
+		// before declining the shape. What it has no notion of is a
+		// transaction identity hash, and this shape asks for both.
+		return reply{Unsupported: "wallet-backend's participants processor attributes the fee bump to " +
+			"its fee payer correctly, but derives no transaction identity hash, which this shape also asks for"}
+	}
+
+	return reply{Unsupported: "this subject covers what wallet-backend's participants and token " +
+		"transfer processors derive, which does not reach this shape"}
+}
+
+// The amount on a state change, as an integer number of stroops. Kept in one
+// place because the field is a decimal string in a wrapper type, and parsing it
+// in several branches is how a reader starts disagreeing with itself.
+func amountStroops(c wbtypes.StateChange) (int64, bool) {
+	var n int64
+	if _, err := fmt.Sscanf(c.Amount.String, "%d", &n); err != nil {
+		return 0, false
+	}
+	return n, true
+}

@@ -3,8 +3,8 @@
   "limits": [
     {
       "id": "no-replay-harness",
-      "heading": "The corpus can be ingested, but nobody here reads your database",
-      "detail": "node src/serve.mjs serves the fifty-one shapes over HTTP in the shape Horizon serves a transaction, in ledger order, with no network and no accounts, so an ingestion pipeline can be pointed at localhost and fed the whole corpus. What it does not do is look at what your pipeline then wrote. Comparing your tables with what the ledger recorded is still yours to do, and the ledger's own answer for every shape is on the corpus page to compare against. It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core rather than from the REST API cannot use it.",
+      "heading": "One indexer is measured end to end; yours still is not",
+      "detail": "node src/serve.mjs serves the fifty-one shapes over HTTP in the shape Horizon serves a transaction, in ledger order, with no network and no accounts, so an ingestion pipeline can be pointed at localhost and fed the whole corpus. Since then one real consumer has been measured directly rather than only served: adapters/wallet-backend calls stellar/wallet-backend's participants and token transfer processors on every shape and grades their answers, and it holds on all five shapes it reaches. That is one indexer, through two of its processors, and the adapter declines far more shapes than it answers. What the replay server still does not do is look at what YOUR pipeline wrote: comparing your tables with the ledger is yours to do, and the ledger's own answer for every shape is on the corpus page to compare against. It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core rather than from the REST API cannot use it.",
       "where": "src/serve.mjs"
     },
     {

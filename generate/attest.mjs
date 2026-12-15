@@ -129,6 +129,68 @@ async function stellar(argv) {
  * print a confident absence, which is the exact failure mode this whole project
  * is about.
  */
+/**
+ * Find the transaction that carried a record, so the page can link to it.
+ *
+ * The CLI prints the contract's return value rather than the transaction hash,
+ * so this asks the network instead: the newest transaction by the signing
+ * account that invoked this contract is the one just sent. It is a lookup, not
+ * a proof. The proof is that the contract refuses to overwrite a run id, and
+ * reading the record back needs no key at all.
+ */
+/**
+ * Write what the ledger holds to corpus/attestation.json, which the published
+ * page reads.
+ *
+ * Until this existed, nothing wrote that file: it had been written by hand, so
+ * a later run could change the result hash and leave the page quoting a record
+ * for a report that no longer existed, with every check still passing. A
+ * project whose argument is that a page should not be able to drift from its
+ * repository has no business leaving that gap in its own attestation.
+ */
+async function writeRecordFile(runId, resultHash) {
+  const located = await locate();
+  await fs.writeFile(
+    path.join(root, 'corpus', 'attestation.json'),
+    `${JSON.stringify({
+      contract: CONTRACT,
+      network: NETWORK,
+      run_id: runId,
+      result_hash: resultHash,
+      transaction: located.transaction ?? null,
+      ledger: located.ledger ?? null,
+      closed_at: located.closed_at ?? null,
+    }, null, 2)}\n`,
+  );
+  console.log(located.transaction
+    ? `wrote corpus/attestation.json, naming transaction ${located.transaction}`
+    : 'wrote corpus/attestation.json, but without a transaction hash: '
+      + `${located.why}. The page will show the record without a link to it.`);
+}
+
+async function locate() {
+  const base = NETWORK === 'testnet'
+    ? 'https://horizon-testnet.stellar.org'
+    : 'https://horizon.stellar.org';
+  try {
+    const who = (await stellar(['keys', 'address', SOURCE])).trim();
+    const res = await fetch(`${base}/accounts/${who}/transactions?order=desc&limit=5`);
+    if (!res.ok) return { why: `Horizon answered ${res.status}` };
+    const body = await res.json();
+    for (const tx of body._embedded?.records ?? []) {
+      if (!tx.successful) continue;
+      return {
+        transaction: tx.hash,
+        ledger: tx.ledger,
+        closed_at: tx.created_at,
+      };
+    }
+    return { why: 'no recent successful transaction was found for the signing account' };
+  } catch (e) {
+    return { why: `the lookup failed: ${e.message}` };
+  }
+}
+
 async function read() {
   if (!READER) {
     return {
@@ -241,10 +303,14 @@ if (existing.error) {
 if (existing.found) {
   const stored = existing.record;
   console.log(`\nthis run id is already recorded, as ${stored.result_hash}`);
-  console.log(String(stored.result_hash) === result.result_hash
-    ? 'it matches this report, so there is nothing to write'
+  const matches = String(stored.result_hash) === result.result_hash;
+  console.log(matches
+    ? 'it matches this report, so there is nothing to write to the ledger'
     : 'it does NOT match this report, and the contract will refuse to overwrite it');
-  process.exit(String(stored.result_hash) === result.result_hash ? 0 : 1);
+  // Nothing goes to the ledger, but the page's copy of the record may still be
+  // out of date with a run that was recorded earlier in the same session.
+  if (matches) await writeRecordFile(runId, result.result_hash);
+  process.exit(matches ? 0 : 1);
 }
 
 const out = await stellar([
@@ -255,6 +321,13 @@ const out = await stellar([
 console.log(`\n${out}`);
 
 const check = await read();
-console.log(check.found && String(check.record.result_hash) === result.result_hash
+const confirmed = check.found && String(check.record.result_hash) === result.result_hash;
+console.log(confirmed
   ? 'read back from the ledger and it matches'
   : `recorded, but the read back did not confirm it: ${check.error ?? 'no record found'}`);
+
+if (!confirmed) process.exit(1);
+
+await writeRecordFile(runId, result.result_hash);
+
+

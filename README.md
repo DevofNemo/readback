@@ -239,8 +239,21 @@ recorded with the other limits rather than left implied.
 | `go-sdk` | sdk | `github.com/stellar/go-stellar-sdk`, as a separate program |
 | `rust-xdr` | sdk | the `stellar-xdr` crate, as a separate program |
 | `ingest-sdk` | pipeline | `go-stellar-sdk/ingest`, the layer indexers are built on |
+| `wallet-backend` | indexer | `stellar/wallet-backend`'s own participants and token transfer processors |
 
-`ingest-sdk` is the one that is not a decoder. The other four read XDR and report what the
+`wallet-backend` is the one that is not a library at all but a service, and it is the audience
+this kit's hardening guide is addressed to. It is driven through the two processors its
+ingestion calls on every transaction, so it needs no database, no RPC endpoint and no
+credentials. It answers five shapes and declines the rest with a reason, which is the point: the
+adapter reports what wallet-backend itself derives rather than stretching to produce an answer.
+An earlier draft of that adapter did stretch, and reported amounts exactly twice the truth,
+which is why every shape it keeps was checked against the canonical answer afterwards. On the
+five it reaches, including an amount that exists only in the transaction result and a clawback
+that lands nowhere, it agrees with the ledger. Build it with `npm run build:wallet-backend`,
+which clones wallet-backend at a pinned revision and builds `adapters/wallet-backend/harness.go`
+from inside that checkout, because Go refuses an import of another module's internal packages.
+
+`ingest-sdk` is the one between the two. The four above it read XDR and report what the
 bytes say; this one drives the ingestion layer that wallet-backend, stellar-etl and most of the
 ecosystem's own pipelines call, and reports what that layer *derives*: entry changes paired
 into befores and afters, contract events, the fee actually charged, and the token transfer

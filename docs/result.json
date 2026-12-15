@@ -6,8 +6,8 @@
   "shape_count": 51,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-14T23:45:50.727Z",
-  "finished": "2026-12-14T23:45:55.657Z",
+  "started": "2026-12-15T00:01:42.984Z",
+  "finished": "2026-12-15T00:01:48.442Z",
   "subjects": [
     {
       "id": "go-sdk",
@@ -38,11 +38,17 @@
       "subject_class": "sdk",
       "describe": "the stellar-xdr crate reading stored XDR, as a separate program",
       "version": "stellar-xdr 30.0.0"
+    },
+    {
+      "id": "wallet-backend",
+      "subject_class": "indexer",
+      "describe": "wallet-backend's participants and token transfer processors, called as a library",
+      "version": "stellar/wallet-backend b6676f8"
     }
   ],
   "subjects_skipped": [],
   "measurement": {
-    "frozen": 81,
+    "frozen": 86,
     "live": 38,
     "live_subjects": [
       "horizon"
@@ -50,13 +56,13 @@
     "note": "Frozen measurements read bytes captured once and stored in this repository; they stay true as long as the bytes do. Live measurements were taken against a running service at the time stated, and say nothing about that service afterwards."
   },
   "tally": {
-    "handled": 115,
+    "handled": 120,
     "crashed": 0,
     "wrong": 4,
-    "undefined": 136,
+    "undefined": 182,
     "unmeasured": 0,
-    "measured": 119,
-    "cells": 255
+    "measured": 124,
+    "cells": 306
   },
   "cells": [
     {
@@ -145,6 +151,19 @@
       "gap": null
     },
     {
+      "shape": "A1",
+      "group": "A",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "wallet-backend documents that ingestion normalises muxed addresses to their base address before storage (internal/indexer/types), so a sub-account id is out of scope by design here rather than silently dropped",
+      "evidence": "7401c1061ac8740cdcdd2735ba77124fc2b9b5a211afd2eba47eb183a5744e5f",
+      "source": "frozen",
+      "reproduce": "readback run --shape A1 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "A2",
       "group": "A",
       "subject": "go-sdk",
@@ -212,6 +231,19 @@
       "evidence": "a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4",
       "source": "frozen",
       "reproduce": "readback run --shape A2 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "A2",
+      "group": "A",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "wallet-backend documents that ingestion normalises muxed addresses to their base address before storage (internal/indexer/types), so a sub-account id is out of scope by design here rather than silently dropped",
+      "evidence": "a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4",
+      "source": "frozen",
+      "reproduce": "readback run --shape A2 --subject wallet-backend",
       "gap": null
     },
     {
@@ -310,6 +342,19 @@
       "gap": null
     },
     {
+      "shape": "A3",
+      "group": "A",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40",
+      "source": "frozen",
+      "reproduce": "readback run --shape A3 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "A4",
       "group": "A",
       "subject": "go-sdk",
@@ -386,6 +431,19 @@
       "evidence": "77bcf07e2130cef68535e2a38a2a19155b2ac73ed26a8682d88d4534f25a3f51",
       "source": "frozen",
       "reproduce": "readback run --shape A4 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "A4",
+      "group": "A",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "wallet-backend's participants processor attributes the fee bump to its fee payer correctly, but derives no transaction identity hash, which this shape also asks for",
+      "evidence": "77bcf07e2130cef68535e2a38a2a19155b2ac73ed26a8682d88d4534f25a3f51",
+      "source": "frozen",
+      "reproduce": "readback run --shape A4 --subject wallet-backend",
       "gap": null
     },
     {
@@ -474,6 +532,19 @@
       "gap": null
     },
     {
+      "shape": "A5",
+      "group": "A",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "wallet-backend documents that ingestion normalises muxed addresses to their base address before storage (internal/indexer/types), so a sub-account id is out of scope by design here rather than silently dropped",
+      "evidence": "e98827ff289dceeb88de85268bbbab03e2f804149daa9525c88b475ae0339cac",
+      "source": "frozen",
+      "reproduce": "readback run --shape A5 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "A6",
       "group": "A",
       "subject": "go-sdk",
@@ -546,6 +617,19 @@
       "evidence": "92ef2ea8c3fda2bdecde2392687258d8450b0d989c9169f9e44aa09b34943ca5",
       "source": "frozen",
       "reproduce": "readback run --shape A6 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "A6",
+      "group": "A",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "92ef2ea8c3fda2bdecde2392687258d8450b0d989c9169f9e44aa09b34943ca5",
+      "source": "frozen",
+      "reproduce": "readback run --shape A6 --subject wallet-backend",
       "gap": null
     },
     {
@@ -639,6 +723,19 @@
       "gap": null
     },
     {
+      "shape": "B1",
+      "group": "B",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "8f041cdc6ba34cb30d400bf1738afa6a659d756b1b540fea46a4797337949c70",
+      "source": "frozen",
+      "reproduce": "readback run --shape B1 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "B2",
       "group": "B",
       "subject": "go-sdk",
@@ -726,6 +823,19 @@
       "evidence": "c20d1d0d12107f112c83695d48b293cc53c8c3eaaaa6e2060ebd256ddc16eadb",
       "source": "frozen",
       "reproduce": "readback run --shape B2 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "B2",
+      "group": "B",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "c20d1d0d12107f112c83695d48b293cc53c8c3eaaaa6e2060ebd256ddc16eadb",
+      "source": "frozen",
+      "reproduce": "readback run --shape B2 --subject wallet-backend",
       "gap": null
     },
     {
@@ -822,6 +932,19 @@
       "gap": null
     },
     {
+      "shape": "B3",
+      "group": "B",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "9ca347898aabeef279745537715b494715bf665ceb11c2689f80f31c496cb5fe",
+      "source": "frozen",
+      "reproduce": "readback run --shape B3 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "B4",
       "group": "B",
       "subject": "go-sdk",
@@ -894,6 +1017,19 @@
       "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
       "source": "frozen",
       "reproduce": "readback run --shape B4 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "B4",
+      "group": "B",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
+      "source": "frozen",
+      "reproduce": "readback run --shape B4 --subject wallet-backend",
       "gap": null
     },
     {
@@ -987,6 +1123,19 @@
       "gap": null
     },
     {
+      "shape": "B5",
+      "group": "B",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "d0d37b03dc8b255fdf0c1ac94b21f9dfd5a77a9d0f92d01dbdb9a9ee759d88bf",
+      "source": "frozen",
+      "reproduce": "readback run --shape B5 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "C1",
       "group": "C",
       "subject": "go-sdk",
@@ -1066,6 +1215,19 @@
       "gap": null
     },
     {
+      "shape": "C1",
+      "group": "C",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "087470f90ff46866990a85ee60b462298f0817372c968d7f12caaa0942a3d56a",
+      "source": "frozen",
+      "reproduce": "readback run --shape C1 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "C2",
       "group": "C",
       "subject": "go-sdk",
@@ -1142,6 +1304,19 @@
       "evidence": "42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b",
       "source": "frozen",
       "reproduce": "readback run --shape C2 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "C2",
+      "group": "C",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b",
+      "source": "frozen",
+      "reproduce": "readback run --shape C2 --subject wallet-backend",
       "gap": null
     },
     {
@@ -1232,6 +1407,19 @@
       "gap": null
     },
     {
+      "shape": "C3",
+      "group": "C",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "88cba5dab355dd0e61f293cee0b74745de85328c4dab1bb10c1fee7ca7df3c99",
+      "source": "frozen",
+      "reproduce": "readback run --shape C3 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "C4",
       "group": "C",
       "subject": "go-sdk",
@@ -1304,6 +1492,19 @@
       "evidence": "0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2",
       "source": "frozen",
       "reproduce": "readback run --shape C4 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "C4",
+      "group": "C",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2",
+      "source": "frozen",
+      "reproduce": "readback run --shape C4 --subject wallet-backend",
       "gap": null
     },
     {
@@ -1394,6 +1595,19 @@
       "gap": null
     },
     {
+      "shape": "C5",
+      "group": "C",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7",
+      "source": "frozen",
+      "reproduce": "readback run --shape C5 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "D1",
       "group": "D",
       "subject": "go-sdk",
@@ -1461,6 +1675,19 @@
       "evidence": "a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6",
       "source": "frozen",
       "reproduce": "readback run --shape D1 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "D1",
+      "group": "D",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6",
+      "source": "frozen",
+      "reproduce": "readback run --shape D1 --subject wallet-backend",
       "gap": null
     },
     {
@@ -1543,6 +1770,19 @@
       "gap": null
     },
     {
+      "shape": "D2",
+      "group": "D",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223",
+      "source": "frozen",
+      "reproduce": "readback run --shape D2 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "D3",
       "group": "D",
       "subject": "go-sdk",
@@ -1622,6 +1862,19 @@
       "gap": null
     },
     {
+      "shape": "D3",
+      "group": "D",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1",
+      "source": "frozen",
+      "reproduce": "readback run --shape D3 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "D4",
       "group": "D",
       "subject": "go-sdk",
@@ -1689,6 +1942,19 @@
       "evidence": "a5047418fcbfa077c361f313bce4a5ad7125df0e95d4c7bf21672d712de8ae80",
       "source": "frozen",
       "reproduce": "readback run --shape D4 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "D4",
+      "group": "D",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "a5047418fcbfa077c361f313bce4a5ad7125df0e95d4c7bf21672d712de8ae80",
+      "source": "frozen",
+      "reproduce": "readback run --shape D4 --subject wallet-backend",
       "gap": null
     },
     {
@@ -1770,6 +2036,19 @@
       "evidence": "b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de",
       "source": "frozen",
       "reproduce": "readback run --shape D5 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "D5",
+      "group": "D",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de",
+      "source": "frozen",
+      "reproduce": "readback run --shape D5 --subject wallet-backend",
       "gap": null
     },
     {
@@ -1860,6 +2139,19 @@
       "gap": null
     },
     {
+      "shape": "D6",
+      "group": "D",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66",
+      "source": "frozen",
+      "reproduce": "readback run --shape D6 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "E1",
       "group": "E",
       "subject": "go-sdk",
@@ -1939,6 +2231,19 @@
       "gap": null
     },
     {
+      "shape": "E1",
+      "group": "E",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7",
+      "source": "frozen",
+      "reproduce": "readback run --shape E1 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "E2",
       "group": "E",
       "subject": "go-sdk",
@@ -2011,6 +2316,19 @@
       "evidence": "81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de",
       "source": "frozen",
       "reproduce": "readback run --shape E2 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "E2",
+      "group": "E",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de",
+      "source": "frozen",
+      "reproduce": "readback run --shape E2 --subject wallet-backend",
       "gap": null
     },
     {
@@ -2105,6 +2423,19 @@
       "gap": null
     },
     {
+      "shape": "E3",
+      "group": "E",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c",
+      "source": "frozen",
+      "reproduce": "readback run --shape E3 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "E4",
       "group": "E",
       "subject": "go-sdk",
@@ -2177,6 +2508,19 @@
       "evidence": "f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d",
       "source": "frozen",
       "reproduce": "readback run --shape E4 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "E4",
+      "group": "E",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d",
+      "source": "frozen",
+      "reproduce": "readback run --shape E4 --subject wallet-backend",
       "gap": null
     },
     {
@@ -2255,6 +2599,19 @@
       "gap": null
     },
     {
+      "shape": "E5",
+      "group": "E",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999",
+      "source": "frozen",
+      "reproduce": "readback run --shape E5 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "E6",
       "group": "E",
       "subject": "go-sdk",
@@ -2327,6 +2684,19 @@
       "evidence": "7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f",
       "source": "frozen",
       "reproduce": "readback run --shape E6 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "E6",
+      "group": "E",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f",
+      "source": "frozen",
+      "reproduce": "readback run --shape E6 --subject wallet-backend",
       "gap": null
     },
     {
@@ -2406,6 +2776,19 @@
       "evidence": "611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340",
       "source": "frozen",
       "reproduce": "readback run --shape F1 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "F1",
+      "group": "F",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340",
+      "source": "frozen",
+      "reproduce": "readback run --shape F1 --subject wallet-backend",
       "gap": null
     },
     {
@@ -2492,6 +2875,19 @@
       "gap": null
     },
     {
+      "shape": "F2",
+      "group": "F",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478",
+      "source": "frozen",
+      "reproduce": "readback run --shape F2 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "F3",
       "group": "F",
       "subject": "go-sdk",
@@ -2567,6 +2963,24 @@
       "gap": null
     },
     {
+      "shape": "F3",
+      "group": "F",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "operation_count": 100
+      },
+      "actual": {
+        "operation_count": 100
+      },
+      "evidence": "36452553698fec513c033af2ef4c1465309e59cf654b56311c38026b87d8830f",
+      "source": "frozen",
+      "reproduce": "readback run --shape F3 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "F4",
       "group": "F",
       "subject": "go-sdk",
@@ -2639,6 +3053,19 @@
       "evidence": "d2366c31421fd032f5aaa447b300f45438c91f4a39d4c286c52600f52f3f6acf",
       "source": "frozen",
       "reproduce": "readback run --shape F4 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "F4",
+      "group": "F",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "d2366c31421fd032f5aaa447b300f45438c91f4a39d4c286c52600f52f3f6acf",
+      "source": "frozen",
+      "reproduce": "readback run --shape F4 --subject wallet-backend",
       "gap": null
     },
     {
@@ -2781,6 +3208,19 @@
       "gap": null
     },
     {
+      "shape": "F5",
+      "group": "F",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375",
+      "source": "frozen",
+      "reproduce": "readback run --shape F5 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "F6",
       "group": "F",
       "subject": "go-sdk",
@@ -2843,6 +3283,19 @@
       "evidence": "177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d",
       "source": "frozen",
       "reproduce": "readback run --shape F6 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "F6",
+      "group": "F",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d",
+      "source": "frozen",
+      "reproduce": "readback run --shape F6 --subject wallet-backend",
       "gap": null
     },
     {
@@ -2921,6 +3374,24 @@
       "gap": null
     },
     {
+      "shape": "F7",
+      "group": "F",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "transfer_events": 1
+      },
+      "actual": {
+        "transfer_events": 1
+      },
+      "evidence": "562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56",
+      "source": "frozen",
+      "reproduce": "readback run --shape F7 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "F8",
       "group": "F",
       "subject": "go-sdk",
@@ -2993,6 +3464,19 @@
       "evidence": "c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a",
       "source": "frozen",
       "reproduce": "readback run --shape F8 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "F8",
+      "group": "F",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a",
+      "source": "frozen",
+      "reproduce": "readback run --shape F8 --subject wallet-backend",
       "gap": null
     },
     {
@@ -3071,6 +3555,24 @@
       "gap": null
     },
     {
+      "shape": "G1",
+      "group": "G",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "transfer_events": 1
+      },
+      "actual": {
+        "transfer_events": 1
+      },
+      "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
+      "source": "frozen",
+      "reproduce": "readback run --shape G1 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "G2",
       "group": "G",
       "subject": "go-sdk",
@@ -3138,6 +3640,19 @@
       "evidence": "826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252",
       "source": "frozen",
       "reproduce": "readback run --shape G2 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "G2",
+      "group": "G",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252",
+      "source": "frozen",
+      "reproduce": "readback run --shape G2 --subject wallet-backend",
       "gap": null
     },
     {
@@ -3221,6 +3736,19 @@
       "gap": null
     },
     {
+      "shape": "G3",
+      "group": "G",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a",
+      "source": "frozen",
+      "reproduce": "readback run --shape G3 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "G4",
       "group": "G",
       "subject": "go-sdk",
@@ -3288,6 +3816,19 @@
       "evidence": "4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db",
       "source": "frozen",
       "reproduce": "readback run --shape G4 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "G4",
+      "group": "G",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db",
+      "source": "frozen",
+      "reproduce": "readback run --shape G4 --subject wallet-backend",
       "gap": null
     },
     {
@@ -3372,6 +3913,19 @@
       "evidence": "ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75",
       "source": "frozen",
       "reproduce": "readback run --shape G5 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "G5",
+      "group": "G",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75",
+      "source": "frozen",
+      "reproduce": "readback run --shape G5 --subject wallet-backend",
       "gap": null
     },
     {
@@ -3466,6 +4020,24 @@
       "gap": null
     },
     {
+      "shape": "H1",
+      "group": "H",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "amount_stroops": "99999999900"
+      },
+      "actual": {
+        "amount_stroops": "99999999900"
+      },
+      "evidence": "4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c",
+      "source": "frozen",
+      "reproduce": "readback run --shape H1 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "H2",
       "group": "H",
       "subject": "go-sdk",
@@ -3551,6 +4123,19 @@
       "gap": null
     },
     {
+      "shape": "H2",
+      "group": "H",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed",
+      "source": "frozen",
+      "reproduce": "readback run --shape H2 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "H3",
       "group": "H",
       "subject": "go-sdk",
@@ -3631,6 +4216,19 @@
       "gap": null
     },
     {
+      "shape": "H3",
+      "group": "H",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c",
+      "source": "frozen",
+      "reproduce": "readback run --shape H3 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "H4",
       "group": "H",
       "subject": "go-sdk",
@@ -3698,6 +4296,19 @@
       "evidence": "723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543",
       "source": "frozen",
       "reproduce": "readback run --shape H4 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "H4",
+      "group": "H",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543",
+      "source": "frozen",
+      "reproduce": "readback run --shape H4 --subject wallet-backend",
       "gap": null
     },
     {
@@ -3777,6 +4388,19 @@
       "evidence": "e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee",
       "source": "frozen",
       "reproduce": "readback run --shape H5 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "H5",
+      "group": "H",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee",
+      "source": "frozen",
+      "reproduce": "readback run --shape H5 --subject wallet-backend",
       "gap": null
     },
     {
@@ -3871,6 +4495,19 @@
       "gap": null
     },
     {
+      "shape": "H6",
+      "group": "H",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e",
+      "source": "frozen",
+      "reproduce": "readback run --shape H6 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "X1",
       "group": "X",
       "subject": "go-sdk",
@@ -3954,6 +4591,19 @@
       "gap": null
     },
     {
+      "shape": "X1",
+      "group": "X",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "wallet-backend documents that ingestion normalises muxed addresses to their base address before storage (internal/indexer/types), so a sub-account id is out of scope by design here rather than silently dropped",
+      "evidence": "4d0ce7951833fd2640d7b7fe3fd637d3a4f83f2f4938ac891145e28f0e80f5e3",
+      "source": "frozen",
+      "reproduce": "readback run --shape X1 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "X2",
       "group": "X",
       "subject": "go-sdk",
@@ -4026,6 +4676,24 @@
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "frozen",
       "reproduce": "readback run --shape X2 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "X2",
+      "group": "X",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "amount_stroops": "150000000"
+      },
+      "actual": {
+        "amount_stroops": "150000000"
+      },
+      "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
+      "source": "frozen",
+      "reproduce": "readback run --shape X2 --subject wallet-backend",
       "gap": null
     },
     {
@@ -4114,6 +4782,19 @@
       "gap": null
     },
     {
+      "shape": "X3",
+      "group": "X",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "wallet-backend documents that ingestion normalises muxed addresses to their base address before storage (internal/indexer/types), so a sub-account id is out of scope by design here rather than silently dropped",
+      "evidence": "7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce",
+      "source": "frozen",
+      "reproduce": "readback run --shape X3 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "X4",
       "group": "X",
       "subject": "go-sdk",
@@ -4187,7 +4868,20 @@
       "source": "frozen",
       "reproduce": "readback run --shape X4 --subject rust-xdr",
       "gap": null
+    },
+    {
+      "shape": "X4",
+      "group": "X",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd",
+      "source": "frozen",
+      "reproduce": "readback run --shape X4 --subject wallet-backend",
+      "gap": null
     }
   ],
-  "result_hash": "c8ea17be6fc273bc6ba915a0a4da57d6faa8ebcc09aff98abc00f8da075a4fca"
+  "result_hash": "c9dbb9eb44fd45062ee94823601d70f89374f3aa53310c4c00a22fc1349e0868"
 }

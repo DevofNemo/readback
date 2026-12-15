@@ -19,3 +19,8 @@ linter/linter
 linter/readback-lint
 readers/ingest/readback-ingest
 .schema-cache/
+
+# A shallow checkout of wallet-backend, cloned by scripts/wallet-backend.mjs so
+# that the adapter can be built from inside it. Not part of this project.
+.wallet-backend/
+adapters/wallet-backend/readback-wallet-backend
