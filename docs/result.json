@@ -6,8 +6,8 @@
   "shape_count": 52,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-15T00:43:39.742Z",
-  "finished": "2026-12-15T00:43:45.697Z",
+  "started": "2026-12-15T00:54:54.113Z",
+  "finished": "2026-12-15T00:54:59.845Z",
   "subjects": [
     {
       "id": "go-sdk",
@@ -56,9 +56,9 @@
     "note": "Frozen measurements read bytes captured once and stored in this repository; they stay true as long as the bytes do. Live measurements were taken against a running service at the time stated, and say nothing about that service afterwards."
   },
   "tally": {
-    "handled": 121,
+    "handled": 124,
     "crashed": 0,
-    "wrong": 4,
+    "wrong": 1,
     "undefined": 187,
     "unmeasured": 0,
     "measured": 125,
@@ -3951,19 +3951,18 @@
       "group": "H",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "wrong",
-      "severity": "critical",
-      "detail": "the account merge record names an account and a destination and carries no amount field at all, so the transferred balance cannot be read from it",
+      "verdict": "handled",
+      "severity": "none",
       "expected": {
         "amount_stroops": "99999999900"
       },
-      "actual": null,
+      "actual": {
+        "amount_stroops": "99999999900"
+      },
       "evidence": "4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c",
       "source": "live",
       "reproduce": "readback run --shape H1 --subject horizon",
-      "gap": null,
-      "disclosure": "none",
-      "disclosure_note": "Not yet reported. The account merge record carries no amount field."
+      "gap": null
     },
     {
       "shape": "H1",
@@ -4426,19 +4425,18 @@
       "group": "H",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "wrong",
-      "severity": "high",
-      "detail": "the create record carries no balance id, which the result assigned",
+      "verdict": "handled",
+      "severity": "none",
       "expected": {
         "balance_id": "BAAEMKOFB6P6XTQOWTZCSYAAHQQ3H3HVCUMFT3UF33XPZEB753KLR7QC3I"
       },
-      "actual": null,
+      "actual": {
+        "balance_id": "BAAEMKOFB6P6XTQOWTZCSYAAHQQ3H3HVCUMFT3UF33XPZEB753KLR7QC3I"
+      },
       "evidence": "8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e",
       "source": "live",
       "reproduce": "readback run --shape H6 --subject horizon",
-      "gap": null,
-      "disclosure": "none",
-      "disclosure_note": "Not yet reported. The create record carries no balance id, which the result assigned."
+      "gap": null
     },
     {
       "shape": "H6",
@@ -4799,22 +4797,24 @@
       "group": "X",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "wrong",
-      "severity": "high",
-      "detail": "the operation record reports path [] and the trades endpoint returns no records, so the liquidity pool that filled this payment is not served anywhere",
+      "verdict": "handled",
+      "severity": "none",
       "expected": {
         "subaccount_id": "42424242",
         "route": [
           "liquidity_pool"
         ]
       },
-      "actual": null,
+      "actual": {
+        "subaccount_id": "42424242",
+        "route": [
+          "liquidity_pool"
+        ]
+      },
       "evidence": "7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce",
       "source": "live",
       "reproduce": "readback run --shape X3 --subject horizon",
-      "gap": null,
-      "disclosure": "none",
-      "disclosure_note": "Not yet reported. A payment filled by a liquidity pool shows an empty path and no trades."
+      "gap": null
     },
     {
       "shape": "X3",
@@ -4968,5 +4968,5 @@
       "gap": null
     }
   ],
-  "result_hash": "d6c9dda8a0d296447b016972ebe74db226dab1c42e10f62af48e1ff35f797e39"
+  "result_hash": "2b90fb7e16444f28decab84d3fcb79b28b495b7aaa447184e8abca51110e21d3"
 }

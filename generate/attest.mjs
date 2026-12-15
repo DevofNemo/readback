@@ -101,17 +101,47 @@ try {
  * a second attempt to record a different hash for them is a contradiction the
  * contract rejects rather than a new entry.
  */
+/**
+ * A digest of the adapters themselves.
+ *
+ * The run id used to cover the corpus, the network and each subject's version,
+ * which reads as a complete description of a measurement and is not one. The
+ * adapter is part of the instrument: the same corpus against the same Horizon
+ * build gives different answers depending on which endpoints the adapter reads.
+ *
+ * That is not hypothetical. On 15 December three findings against Horizon were
+ * withdrawn because the adapter had read the operations endpoint and not the
+ * effects endpoint. The corpus had not changed and no subject version had
+ * changed, so the corrected run produced a different result hash under an
+ * identical run id, and the contract refused to overwrite the record, which is
+ * exactly what it should do. The gap was in the id, not in the contract.
+ */
+async function adapterDigest() {
+  const dir = path.join(root, 'src', 'subjects');
+  const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.mjs')).sort();
+  const h = createHash('sha256');
+  for (const file of files) {
+    h.update(file);
+    h.update(await fs.readFile(path.join(dir, file)));
+  }
+  return h.digest('hex').slice(0, 16);
+}
+
+const adapters = await adapterDigest();
+
 const runId = createHash('sha256')
   .update([
     `corpus:${result.corpus_version}`,
     `digest:${result.corpus_digest}`,
     `network:${result.network}`,
+    `adapters:${adapters}`,
     ...result.subjects.map((s) => `subject:${s.id}@${s.version ?? 'unversioned'}`),
   ].sort().join('\n'))
   .digest('hex');
 
 hexDigest(runId, 'run id');
 console.log(`run id       ${runId}`);
+console.log(`adapters     ${adapters}`);
 console.log(`result hash  ${result.result_hash}`);
 console.log(`contract     ${CONTRACT}`);
 console.log(`network      ${NETWORK}`);
@@ -157,6 +187,7 @@ async function writeRecordFile(runId, resultHash) {
       network: NETWORK,
       run_id: runId,
       result_hash: resultHash,
+      adapters: adapters,
       transaction: located.transaction ?? null,
       ledger: located.ledger ?? null,
       closed_at: located.closed_at ?? null,

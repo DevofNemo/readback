@@ -22,7 +22,7 @@
     {
       "id": "attribution-out-of-reach",
       "heading": "It measures what a reader returns, not what it attributes",
-      "detail": "A shape asks a question with one right answer and compares the answer. Some of the worst ingestion defects are not wrong answers but wrong attribution: whose history a transaction is written into, which is a judgement an indexer makes rather than a value the ledger holds. No shape in this corpus can express that, and the one check this project has for it reads source code instead.",
+      "detail": "A shape asks a question with one right answer and compares the answer. Some of the worst ingestion defects are not wrong answers but wrong attribution: whose history a transaction is written into, which is a judgement an indexer makes rather than a value the ledger holds. No shape in this corpus can express that, and the one check this project has for it reads source code instead. This is not theoretical. Three of this project's four findings against Horizon were exactly this mistake, measured against the operations endpoint and published before the effects endpoint was read, and all three were withdrawn on 15 December. The Horizon subject now has to find a value absent from both before it reports anything as missing.",
       "where": "linter.html"
     },
     {
@@ -33,8 +33,8 @@
     },
     {
       "id": "undisclosed",
-      "heading": "The findings have not been reported to the maintainers",
-      "detail": "These findings were published before they were reported. They go to the Stellar Development Foundation, which maintains the software they name, together with the finished project. None of them is exploitable: each is read from data the network already serves to anyone who asks, which is why publishing first was defensible and holding them back would not have protected anybody. The disclosure status of each is printed with it, and until that report is sent it reads none for every one.",
+      "heading": "The one open finding has not been reported to the maintainers",
+      "detail": "One finding is open: a stored failed transaction serves successful:false and no operation result codes, so a reader of the JSON cannot learn which operation failed without decoding result_xdr. It has not been reported to the Horizon maintainers. The other four findings this project published were withdrawn, three of them on 15 December after the question an engineer on that service would ask first was finally asked: is the value served on another endpoint. It was, in all three cases, on effects. The retractions are published in full in corpus/withdrawn.json with the transaction that disproves each claim, because a false accusation against somebody else's software is the worst thing this kit can produce and hiding one is worse than making it.",
       "where": "security.html"
     },
     {

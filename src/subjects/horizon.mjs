@@ -147,6 +147,28 @@ export default {
         }
         return cache.get(key);
       },
+      // Effects are where Horizon's own model puts value movements, and not
+      // reading them was this kit's worst mistake.
+      //
+      // Three of its four findings against Horizon said a value was lost when
+      // Horizon serves it here: the amount of an account merge, the id of a
+      // claimable balance. A kit that blames a service for an omission in an
+      // endpoint it chose not to read is making the same mistake it exists to
+      // catch, and it would have made it in writing, to the people who
+      // maintain that service.
+      //
+      // So a finding against Horizon now has to survive both: the value has to
+      // be absent from the operation AND from the effects before anything is
+      // called missing.
+      async effects(hash) {
+        const key = cacheKey(hash, 'effects');
+        if (!cache.has(key)) {
+          const body = await getJson(
+            `${base}/transactions/${transactionHash(hash)}/effects?limit=200`);
+          cache.set(key, body.notFound ? body : (body._embedded?.records ?? []));
+        }
+        return cache.get(key);
+      },
     };
 
     // Checked once, centrally, before any shape function runs.
@@ -516,12 +538,22 @@ const answers = {
   H1: async (api, txs) => {
     const [op] = await api.operations(txs[0].hash);
     if (!op) return absent('Horizon serves no operation record for this transaction');
-    if (op.amount === undefined) {
+    if (op.amount !== undefined) return value({ amount_stroops: toStroops(op.amount) });
+
+    // The operation record carries no amount for an account merge, which is
+    // worth knowing and is in the hardening guide. It is not the same as the
+    // value being unavailable: Horizon's own model puts value movements in
+    // effects, so that is where to look before claiming anything is lost.
+    const effects = await api.effects(txs[0].hash);
+    if (effects.notFound) return vanished();
+    const debit = effects.find((e) => e.type === 'account_debited' && e.amount !== undefined);
+    if (!debit) {
       return absent(
-        'the account merge record names an account and a destination and carries '
-        + 'no amount field at all, so the transferred balance cannot be read from it');
+        'the account merge operation record carries no amount field, and no '
+        + 'account_debited effect carries one either, so the transferred balance '
+        + 'is not served anywhere');
     }
-    return value({ amount_stroops: toStroops(op.amount) });
+    return value({ amount_stroops: toStroops(debit.amount) });
   },
 
   H2: async (api, txs) => {
@@ -562,12 +594,23 @@ const answers = {
   H6: async (api, txs) => {
     const [op] = await api.operations(txs[0].hash);
     if (!op) return absent('Horizon serves no operation record for this transaction');
-    // The operation record is served from the operation, not the result, so the
-    // identity assigned by the result may not appear on it.
-    if (op.balance_id === undefined) {
-      return absent('the create record carries no balance id, which the result assigned');
+    if (op.balance_id !== undefined) {
+      return value({ balance_id: balanceIdToStrkey(op.balance_id) });
     }
-    return value({ balance_id: op.balance_id });
+
+    // The create operation record does not carry the id the result assigned,
+    // which is a real trap for anyone indexing from operations alone. The id
+    // itself is served: the claimable_balance_created effect carries it.
+    const effects = await api.effects(txs[0].hash);
+    if (effects.notFound) return vanished();
+    const created = effects.find((e) => e.type === 'claimable_balance_created' && e.balance_id);
+    if (!created) {
+      return absent(
+        'the create operation record carries no balance id and no '
+        + 'claimable_balance_created effect carries one either, so the identity the '
+        + 'result assigned is not served anywhere');
+    }
+    return value({ balance_id: balanceIdToStrkey(created.balance_id) });
   },
 
   X1: async (api, txs) => {
@@ -612,13 +655,27 @@ const answers = {
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
     const records = trades?._embedded?.records ?? [];
-    if (!records.length) {
-      return absent(
-        `the operation record reports path [] and the trades endpoint returns no `
-        + `records, so the liquidity pool that filled this payment is not served anywhere`);
+    if (records.length) {
+      const route = records.map((tr) => (
+        tr.base_liquidity_pool_id || tr.counter_liquidity_pool_id ? 'liquidity_pool' : 'order_book'));
+      return value({ subaccount_id: String(op.to_muxed_id), route });
     }
-    const route = records.map((tr) => (
-      tr.base_liquidity_pool_id || tr.counter_liquidity_pool_id ? 'liquidity_pool' : 'order_book'));
+
+    // The operation reports path [] and the trades endpoint is empty, but
+    // Horizon does say what filled this payment: a liquidity_pool_trade effect
+    // names the pool. Reading only the first two and concluding the route is
+    // unavailable was this kit's mistake, not Horizon's.
+    const effects = await api.effects(txs[0].hash);
+    if (effects.notFound) return vanished();
+    const fills = effects.filter((e) => e.type === 'liquidity_pool_trade'
+      || e.type === 'trade');
+    if (!fills.length) {
+      return absent(
+        'the operation record reports path [], the trades endpoint returns no records, '
+        + 'and no trade effect names what filled this payment, so the route is not '
+        + 'served anywhere');
+    }
+    const route = fills.map((e) => (e.type === 'liquidity_pool_trade' ? 'liquidity_pool' : 'order_book'));
     return value({ subaccount_id: String(op.to_muxed_id), route });
   },
 

@@ -15,6 +15,48 @@
       ],
       "reported_to_maintainers": false,
       "reported_note": "Nothing was reported, because there was nothing to report. The claim appeared only on this project's own report page, for a few hours, before the first machine measurement contradicted it."
+    },
+    {
+      "id": "F-001",
+      "withdrawn_on": "2026-12-15",
+      "shape": "H1",
+      "subject": "horizon",
+      "claimed": "That the amount transferred by an account merge is not served, because the operation record names an account and a destination and carries no amount field at all. Published with a verdict of wrong against Horizon.",
+      "measured": "Horizon serves the amount. The transaction's effects carry account_debited with amount 9999.9999900, which is the 99999999900 stroops the canonical decoder reads out of the result, for transaction 4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c.",
+      "why_it_was_wrong": "This kit read the operations endpoint and stopped. Horizon's own model puts value movements in effects, so the endpoint that was never read is the endpoint that answers the question. The operation record really does carry no amount, and that is worth knowing, but it is guidance for someone indexing from operations alone, not a defect in Horizon. Blaming a service for an omission in an endpoint the measurement chose not to read is the same mistake this kit exists to catch.",
+      "evidence": [
+        "4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c"
+      ],
+      "reported_to_maintainers": false,
+      "reported_note": "Nothing was reported. The claim was withdrawn before the findings were sent to anyone, when the question an engineer on that service would ask first was finally asked of it."
+    },
+    {
+      "id": "F-003",
+      "withdrawn_on": "2026-12-15",
+      "shape": "H6",
+      "subject": "horizon",
+      "claimed": "That the identity assigned to a claimable balance by the transaction result is not served, because the create operation record carries no balance id. Published with a verdict of wrong against Horizon.",
+      "measured": "Horizon serves the id. The transaction's effects carry claimable_balance_created with balance_id 000000004629c50f9febce0eb4f22960003c21b3ecf5151859ee85deeefc903feed4b8fe, the same identity the canonical decoder renders as the strkey BAAEMKOFB6P6XTQOWTZCSYAAHQQ3H3HVCUMFT3UF33XPZEB753KLR7QC3I, for transaction 8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e.",
+      "why_it_was_wrong": "The same error as F-001: the operations endpoint was read and the effects endpoint was not. The two encodings of the id are a genuine trap and the kit already converts between them, which should have been the hint that the value was being served somewhere.",
+      "evidence": [
+        "8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e"
+      ],
+      "reported_to_maintainers": false,
+      "reported_note": "Nothing was reported. Withdrawn before disclosure."
+    },
+    {
+      "id": "F-004",
+      "withdrawn_on": "2026-12-15",
+      "shape": "X3",
+      "subject": "horizon",
+      "claimed": "That the liquidity pool which filled a path payment is not served anywhere, because the operation record reports an empty path and the operation's trades endpoint returns no records. Published with a verdict of wrong against Horizon.",
+      "measured": "Horizon says what filled it. The transaction's effects carry liquidity_pool_trade naming pool 843a06ed33dcd03f865ab07118d132d8c69b7652e9dc51f9420ba61ae41f871b, for transaction 7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce.",
+      "why_it_was_wrong": "Two endpoints were read before concluding the route was unavailable, and the third, the one Horizon's model actually uses for fills, was not. Checking two places and saying 'not served anywhere' is a claim about everywhere made from a sample.",
+      "evidence": [
+        "7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce"
+      ],
+      "reported_to_maintainers": false,
+      "reported_note": "Nothing was reported. Withdrawn before disclosure."
     }
   ]
 }

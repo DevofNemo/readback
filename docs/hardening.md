@@ -43,7 +43,11 @@ gap widens with every failure. Ingest failures, and charge their fees. `F1`
 in the result, as `account_merge.success`, an int64 of stroops. A reader that walks
 operations reports the transfer as zero, and the error equals the entire balance of the merged
 account. Horizon's own operation record carries no amount field at all, so an indexer built on
-that record inherits the gap. `H1`
+that record alone inherits the gap. Horizon does serve the figure, as the `account_debited`
+effect, so the lesson is about which endpoint you read rather than about missing data: an
+operations-only pipeline loses it and an effects-aware one does not. This project published the
+stronger claim first, that the amount was not served at all, and withdrew it; the retraction is
+in `corpus/withdrawn.json` under F-001. `H1`
 
 **A pool withdrawal's amounts are floors, not totals.** The operation carries `min_amount_a`
 and `min_amount_b`, the least the submitter was willing to accept, and the shares being burned.
@@ -54,8 +58,11 @@ are almost always wrong, with nothing marking them as approximate. `H7`
 **A claimable balance gets its identity from the result.** The creating operation says who may
 claim it and under what conditions, but not which balance it is. The id is assigned in
 `create_claimable_balance.success`. Nothing can be claimed without it, and Horizon's create
-record does not carry it. If you index claimable balances, take the id from the result or you
-have rows you cannot join. `H6`
+operation record does not carry it; the `claimable_balance_created` effect does, in the 72
+character XDR encoding rather than the strkey, which is its own trap for anyone storing one form
+and querying with the other. If you index claimable balances, take the id from the result or
+from effects, not from the create operation, or you have rows you cannot join. Withdrawn claim
+F-003 said the id was not served at all. `H6`
 
 **A failed transaction still tells you why it failed, but only in the XDR.** A stored failed
 transaction may serve `successful: false` and nothing else about the cause. The per-operation
@@ -213,6 +220,13 @@ time. Several shapes in this corpus are unanswerable from Horizon alone for exac
 **A fee-bumped transaction has two hashes.** The envelope hash and the inner transaction hash.
 Both identify it and a user's wallet may show either. Index both. Horizon does. `H5` `A4`
 
+**A pool fill is in the effects, not in the path.** A path payment that fills against a liquidity
+pool reports an empty `path` on the operation, and the operation's `trades` endpoint can be empty
+too, because a pool fill is not an order book trade. The `liquidity_pool_trade` effect names the
+pool. An indexer that reconstructs routes from `path` and `trades` records a payment that went
+through nothing. Withdrawn claim F-004 said the route was not served anywhere; it is, one endpoint
+further on. `X3`
+
 **One operation can produce many effects, of mixed kinds.** An offer or path payment returns a
 variable-length list of claimed trades whose entries are a union of types, including liquidity
 pool fills. Taking the first and dropping the rest, or skipping a type you do not recognise,
@@ -252,7 +266,7 @@ short of it drops real operations. `F3`
 | Balances change without payments | D2, X2, D3, X4, E3, E4, E5, G4, E1, E2, E6 | CAP-23, CAP-33, CAP-35, CAP-73 |
 | Authorisation is a bitfield, not a boolean | D1, D4, D6, D5 | CAP-18, CAP-38, core |
 | The seam between the two worlds | F7, G1 | SAC, Soroban |
-| Things that are simply not where you expect | H5, A4, H3, H4, F4, F5, F8, F2, F6, F3 | CAP-15, CAP-21, CAP-38, CAP-88, core |
+| Things that are simply not where you expect | H5, A4, X3, H3, H4, F4, F5, F8, F2, F6, F3 | CAP-15, CAP-21, CAP-27, CAP-38, CAP-88, core |
 
 Generated from `corpus/manifest.json` at corpus digest `3b4540c9e9c9caed`.
 Every one of the 52 shapes in the corpus is cited by some section above,

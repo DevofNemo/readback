@@ -4,7 +4,8 @@
     "H1/horizon": {
       "id": "F-001",
       "assigned_on": "2026-12-13",
-      "status": "open"
+      "status": "withdrawn",
+      "note": "Withdrawn 2026-12-15. Horizon serves the amount on the effects endpoint; this kit had read only operations."
     },
     "H5/horizon": {
       "id": "F-002",
@@ -15,12 +16,14 @@
     "H6/horizon": {
       "id": "F-003",
       "assigned_on": "2026-12-13",
-      "status": "open"
+      "status": "withdrawn",
+      "note": "Withdrawn 2026-12-15. Horizon serves the balance id on the effects endpoint; this kit had read only operations."
     },
     "X3/horizon": {
       "id": "F-004",
       "assigned_on": "2026-12-13",
-      "status": "open"
+      "status": "withdrawn",
+      "note": "Withdrawn 2026-12-15. Horizon names the pool in a liquidity_pool_trade effect; this kit had read operations and trades only."
     },
     "D5/horizon": {
       "id": "F-005",
