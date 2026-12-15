@@ -6,8 +6,8 @@
   "shape_count": 54,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-15T11:56:09.274Z",
-  "finished": "2026-12-15T11:56:17.658Z",
+  "started": "2026-12-15T12:09:42.374Z",
+  "finished": "2026-12-15T12:09:50.176Z",
   "subjects": [
     {
       "id": "go-sdk",
@@ -1987,7 +1987,7 @@
       "reproduce": "readback run --shape D5 --subject horizon",
       "gap": null,
       "disclosure": "none",
-      "disclosure_note": "Not yet reported. A stored failed transaction serves no operation result codes. The cause is recoverable from result_xdr, so this is the mildest of the four."
+      "disclosure_note": "Not reported yet. A stored failed transaction serves no operation result codes, though extras.result_codes.operations is served on the submit path and documented there, so this is an asymmetry between the two paths rather than something Horizon does not know. The cause is recoverable from result_xdr. A report is written and checked against the live API in sightings/F-005-report.md; it is not filed, and this says so rather than implying otherwise."
     },
     {
       "shape": "D5",
