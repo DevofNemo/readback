@@ -1,10 +1,10 @@
 {
   "contract": "CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN",
   "network": "testnet",
-  "run_id": "a3a5537a2c7d56163a4459fccf103b4cdf5bad57e5a18b2c86586c86eab53780",
-  "result_hash": "b900f0625d9f83b15abaa84c17e6c11884ab58a44e9a613b374532a4797cc6e1",
+  "run_id": "57cba4a80d15b8ebbf0785ac0b685334ffb5008fdcd911dbb87295eef676d888",
+  "result_hash": "a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f",
   "adapters": "8aa7f5e27d23454b",
-  "transaction": "45049851efaf9457209660d40a75d01a65e4a894ae56ae0175d9324a72b6fb50",
-  "ledger": 6260568,
-  "closed_at": "2026-12-15T09:21:33Z"
+  "transaction": "e17817f665e18939942318c4aff94ac482f463a171ed7494f6c1b430816cd5ea",
+  "ledger": 6260767,
+  "closed_at": "2026-12-15T09:38:08Z"
 }

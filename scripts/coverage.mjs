@@ -118,7 +118,7 @@ const report = {
       + 'arms where 221 are reached: the figure at the top of this project\'s own page was wrong '
       + 'by nearly half until the manifest asked it a question it could not answer. '
       + 'The ledger figures leave out overlay, consensus, configuration and contract-spec '
-      + 'definitions, which no transaction corpus can reach. A corpus of fifty-three '
+      + 'definitions, which no transaction corpus can reach. A corpus of fifty-four '
       + 'transactions cannot reach most of the rest either, and the number is published so '
       + 'that is visible rather than implied.',
   },
@@ -143,7 +143,7 @@ lines.push('', '## XDR union arms', '',
   `can reach, it is ${report.union_arms.reached} of ${report.union_arms.declared}.`, '',
   'A union arm is a case in an XDR union: a payment operation, a pool-share trustline, a muxed',
   'account. Most readers break on an arm they have never seen, so the arms a corpus never',
-  'exercises are an honest statement of what it does not test. Fifty-three transactions cannot',
+  'exercises are an honest statement of what it does not test. Fifty-four transactions cannot',
   'reach most of the protocol, and the number is published so that is visible rather than',
   'implied.', '',
   '> Arms are matched by the field name the canonical decoder renders them under, which is how a',

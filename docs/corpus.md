@@ -1,6 +1,6 @@
 # The corpus
 
-53 transaction shapes in 9 groups.
+54 transaction shapes in 9 groups.
 Every one is valid, every one has been constructed on a live network, and every one is
 a place where a reasonable assumption about the ledger turns out to be false.
 
@@ -10,7 +10,7 @@ transaction it was captured from.
 
 | | |
 | --- | --- |
-| shapes | 53 |
+| shapes | 54 |
 | network | testnet |
 | decoder | stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390) |
 
@@ -374,6 +374,22 @@ transaction it was captured from.
 **Captured from.**
 
 - [`496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66`](https://horizon-testnet.stellar.org/transactions/496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66)
+
+### D7. Signed-payload signer on an account
+
+*CAP-40*
+
+**Asks.** What kind of signer was added, and how long is its key?
+
+**The ledger's answer.** a CAP-40 signer key whose payload does not fit where a 32-byte account key does.
+
+**Found at.** `envelope set_options signer -> an ed25519_signed_payload key, whose payload is longer than a 32-byte account key`
+
+**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+
+**Captured from.**
+
+- [`d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a)
 
 ## E. Sponsorship and set-aside balances
 

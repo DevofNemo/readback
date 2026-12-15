@@ -14,6 +14,8 @@ import {
   Claimant,
   LiquidityPoolAsset,
   Operation,
+  StrKey,
+  xdr,
 } from '@stellar/stellar-sdk';
 import {
   newAccount,
@@ -251,4 +253,41 @@ export const D6 = {
   },
 };
 
-export default [D1, D2, D3, D4, D5, D6];
+export const D7 = {
+  id: 'D7',
+  name: 'Signed-payload signer on an account',
+  // CAP-40 adds a fourth kind of signer. A P-strkey carries a 32-byte account
+  // key followed by a payload of one to sixty-four bytes, so it does not fit
+  // where the other three do: an ed25519 signer, a pre-auth transaction and a
+  // hash-x key are all 32 bytes.
+  //
+  // This is the defect class behind stellar/wallet-backend#716 and #729. A
+  // column sized for 32-byte keys cannot hold a signed-payload signer, and the
+  // fix for #729 records what happens when one arrives: "the row can never be
+  // encoded and the whole ledger fails to persist". One account adding one
+  // signer stops an indexer, and nothing about the transaction is unusual.
+  async build() {
+    const owner = await newAccount('signed-payload-owner');
+    const partner = await newAccount('payload-partner');
+
+    // The payload is arbitrary bytes the signer must present. Sixty-four is
+    // the maximum CAP-40 allows, which is the size a 32-byte column is
+    // furthest from holding.
+    const key = new xdr.SignerKeyEd25519SignedPayload({
+      ed25519: StrKey.decodeEd25519PublicKey(partner.publicKey()),
+      payload: Buffer.alloc(64, 0xab),
+    });
+    const signer = StrKey.encodeSignedPayload(key.toXDR());
+
+    const { hash } = await send({
+      source: owner,
+      signers: owner,
+      operations: Operation.setOptions({
+        signer: { ed25519SignedPayload: signer, weight: 1 },
+      }),
+    });
+    return [hash];
+  },
+};
+
+export default [D7, D1, D2, D3, D4, D5, D6];

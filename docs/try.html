@@ -555,7 +555,7 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &mdash; try it</span>
-    <span class="wmeta">corpus 0.1.0 · 82def5ce</span>
+    <span class="wmeta">corpus 0.1.0 · 429113fe</span>
   </div>
   <div class="shell">
 <aside class="side">
@@ -563,7 +563,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 82def5ce</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 429113fe</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -576,9 +576,9 @@
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">126/318</b></div>
-    <div class="meter"><i data-meter="measured" style="width:40%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">125/126</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">127/324</b></div>
+    <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/127</b></div>
     <div class="meter"><i class="ok" data-meter="agreed" style="width:99%"></i></div>
   </div>
   <div class="sgroup">
@@ -586,7 +586,7 @@
     <nav class="pages">
     <div class="pgroup">
       <div class="plabel">what this run found</div>
-      <a href="index.html"><i class="dot" aria-hidden="true"></i><span class="pl">conformance run<em class="pn">53 shapes against 6 readers</em></span></a>
+      <a href="index.html"><i class="dot" aria-hidden="true"></i><span class="pl">conformance run<em class="pn">54 shapes against 6 readers</em></span></a>
       <a href="hardening.html"><i class="dot" aria-hidden="true"></i><span class="pl">hardening guide<em class="pn">what to fix, and how it bites</em></span></a>
     </div>
     <div class="pgroup">
@@ -597,7 +597,7 @@
     </div>
     <div class="pgroup">
       <div class="plabel">what it rests on</div>
-      <a href="corpus.html"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 53 shapes, and what each asks</em></span></a>
+      <a href="corpus.html"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 54 shapes, and what each asks</em></span></a>
       <a href="coverage.html"><i class="dot" aria-hidden="true"></i><span class="pl">coverage<em class="pn">what it reaches, and what it misses</em></span></a>
       <a href="manifest.html"><i class="dot" aria-hidden="true"></i><span class="pl">manifest<em class="pn">per protocol change</em></span></a>
       <a href="protocol.html"><i class="dot" aria-hidden="true"></i><span class="pl">protocol diff<em class="pn">what the last protocol added</em></span></a>
@@ -611,8 +611,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 09:30:37Z</div>
-    <div class="srow"><i class="dot"></i>b900f0625d9f83b1&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 09:38:14Z</div>
+    <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -640,7 +640,7 @@
       <optgroup label="A &middot; Identity and address"><option value="A1">A1. Payment to a muxed account</option><option value="A2">A2. Transfer to a muxed contract address</option><option value="A3">A3. Operation source differs from transaction source</option><option value="A4">A4. Fee paid by a different account</option><option value="A5">A5. Account merge into a muxed account</option><option value="A6">A6. Transaction signed by a non-source signer</option></optgroup>
       <optgroup label="B &middot; Amount and precision"><option value="B1">B1. Maximum amount</option><option value="B2">B2. A single stroop</option><option value="B3">B3. Offer price as a large ratio</option><option value="B4">B4. Path payment with a zero destination minimum</option><option value="B5">B5. Multi-operation transaction whose total overflows</option></optgroup>
       <optgroup label="C &middot; Asset identity"><option value="C1">C1. Five-character asset code</option><option value="C2">C2. Issued asset whose code is XLM</option><option value="C3">C3. Two assets with the same code in one transaction</option><option value="C4">C4. Pool share with no issuer</option><option value="C5">C5. Asset code of digits only</option></optgroup>
-      <optgroup label="D &middot; Authorization and trustlines"><option value="D1">D1. Half-authorized trustline</option><option value="D2">D2. Clawback</option><option value="D3">D3. Clawback of a claimable balance</option><option value="D4">D4. Authorization revoked while offers are open</option><option value="D5">D5. Trustline that cannot be closed because a pool references it</option><option value="D6">D6. Trustline created and authorized in one transaction</option></optgroup>
+      <optgroup label="D &middot; Authorization and trustlines"><option value="D1">D1. Half-authorized trustline</option><option value="D2">D2. Clawback</option><option value="D3">D3. Clawback of a claimable balance</option><option value="D4">D4. Authorization revoked while offers are open</option><option value="D5">D5. Trustline that cannot be closed because a pool references it</option><option value="D6">D6. Trustline created and authorized in one transaction</option><option value="D7">D7. Signed-payload signer on an account</option></optgroup>
       <optgroup label="E &middot; Sponsorship and set-aside balances"><option value="E1">E1. Sponsored account creation</option><option value="E2">E2. Sponsorship revoked</option><option value="E3">E3. Claimable balance with several claimants and time conditions</option><option value="E4">E4. Claimable balance claimed by the second party</option><option value="E5">E5. Claimable balance with a nested predicate</option><option value="E6">E6. Trustline whose sponsor is later removed</option></optgroup>
       <optgroup label="F &middot; Transaction level and new protocol"><option value="F1">F1. Failed transaction that still consumed a fee</option><option value="F2">F2. Transaction with preconditions</option><option value="F3">F3. Transaction with one hundred operations</option><option value="F4">F4. Sequence number with a large jump</option><option value="F5">F5. Three distinct states of a memo</option><option value="F6">F6. Millisecond ledger close time</option><option value="F7">F7. Contract event with no matching operation</option><option value="F8">F8. Data entry that is not text</option></optgroup>
       <optgroup label="G &middot; The Soroban seam"><option value="G1">G1. One asset moving in both worlds</option><option value="G2">G2. Contract transfer made on behalf of another account</option><option value="G3">G3. Contract amount above the classic maximum</option><option value="G4">G4. Balance created with no classic operation</option><option value="G5">G5. Delegated authentication</option><option value="G6">G6. Trustline created by a contract, with no operation to key on</option></optgroup>
@@ -724,11 +724,11 @@ quietly changing an answer.</p>
     </main>
   </div>
   <div class="statusbar">
-    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">125</b></span>
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b>192</b></span>
-    <span class="chip grow">result b900f0625d9f83b15abaa84c17e6c11884ab58a44e9a613b374532a4797cc6e1</span>
+    <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
+    <span class="chip grow">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span>
   </div>
 </div>
 </div>

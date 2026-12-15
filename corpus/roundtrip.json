@@ -1,10 +1,10 @@
 {
-  "checked_at": "2026-12-15T09:19:55.664Z",
+  "checked_at": "2026-12-15T09:37:04.731Z",
   "decoders": [
     "stellar-xdr (Rust)",
     "go-stellar-sdk (Go)"
   ],
-  "shapes": 53,
-  "blobs": 236,
-  "corpus_digest": "82def5cefdddd543"
+  "shapes": 54,
+  "blobs": 240,
+  "corpus_digest": "429113fe5ff9165e"
 }

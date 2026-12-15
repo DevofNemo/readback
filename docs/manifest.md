@@ -23,6 +23,7 @@ confirm.
 | CAP-33 | Sponsored reserves | E1, E2, E6, X2 | 3 | 3 | none |
 | CAP-35 | Asset clawback | D2, D3, X2, X4 | 3 | 3 | none |
 | CAP-38 | Automated market makers | C4, D5, H3, H4, H7, X3 | 4 | 4 | none |
+| CAP-40 | Signed-payload signers | D7 | 0 | 0 | not measurable this way |
 | CAP-71 | Soroban authorization with delegated signers | G5 | 0 | 0 | no arms attributed |
 | CAP-73 | Soroban state archival and restoration | G4, G6 | 0 | 0 | no arms attributed |
 | CAP-84 | Multiplexed contract addresses | A2 | 0 | 0 | not measurable this way |

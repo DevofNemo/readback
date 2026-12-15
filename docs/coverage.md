@@ -1,6 +1,6 @@
 # Coverage
 
-What this corpus of 53 shapes reaches, measured by `npm run coverage`.
+What this corpus of 54 shapes reaches, measured by `npm run coverage`.
 
 ## Per CAP
 
@@ -17,6 +17,7 @@ Stellar's own protocol repository by hand.
 | CAP-33 | E1, E2, E6, X2 |
 | CAP-35 | D2, D3, X2, X4 |
 | CAP-38 | C4, D5, H3, H4, H7, X3 |
+| CAP-40 | D7 |
 | CAP-71 | G5 |
 | CAP-73 | G4, G6 |
 | CAP-84 | A2 |
@@ -33,14 +34,14 @@ Stellar's own protocol repository by hand.
 
 ## XDR union arms
 
-**223 of 493** arms that a
+**226 of 493** arms that a
 transaction corpus could reach are reached by at least one fixture.
 Across every XDR definition in the protocol, including the ones no corpus of transactions
-can reach, it is 242 of 583.
+can reach, it is 245 of 583.
 
 A union arm is a case in an XDR union: a payment operation, a pool-share trustline, a muxed
 account. Most readers break on an arm they have never seen, so the arms a corpus never
-exercises are an honest statement of what it does not test. Fifty-three transactions cannot
+exercises are an honest statement of what it does not test. Fifty-four transactions cannot
 reach most of the protocol, and the number is published so that is visible rather than
 implied.
 

@@ -555,7 +555,7 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &mdash; Indexer hardening guide</span>
-    <span class="wmeta">corpus 0.1.0 · 82def5ce</span>
+    <span class="wmeta">corpus 0.1.0 · 429113fe</span>
   </div>
   <div class="shell">
 <aside class="side">
@@ -563,7 +563,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 82def5ce</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 429113fe</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -576,9 +576,9 @@
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">126/318</b></div>
-    <div class="meter"><i data-meter="measured" style="width:40%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">125/126</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">127/324</b></div>
+    <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/127</b></div>
     <div class="meter"><i class="ok" data-meter="agreed" style="width:99%"></i></div>
   </div>
   <div class="sgroup">
@@ -586,7 +586,7 @@
     <nav class="pages">
     <div class="pgroup">
       <div class="plabel">what this run found</div>
-      <a href="index.html"><i class="dot" aria-hidden="true"></i><span class="pl">conformance run<em class="pn">53 shapes against 6 readers</em></span></a>
+      <a href="index.html"><i class="dot" aria-hidden="true"></i><span class="pl">conformance run<em class="pn">54 shapes against 6 readers</em></span></a>
       <a href="hardening.html" aria-current="page"><i class="dot" aria-hidden="true"></i><span class="pl">hardening guide<em class="pn">what to fix, and how it bites</em></span></a>
     </div>
     <div class="pgroup">
@@ -597,7 +597,7 @@
     </div>
     <div class="pgroup">
       <div class="plabel">what it rests on</div>
-      <a href="corpus.html"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 53 shapes, and what each asks</em></span></a>
+      <a href="corpus.html"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 54 shapes, and what each asks</em></span></a>
       <a href="coverage.html"><i class="dot" aria-hidden="true"></i><span class="pl">coverage<em class="pn">what it reaches, and what it misses</em></span></a>
       <a href="manifest.html"><i class="dot" aria-hidden="true"></i><span class="pl">manifest<em class="pn">per protocol change</em></span></a>
       <a href="protocol.html"><i class="dot" aria-hidden="true"></i><span class="pl">protocol diff<em class="pn">what the last protocol added</em></span></a>
@@ -611,8 +611,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 09:30:37Z</div>
-    <div class="srow"><i class="dot"></i>b900f0625d9f83b1&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 09:38:14Z</div>
+    <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -628,6 +628,7 @@ npm ci &amp;&amp; node src/cli.mjs run --shape H1</code></pre>
 <p>Some information exists only in the transaction result. An indexer that walks operations and stops there is not incomplete, it is wrong, because it reports a confident figure that is not the figure.</p>
 <p><strong>A failed transaction still charged a fee.</strong> This is the most common of these errors in practice and the least often tested. A transaction can fail and the fee is taken anyway. An indexer that ingests only successful transactions reports fees short and balances long, and the gap widens with every failure. Ingest failures, and charge their fees. <code>F1</code></p>
 <p><strong>An account merge has no amount.</strong> The operation names a destination. The amount transferred is in the result, as <code>account_merge.success</code>, an int64 of stroops. A reader that walks operations reports the transfer as zero, and the error equals the entire balance of the merged account. Horizon&#39;s own operation record carries no amount field at all, so an indexer built on that record alone inherits the gap. Horizon does serve the figure, as the <code>account_debited</code> effect, so the lesson is about which endpoint you read rather than about missing data: an operations-only pipeline loses it and an effects-aware one does not. This project published the stronger claim first, that the amount was not served at all, and withdrew it; the retraction is in <code>corpus/withdrawn.json</code> under F-001. <code>H1</code></p>
+<p><strong>A signer is not always an account.</strong> CAP-40 adds a signed-payload signer: a P-strkey carrying a 32-byte account key, a declared length and up to sixty-four bytes of payload. The other three signer kinds are all 32 bytes, so a column sized for an account key cannot hold this one. The consequence is not a wrong value, it is a stop: wallet-backend&#39;s own fix for this records that the row can never be encoded and the whole ledger fails to persist. One account adding one signer halts ingestion, and nothing about the transaction looks unusual. Size signer storage for the key, not for an account. <code>D7</code></p>
 <p><strong>A trustline can appear with no operation to key on.</strong> CAP-73 gives a Stellar Asset Contract a <code>trust(address)</code> entry point. Calling it for a classic account creates that account&#39;s trustline, and the transaction holds one host function invocation and nothing else: no <code>change_trust</code> to key on, and for a classic account no contract event either. An indexer that learns about trustlines from operations or from events records that something was invoked, and not that an account can now hold an asset it could not hold a moment ago. Read the ledger entry changes for trustlines where the pre-image is absent and the post-image is not. <code>G6</code></p>
 <p><strong>A pool withdrawal&#39;s amounts are floors, not totals.</strong> The operation carries <code>min_amount_a</code> and <code>min_amount_b</code>, the least the submitter was willing to accept, and the shares being burned. What actually came back out of the pool is in the meta and nowhere else, and it is normally well above those floors. A reader that shows the operation&#39;s own two numbers shows a user figures that are almost always wrong, with nothing marking them as approximate. <code>H7</code></p>
 <p><strong>A claimable balance gets its identity from the result.</strong> The creating operation says who may claim it and under what conditions, but not which balance it is. The id is assigned in <code>create_claimable_balance.success</code>. Nothing can be claimed without it, and Horizon&#39;s create operation record does not carry it; the <code>claimable_balance_created</code> effect does, in the 72 character XDR encoding rather than the strkey, which is its own trap for anyone storing one form and querying with the other. If you index claimable balances, take the id from the result or from effects, not from the create operation, or you have rows you cannot join. Withdrawn claim F-003 said the id was not served at all. <code>H6</code></p>
@@ -679,19 +680,19 @@ npm ci &amp;&amp; node src/cli.mjs run --shape H1</code></pre>
 <p><strong>One hundred operations is the ceiling, and it is reachable.</strong> Pagination that silently stops short of it drops real operations. <code>F3</code></p>
 <h2>What this guide covers</h2>
 <p>&lt;!-- generated: coverage table, by scripts/hardening-check.mjs --&gt;</p>
-<div class="twrap"><table><thead><tr><th>section</th><th>shapes behind it</th><th>protocol changes</th></tr></thead><tbody><tr><td>Read the result, not just the operation</td><td>F1, H1, G6, H7, H6, D5, H2</td><td>CAP-15, CAP-23, CAP-38, CAP-73, core</td></tr><tr><td>Keep amounts exact</td><td>B1, B5, G3, B3</td><td>SEP-41, core</td></tr><tr><td>Zero and one are values, not absences</td><td>B2, B4</td><td>core</td></tr><tr><td>Identity is not what it looks like</td><td>A3, A1, A2, A5, X1, X3, A6, G2, G5</td><td>CAP-15, CAP-27, CAP-38, CAP-71, CAP-84, Soroban, core</td></tr><tr><td>An asset is a code and an issuer, never a code</td><td>C3, C2, C1, C5, C4</td><td>CAP-38, core</td></tr><tr><td>Balances change without payments</td><td>D2, X2, D3, X4, E3, E4, E5, G4, E1, E2, E6</td><td>CAP-23, CAP-33, CAP-35, CAP-73</td></tr><tr><td>Authorisation is a bitfield, not a boolean</td><td>D1, D4, D6, D5</td><td>CAP-18, CAP-38, core</td></tr><tr><td>The seam between the two worlds</td><td>F7, G1</td><td>SAC, Soroban</td></tr><tr><td>Things that are simply not where you expect</td><td>H5, A4, X3, H3, H4, F4, F5, F8, F2, F6, F3</td><td>CAP-15, CAP-21, CAP-27, CAP-38, CAP-88, core</td></tr></tbody></table></div>
-<p>Generated from <code>corpus/manifest.json</code> at corpus digest <code>82def5cefdddd543</code>. Every one of the 53 shapes in the corpus is cited by some section above, and every citation names a shape that exists; <code>npm run hardening</code> fails otherwise. &lt;!-- end generated --&gt;</p>
+<div class="twrap"><table><thead><tr><th>section</th><th>shapes behind it</th><th>protocol changes</th></tr></thead><tbody><tr><td>Read the result, not just the operation</td><td>F1, H1, D7, G6, H7, H6, D5, H2</td><td>CAP-15, CAP-23, CAP-38, CAP-40, CAP-73, core</td></tr><tr><td>Keep amounts exact</td><td>B1, B5, G3, B3</td><td>SEP-41, core</td></tr><tr><td>Zero and one are values, not absences</td><td>B2, B4</td><td>core</td></tr><tr><td>Identity is not what it looks like</td><td>A3, A1, A2, A5, X1, X3, A6, G2, G5</td><td>CAP-15, CAP-27, CAP-38, CAP-71, CAP-84, Soroban, core</td></tr><tr><td>An asset is a code and an issuer, never a code</td><td>C3, C2, C1, C5, C4</td><td>CAP-38, core</td></tr><tr><td>Balances change without payments</td><td>D2, X2, D3, X4, E3, E4, E5, G4, E1, E2, E6</td><td>CAP-23, CAP-33, CAP-35, CAP-73</td></tr><tr><td>Authorisation is a bitfield, not a boolean</td><td>D1, D4, D6, D5</td><td>CAP-18, CAP-38, core</td></tr><tr><td>The seam between the two worlds</td><td>F7, G1</td><td>SAC, Soroban</td></tr><tr><td>Things that are simply not where you expect</td><td>H5, A4, X3, H3, H4, F4, F5, F8, F2, F6, F3</td><td>CAP-15, CAP-21, CAP-27, CAP-38, CAP-88, core</td></tr></tbody></table></div>
+<p>Generated from <code>corpus/manifest.json</code> at corpus digest <code>429113fe5ff9165e</code>. Every one of the 54 shapes in the corpus is cited by some section above, and every citation names a shape that exists; <code>npm run hardening</code> fails otherwise. &lt;!-- end generated --&gt;</p>
 <h2>What this guide does not tell you</h2>
 <p>Nothing here is a vulnerability report. These are places where a reasonable reading of the ledger produces a wrong answer, which is a different thing from a way to steal money. If running the corpus against your own software turns up something that looks exploitable rather than merely wrong, see <a href="security.html">the disclosure policy</a> before publishing it anywhere.</p>
 <p>Nothing here was measured against your indexer either. The corpus is static and the adapter is twenty lines; measuring it is cheaper than reading this page twice. <a href="adapters.html">Measuring your own reader</a> is the whole of what that takes.</p>
     </main>
   </div>
   <div class="statusbar">
-    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">125</b></span>
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b>192</b></span>
-    <span class="chip grow">result b900f0625d9f83b15abaa84c17e6c11884ab58a44e9a613b374532a4797cc6e1</span>
+    <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
+    <span class="chip grow">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span>
   </div>
 </div>
 </div>

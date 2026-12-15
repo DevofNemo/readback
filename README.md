@@ -13,7 +13,7 @@ A conformance test kit for software that reads the Stellar ledger.
 
 Indexers, wallet backends, accounting systems and block explorers all answer questions about
 the ledger. Most of them are tested against the transactions they expect. Readback tests them
-against the ones they do not: 53 rare but entirely valid transaction shapes, each captured from
+against the ones they do not: 54 rare but entirely valid transaction shapes, each captured from
 a real network, each carrying the canonical answer to a specific question.
 
 The failure this is built to catch is not the crash. It is the confident wrong number. Software
@@ -30,7 +30,7 @@ would fetch somebody else's code rather than this.
 ```
 git clone https://github.com/DevofNemo/readback && cd readback && npm ci
 
-npm run list                   # the 53 shapes
+npm run list                   # the 54 shapes
 node src/cli.mjs subjects      # the readers this kit can test
 npm run run                    # run every subject over every shape
 npm run report                 # run, then write out/index.html and out/result.json
@@ -41,7 +41,7 @@ npm run coverage               # what the corpus reaches of the XDR definitions
 npm run protocol               # what changed in the schema since the last release
 npm run hardening              # the guide against the manifest, and its publication gate
 npm run serve                  # replay the corpus over HTTP, for your own indexer
-npm run regression -- --shape G6   # one entry, before and after a real fix
+npm run regression -- --all    # real indexer defects, before and after their fixes
 npm run check:roundtrip        # every stored byte, through two independent decoders
 npm test                       # the kit's own tests
 ```
@@ -126,7 +126,7 @@ the tool still cannot see are in [linter/MEASURED.md](linter/MEASURED.md).
 
 ## Does this hold on the public network
 
-The corpus is built on testnet. Constructing fifty-three deliberate edge cases on the public
+The corpus is built on testnet. Constructing fifty-four deliberate edge cases on the public
 network would mean spending real money and writing junk into a ledger other people depend on.
 The fair objection is that a defect seen on testnet might already be fixed where it matters,
 so that objection is measured rather than argued:
@@ -149,7 +149,7 @@ result is written to `crosscheck/result.json` with the transaction hash of each 
 Three of the four findings reproduce there. The fourth, `X3`, did not occur naturally in the
 twelve thousand most recent public-network operations scanned, and no public-network case is
 claimed for it. A case reproduces the mechanism a finding rests on, not the whole shape; a
-shape pins a precise combination, and most of the fifty-three exist because somebody built them
+shape pins a precise combination, and most of the fifty-four exist because somebody built them
 on purpose.
 
 ## Where the expected answers come from
@@ -179,7 +179,7 @@ it would be unfair.
 
 ## The corpus
 
-53 shapes in nine groups. Every one of them is valid, every one has been constructed on a live
+54 shapes in nine groups. Every one of them is valid, every one has been constructed on a live
 network, and every one is a place where a reasonable assumption about the ledger turns out to
 be false.
 
@@ -219,7 +219,7 @@ Nothing in the corpus was found. Every transaction is constructed by this reposi
 ```
 node generate/build.mjs B2        one shape
 node generate/build.mjs B         one group
-node generate/build.mjs --all     all fifty-three
+node generate/build.mjs --all     all fifty-four
 ```
 
 A builder creates and funds the accounts its shape needs, submits the transactions that carry

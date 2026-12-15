@@ -47,6 +47,15 @@ export async function loadCorpus() {
     const raw = await fs.readFile(path.join(root, 'corpus', 'roundtrip.json'), 'utf8');
     roundtrip = JSON.parse(raw);
   } catch { /* the byte-level check has not been run against this corpus */ }
+  // Defects in a real indexer, reproduced on the commit before each fix.
+  // Written by scripts/regression.mjs from runs it has just made; absent until
+  // it has been run, and the page says so rather than implying the work.
+  let regressions = null;
+  try {
+    regressions = JSON.parse(
+      await fs.readFile(path.join(root, 'corpus', 'regressions.json'), 'utf8'),
+    );
+  } catch { /* the regression runs have not been made in this checkout */ }
   // What this project does not do, kept as data so that the published page and
   // the repository cannot drift apart.
   let limits = [];
@@ -110,6 +119,7 @@ export async function loadCorpus() {
     provenance,
     attestation,
     roundtrip,
+    regressions,
     missing,
     corpus_digest: missing.length ? null : digest.digest('hex').slice(0, 16),
   };

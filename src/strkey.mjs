@@ -23,6 +23,7 @@ const VERSION_BYTES = {
   claimableBalance: 1 << 3,     // B
   liquidityPool: 11 << 3,       // L
   muxedContract: 22 << 3,       // W
+  signedPayload: 15 << 3,       // P
 };
 
 /**
@@ -43,6 +44,12 @@ const PAYLOAD_BYTES = {
   claimableBalance: 33,
   liquidityPool: 32,
   muxedContract: 40,
+  // CAP-40 is the one kind whose payload is not a fixed size: 32 bytes of
+  // account key, a four-byte declared length, and one to sixty-four bytes of
+  // payload padded out to a multiple of four. Every other kind here can be
+  // checked against a number; this one has to be checked against its own
+  // declared length, which is done in decodeStrkey.
+  signedPayload: null,
 };
 
 function base32Decode(input) {
@@ -90,6 +97,25 @@ export function decodeStrkey(address) {
   const kind = Object.keys(VERSION_BYTES).find((k) => VERSION_BYTES[k] === version);
   if (!kind) throw new Error(`unknown strkey version byte ${version}`);
   const expected = PAYLOAD_BYTES[kind];
+  if (expected === null) {
+    // 32 bytes of key, four of declared length, then the payload padded to a
+    // multiple of four. A length that disagrees with the padding is the defect
+    // this kind is famous for, so it is rejected rather than rounded.
+    if (payload.length < 36) {
+      throw new Error(`${address.slice(0, 8)}... is too short for a signed payload`);
+    }
+    const declared = payload.readUInt32BE(32);
+    if (declared < 1 || declared > 64) {
+      throw new Error(`${address.slice(0, 8)}... declares a ${declared}-byte payload, `
+        + 'and CAP-40 allows one to sixty-four');
+    }
+    const padded = Math.ceil(declared / 4) * 4;
+    if (payload.length !== 36 + padded) {
+      throw new Error(`${address.slice(0, 8)}... declares ${declared} payload bytes, `
+        + `which pad to ${padded}, but carries ${payload.length - 36}`);
+    }
+    return { kind, payload, declared };
+  }
   if (payload.length !== expected) {
     throw new Error(`${address.slice(0, 8)}... decodes to a ${kind} of ${payload.length} `
       + `payload bytes, and a ${kind} carries ${expected}`);

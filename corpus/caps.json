@@ -87,6 +87,17 @@
         "Stellar-transaction.x:ClaimAtom::CLAIM_ATOM_TYPE_LIQUIDITY_POOL"
       ]
     },
+    "CAP-40": {
+      "title": "Signed-payload signers",
+      "why_it_matters": "a signer key can be longer than an account key, so storage sized for an account cannot hold one and ingestion stops rather than reporting a wrong value",
+      "arms": [],
+      "arms_not_observable": [
+        {
+          "arm": "Stellar-types.x:SignerKey::SIGNER_KEY_TYPE_ED25519_SIGNED_PAYLOAD",
+          "why": "the canonical decoder renders a signer key as a P-strkey string rather than a keyed union, the same reason the muxed arms above are invisible to a name-based match. D7 exercises it on the ledger regardless, and src/strkey.mjs decodes it including its declared payload length."
+        }
+      ]
+    },
     "CAP-71": {
       "title": "Soroban authorization with delegated signers",
       "why_it_matters": "an authorization can name delegates alongside the address, so the signer and the authorizer are not the same field",

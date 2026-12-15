@@ -1,6 +1,23 @@
 {
-  "checked_at": "2026-12-15T09:19:36.719Z",
+  "note": "Defects in a real indexer, reproduced on the commit before each fix and shown to pass on the fix itself. Written by scripts/regression.mjs, which builds the same adapter against both revisions and feeds both the same bytes.",
+  "checked_at": "2026-12-15T09:36:35.721Z",
   "results": [
+    {
+      "shape": "D7",
+      "issue": "stellar/wallet-backend#716 and #729",
+      "fixed_by": "stellar/wallet-backend#729",
+      "fix_commit": "2c87335",
+      "transaction": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
+      "before": "wallet-backend cannot store this signer key: stellar address PCEVLE7FPWDE3TJRAVHHO6IXRKW437SVPOXQGCPWG5P4ZCSCJUGOGAAAABAKXK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVNYJO has a 100-byte key payload; the account_id column stores only 32-byte account/contract keys. The row carrying it cannot be encoded, so the ledger holding it does not persist",
+      "after": {
+        "payload_bytes": 64,
+        "signer_kind": "ed25519_signed_payload"
+      },
+      "expected": {
+        "signer_kind": "ed25519_signed_payload",
+        "payload_bytes": 64
+      }
+    },
     {
       "shape": "G6",
       "issue": "stellar/wallet-backend#731",

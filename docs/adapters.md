@@ -11,7 +11,7 @@ local run you can do on a laptop with no credentials.
 git clone https://github.com/DevofNemo/readback && cd readback
 npm ci
 node src/cli.mjs subjects          # the readers currently wired up
-node src/cli.mjs list              # the 53 shapes and what each one asks
+node src/cli.mjs list              # the 54 shapes and what each one asks
 ```
 
 ## Before you write anything
@@ -174,7 +174,7 @@ So the corpus can be served to it instead:
 npm run serve            # http://127.0.0.1:8899
 ```
 
-That is the fifty-three shapes over HTTP, in the shape Horizon serves a transaction, in ledger
+That is the fifty-four shapes over HTTP, in the shape Horizon serves a transaction, in ledger
 order, with no network and no accounts. Point your ingestion pipeline at it, let it run, then
 look at what your tables hold and compare it with what the ledger recorded, which is on the
 [corpus page](corpus.html) beside every shape.

@@ -567,7 +567,7 @@ export const PAGES = [
       {
         href: 'index.html',
         label: 'conformance run',
-        note: '53 shapes against 6 readers',
+        note: '54 shapes against 6 readers',
         description: 'A conformance test kit for software that reads the Stellar ledger. '
           + '51 rare but valid transactions, each carrying the answer the ledger recorded, '
           + 'measured against five independent readers.',
@@ -610,8 +610,8 @@ export const PAGES = [
   {
     label: 'what it rests on',
     items: [
-      { href: 'corpus.html', label: 'corpus', note: 'the 53 shapes, and what each asks',
-        description: 'The 53 transaction shapes, what each one asks, and where the ledger keeps the answer.' },
+      { href: 'corpus.html', label: 'corpus', note: 'the 54 shapes, and what each asks',
+        description: 'The 54 transaction shapes, what each one asks, and where the ledger keeps the answer.' },
       { href: 'coverage.html', label: 'coverage', note: 'what it reaches, and what it misses',
         description: 'What the corpus reaches of the XDR definitions, and what it does not.' },
       { href: 'manifest.html', label: 'manifest', note: 'per protocol change',

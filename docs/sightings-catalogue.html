@@ -555,7 +555,7 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &mdash; The eighteen sightings the RFP names</span>
-    <span class="wmeta">corpus 0.1.0 · 82def5ce</span>
+    <span class="wmeta">corpus 0.1.0 · 429113fe</span>
   </div>
   <div class="shell">
 <aside class="side">
@@ -563,7 +563,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 82def5ce</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 429113fe</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -576,9 +576,9 @@
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">126/318</b></div>
-    <div class="meter"><i data-meter="measured" style="width:40%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">125/126</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">127/324</b></div>
+    <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/127</b></div>
     <div class="meter"><i class="ok" data-meter="agreed" style="width:99%"></i></div>
   </div>
   <div class="sgroup">
@@ -586,7 +586,7 @@
     <nav class="pages">
     <div class="pgroup">
       <div class="plabel">what this run found</div>
-      <a href="index.html"><i class="dot" aria-hidden="true"></i><span class="pl">conformance run<em class="pn">53 shapes against 6 readers</em></span></a>
+      <a href="index.html"><i class="dot" aria-hidden="true"></i><span class="pl">conformance run<em class="pn">54 shapes against 6 readers</em></span></a>
       <a href="hardening.html"><i class="dot" aria-hidden="true"></i><span class="pl">hardening guide<em class="pn">what to fix, and how it bites</em></span></a>
     </div>
     <div class="pgroup">
@@ -597,7 +597,7 @@
     </div>
     <div class="pgroup">
       <div class="plabel">what it rests on</div>
-      <a href="corpus.html"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 53 shapes, and what each asks</em></span></a>
+      <a href="corpus.html"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 54 shapes, and what each asks</em></span></a>
       <a href="coverage.html"><i class="dot" aria-hidden="true"></i><span class="pl">coverage<em class="pn">what it reaches, and what it misses</em></span></a>
       <a href="manifest.html"><i class="dot" aria-hidden="true"></i><span class="pl">manifest<em class="pn">per protocol change</em></span></a>
       <a href="protocol.html"><i class="dot" aria-hidden="true"></i><span class="pl">protocol diff<em class="pn">what the last protocol added</em></span></a>
@@ -611,8 +611,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 09:30:37Z</div>
-    <div class="srow"><i class="dot"></i>b900f0625d9f83b1&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 09:38:14Z</div>
+    <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -638,7 +638,7 @@
 <div class="twrap"><table><thead><tr><th>Sighting</th><th>Why not</th></tr></thead><tbody><tr><td><code>rs-stellar-xdr#604</code></td><td>no commit in the repository references it; the project does cite pull request numbers, so this is an issue number</td></tr><tr><td><code>js-xdr#165</code></td><td>as above</td></tr><tr><td><code>stellar-etl#454</code></td><td>as above</td></tr><tr><td><code>stellar-etl#460</code></td><td>as above</td></tr><tr><td><code>stellar-etl#470</code></td><td>as above</td></tr><tr><td><code>js-stellar-sdk#1823</code></td><td>as above</td></tr><tr><td><code>wallet-backend#716</code>, <code>#731</code>, <code>#753</code></td><td>one of the three is almost certainly <code>9538b3c</code>; the other two are unresolved, and no claim is made about which is which</td></tr><tr><td><code>henyey#3941</code></td><td>the repository could not be identified at all. No <code>henyey</code> project was found in the Stellar organisation or by search, so this entry is recorded as unidentified rather than guessed at</td></tr></tbody></table></div>
 <h2>What this says about the corpus</h2>
 <p>The point of a catalogue is not the list. It is what the list says about the thing being built, so each class is set against what this corpus does and does not reach.</p>
-<div class="twrap"><table><thead><tr><th>Class of defect</th><th>Sightings</th><th>In this corpus</th></tr></thead><tbody><tr><td>A value read from the wrong place, so the number is wrong and nothing says so</td><td><code>#1766</code>, <code>#5435</code> as a check on it</td><td>the whole of it. This is what the fifty-three shapes are for</td></tr><tr><td>An arm read without its discriminant tested</td><td><code>rs-soroban-sdk#2099</code></td><td>covered as a hazard, and now also by the linter&#39;s first check</td></tr><tr><td>Length or depth taken from the input</td><td><code>rs-stellar-xdr#581</code>, <code>#598</code></td><td><strong>not covered by any shape.</strong> The corpus holds valid transactions, and these are defects against hostile ones. The linter&#39;s second check looks for the pattern in source, which is not the same as exercising it</td></tr><tr><td>Participants derived from the envelope</td><td><code>wallet-backend</code> <code>9538b3c</code></td><td><strong>not covered by any shape</strong>, because a shape measures what a reader returns and this is about what it attributes. The linter&#39;s third check looks for it</td></tr><tr><td>A signer type not handled in ingestion</td><td><code>wallet-backend#729</code></td><td>partially: CAP-40 signed payloads are a candidate, not a shape</td></tr></tbody></table></div>
+<div class="twrap"><table><thead><tr><th>Class of defect</th><th>Sightings</th><th>In this corpus</th></tr></thead><tbody><tr><td>A value read from the wrong place, so the number is wrong and nothing says so</td><td><code>#1766</code>, <code>#5435</code> as a check on it</td><td>the whole of it. This is what the fifty-four shapes are for</td></tr><tr><td>An arm read without its discriminant tested</td><td><code>rs-soroban-sdk#2099</code></td><td>covered as a hazard, and now also by the linter&#39;s first check</td></tr><tr><td>Length or depth taken from the input</td><td><code>rs-stellar-xdr#581</code>, <code>#598</code></td><td><strong>not covered by any shape.</strong> The corpus holds valid transactions, and these are defects against hostile ones. The linter&#39;s second check looks for the pattern in source, which is not the same as exercising it</td></tr><tr><td>Participants derived from the envelope</td><td><code>wallet-backend</code> <code>9538b3c</code></td><td><strong>not covered by any shape</strong>, because a shape measures what a reader returns and this is about what it attributes. The linter&#39;s third check looks for it</td></tr><tr><td>A signer type not handled in ingestion</td><td><code>wallet-backend#729</code></td><td>partially: CAP-40 signed payloads are a candidate, not a shape</td></tr></tbody></table></div>
 <p>Two gaps there are real and are stated as such on the coverage page: this corpus is built from valid transactions, and a whole class of these sightings is about what happens when the input is hostile rather than merely rare. A corpus of valid ledger data cannot reach it, and saying so is more useful than a coverage number that implies otherwise.</p>
 <h2>How to repeat any of this</h2>
 <pre><code>git clone --filter=blob:none https://github.com/stellar/rs-stellar-xdr /tmp/x
@@ -647,11 +647,11 @@ git -C /tmp/x log --all --format=&quot;%h %ad %s&quot; --date=short --grep=&quot
     </main>
   </div>
   <div class="statusbar">
-    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">125</b></span>
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b>192</b></span>
-    <span class="chip grow">result b900f0625d9f83b15abaa84c17e6c11884ab58a44e9a613b374532a4797cc6e1</span>
+    <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
+    <span class="chip grow">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span>
   </div>
 </div>
 </div>

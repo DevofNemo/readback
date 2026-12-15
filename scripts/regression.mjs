@@ -17,7 +17,7 @@
 // Nothing is cached and nothing is asserted that was not just measured.
 
 import { spawn } from 'node:child_process';
-import { mkdir, copyFile, access, writeFile } from 'node:fs/promises';
+import { mkdir, copyFile, access, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCorpus } from '../src/runner.mjs';
@@ -32,6 +32,14 @@ const HARNESS = path.join(root, 'adapters', 'wallet-backend', 'harness.go');
 // it. Kept here rather than passed on the command line so that a reader can see
 // what has been shown and what has only been claimed.
 const KNOWN = {
+  D7: {
+    fix: '2c87335',
+    issue: 'stellar/wallet-backend#716 and #729',
+    fixed_by: 'stellar/wallet-backend#729',
+    what: 'a CAP-40 signed-payload signer is written into a column sized for 32-byte account '
+      + 'keys, so, in the fix\'s own words, the row can never be encoded and the whole ledger '
+      + 'fails to persist',
+  },
   G6: {
     fix: 'c152783',
     issue: 'stellar/wallet-backend#731',
@@ -90,6 +98,15 @@ async function answerAt(revision, shape, fixture) {
 }
 
 async function main() {
+  if (process.argv.includes('--all')) {
+    for (const shape of Object.keys(KNOWN)) {
+      console.log('');
+      console.log('='.repeat(72));
+      await one(shape, KNOWN[shape].fix);
+    }
+    return;
+  }
+
   const id = arg('shape');
   if (!id) {
     console.log('usage: node scripts/regression.mjs --shape <id> [--fix <commit>]');
@@ -97,8 +114,13 @@ async function main() {
     process.exit(2);
   }
 
+  await one(id, arg('fix', KNOWN[id]?.fix));
+}
+
+/** One shape, against the commit that fixed its defect and that commit's parent. */
+async function one(id, fixArg) {
   const known = KNOWN[id];
-  const fix = arg('fix', known?.fix);
+  const fix = fixArg;
   if (!fix) {
     console.log(`cannot run: no fix commit for ${id}. Pass --fix <commit>.`);
     process.exit(2);
@@ -144,22 +166,32 @@ async function main() {
   if (brokeBefore && holdsAfter) {
     console.log(`${id} separates the two builds: the parent of ${fix} answers wrongly and ${fix} `
       + 'answers as the ledger does.');
-    await writeFile(
-      path.join(root, 'corpus', 'regressions.json'),
-      `${JSON.stringify({
-        checked_at: new Date().toISOString(),
-        results: [{
-          shape: id,
-          issue: known?.issue ?? null,
-          fixed_by: known?.fixed_by ?? null,
-          fix_commit: fix,
-          transaction: fixture.transactions[0].hash,
-          before: before.absent ?? before.value ?? before,
-          after: after.value ?? after,
-          expected: Object.fromEntries(shape.primary.map((k) => [k, fixture.truth.answer[k]])),
-        }],
-      }, null, 2)}\n`,
-    );
+    const file = path.join(root, 'corpus', 'regressions.json');
+    let existing = [];
+    try {
+      existing = JSON.parse(await readFile(file, 'utf8')).results ?? [];
+    } catch { /* the first run writes the file */ }
+    const results = [
+      ...existing.filter((r) => r.shape !== id),
+      {
+        shape: id,
+        issue: known?.issue ?? null,
+        fixed_by: known?.fixed_by ?? null,
+        fix_commit: fix,
+        transaction: fixture.transactions[0].hash,
+        before: before.absent ?? before.value ?? before,
+        after: after.value ?? after,
+        expected: Object.fromEntries(shape.primary.map((k) => [k, fixture.truth.answer[k]])),
+      },
+    ].sort((a, b) => a.shape.localeCompare(b.shape));
+
+    await writeFile(file, `${JSON.stringify({
+      note: 'Defects in a real indexer, reproduced on the commit before each fix and shown to '
+        + 'pass on the fix itself. Written by scripts/regression.mjs, which builds the same '
+        + 'adapter against both revisions and feeds both the same bytes.',
+      checked_at: new Date().toISOString(),
+      results,
+    }, null, 2)}\n`);
     console.log('wrote corpus/regressions.json');
     return;
   }

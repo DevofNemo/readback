@@ -145,6 +145,95 @@ func ledgerTransaction(t transaction) (ingest.LedgerTransaction, error) {
 	}, nil
 }
 
+// storeSignerKey runs a signer key through the column wallet-backend stores
+// signers in, and reads it back.
+//
+// The builder's WithSigner is public in both revisions and is the exact line
+// the fix changed: it wrote the key into a NullAddressBytea before #729 and
+// writes it into a NullSignerKeyBytea after. The field's type therefore differs
+// between the two builds, so it is reached by name through reflection and asked
+// for its own Value, which is what the database would ask it for. One harness
+// then compiles against both, and the older build is measured as it was rather
+// than through a type it did not have.
+func storeSignerKey(key string) (string, error) {
+	weight := int16(1)
+
+	// The constructor's own signature moved between the two revisions: it
+	// gained a metrics argument. Calling it reflectively and filling whatever
+	// it asks for keeps one harness building against both, the same
+	// accommodation the wrapper's Transaction field needed.
+	ctor := reflect.ValueOf(processors.NewStateChangeBuilder)
+	args := make([]reflect.Value, ctor.Type().NumIn())
+	for i := range args {
+		switch i {
+		case 0:
+			args[i] = reflect.ValueOf(uint32(1))
+		case 1, 2:
+			args[i] = reflect.ValueOf(int64(1))
+		default:
+			args[i] = reflect.Zero(ctor.Type().In(i))
+		}
+	}
+	builder := ctor.Call(args)[0]
+
+	withSigner := builder.MethodByName("WithSigner")
+	if !withSigner.IsValid() {
+		return "", fmt.Errorf("this build has no WithSigner on the state change builder")
+	}
+	built := withSigner.Call([]reflect.Value{
+		reflect.ValueOf(key),
+		reflect.Zero(withSigner.Type().In(1)),
+		reflect.ValueOf(&weight),
+	})[0]
+	change := built.MethodByName("Build").Call(nil)[0]
+
+	field := change.FieldByName("SignerAccountID")
+	if !field.IsValid() {
+		return "", fmt.Errorf("this build has no SignerAccountID on a state change")
+	}
+
+	value := field.MethodByName("Value")
+	if !value.IsValid() && field.CanAddr() {
+		value = field.Addr().MethodByName("Value")
+	}
+	if !value.IsValid() {
+		// A null wrapper keeps the key in an inner field; ask that instead.
+		inner := field.FieldByName("AddressBytea")
+		if !inner.IsValid() {
+			inner = field.FieldByName("SignerKeyBytea")
+		}
+		if !inner.IsValid() {
+			return "", fmt.Errorf("the signer column exposes no value to store")
+		}
+		value = inner.MethodByName("Value")
+	}
+	if !value.IsValid() {
+		return "", fmt.Errorf("the signer column exposes no value to store")
+	}
+
+	out := value.Call(nil)
+	if len(out) == 2 && !out[1].IsNil() {
+		return "", out[1].Interface().(error)
+	}
+	raw, ok := out[0].Interface().([]byte)
+	if !ok {
+		if out[0].IsNil() {
+			return "", fmt.Errorf("the signer column stored nothing at all")
+		}
+		return "", fmt.Errorf("the signer column produced %T, not bytes", out[0].Interface())
+	}
+	return fmt.Sprintf("%d bytes", len(raw)), nil
+}
+
+// declaredPayloadLength reports how many payload bytes a CAP-40 signer key
+// declares, which is the number a 32-byte column has no room for.
+func declaredPayloadLength(key xdr.SignerKey) int {
+	if key.Type != xdr.SignerKeyTypeSignerKeyTypeEd25519SignedPayload {
+		return 0
+	}
+	return len(key.MustEd25519SignedPayload().Payload)
+}
+
 // operationWrapper builds the wrapper the processors take, against either
 // revision of wallet-backend.
 //
@@ -315,6 +404,45 @@ func answer(req request) reply {
 		return reply{Value: map[string]any{
 			"trustlines_created":      created,
 			"change_trust_operations": 0,
+		}}
+
+	// stellar/wallet-backend#716 and #729, measured through the subject's own
+	// storage conversion rather than through a database.
+	//
+	// A CAP-40 signed-payload signer is a P-strkey: 32 bytes of account key, a
+	// declared length, and up to 64 bytes of payload. The account column stores
+	// a version byte and exactly 32 bytes. Before #729 the signer effects put
+	// the whole P key where that column expects an account, and the fix's own
+	// message says what followed: the row can never be encoded and the whole
+	// ledger fails to persist. One account adding one signer stops ingestion.
+	//
+	// So the measurement is the conversion itself: hand the subject the signer
+	// key its own types are asked to store, and see whether it comes back. A
+	// build that cannot encode it says so here rather than at the point where
+	// a ledger stops.
+	case "D7":
+		tx, err := ledgerTransaction(req.Transactions[0])
+		if err != nil {
+			return reply{Unsupported: err.Error()}
+		}
+		ops := tx.Envelope.Operations()
+		if len(ops) != 1 || ops[0].Body.Type != xdr.OperationTypeSetOptions {
+			return reply{Unsupported: "this fixture is not a single set_options operation"}
+		}
+		signer := ops[0].Body.MustSetOptionsOp().Signer
+		if signer == nil {
+			return reply{Unsupported: "the operation adds no signer"}
+		}
+		key := signer.Key.Address()
+
+		if _, err := storeSignerKey(key); err != nil {
+			return reply{Absent: fmt.Sprintf(
+				"wallet-backend cannot store this signer key: %v. The row carrying it cannot be "+
+					"encoded, so the ledger holding it does not persist", err)}
+		}
+		return reply{Value: map[string]any{
+			"signer_kind":   "ed25519_signed_payload",
+			"payload_bytes": declaredPayloadLength(signer.Key),
 		}}
 
 	case "A1", "A2", "A5", "X1", "X3":

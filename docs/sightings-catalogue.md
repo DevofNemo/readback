@@ -96,7 +96,7 @@ built, so each class is set against what this corpus does and does not reach.
 
 | Class of defect | Sightings | In this corpus |
 | --- | --- | --- |
-| A value read from the wrong place, so the number is wrong and nothing says so | `#1766`, `#5435` as a check on it | the whole of it. This is what the fifty-three shapes are for |
+| A value read from the wrong place, so the number is wrong and nothing says so | `#1766`, `#5435` as a check on it | the whole of it. This is what the fifty-four shapes are for |
 | An arm read without its discriminant tested | `rs-soroban-sdk#2099` | covered as a hazard, and now also by the linter's first check |
 | Length or depth taken from the input | `rs-stellar-xdr#581`, `#598` | **not covered by any shape.** The corpus holds valid transactions, and these are defects against hostile ones. The linter's second check looks for the pattern in source, which is not the same as exercising it |
 | Participants derived from the envelope | `wallet-backend` `9538b3c` | **not covered by any shape**, because a shape measures what a reader returns and this is about what it attributes. The linter's third check looks for it |

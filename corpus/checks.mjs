@@ -14,7 +14,7 @@
 // { hash, ledger, successful, envelope, result, meta }.
 
 import * as P from '../src/xdrpath.mjs';
-import { muxedParts, isMuxed } from '../src/strkey.mjs';
+import { decodeStrkey, muxedParts, isMuxed } from '../src/strkey.mjs';
 
 const INT64_MAX = 9223372036854775807n;
 
@@ -718,6 +718,30 @@ export const checks = {
         pool_changes: pools.length,
       },
       evidence: 'a single operation moves two balances at once and alters the pool itself',
+    };
+  },
+
+  D7(ctx) {
+    const tx = only(ctx.txs);
+    const op = soleOp(tx.envelope);
+    need(op.kind === 'set_options', `operation is ${op.kind}, not set_options`);
+    const signer = op.value?.signer;
+    need(signer, 'the operation adds no signer');
+
+    // The canonical decoder renders a signer key as a strkey rather than as a
+    // keyed union, so the kind is read from the key itself.
+    const key = typeof signer.key === 'string' ? signer.key : String(signer.key);
+    const decoded = decodeStrkey(key);
+    need(decoded.kind === 'signedPayload',
+      `signer key decodes as ${decoded.kind}, not a signed payload`);
+
+    return {
+      answer: {
+        signer_kind: 'ed25519_signed_payload',
+        payload_bytes: decoded.declared,
+        key_payload_bytes: decoded.payload.length,
+      },
+      evidence: 'a CAP-40 signer key whose payload does not fit where a 32-byte account key does',
     };
   },
 

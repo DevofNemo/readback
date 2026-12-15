@@ -1,5 +1,5 @@
 {
-  "corpus_digest": "82def5cefdddd543",
+  "corpus_digest": "429113fe5ff9165e",
   "generated_from": "corpus/caps.json, corpus/shapes.json, corpus/fixtures, out/coverage.json",
   "schema": "schema-xdr, pinned to the release scripts/protocol-diff.mjs verifies",
   "changes": {
@@ -147,6 +147,23 @@
       "arms_not_reached": [],
       "arms_not_observable": [],
       "gap": null
+    },
+    "CAP-40": {
+      "title": "Signed-payload signers",
+      "why_it_matters": "a signer key can be longer than an account key, so storage sized for an account cannot hold one and ingestion stops rather than reporting a wrong value",
+      "shapes": [
+        "D7"
+      ],
+      "arms_attributed": 0,
+      "arms_reached": [],
+      "arms_not_reached": [],
+      "arms_not_observable": [
+        {
+          "arm": "Stellar-types.x:SignerKey::SIGNER_KEY_TYPE_ED25519_SIGNED_PAYLOAD",
+          "why": "the canonical decoder renders a signer key as a P-strkey string rather than a keyed union, the same reason the muxed arms above are invisible to a name-based match. D7 exercises it on the ledger regardless, and src/strkey.mjs decodes it including its declared payload length."
+        }
+      ],
+      "gap": "the arms this change introduced are rendered as strkey strings by the canonical decoder, so arm coverage cannot see them either way; this is a limit of the measurement and not a gap in the corpus, and the shapes above exercise the change on the ledger regardless"
     },
     "CAP-71": {
       "title": "Soroban authorization with delegated signers",
@@ -942,6 +959,37 @@
           {
             "hash": "496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66",
             "ledger": 6251969
+          }
+        ]
+      }
+    },
+    {
+      "shape": "D7",
+      "group": "D",
+      "name": "Signed-payload signer on an account",
+      "question": "What kind of signer was added, and how long is its key?",
+      "rests_on": [
+        "CAP-40"
+      ],
+      "severity_if_wrong": "critical",
+      "fields_asked_for": [
+        "signer_kind",
+        "payload_bytes"
+      ],
+      "expected": {
+        "signer_kind": "ed25519_signed_payload",
+        "payload_bytes": 64,
+        "key_payload_bytes": 100
+      },
+      "located_at": "envelope set_options signer -> an ed25519_signed_payload key, whose payload is longer than a 32-byte account key",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-15T09:34:04.371Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
+            "ledger": 6260718
           }
         ]
       }

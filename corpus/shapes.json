@@ -1,7 +1,7 @@
 {
   "corpus": "readback",
   "version": "0.1.0",
-  "shape_count": 53,
+  "shape_count": 54,
   "groups": {
     "A": "Identity and address",
     "B": "Amount and precision",
@@ -304,6 +304,20 @@
       "severity_if_wrong": "medium",
       "primary": [
         "operation_order"
+      ]
+    },
+    {
+      "id": "D7",
+      "group": "D",
+      "group_name": "Authorization and trustlines",
+      "name": "Signed-payload signer on an account",
+      "basis": "CAP-40",
+      "question": "What kind of signer was added, and how long is its key?",
+      "truth": "envelope set_options signer -> an ed25519_signed_payload key, whose payload is longer than a 32-byte account key",
+      "severity_if_wrong": "critical",
+      "primary": [
+        "signer_kind",
+        "payload_bytes"
       ]
     },
     {

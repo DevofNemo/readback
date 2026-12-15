@@ -2,12 +2,12 @@
   "kit": "readback",
   "tool_version": "0.1.0",
   "corpus_version": "0.1.0",
-  "corpus_digest": "82def5cefdddd543",
-  "shape_count": 53,
+  "corpus_digest": "429113fe5ff9165e",
+  "shape_count": 54,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-15T09:30:37.189Z",
-  "finished": "2026-12-15T09:30:44.883Z",
+  "started": "2026-12-15T09:38:14.766Z",
+  "finished": "2026-12-15T09:38:22.157Z",
   "subjects": [
     {
       "id": "go-sdk",
@@ -48,7 +48,7 @@
   ],
   "subjects_skipped": [],
   "measurement": {
-    "frozen": 88,
+    "frozen": 89,
     "live": 38,
     "live_subjects": [
       "horizon"
@@ -56,13 +56,13 @@
     "note": "Frozen measurements read bytes captured once and stored in this repository; they stay true as long as the bytes do. Live measurements were taken against a running service at the time stated, and say nothing about that service afterwards."
   },
   "tally": {
-    "handled": 125,
+    "handled": 126,
     "crashed": 0,
     "wrong": 1,
-    "undefined": 192,
+    "undefined": 197,
     "unmeasured": 0,
-    "measured": 126,
-    "cells": 318
+    "measured": 127,
+    "cells": 324
   },
   "cells": [
     {
@@ -2149,6 +2149,91 @@
       "evidence": "496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66",
       "source": "frozen",
       "reproduce": "readback run --shape D6 --subject wallet-backend",
+      "gap": null
+    },
+    {
+      "shape": "D7",
+      "group": "D",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
+      "source": "frozen",
+      "reproduce": "readback run --shape D7 --subject go-sdk",
+      "gap": null
+    },
+    {
+      "shape": "D7",
+      "group": "D",
+      "subject": "horizon",
+      "subject_class": "api",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "no adapter written for this shape",
+      "evidence": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
+      "source": "live",
+      "reproduce": "readback run --shape D7 --subject horizon",
+      "gap": null
+    },
+    {
+      "shape": "D7",
+      "group": "D",
+      "subject": "ingest-sdk",
+      "subject_class": "pipeline",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the shapes an ingestion pipeline derives, not the whole corpus",
+      "evidence": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
+      "source": "frozen",
+      "reproduce": "readback run --shape D7 --subject ingest-sdk",
+      "gap": null
+    },
+    {
+      "shape": "D7",
+      "group": "D",
+      "subject": "js-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "no adapter written for this shape",
+      "evidence": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
+      "source": "frozen",
+      "reproduce": "readback run --shape D7 --subject js-sdk",
+      "gap": null
+    },
+    {
+      "shape": "D7",
+      "group": "D",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
+      "source": "frozen",
+      "reproduce": "readback run --shape D7 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "D7",
+      "group": "D",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "signer_kind": "ed25519_signed_payload",
+        "payload_bytes": 64
+      },
+      "actual": {
+        "payload_bytes": 64,
+        "signer_kind": "ed25519_signed_payload"
+      },
+      "evidence": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
+      "source": "frozen",
+      "reproduce": "readback run --shape D7 --subject wallet-backend",
       "gap": null
     },
     {
@@ -5053,5 +5138,5 @@
       "gap": null
     }
   ],
-  "result_hash": "b900f0625d9f83b15abaa84c17e6c11884ab58a44e9a613b374532a4797cc6e1"
+  "result_hash": "a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f"
 }
