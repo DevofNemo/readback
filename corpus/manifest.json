@@ -1,5 +1,5 @@
 {
-  "corpus_digest": "5f4c92b9e73deed9",
+  "corpus_digest": "3b4540c9e9c9caed",
   "generated_from": "corpus/caps.json, corpus/shapes.json, corpus/fixtures, out/coverage.json",
   "schema": "schema-xdr, pinned to the release scripts/protocol-diff.mjs verifies",
   "changes": {
@@ -134,19 +134,19 @@
         "D5",
         "H3",
         "H4",
+        "H7",
         "X3"
       ],
       "arms_attributed": 4,
       "arms_reached": [
         "Stellar-ledger-entries.x:LedgerKey::LIQUIDITY_POOL",
         "Stellar-transaction.x:anonymous(OperationType)::LIQUIDITY_POOL_DEPOSIT",
+        "Stellar-transaction.x:anonymous(OperationType)::LIQUIDITY_POOL_WITHDRAW",
         "Stellar-transaction.x:ClaimAtom::CLAIM_ATOM_TYPE_LIQUIDITY_POOL"
       ],
-      "arms_not_reached": [
-        "Stellar-transaction.x:anonymous(OperationType)::LIQUIDITY_POOL_WITHDRAW"
-      ],
+      "arms_not_reached": [],
       "arms_not_observable": [],
-      "gap": "1 of 4 attributed arms are not reached by any shape"
+      "gap": null
     },
     "CAP-71": {
       "title": "Soroban authorization with delegated signers",
@@ -1743,6 +1743,45 @@
           {
             "hash": "8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e",
             "ledger": 6252080
+          }
+        ]
+      }
+    },
+    {
+      "shape": "H7",
+      "group": "H",
+      "name": "Pool withdrawal whose amounts are only in the meta",
+      "question": "How much of each asset actually came back out of this pool?",
+      "rests_on": [
+        "CAP-38"
+      ],
+      "severity_if_wrong": "high",
+      "fields_asked_for": [
+        "shares_burned",
+        "amounts_present_on_operation"
+      ],
+      "expected": {
+        "operation_kinds": [
+          "liquidity_pool_withdraw"
+        ],
+        "shares_burned": "500000000",
+        "floors_named_by_operation": {
+          "min_amount_a": "10000000",
+          "min_amount_b": "10000000"
+        },
+        "amounts_present_on_operation": false,
+        "trustline_changes": 4,
+        "pool_changes": 2
+      },
+      "located_at": "meta trustline changes for the two assets; the operation names only the floors it would accept",
+      "provenance": {
+        "network": "testnet",
+        "captured_at": "2026-12-15T00:24:19.032Z",
+        "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
+        "transactions": [
+          {
+            "hash": "13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86",
+            "ledger": 6254121
           }
         ]
       }

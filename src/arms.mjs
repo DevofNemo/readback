@@ -1,7 +1,7 @@
 // Reading the XDR definitions, and counting what is in them.
 //
 // Two scripts need this now: the coverage report, which asks how much of the
-// protocol a corpus of fifty-one transactions reaches, and the protocol diff,
+// protocol a corpus of fifty-two transactions reaches, and the protocol diff,
 // which asks what a new protocol added and whether the corpus reaches any of
 // it. Keeping one parser means the two cannot answer differently, which they
 // would, because the first version of this got it wrong in a way nobody would

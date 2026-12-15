@@ -534,6 +534,22 @@ const answers = {
     })
     : unsupported('no meta in this fixture')),
 
+  // The shape asks what actually came back out of the pool, and this reader is
+  // answering from the operation and the meta, not from the floors. Reporting
+  // min_amount_a here would be the mistake the shape exists to catch, so what
+  // is returned is the shares burned, which the operation does carry, together
+  // with the plain statement that the amounts are not on the operation at all.
+  H7: ([tx]) => {
+    const op = ops(tx.envelope)[0];
+    const withdraw = op?.body?.liquidityPoolWithdrawOp ?? op?.body?.value;
+    if (!withdraw?.amount) return absent('the operation exposes no share amount');
+    if (!tx.meta) return unsupported('no meta in this fixture, so what came back cannot be read');
+    return value({
+      shares_burned: String(withdraw.amount),
+      amounts_present_on_operation: false,
+    });
+  },
+
   H5: ([outer, inner]) => value({
     envelope_hash: outer.hash,
     inner_hash: inner?.hash ?? null,

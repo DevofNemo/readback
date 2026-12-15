@@ -721,6 +721,37 @@ export const checks = {
     };
   },
 
+  H7(ctx) {
+    const tx = only(ctx.txs);
+    const op = soleOp(tx.envelope);
+    need(op.kind === 'liquidity_pool_withdraw', `operation is ${op.kind}, not a pool withdrawal`);
+    need(tx.meta, 'no meta available, so the amounts returned cannot be shown');
+
+    const lines = P.changesOfType(tx.meta, 'trustline');
+    const pools = P.changesOfType(tx.meta, 'liquidity_pool');
+    need(lines.length >= 2, `only ${lines.length} trustline changes, expected at least two`);
+    need(pools.length >= 1, 'the pool entry itself does not appear to have changed');
+
+    // The floors the operation names. The whole point of the shape is that
+    // these are not the answer, so they are recorded next to it rather than
+    // left for a reader to assume.
+    const body = op.value ?? {};
+    return {
+      answer: {
+        operation_kinds: [op.kind],
+        shares_burned: String(body.amount ?? ''),
+        floors_named_by_operation: {
+          min_amount_a: String(body.min_amount_a ?? ''),
+          min_amount_b: String(body.min_amount_b ?? ''),
+        },
+        amounts_present_on_operation: false,
+        trustline_changes: lines.length,
+        pool_changes: pools.length,
+      },
+      evidence: 'the operation names floors it would accept, and what actually came back is only in the meta',
+    };
+  },
+
   H5(ctx) {
     need(ctx.txs.length === 2, `expected the outer and inner hash, found ${ctx.txs.length}`);
     const [outer, inner] = ctx.txs;

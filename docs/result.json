@@ -2,12 +2,12 @@
   "kit": "readback",
   "tool_version": "0.1.0",
   "corpus_version": "0.1.0",
-  "corpus_digest": "5f4c92b9e73deed9",
-  "shape_count": 51,
+  "corpus_digest": "3b4540c9e9c9caed",
+  "shape_count": 52,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-15T00:22:10.570Z",
-  "finished": "2026-12-15T00:22:17.008Z",
+  "started": "2026-12-15T00:30:55.088Z",
+  "finished": "2026-12-15T00:31:00.889Z",
   "subjects": [
     {
       "id": "go-sdk",
@@ -48,7 +48,7 @@
   ],
   "subjects_skipped": [],
   "measurement": {
-    "frozen": 86,
+    "frozen": 87,
     "live": 38,
     "live_subjects": [
       "horizon"
@@ -56,13 +56,13 @@
     "note": "Frozen measurements read bytes captured once and stored in this repository; they stay true as long as the bytes do. Live measurements were taken against a running service at the time stated, and say nothing about that service afterwards."
   },
   "tally": {
-    "handled": 120,
+    "handled": 121,
     "crashed": 0,
     "wrong": 4,
-    "undefined": 182,
+    "undefined": 187,
     "unmeasured": 0,
-    "measured": 124,
-    "cells": 306
+    "measured": 125,
+    "cells": 312
   },
   "cells": [
     {
@@ -4508,6 +4508,91 @@
       "gap": null
     },
     {
+      "shape": "H7",
+      "group": "H",
+      "subject": "go-sdk",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86",
+      "source": "frozen",
+      "reproduce": "readback run --shape H7 --subject go-sdk",
+      "gap": null
+    },
+    {
+      "shape": "H7",
+      "group": "H",
+      "subject": "horizon",
+      "subject_class": "api",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "no adapter written for this shape",
+      "evidence": "13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86",
+      "source": "live",
+      "reproduce": "readback run --shape H7 --subject horizon",
+      "gap": null
+    },
+    {
+      "shape": "H7",
+      "group": "H",
+      "subject": "ingest-sdk",
+      "subject_class": "pipeline",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the shapes an ingestion pipeline derives, not the whole corpus",
+      "evidence": "13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86",
+      "source": "frozen",
+      "reproduce": "readback run --shape H7 --subject ingest-sdk",
+      "gap": null
+    },
+    {
+      "shape": "H7",
+      "group": "H",
+      "subject": "js-sdk",
+      "subject_class": "sdk",
+      "verdict": "handled",
+      "severity": "none",
+      "expected": {
+        "shares_burned": "500000000",
+        "amounts_present_on_operation": false
+      },
+      "actual": {
+        "shares_burned": "500000000",
+        "amounts_present_on_operation": false
+      },
+      "evidence": "13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86",
+      "source": "frozen",
+      "reproduce": "readback run --shape H7 --subject js-sdk",
+      "gap": null
+    },
+    {
+      "shape": "H7",
+      "group": "H",
+      "subject": "rust-xdr",
+      "subject_class": "sdk",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this reader covers the amount and result groups only",
+      "evidence": "13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86",
+      "source": "frozen",
+      "reproduce": "readback run --shape H7 --subject rust-xdr",
+      "gap": null
+    },
+    {
+      "shape": "H7",
+      "group": "H",
+      "subject": "wallet-backend",
+      "subject_class": "indexer",
+      "verdict": "undefined",
+      "severity": "none",
+      "detail": "this subject covers what wallet-backend's participants and token transfer processors derive, which does not reach this shape",
+      "evidence": "13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86",
+      "source": "frozen",
+      "reproduce": "readback run --shape H7 --subject wallet-backend",
+      "gap": null
+    },
+    {
       "shape": "X1",
       "group": "X",
       "subject": "go-sdk",
@@ -4883,5 +4968,5 @@
       "gap": null
     }
   ],
-  "result_hash": "c9dbb9eb44fd45062ee94823601d70f89374f3aa53310c4c00a22fc1349e0868"
+  "result_hash": "d6c9dda8a0d296447b016972ebe74db226dab1c42e10f62af48e1ff35f797e39"
 }

@@ -5,9 +5,9 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f1219">
 <title>The corpus - Readback</title>
-<meta name="description" content="The 51 transaction shapes, what each one asks, and where the ledger keeps the answer.">
-<meta property="og:description" content="The 51 transaction shapes, what each one asks, and where the ledger keeps the answer.">
-<meta name="twitter:description" content="The 51 transaction shapes, what each one asks, and where the ledger keeps the answer.">
+<meta name="description" content="The 52 transaction shapes, what each one asks, and where the ledger keeps the answer.">
+<meta property="og:description" content="The 52 transaction shapes, what each one asks, and where the ledger keeps the answer.">
+<meta name="twitter:description" content="The 52 transaction shapes, what each one asks, and where the ledger keeps the answer.">
 <meta property="og:title" content="The corpus - Readback">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Readback">
@@ -541,7 +541,7 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &mdash; The corpus</span>
-    <span class="wmeta">corpus 0.1.0 · 5f4c92b9</span>
+    <span class="wmeta">corpus 0.1.0 · 3b4540c9</span>
   </div>
   <div class="shell">
 <aside class="side">
@@ -549,7 +549,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 5f4c92b9</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 3b4540c9</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -562,9 +562,9 @@
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">124/306</b></div>
-    <div class="meter"><i data-meter="measured" style="width:41%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">120/124</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">125/312</b></div>
+    <div class="meter"><i data-meter="measured" style="width:40%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">121/125</b></div>
     <div class="meter"><i class="ok" data-meter="agreed" style="width:97%"></i></div>
   </div>
   <div class="sgroup">
@@ -572,7 +572,7 @@
     <nav class="pages">
     <div class="pgroup">
       <div class="plabel">what this run found</div>
-      <a href="index.html"><i class="dot" aria-hidden="true"></i><span class="pl">conformance run<em class="pn">51 shapes against 5 readers</em></span></a>
+      <a href="index.html"><i class="dot" aria-hidden="true"></i><span class="pl">conformance run<em class="pn">52 shapes against 6 readers</em></span></a>
       <a href="hardening.html"><i class="dot" aria-hidden="true"></i><span class="pl">hardening guide<em class="pn">what to fix, and how it bites</em></span></a>
     </div>
     <div class="pgroup">
@@ -583,7 +583,7 @@
     </div>
     <div class="pgroup">
       <div class="plabel">what it rests on</div>
-      <a href="corpus.html" aria-current="page"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 51 shapes, and what each asks</em></span></a>
+      <a href="corpus.html" aria-current="page"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 52 shapes, and what each asks</em></span></a>
       <a href="coverage.html"><i class="dot" aria-hidden="true"></i><span class="pl">coverage<em class="pn">what it reaches, and what it misses</em></span></a>
       <a href="manifest.html"><i class="dot" aria-hidden="true"></i><span class="pl">manifest<em class="pn">per protocol change</em></span></a>
       <a href="protocol.html"><i class="dot" aria-hidden="true"></i><span class="pl">protocol diff<em class="pn">what the last protocol added</em></span></a>
@@ -597,16 +597,16 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 00:22:10Z</div>
-    <div class="srow"><i class="dot"></i>c9dbb9eb44fd4506&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 00:30:55Z</div>
+    <div class="srow"><i class="dot"></i>d6c9dda8a0d29644&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
 
 <h1>The corpus</h1>
-<p>51 transaction shapes in 9 groups. Every one is valid, every one has been constructed on a live network, and every one is a place where a reasonable assumption about the ledger turns out to be false.</p>
+<p>52 transaction shapes in 9 groups. Every one is valid, every one has been constructed on a live network, and every one is a place where a reasonable assumption about the ledger turns out to be false.</p>
 <p>This page is generated from <code>corpus/shapes.json</code> and the captured fixtures. Each entry gives the question a reader is asked, where the canonical answer lives, and the transaction it was captured from.</p>
-<div class="twrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>shapes</td><td>51</td></tr><tr><td>network</td><td>testnet</td></tr><tr><td>decoder</td><td>stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)</td></tr></tbody></table></div>
+<div class="twrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>shapes</td><td>52</td></tr><tr><td>network</td><td>testnet</td></tr><tr><td>decoder</td><td>stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)</td></tr></tbody></table></div>
 <h2>A. Identity and address</h2>
 <h3>A1. Payment to a muxed account</h3>
 <p><em>CAP-27</em></p>
@@ -991,6 +991,14 @@
 <p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e"><code>8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e</code></a></li></ul>
+<h3>H7. Pool withdrawal whose amounts are only in the meta</h3>
+<p><em>CAP-38</em></p>
+<p><strong>Asks.</strong> How much of each asset actually came back out of this pool?</p>
+<p><strong>The ledger&#39;s answer.</strong> the operation names floors it would accept, and what actually came back is only in the meta.</p>
+<p><strong>Found at.</strong> <code>meta trustline changes for the two assets; the operation names only the floors it would accept</code></p>
+<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Captured from.</strong></p>
+<ul><li><a href="https://horizon-testnet.stellar.org/transactions/13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86"><code>13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86</code></a></li></ul>
 <h2>X. Compositions</h2>
 <h3>X1. Fee-bumped payment to a muxed account</h3>
 <p><em>CAP-15 + CAP-27</em></p>
@@ -1027,11 +1035,11 @@
     </main>
   </div>
   <div class="statusbar">
-    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">120</b></span>
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">121</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">4</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b>182</b></span>
-    <span class="chip grow">result c9dbb9eb44fd45062ee94823601d70f89374f3aa53310c4c00a22fc1349e0868</span>
+    <span class="chip"><i class="dot"></i>not covered <b>187</b></span>
+    <span class="chip grow">result d6c9dda8a0d296447b016972ebe74db226dab1c42e10f62af48e1ff35f797e39</span>
   </div>
 </div>
 </div>

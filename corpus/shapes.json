@@ -1,7 +1,7 @@
 {
   "corpus": "readback",
   "version": "0.1.0",
-  "shape_count": 51,
+  "shape_count": 52,
   "groups": {
     "A": "Identity and address",
     "B": "Amount and precision",
@@ -636,6 +636,20 @@
       "severity_if_wrong": "high",
       "primary": [
         "balance_id"
+      ]
+    },
+    {
+      "id": "H7",
+      "group": "H",
+      "group_name": "What the operation does not say",
+      "name": "Pool withdrawal whose amounts are only in the meta",
+      "basis": "CAP-38",
+      "question": "How much of each asset actually came back out of this pool?",
+      "truth": "meta trustline changes for the two assets; the operation names only the floors it would accept",
+      "severity_if_wrong": "high",
+      "primary": [
+        "shares_burned",
+        "amounts_present_on_operation"
       ]
     },
     {

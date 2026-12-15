@@ -30,7 +30,7 @@ would fetch somebody else's code rather than this.
 ```
 git clone https://github.com/DevofNemo/readback && cd readback && npm ci
 
-npm run list                   # the 51 shapes
+npm run list                   # the 52 shapes
 node src/cli.mjs subjects      # the readers this kit can test
 npm run run                    # run every subject over every shape
 npm run report                 # run, then write out/index.html and out/result.json
@@ -121,7 +121,7 @@ the tool still cannot see are in [linter/MEASURED.md](linter/MEASURED.md).
 
 ## Does this hold on the public network
 
-The corpus is built on testnet. Constructing fifty-one deliberate edge cases on the public
+The corpus is built on testnet. Constructing fifty-two deliberate edge cases on the public
 network would mean spending real money and writing junk into a ledger other people depend on.
 The fair objection is that a defect seen on testnet might already be fixed where it matters,
 so that objection is measured rather than argued:
@@ -144,7 +144,7 @@ result is written to `crosscheck/result.json` with the transaction hash of each 
 Three of the four findings reproduce there. The fourth, `X3`, did not occur naturally in the
 twelve thousand most recent public-network operations scanned, and no public-network case is
 claimed for it. A case reproduces the mechanism a finding rests on, not the whole shape; a
-shape pins a precise combination, and most of the fifty-one exist because somebody built them
+shape pins a precise combination, and most of the fifty-two exist because somebody built them
 on purpose.
 
 ## Where the expected answers come from
@@ -174,7 +174,7 @@ it would be unfair.
 
 ## The corpus
 
-51 shapes in nine groups. Every one of them is valid, every one has been constructed on a live
+52 shapes in nine groups. Every one of them is valid, every one has been constructed on a live
 network, and every one is a place where a reasonable assumption about the ledger turns out to
 be false.
 
@@ -214,7 +214,7 @@ Nothing in the corpus was found. Every transaction is constructed by this reposi
 ```
 node generate/build.mjs B2        one shape
 node generate/build.mjs B         one group
-node generate/build.mjs --all     all fifty-one
+node generate/build.mjs --all     all fifty-two
 ```
 
 A builder creates and funds the accounts its shape needs, submits the transactions that carry

@@ -9,7 +9,7 @@
 // and wait for a network to find out.
 //
 // So the corpus is served instead. This is a small HTTP server that speaks
-// enough of Horizon's shape to feed the fifty-one frozen transactions to an
+// enough of Horizon's shape to feed the fifty-two frozen transactions to an
 // ingestion pipeline pointed at localhost. It serves the same bytes the
 // fixtures hold, in ledger order, with no network and no accounts. Point your
 // indexer at it, let it ingest, then look at what your tables hold and compare
@@ -112,7 +112,7 @@ const notFound = (res, what) => json(res, 404, {
   type: 'https://stellar.org/horizon-errors/not_found',
   title: 'Resource Missing',
   status: 404,
-  detail: `${what} is not in this corpus. This server holds the fifty-one shapes and nothing `
+  detail: `${what} is not in this corpus. This server holds the fifty-two shapes and nothing `
     + 'else: it is not a copy of the network.',
 });
 

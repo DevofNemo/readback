@@ -1,6 +1,6 @@
 # The corpus
 
-51 transaction shapes in 9 groups.
+52 transaction shapes in 9 groups.
 Every one is valid, every one has been constructed on a live network, and every one is
 a place where a reasonable assumption about the ledger turns out to be false.
 
@@ -10,7 +10,7 @@ transaction it was captured from.
 
 | | |
 | --- | --- |
-| shapes | 51 |
+| shapes | 52 |
 | network | testnet |
 | decoder | stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390) |
 
@@ -785,6 +785,22 @@ transaction it was captured from.
 **Captured from.**
 
 - [`8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e`](https://horizon-testnet.stellar.org/transactions/8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e)
+
+### H7. Pool withdrawal whose amounts are only in the meta
+
+*CAP-38*
+
+**Asks.** How much of each asset actually came back out of this pool?
+
+**The ledger's answer.** the operation names floors it would accept, and what actually came back is only in the meta.
+
+**Found at.** `meta trustline changes for the two assets; the operation names only the floors it would accept`
+
+**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+
+**Captured from.**
+
+- [`13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86`](https://horizon-testnet.stellar.org/transactions/13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86)
 
 ## X. Compositions
 
