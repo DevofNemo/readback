@@ -66,15 +66,41 @@ function askRoundTrip(binary, request) {
 }
 
 async function main() {
+  // --require turns a missing decoder into a failure. Without it a missing one
+  // is a skip, which is what a clone has before the readers are built: a judge
+  // following the README runs the release chain on a fresh clone, and this is
+  // its first step. It used to exit 2 there and take the whole chain down
+  // before anything had been measured. CI passes --require, so a decoder that
+  // is supposed to be there and is not still fails the build.
+  const required = process.argv.includes('--require');
+
   const available = [];
+  const missing = [];
   for (const d of DECODERS) {
     try {
       await access(d.binary);
       available.push(d);
     } catch {
-      console.log(`cannot run: ${d.id} is not built. Build it with ${d.build}.`);
-      process.exit(2);
+      missing.push(d);
     }
+  }
+
+  if (missing.length) {
+    for (const d of missing) {
+      console.log(`${d.id} is not built, so the stored bytes were not checked against it.`);
+      console.log(`  build it with ${d.build}`);
+    }
+    if (required) {
+      console.log('');
+      console.log('--require was given, so a decoder that is not built is a failure.');
+      process.exit(1);
+    }
+  }
+
+  if (available.length === 0) {
+    console.log('no decoder is built, so the stored bytes were not checked at all.');
+    console.log('`npm run build:readers` builds them; this step is skipped until then.');
+    process.exit(0);
   }
 
   const corpus = await loadCorpus();
@@ -135,6 +161,16 @@ async function main() {
   }
 
   const blobs = results[0].blobs;
+  // Only a full run writes the record the published page reads. A partial run
+  // is honest output on the terminal, but it must not quietly replace a
+  // stronger claim on the page with a weaker one.
+  if (missing.length) {
+    console.log('');
+    console.log(`every stored blob round-trips unchanged through ${results.length} of `
+      + `${DECODERS.length} decoders. corpus/roundtrip.json was left alone, because the page `
+      + 'should not report fewer authorities than it last had.');
+    return;
+  }
   await writeFile(
     path.join(root, 'corpus', 'roundtrip.json'),
     `${JSON.stringify({

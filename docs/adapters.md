@@ -1,6 +1,6 @@
 # Measuring your own reader
 
-The five readers on the report are the ones wired up here. They are not the point. The point
+The six readers on the report are the ones wired up here. They are not the point. The point
 is the software you maintain, and this page is how you put it on the matrix beside them.
 
 Nothing in the corpus needs a network or an account. The fixtures carry the raw XDR and the

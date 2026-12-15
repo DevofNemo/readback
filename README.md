@@ -398,9 +398,12 @@ npm run check:browser       the page's own run agrees with the recorded one
 npm run check:interactions  every control on every page does what it says
 ```
 
-`npm run release` runs all of it in order. The last two need a browser and exit zero
-without one, which is right on a laptop and wrong in CI, so the workflow checks for the line
-each prints on success.
+`npm run release` runs all of it in order. Three steps need something a fresh clone does not
+have and skip rather than fail: the byte-level round trip needs the Rust and Go readers built,
+and the last two need a browser. Skipping is right on a laptop and wrong in CI, so the workflow
+passes `--require` to the round trip and checks for the line each browser step prints on success.
+A partial round trip also leaves `corpus/roundtrip.json` alone, so a run with one decoder cannot
+quietly replace a published claim of two.
 
 The interaction check exists because every test written for the try page once passed while
 two of its buttons did nothing: a section heading and a button shared an id, and

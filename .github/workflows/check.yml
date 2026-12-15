@@ -121,4 +121,4 @@ jobs:
       # check fails if either one changes a byte, and also if they disagree on
       # how many blobs there were to check.
       - name: Every stored blob round-trips through both decoders
-        run: node scripts/check-roundtrip.mjs
+        run: node scripts/check-roundtrip.mjs --require
