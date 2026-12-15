@@ -214,10 +214,21 @@ test('the README ledger evidence matches the attestation and the fixtures', asyn
     );
   }
 
-  const result = JSON.parse(await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8'));
-  assert.equal(
-    result.result_hash,
-    attestation.result_hash,
-    'the attested hash and the latest run disagree; re-attest or stop citing it',
-  );
+  // out/ is a build directory and is not committed, so a clean clone has no
+  // run to compare against. The README's figures are checked against the
+  // attestation above either way; this last step only adds the case where a
+  // run exists locally and has moved on from what was attested.
+  let latest = null;
+  try {
+    latest = JSON.parse(await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8'));
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+  }
+  if (latest) {
+    assert.equal(
+      latest.result_hash,
+      attestation.result_hash,
+      'the attested hash and the latest run disagree; re-attest or stop citing it',
+    );
+  }
 });
