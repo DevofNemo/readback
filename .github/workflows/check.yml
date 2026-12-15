@@ -182,6 +182,30 @@ jobs:
       - name: The wallet-backend adapter builds
         run: node scripts/wallet-backend.mjs
 
+      # The goldens are checked with the same canonical decoder the rest of the
+      # kit uses, and this job did not have it: only the jobs that needed it
+      # before installed it. Same cache key as those, so this is a cache hit
+      # rather than a second install.
+      - name: A binary installer, so the decoder does not have to be compiled
+        uses: cargo-bins/cargo-binstall@v1.15.11
+      - name: Cache the canonical decoder
+        id: decoder-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/stellar
+          key: stellar-cli-30-${{ runner.os }}
+      - name: Install the canonical decoder
+        if: steps.decoder-cache.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          if cargo binstall --no-confirm --locked stellar-cli --version '^30'; then
+            echo "installed the published binary"
+          else
+            sudo apt-get update
+            sudo apt-get install -y libdbus-1-dev pkg-config
+            cargo install --locked stellar-cli --version '^30'
+          fi
+          stellar version
       # The second half of the RFP's first acceptance check: the corpus against
       # stellar-core's own captured LedgerCloseMeta goldens. It needs no
       # stellar-core binary and no --check-lcm run, because the goldens that

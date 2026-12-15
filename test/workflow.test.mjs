@@ -114,3 +114,62 @@ test('one workflow runs on push, and it names the jobs the README relies on', as
     + 'two of them duplicated each other\'s work once already',
   );
 });
+
+/**
+ * A job that needs the canonical decoder must install it.
+ *
+ * The goldens step was added to the decoders job, which builds the Rust and Go
+ * readers and had never needed the stellar CLI, so it did not install it. The
+ * step failed on the first run with "the canonical decoder is not installed",
+ * which is the script reporting a missing tool correctly and CI going red for
+ * a reason that had nothing to do with the goldens.
+ *
+ * Checked here rather than discovered there: the scripts that shell out to the
+ * decoder are known, and so is the step that installs it.
+ */
+test('every job that runs a decoder-dependent script installs the decoder', async () => {
+  const text = await fs.readFile(path.join(WORKFLOWS, 'check.yml'), 'utf8');
+
+  // Scripts that cannot run without the stellar CLI on PATH. The list was
+  // wrong in both directions when first written, from grepping for the word
+  // "canonical" rather than for the call: check-roundtrip.mjs only mentions
+  // the canonical decoder in a comment and actually spawns the Rust and Go
+  // reader binaries, while generate/attest.mjs invokes the CLI through a
+  // helper and did not match. Each entry below was confirmed at its call site.
+  const needsDecoder = [
+    'check-goldens.mjs',   // decodeFramedFile, spawns stellar
+    'crosscheck/run.mjs',  // decodeStdin, spawns stellar
+    'generate/attest.mjs', // run('stellar', ...)
+  ];
+
+  // Split into jobs by indentation rather than by a regex over the whole file.
+  // The first attempt at this used `$` without the multiline flag, so it
+  // matched end-of-string, split nothing, and passed by looking at the file as
+  // one blob in which some job installs the decoder. A test that passes while
+  // the thing it guards is broken is worse than no test, so this walks lines.
+  const lines = text.split('\n');
+  const start = lines.findIndex((l) => l === 'jobs:');
+  assert.ok(start !== -1, 'the workflow declares no jobs');
+
+  const jobs = new Map();
+  let current = null;
+  for (const line of lines.slice(start + 1)) {
+    const header = /^ {2}([a-z][a-z0-9_-]*):\s*$/.exec(line);
+    if (header) { current = header[1]; jobs.set(current, []); continue; }
+    if (current) jobs.get(current).push(line);
+  }
+  assert.ok(jobs.size >= 2, `expected several jobs, found ${jobs.size}`);
+
+  let checked = 0;
+  for (const [name, body] of jobs) {
+    const part = body.join('\n');
+    const uses = needsDecoder.filter((s) => part.includes(s));
+    if (!uses.length) continue;
+    checked += 1;
+    assert.ok(
+      part.includes('stellar-cli'),
+      `job "${name}" runs ${uses.join(', ')} but never installs the canonical decoder`,
+    );
+  }
+  assert.ok(checked > 0, 'no job was found running a decoder-dependent script');
+});
