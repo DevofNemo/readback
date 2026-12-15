@@ -182,6 +182,21 @@ jobs:
       - name: The wallet-backend adapter builds
         run: node scripts/wallet-backend.mjs
 
+      # The second half of the RFP's first acceptance check: the corpus against
+      # stellar-core's own captured LedgerCloseMeta goldens. It needs no
+      # stellar-core binary and no --check-lcm run, because the goldens that
+      # mode verifies are committed in the repository. A sparse checkout takes
+      # only that directory, which is 77 MB against several gigabytes for the
+      # whole history.
+      - name: stellar-core's goldens
+        run: |
+          set -o pipefail
+          git clone --depth 1 --filter=blob:none --sparse \
+            https://github.com/stellar/stellar-core /tmp/stellar-core
+          git -C /tmp/stellar-core sparse-checkout set test-lcm-current
+      - name: Every golden decodes, and what they reach that this corpus does not
+        run: node scripts/check-goldens.mjs --goldens /tmp/stellar-core/test-lcm-current --require
+
   # Whether the findings still hold on the public network is a question with an
   # expiry date, so it is asked on a schedule rather than when someone
   # remembers. Carried over from the workflow this one replaces.

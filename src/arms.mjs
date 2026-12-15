@@ -108,10 +108,21 @@ function attachRenderedNames(arms) {
       // "tx_fee_bump_inner_success", with nothing removed. Checking both is
       // what a name-based match can honestly do; see the note on this method's
       // limits in scripts/coverage.mjs.
-      group[i].rendered = [
-        segments[i].slice(shared).join('_').toLowerCase(),
-        snake(group[i].case).toLowerCase(),
-      ];
+      // An anonymous union switching on int names its cases with the number
+      // itself, so the candidates computed above come out as the bare strings
+      // "0", "1", "2". Those match anything in the decoder's output that
+      // happens to render as that number, and an account with a zero liability
+      // balance renders "0", so every extension point in the schema counted as
+      // reached on the strength of somebody's empty balance. The decoder names
+      // these arms v0, v1, v2, which is what to look for; the bare digit is
+      // kept out of the candidates entirely rather than merely deprioritised,
+      // because a value can never be evidence that an arm was taken.
+      group[i].rendered = /^\d+$/.test(group[i].case)
+        ? [`v${group[i].case}`]
+        : [
+          segments[i].slice(shared).join('_').toLowerCase(),
+          snake(group[i].case).toLowerCase(),
+        ];
     }
   }
 }

@@ -70,6 +70,7 @@ npm run hardening              # the guide against the manifest, and its publica
 npm run serve                  # replay the corpus over HTTP, for your own indexer
 npm run regression -- --all    # real indexer defects, before and after their fixes
 npm run check:roundtrip        # every stored byte, through two independent decoders
+npm run check:goldens          # the corpus against stellar-core's own captured goldens
 npm test                       # the kit's own tests
 ```
 
@@ -161,6 +162,27 @@ that a guard written on an ancestor counts, and that the one finding which looke
 real defect was a reading of the maintainers' own fix for exactly that defect, committed
 three months before this tool existed. Those runs, what the remaining findings are, and what
 the tool still cannot see are in [linter/MEASURED.md](linter/MEASURED.md).
+
+## Checked against stellar-core's own goldens
+
+Every expected answer here is derived from one canonical decoder, which is a single authority,
+and a corpus that rests on one authority is only as right as that authority. stellar-core
+commits the captured LedgerCloseMeta goldens its own `--check-lcm` mode verifies: 866 files
+across ten test suites, written by the people who wrote the protocol, to exercise their own
+implementation.
+
+All 866 decode cleanly under this kit's canonical decoder, 15,306 LedgerCloseMeta records in
+total, none failing. That is the agreement half of the check, and it is the half that can fail.
+
+The useful half is the comparison. The goldens reach 275 union arms, this corpus reaches 245,
+and 207 are reached by both. 57 arm names stellar-core's own tests reach and this corpus does
+not, which is a list of what a reader could meet that nothing here tests, produced by somebody
+with no interest in making this kit look finished. 35 this corpus reaches and their goldens do
+not, mostly contract spec types and the composed shapes in group X, so this corpus is not a
+subset of stellar-core's test data.
+
+The whole list is in `corpus/goldens.json`. It needs no stellar-core binary and no
+`--check-lcm` run: the goldens are in the repository and are read with an ordinary clone.
 
 ## Does this hold on the public network
 
@@ -446,6 +468,7 @@ npm test                           the kit's own tests
 npm run test:lint                  the Go linter's own tests
 node scripts/check-corpus.mjs      the corpus is complete and self-consistent
 node scripts/check-roundtrip.mjs   every stored byte survives both decoders
+node scripts/check-goldens.mjs     stellar-core's own goldens decode, and what they reach
 node sightings/run.mjs             the published defects still reproduce
 node crosscheck/run.mjs            the findings still hold on the public network
 node scripts/coverage.mjs          what the corpus reaches of the XDR definitions

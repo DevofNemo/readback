@@ -1,0 +1,153 @@
+{
+  "note": "stellar-core's own captured LedgerCloseMeta goldens, decoded with the decoder this kit calls canonical. Every golden decoding is the agreement check the RFP asks for. The arms they reach and this corpus does not are the useful part: a list of what a reader could meet that nothing here tests, written by the people who wrote the protocol.",
+  "measured_at": "2026-12-15T11:56:05.299Z",
+  "source": "stellar/stellar-core/test-lcm-current",
+  "suites": {
+    "BeginSponsoringFutureReservesTests": {
+      "files": 7,
+      "arms": 254
+    },
+    "BumpSequenceTests": {
+      "files": 2,
+      "arms": 137
+    },
+    "ClaimableBalanceTests": {
+      "files": 2,
+      "arms": 144
+    },
+    "FrozenLedgerKeysTests": {
+      "files": 118,
+      "arms": 3878
+    },
+    "InvokeHostFunctionTests": {
+      "files": 690,
+      "arms": 18850
+    },
+    "MergeTests": {
+      "files": 1,
+      "arms": 142
+    },
+    "OfferTests": {
+      "files": 5,
+      "arms": 2805
+    },
+    "PathPaymentTests": {
+      "files": 3,
+      "arms": 438
+    },
+    "TxEnvelopeTests": {
+      "files": 8,
+      "arms": 452
+    },
+    "TxResultsTests": {
+      "files": 30,
+      "arms": 328
+    }
+  },
+  "files": 866,
+  "records": 15306,
+  "decoded": 866,
+  "failed": 0,
+  "arms": {
+    "reached_by_goldens": 275,
+    "reached_by_corpus": 245,
+    "reached_by_both": 207,
+    "only_goldens": [
+      "Stellar-contract.x:ContractExecutable::CONTRACT_EXECUTABLE_STELLAR_ASSET",
+      "Stellar-contract.x:ContractExecutable::CONTRACT_EXECUTABLE_WASM",
+      "Stellar-contract.x:SCError::SCE_BUDGET",
+      "Stellar-contract.x:SCError::SCE_CONTEXT",
+      "Stellar-contract.x:SCError::SCE_CRYPTO",
+      "Stellar-contract.x:SCError::SCE_OBJECT",
+      "Stellar-contract.x:SCError::SCE_STORAGE",
+      "Stellar-contract.x:SCError::SCE_WASM_VM",
+      "Stellar-contract.x:SCVal::SCV_CONTRACT_INSTANCE",
+      "Stellar-contract.x:SCVal::SCV_I32",
+      "Stellar-contract.x:SCVal::SCV_I64",
+      "Stellar-contract.x:SCVal::SCV_U256",
+      "Stellar-contract.x:SCVal::SCV_U32",
+      "Stellar-ledger-entries.x:LedgerKey::CONFIG_SETTING",
+      "Stellar-ledger-entries.x:LedgerKey::CONTRACT_CODE",
+      "Stellar-ledger-entries.x:anonymous(LedgerEntryType)::CONFIG_SETTING",
+      "Stellar-ledger-entries.x:anonymous(LedgerEntryType)::CONTRACT_CODE",
+      "Stellar-ledger.x:LedgerEntryChange::LEDGER_ENTRY_RESTORED",
+      "Stellar-ledger.x:LedgerUpgrade::LEDGER_UPGRADE_CONFIG",
+      "Stellar-ledger.x:LedgerUpgrade::LEDGER_UPGRADE_MAX_SOROBAN_TX_SET_SIZE",
+      "Stellar-ledger.x:LedgerUpgrade::LEDGER_UPGRADE_VERSION",
+      "Stellar-ledger.x:TxSetComponent::TXSET_COMP_TXS_MAYBE_DISCOUNTED_FEE",
+      "Stellar-ledger.x:anonymous(StellarValueType)::STELLAR_VALUE_SIGNED",
+      "Stellar-transaction.x:BeginSponsoringFutureReservesResult::BEGIN_SPONSORING_FUTURE_RESERVES_ALREADY_SPONSORED",
+      "Stellar-transaction.x:BeginSponsoringFutureReservesResult::BEGIN_SPONSORING_FUTURE_RESERVES_RECURSIVE",
+      "Stellar-transaction.x:ClaimClaimableBalanceResult::CLAIM_CLAIMABLE_BALANCE_CANNOT_CLAIM",
+      "Stellar-transaction.x:ClaimClaimableBalanceResult::CLAIM_CLAIMABLE_BALANCE_TRUSTLINE_FROZEN",
+      "Stellar-transaction.x:EndSponsoringFutureReservesResult::END_SPONSORING_FUTURE_RESERVES_NOT_SPONSORED",
+      "Stellar-transaction.x:ExtendFootprintTTLResult::EXTEND_FOOTPRINT_TTL_INSUFFICIENT_REFUNDABLE_FEE",
+      "Stellar-transaction.x:ExtendFootprintTTLResult::EXTEND_FOOTPRINT_TTL_RESOURCE_LIMIT_EXCEEDED",
+      "Stellar-transaction.x:HostFunction::HOST_FUNCTION_TYPE_CREATE_CONTRACT",
+      "Stellar-transaction.x:HostFunction::HOST_FUNCTION_TYPE_CREATE_CONTRACT_V2",
+      "Stellar-transaction.x:HostFunction::HOST_FUNCTION_TYPE_UPLOAD_CONTRACT_WASM",
+      "Stellar-transaction.x:InvokeHostFunctionResult::INVOKE_HOST_FUNCTION_ENTRY_ARCHIVED",
+      "Stellar-transaction.x:InvokeHostFunctionResult::INVOKE_HOST_FUNCTION_INSUFFICIENT_REFUNDABLE_FEE",
+      "Stellar-transaction.x:InvokeHostFunctionResult::INVOKE_HOST_FUNCTION_RESOURCE_LIMIT_EXCEEDED",
+      "Stellar-transaction.x:LiquidityPoolDepositResult::LIQUIDITY_POOL_DEPOSIT_TRUSTLINE_FROZEN",
+      "Stellar-transaction.x:LiquidityPoolWithdrawResult::LIQUIDITY_POOL_WITHDRAW_TRUSTLINE_FROZEN",
+      "Stellar-transaction.x:OperationResult::opNO_ACCOUNT",
+      "Stellar-transaction.x:RestoreFootprintResult::RESTORE_FOOTPRINT_INSUFFICIENT_REFUNDABLE_FEE",
+      "Stellar-transaction.x:RestoreFootprintResult::RESTORE_FOOTPRINT_RESOURCE_LIMIT_EXCEEDED",
+      "Stellar-transaction.x:SorobanAuthorizedFunction::SOROBAN_AUTHORIZED_FUNCTION_TYPE_CREATE_CONTRACT_HOST_FN",
+      "Stellar-transaction.x:SorobanAuthorizedFunction::SOROBAN_AUTHORIZED_FUNCTION_TYPE_CREATE_CONTRACT_V2_HOST_FN",
+      "Stellar-transaction.x:TransactionEnvelope::ENVELOPE_TYPE_TX_V0",
+      "Stellar-transaction.x:anonymous(ManageOfferEffect)::MANAGE_OFFER_DELETED",
+      "Stellar-transaction.x:anonymous(OperationType)::ALLOW_TRUST",
+      "Stellar-transaction.x:anonymous(OperationType)::CREATE_PASSIVE_SELL_OFFER",
+      "Stellar-transaction.x:anonymous(OperationType)::EXTEND_FOOTPRINT_TTL",
+      "Stellar-transaction.x:anonymous(OperationType)::MANAGE_BUY_OFFER",
+      "Stellar-transaction.x:anonymous(OperationType)::PATH_PAYMENT_STRICT_RECEIVE",
+      "Stellar-transaction.x:anonymous(OperationType)::RESTORE_FOOTPRINT",
+      "Stellar-transaction.x:anonymous(TransactionResultCode)::txBAD_AUTH",
+      "Stellar-transaction.x:anonymous(TransactionResultCode)::txBAD_SEQ",
+      "Stellar-transaction.x:anonymous(TransactionResultCode)::txBAD_SPONSORSHIP",
+      "Stellar-transaction.x:anonymous(TransactionResultCode)::txFEE_BUMP_INNER_FAILED",
+      "Stellar-transaction.x:anonymous(TransactionResultCode)::txINTERNAL_ERROR",
+      "Stellar-transaction.x:anonymous(TransactionResultCode)::txNO_ACCOUNT"
+    ],
+    "only_corpus": [
+      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_ADDRESS",
+      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_BOOL",
+      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_BYTES",
+      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_ERROR",
+      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_I128",
+      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_MAP",
+      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_RESULT",
+      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_STRING",
+      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_SYMBOL",
+      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_U64",
+      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_VAL",
+      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_VEC",
+      "Stellar-contract-spec.x:SCSpecTypeDef::SC_SPEC_TYPE_VOID",
+      "Stellar-internal.x:PersistedSCPState::0",
+      "Stellar-internal.x:PersistedSCPState::1",
+      "Stellar-internal.x:StoredTransactionSet::0",
+      "Stellar-internal.x:StoredTransactionSet::1",
+      "Stellar-ledger-entries.x:Asset::ASSET_TYPE_CREDIT_ALPHANUM12",
+      "Stellar-ledger-entries.x:ClaimPredicate::CLAIM_PREDICATE_AND",
+      "Stellar-ledger-entries.x:ClaimPredicate::CLAIM_PREDICATE_BEFORE_RELATIVE_TIME",
+      "Stellar-ledger-entries.x:ClaimPredicate::CLAIM_PREDICATE_NOT",
+      "Stellar-ledger-entries.x:ClaimPredicate::CLAIM_PREDICATE_OR",
+      "Stellar-ledger-entries.x:TrustLineAsset::ASSET_TYPE_CREDIT_ALPHANUM12",
+      "Stellar-overlay.x:AuthenticatedMessage::0",
+      "Stellar-overlay.x:StellarMessage::AUTH",
+      "Stellar-transaction.x:ChangeTrustAsset::ASSET_TYPE_CREDIT_ALPHANUM12",
+      "Stellar-transaction.x:ChangeTrustResult::CHANGE_TRUST_CANNOT_DELETE",
+      "Stellar-transaction.x:PathPaymentStrictReceiveResult::PATH_PAYMENT_STRICT_RECEIVE_NO_DESTINATION",
+      "Stellar-transaction.x:PathPaymentStrictSendResult::PATH_PAYMENT_STRICT_SEND_NO_DESTINATION",
+      "Stellar-transaction.x:PaymentResult::PAYMENT_NO_DESTINATION",
+      "Stellar-transaction.x:RevokeSponsorshipOp::REVOKE_SPONSORSHIP_LEDGER_ENTRY",
+      "Stellar-transaction.x:SorobanCredentials::SOROBAN_CREDENTIALS_ADDRESS_WITH_DELEGATES",
+      "Stellar-transaction.x:anonymous(OperationType)::CLAWBACK_CLAIMABLE_BALANCE",
+      "Stellar-transaction.x:anonymous(OperationType)::MANAGE_DATA",
+      "Stellar-transaction.x:anonymous(OperationType)::REVOKE_SPONSORSHIP"
+    ],
+    "note": "The two counts are of arm records. The two lists are of names, deduplicated, because one name can stand for more than one arm record, so each list is shorter than the difference between the counts."
+  }
+}

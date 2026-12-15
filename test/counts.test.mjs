@@ -264,3 +264,43 @@ test('the disclosure record holds no withdrawn finding', async () => {
   const undisclosed = open.filter((k) => !(k in disclosures));
   assert.deepEqual(undisclosed, [], `open with no disclosure line: ${undisclosed.join(', ')}`);
 });
+
+/**
+ * A value may not be the evidence that a union arm was taken.
+ *
+ * Arms are matched by the name the canonical decoder renders them under, and
+ * an anonymous union switching on int names its cases with the number itself,
+ * so the candidate names came out as the bare strings "0", "1", "2". The
+ * observed set holds decoded values as well as keys, because a void arm
+ * decodes to a bare string naming itself, and an account with a zero liability
+ * balance decodes to "0". Every extension point in the schema therefore
+ * counted as reached on the strength of somebody's empty balance.
+ *
+ * The published figure did not move when this was fixed: those arms really are
+ * reached, under the names v0 and v1 the decoder actually uses. The number was
+ * right for the wrong reason, which is the kind of correctness that stops
+ * being correct without warning.
+ */
+test('a bare number never establishes that an arm was reached', async () => {
+  const { declaredArms, armReached, armId } = await import('../src/arms.mjs');
+  const arms = await declaredArms(path.join(root, 'schema-xdr'));
+
+  const anonymousInt = arms.filter((a) => /anonymous\(int\)/.test(armId(a)));
+  assert.ok(anonymousInt.length > 0, 'the schema should still declare anonymous int unions');
+
+  const digitsOnly = new Set(['0', '1', '2', '3', '4', '5']);
+  const matched = anonymousInt.filter((a) => armReached(a, digitsOnly));
+  assert.deepEqual(
+    matched.map(armId),
+    [],
+    'a decoded number was taken as proof that an extension arm was present',
+  );
+
+  // And the names the decoder does use must still match, or the fix would have
+  // traded a false reach for a false miss.
+  const realNames = new Set(['v0', 'v1', 'v2']);
+  assert.ok(
+    anonymousInt.filter((a) => armReached(a, realNames)).length > 30,
+    'the decoder renders these arms v0, v1, v2 and they must still be matched',
+  );
+});

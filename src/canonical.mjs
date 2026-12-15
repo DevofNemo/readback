@@ -88,3 +88,41 @@ export async function decodeStdin(type, base64) {
     child.stdin.end(base64);
   });
 }
+
+/**
+ * Decode a file of framed XDR records, as stellar-core writes its goldens.
+ *
+ * stellar-core's captured LedgerCloseMeta files are not single blobs and not
+ * base64: each record is preceded by an RFC 1831 record mark, and one file
+ * holds several. Passing one to the decoder as a single value fails with
+ * "xdr value invalid", which reads like a corrupt golden rather than the wrong
+ * framing, so this exists to keep that mistake from being made again.
+ *
+ * Returns one decoded record per frame, in file order.
+ */
+export async function decodeFramedFile(type, bytes) {
+  const { spawn } = await import('node:child_process');
+  return new Promise((resolve, reject) => {
+    const child = spawn('stellar', [
+      'xdr', 'decode', '--type', type,
+      '--input', 'stream-framed', '--output', 'json',
+    ]);
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { err += d; });
+    child.on('error', (e) => {
+      reject(e.code === 'ENOENT' ? new CanonicalDecoderMissing() : e);
+    });
+    child.on('close', (code) => {
+      if (code !== 0) {
+        reject(new Error(`canonical decode of framed ${type} failed: ${err.trim().split('\n')[0]}`));
+        return;
+      }
+      try {
+        resolve(out.split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l)));
+      } catch (e) { reject(e); }
+    });
+    child.stdin.end(bytes);
+  });
+}

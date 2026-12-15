@@ -112,12 +112,20 @@ this corpus has not been given.
 
 ## Checking the corpus against stellar-core's own goldens
 
-`stellar-core#5435`, one of the eighteen sightings the RFP lists, added a `--check-lcm` mode
-that verifies captured LedgerCloseMeta golden data. The RFP's first acceptance check leans
-on it: corpus entries should match those goldens. This kit does not use it, and another
-project answering the same request does. Comparing decoded field paths and values for the
-shapes this corpus shares with stellar-core's goldens would put a second, independent
-authority behind every expected answer here, rather than the one canonical decoder.
+Done, and no longer in this file as a plan. `npm run check:goldens` reads stellar-core's
+captured LedgerCloseMeta goldens and is in the release chain and in CI. What it found is in
+`corpus/goldens.json` and summarised in the README. Left here as the record of what the gap
+was and why it closed, because the reason is useful.
+
+The gap was real: `stellar-core#5435`, one of the eighteen sightings the RFP lists, added a
+`--check-lcm` mode that verifies captured golden data, the RFP's first acceptance check leans
+on it, this kit did not use it, and another project answering the same request does.
+
+What was wrong was the assumption that closing it needed stellar-core. It does not. The
+goldens that `--check-lcm` verifies are committed in the stellar-core repository, under
+`test-lcm-current`: 866 files of framed LedgerCloseMeta across ten test suites, with an index
+naming the scenario each one captures. No binary, no build, no apt repository. They are read
+with an ordinary clone and decoded with the canonical decoder this kit already uses.
 
 ## A crash found while building the ingestion subject
 
