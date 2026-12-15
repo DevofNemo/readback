@@ -597,7 +597,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 00:30:55Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 00:33:18Z</div>
     <div class="srow"><i class="dot"></i>d6c9dda8a0d29644&hellip;</div>
   </div>
 </aside>
@@ -613,7 +613,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 00:30:55Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 00:33:18Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -743,7 +743,7 @@
 <div class="l req"><span class="ix">123</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">124</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">52 shapes &times; 6 subjects &middot; 125 measured in 5.801s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 121 &middot; wrong 4 &middot; crashed 0 &middot; not covered 187</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result d6c9dda8a0d296447b016972ebe74db226dab1c42e10f62af48e1ff35f797e39</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">52 shapes &times; 6 subjects &middot; 125 measured in 5.754s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 121 &middot; wrong 4 &middot; crashed 0 &middot; not covered 187</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result d6c9dda8a0d296447b016972ebe74db226dab1c42e10f62af48e1ff35f797e39</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -792,7 +792,7 @@ reaches each cell.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">4</span>
        <span class="s">121 agreed, 0 crashed, 187 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-15 00:31:00Z</span></div>
+       <span class="s">2026-12-15 00:33:24Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1249,7 +1249,7 @@ reaches each cell.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-two exist because somebody built them on purpose.
-  Measured 2026-12-15T00:26:27Z against the public network with
+  Measured 2026-12-15T00:33:16Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1375,7 +1375,7 @@ reaches each cell.</p>
   <div><b class="bad">1</b><small>shape no subject answers</small></div>
   <div><b>0</b><small>shapes captured in part</small></div>
   <div><b class="bad">4</b><small>findings not reported</small></div>
-  <div><b>10</b><small>limits recorded below</small></div>
+  <div><b>11</b><small>limits recorded below</small></div>
 </div>
 <p>
   One of the 52 shapes
@@ -1463,6 +1463,14 @@ reaches each cell.</p>
   </div>
   <p>Testnet is cleared to the genesis ledger a few times a year. The fixtures survive it, because they hold the bytes, but the ability to ask the network about these transactions does not. After a reset every shape in the service column reports as not measured rather than as a finding, which is the honest outcome and not a working kit.</p>
   <dl><dt>check it</dt><dd><a href="#provenance">on this page</a></dd></dl>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">guide-unreviewed</span>
+    <span class="ftitle">The hardening guide has not been read by anyone who maintains the implementation</span>
+  </div>
+  <p>The guide is written to be published on the Stellar developer documentation, and the request for proposals makes that publication conditional on review by a stellar-core or platform engineer. Nobody has reviewed it. Every claim in it cites the shape that produced it, every shape has a transaction on the ledger, and scripts/hardening-check.mjs fails if the guide cites a shape that does not exist or leaves one of the corpus uncited, so each claim is checkable. Checkable is not checked by the people who maintain the implementation. The gate is enforced rather than noted: docs/hardening-review.json names no reviewer, so the guide carries a notice saying it is not ready and `npm run hardening -- --export` exits non-zero instead of producing a submission bundle.</p>
+  <dl><dt>check it</dt><dd><a href="hardening.html">hardening.html</a></dd></dl>
 </div>
 
 

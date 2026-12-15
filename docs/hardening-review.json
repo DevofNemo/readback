@@ -1,0 +1,19 @@
+{
+  "note": [
+    "The publication gate for docs/hardening.md.",
+    "",
+    "The guide is written to be published on developers.stellar.org. Nothing written here belongs",
+    "there until someone who works on stellar-core or the platform has read it, so this file records",
+    "that review and scripts/hardening-check.mjs enforces it: while reviewed_by is null the guide",
+    "carries a notice saying it is not ready, and `npm run hardening -- --export` refuses to produce",
+    "a submission bundle.",
+    "",
+    "Filling this in is not a formality and not something this project can do for itself. It names a",
+    "person who maintains the implementation and read the guide against it."
+  ],
+  "reviewed_by": null,
+  "role": null,
+  "reviewed_on": null,
+  "commit_reviewed": null,
+  "note_from_reviewer": null
+}

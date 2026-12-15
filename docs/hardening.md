@@ -1,5 +1,17 @@
 # Indexer hardening guide
 
+<!-- generated: review status, by scripts/hardening-check.mjs -->
+> **Not yet reviewed, and not ready for the Stellar developer documentation.**
+>
+> This guide is written to be published on developers.stellar.org, and it should not be
+> until someone who works on stellar-core or the platform has read it. Nobody has. Every
+> claim below cites the shape that produced it and every shape has a transaction on the
+> ledger, so each one is checkable, but checkable is not the same as checked by the people
+> who maintain the implementation. Treat it as a reading of the corpus, not as guidance
+> from the protocol team. `npm run hardening -- --export` refuses to produce a submission
+> bundle while this notice stands.
+<!-- end generated -->
+
 Everything here came out of running the corpus. Each item names the shape that produced it, so
 you can reproduce the failure before you fix it:
 
@@ -32,6 +44,12 @@ in the result, as `account_merge.success`, an int64 of stroops. A reader that wa
 operations reports the transfer as zero, and the error equals the entire balance of the merged
 account. Horizon's own operation record carries no amount field at all, so an indexer built on
 that record inherits the gap. `H1`
+
+**A pool withdrawal's amounts are floors, not totals.** The operation carries `min_amount_a`
+and `min_amount_b`, the least the submitter was willing to accept, and the shares being burned.
+What actually came back out of the pool is in the meta and nowhere else, and it is normally well
+above those floors. A reader that shows the operation's own two numbers shows a user figures that
+are almost always wrong, with nothing marking them as approximate. `H7`
 
 **A claimable balance gets its identity from the result.** The creating operation says who may
 claim it and under what conditions, but not which balance it is. The id is assigned in
@@ -220,6 +238,26 @@ second-resolution field loses the order. `F6`
 
 **One hundred operations is the ceiling, and it is reachable.** Pagination that silently stops
 short of it drops real operations. `F3`
+
+## What this guide covers
+
+<!-- generated: coverage table, by scripts/hardening-check.mjs -->
+| section | shapes behind it | protocol changes |
+| --- | --- | --- |
+| Read the result, not just the operation | F1, H1, H7, H6, D5, H2 | CAP-15, CAP-23, CAP-38, core |
+| Keep amounts exact | B1, B5, G3, B3 | SEP-41, core |
+| Zero and one are values, not absences | B2, B4 | core |
+| Identity is not what it looks like | A3, A1, A2, A5, X1, X3, A6, G2, G5 | CAP-15, CAP-27, CAP-38, CAP-71, CAP-84, Soroban, core |
+| An asset is a code and an issuer, never a code | C3, C2, C1, C5, C4 | CAP-38, core |
+| Balances change without payments | D2, X2, D3, X4, E3, E4, E5, G4, E1, E2, E6 | CAP-23, CAP-33, CAP-35, CAP-73 |
+| Authorisation is a bitfield, not a boolean | D1, D4, D6, D5 | CAP-18, CAP-38, core |
+| The seam between the two worlds | F7, G1 | SAC, Soroban |
+| Things that are simply not where you expect | H5, A4, H3, H4, F4, F5, F8, F2, F6, F3 | CAP-15, CAP-21, CAP-38, CAP-88, core |
+
+Generated from `corpus/manifest.json` at corpus digest `3b4540c9e9c9caed`.
+Every one of the 52 shapes in the corpus is cited by some section above,
+and every citation names a shape that exists; `npm run hardening` fails otherwise.
+<!-- end generated -->
 
 ## What this guide does not tell you
 

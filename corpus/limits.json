@@ -60,6 +60,12 @@
       "heading": "The network can remove the transactions this corpus names",
       "detail": "Testnet is cleared to the genesis ledger a few times a year. The fixtures survive it, because they hold the bytes, but the ability to ask the network about these transactions does not. After a reset every shape in the service column reports as not measured rather than as a finding, which is the honest outcome and not a working kit.",
       "where": "#provenance"
+    },
+    {
+      "id": "guide-unreviewed",
+      "heading": "The hardening guide has not been read by anyone who maintains the implementation",
+      "detail": "The guide is written to be published on the Stellar developer documentation, and the request for proposals makes that publication conditional on review by a stellar-core or platform engineer. Nobody has reviewed it. Every claim in it cites the shape that produced it, every shape has a transaction on the ledger, and scripts/hardening-check.mjs fails if the guide cites a shape that does not exist or leaves one of the corpus uncited, so each claim is checkable. Checkable is not checked by the people who maintain the implementation. The gate is enforced rather than noted: docs/hardening-review.json names no reviewer, so the guide carries a notice saying it is not ready and `npm run hardening -- --export` exits non-zero instead of producing a submission bundle.",
+      "where": "hardening.html"
     }
   ]
 }

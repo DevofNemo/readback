@@ -32,6 +32,14 @@ jobs:
         run: node src/cli.mjs run --subject js-sdk
       - name: Coverage, and the per-change manifest it feeds
         run: node scripts/coverage.mjs && node scripts/manifest.mjs
+      # Fails if the guide cites a shape that does not exist, if a shape in the
+      # corpus is cited nowhere in the guide, or if its generated blocks are
+      # stale. Does not fail on the guide being unreviewed: that is a standing
+      # state the guide itself reports, not a broken build.
+      - name: The hardening guide agrees with the manifest
+        run: |
+          node scripts/hardening-check.mjs
+          git diff --exit-code -- docs/hardening.md
       - name: The published pages
         run: node src/cli.mjs report && node scripts/build-docs.mjs
       # Installed without saving, so that a browser automation library does
