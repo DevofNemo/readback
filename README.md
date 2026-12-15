@@ -499,6 +499,7 @@ node scripts/hardening-check.mjs   the guide agrees with the manifest
 node scripts/protocol-diff.mjs     the pinned schema matches the release
 node src/cli.mjs report            the run, and the pages it writes
 node scripts/build-docs.mjs        the published pages
+node scripts/check-preview.mjs    every page points at a link-preview card that is there
 node scripts/check-layout.mjs      links, anchors, duplicate ids, nothing scrolls sideways
 node scripts/check-browser.mjs     the page's own run agrees with the recorded one
 node scripts/check-interactions.mjs every control on every page does what it says

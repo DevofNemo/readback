@@ -188,6 +188,7 @@ const page = `<!doctype html>
 ${head({
   title: 'Try it - Readback',
   description: ALL_PAGES.find((p) => p.href === 'try.html')?.description ?? '',
+  href: 'try.html',
 })}
 ${shellOpen({
   title: 'Try it',

@@ -81,6 +81,7 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
 ${head({
     title: 'Readback',
     description: ALL_PAGES.find((p) => p.href === 'index.html')?.description ?? '',
+    href: 'index.html',
   })}
 ${(() => {
   // The console replays the run that produced this page. Every line in it is

@@ -135,7 +135,7 @@ export function page(title, bodyHtml, { current = "", state = null } = {}) {
   const page = ALL_PAGES.find((p) => p.href === current);
   return `<!doctype html>
 <html lang="en">
-${head({ title, description: page?.description ?? '' })}
+${head({ title, description: page?.description ?? '', href: current })}
 ${shellOpen({
     title,
     window: `<b>readback</b> &mdash; ${esc(title.replace(/ - Readback$/, ""))}`,

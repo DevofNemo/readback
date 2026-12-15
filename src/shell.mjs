@@ -660,7 +660,12 @@ export const ALL_PAGES = PAGES.flatMap((g) => g.items);
  * cell disagreeing. That was legible and meant something, but it was not the
  * logo, and the logo is what goes out with the project.
  */
-export function head({ title, description = '', themeColor = '#0f1219' }) {
+// Where this site is served from. Needed because og:image has to be an
+// absolute URL: a link preview is fetched by somebody else's server, which has
+// no page to resolve a relative path against. A fork changes this line.
+export const SITE = 'https://devofnemo.github.io/readback';
+
+export function head({ title, description = '', themeColor = '#0f1219', href = '' }) {
   const icon = 'data:image/svg+xml,'
     + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
       + '<rect width="32" height="32" rx="6" fill="#0e0f11"/>'
@@ -674,15 +679,28 @@ export function head({ title, description = '', themeColor = '#0f1219' }) {
 <meta name="twitter:description" content="${esc(description)}">
 `
     : '';
+  // The picture a link preview shows. Without it a shared link opened a card
+  // with a title and two lines of text and an empty space where every other
+  // project's card has an image. docs/social.png is drawn by
+  // generate/social-card.py and carries no figure that can go stale, because
+  // a number baked into a PNG is the one claim on this site the release chain
+  // could not check.
+  const card = `<meta property="og:image" content="${SITE}/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Readback, a conformance test kit for software that reads the Stellar ledger">
+<meta name="twitter:image" content="${SITE}/social.png">
+`;
+  const canonical = href ? `<meta property="og:url" content="${SITE}/${esc(href)}">\n` : '';
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="${esc(themeColor)}">
 <title>${esc(title)}</title>
-${meta}<meta property="og:title" content="${esc(title)}">
+${meta}${card}${canonical}<meta property="og:title" content="${esc(title)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Readback">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <link rel="icon" href="${icon}">
 ${STYLE}
