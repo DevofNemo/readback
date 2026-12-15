@@ -5,9 +5,9 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f1219">
 <title>Readback</title>
-<meta name="description" content="A conformance test kit for software that reads the Stellar ledger. 51 rare but valid transactions, each carrying the answer the ledger recorded, measured against five independent readers.">
-<meta property="og:description" content="A conformance test kit for software that reads the Stellar ledger. 51 rare but valid transactions, each carrying the answer the ledger recorded, measured against five independent readers.">
-<meta name="twitter:description" content="A conformance test kit for software that reads the Stellar ledger. 51 rare but valid transactions, each carrying the answer the ledger recorded, measured against five independent readers.">
+<meta name="description" content="A conformance test kit for software that reads the Stellar ledger. 54 rare but valid transactions, each carrying the answer the ledger recorded, measured against six independent readers.">
+<meta property="og:description" content="A conformance test kit for software that reads the Stellar ledger. 54 rare but valid transactions, each carrying the answer the ledger recorded, measured against six independent readers.">
+<meta name="twitter:description" content="A conformance test kit for software that reads the Stellar ledger. 54 rare but valid transactions, each carrying the answer the ledger recorded, measured against six independent readers.">
 <meta property="og:title" content="Readback">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Readback">
@@ -611,7 +611,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 19:06:11Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-15 19:15:14Z</div>
     <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
   </div>
 </aside>
@@ -667,7 +667,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 19:06:11Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 19:15:14Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -799,12 +799,14 @@
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">127</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 10.767s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 7.704s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
 back. Green agreed with the ledger, red did not. The matrix below fills in as the replay
-reaches each cell.</p>
+reaches each cell. There is also
+<a href="https://www.youtube.com/watch?v=MAmKS79Iu5A">ninety seconds of this page working</a>,
+filmed from the site itself rather than mocked up.</p>
 
 <div class="ways">
   <div class="way">
@@ -822,7 +824,8 @@ reaches each cell.</p>
   <div class="way">
     <b>Put your reader on this matrix</b>
     <span>About twenty lines for the first shape, and no network or account, because the fixtures
-    carry the bytes and the answer. Then your column sits beside these five.</span>
+    carry the bytes and the answer. Then your column sits beside these
+    6.</span>
     <a href="adapters.html">measure your own &rarr;</a>
   </div>
 </div>
@@ -848,7 +851,7 @@ reaches each cell.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">126 agreed, 0 crashed, 197 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-15 19:06:22Z</span></div>
+       <span class="s">2026-12-15 19:15:22Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1249,7 +1252,7 @@ reaches each cell.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-four exist because somebody built them on purpose.
-  Measured 2026-12-15T19:06:08Z against the public network with
+  Measured 2026-12-15T19:15:12Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1374,7 +1377,7 @@ reaches each cell.</p>
     <span class="fid">no-replay-harness</span>
     <span class="ftitle">One indexer is measured end to end; yours still is not</span>
   </div>
-  <p>node src/serve.mjs serves the fifty-four shapes over HTTP in the shape Horizon serves a transaction, in ledger order, with no network and no accounts, so an ingestion pipeline can be pointed at localhost and fed the whole corpus. Since then one real consumer has been measured directly rather than only served: adapters/wallet-backend calls stellar/wallet-backend&#39;s participants and token transfer processors on every shape and grades their answers, and it holds on all five shapes it reaches. That is one indexer, through two of its processors, and the adapter declines far more shapes than it answers. What the replay server still does not do is look at what YOUR pipeline wrote: comparing your tables with the ledger is yours to do, and the ledger&#39;s own answer for every shape is on the corpus page to compare against. It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core rather than from the REST API cannot use it.</p>
+  <p>node src/serve.mjs serves the fifty-four shapes over HTTP in the shape Horizon serves a transaction, in ledger order, with no network and no accounts, so an ingestion pipeline can be pointed at localhost and fed the whole corpus. Since then one real consumer has been measured directly rather than only served: adapters/wallet-backend calls stellar/wallet-backend&#39;s participants and token transfer processors on every shape and grades their answers, and it holds on all seven shapes it reaches. That is one indexer, through two of its processors, and the adapter declines far more shapes than it answers. What the replay server still does not do is look at what YOUR pipeline wrote: comparing your tables with the ledger is yours to do, and the ledger&#39;s own answer for every shape is on the corpus page to compare against. It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core rather than from the REST API cannot use it.</p>
   <dl><dt>check it</dt><dd><span class="hash">src/serve.mjs</span></dd></dl>
 </div>
 <div class="finding">
@@ -1499,12 +1502,12 @@ reaches each cell.</p>
   <br><br>
   <div class="sect"><h2>When each of these was measured</h2>
   <p>
-  the findings against the public network &nbsp; <b>2026-12-15 19:06Z, within the hour</b><br>
-  the published defects reproduced &nbsp; <b>2026-12-15 19:06Z, within the hour</b><br>
-  coverage of the schema &nbsp; <b>2026-12-15 19:06Z, within the hour</b><br>
-  the stored bytes, through both decoders &nbsp; <b>2026-12-15 19:05Z, within the hour</b><br>
-  defects reproduced before and after their fix &nbsp; <b>2026-12-15 09:36Z, 9 hours ago</b><br>
-  stellar-core&#39;s own goldens &nbsp; <b>2026-12-15 19:06Z, within the hour</b>
+  the findings against the public network &nbsp; <b>2026-12-15 19:15Z, within the hour</b><br>
+  the published defects reproduced &nbsp; <b>2026-12-15 19:15Z, within the hour</b><br>
+  coverage of the schema &nbsp; <b>2026-12-15 19:15Z, within the hour</b><br>
+  the stored bytes, through both decoders &nbsp; <b>2026-12-15 19:14Z, within the hour</b><br>
+  defects reproduced before and after their fix &nbsp; <b>2026-12-15 09:36Z, 10 hours ago</b><br>
+  stellar-core&#39;s own goldens &nbsp; <b>2026-12-15 19:15Z, within the hour</b>
   </p>
   <p>Every date above is read from the file that measurement writes, not written here. A kit
   that reports on other people's software has to say how old its own reading is, because a

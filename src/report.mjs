@@ -196,7 +196,9 @@ ${summary}
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
 back. Green agreed with the ledger, red did not. The matrix below fills in as the replay
-reaches each cell.</p>
+reaches each cell. There is also
+<a href="https://www.youtube.com/watch?v=MAmKS79Iu5A">ninety seconds of this page working</a>,
+filmed from the site itself rather than mocked up.</p>
 
 <div class="ways">
   <div class="way">
@@ -214,7 +216,8 @@ reaches each cell.</p>
   <div class="way">
     <b>Put your reader on this matrix</b>
     <span>About twenty lines for the first shape, and no network or account, because the fixtures
-    carry the bytes and the answer. Then your column sits beside these five.</span>
+    carry the bytes and the answer. Then your column sits beside these
+    ${result.subject_count ?? subjects.length}.</span>
     <a href="adapters.html">measure your own &rarr;</a>
   </div>
 </div>

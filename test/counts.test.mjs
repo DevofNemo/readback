@@ -481,3 +481,83 @@ test('the sightings catalogue agrees with its own tables', async () => {
   const ids = new Set((text.match(/`[a-z-]+#\d{3,5}`/g) ?? []));
   assert.equal(ids.size, 18, `the catalogue carries ${ids.size} sightings, not the eighteen named`);
 });
+
+/**
+ * The link previews must carry the figures the run actually produced.
+ *
+ * The index page's description said "51 rare but valid transactions, measured
+ * against five independent readers" while the corpus held 54 and the matrix
+ * held 6. That sentence is what a link preview shows on a submission page or
+ * in a chat, so it was the first thing most people read about this project,
+ * and it was wrong in the two numbers that matter most.
+ */
+test('page descriptions carry no stale shape or subject count', async () => {
+  const { ALL_PAGES } = await import('../src/shell.mjs');
+  const result = JSON.parse(await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8'))
+    .cells ?? [];
+  if (!result.length) return;
+  const shapes = new Set(result.map((c) => c.shape)).size;
+  const subjects = new Set(result.map((c) => c.subject)).size;
+
+  const words = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  const wrongSubject = new RegExp(
+    `\\b(${words.filter((w, i) => i + 1 !== subjects).join('|')})\\s+independent\\s+readers\\b`, 'i',
+  );
+
+  const offences = [];
+  for (const page of ALL_PAGES) {
+    const d = page.description ?? '';
+    for (const n of (d.match(/\b\d{1,3}\b/g) ?? [])) {
+      if (/shapes?|transactions?/i.test(d) && Number(n) !== shapes && Number(n) > 20) {
+        offences.push(`${page.href}: says ${n} where the run has ${shapes} shapes`);
+      }
+    }
+    if (wrongSubject.test(d)) {
+      offences.push(`${page.href}: names a reader count that is not ${subjects}`);
+    }
+  }
+  assert.deepEqual(offences, [], `stale figures in link previews:\n  ${offences.join('\n  ')}`);
+});
+
+/**
+ * What the limits say a subject reaches must be what it reaches.
+ *
+ * One of them said wallet-backend "holds on all five shapes it reaches". It
+ * reached five when that was written and seven after D7 and G6 were added,
+ * and the sentence stayed as it was. A limit that undercounts its own evidence
+ * is a strange way to be wrong, but it is still a published figure that the
+ * data contradicts.
+ */
+test('the limits agree with each subject reach', async () => {
+  const limitsFile = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'limits.json'), 'utf8'));
+  const limits = limitsFile.limits ?? limitsFile;
+  let result;
+  try {
+    result = JSON.parse(await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8')).cells;
+  } catch { return; }
+  if (!result?.length) return;
+
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
+    'nine', 'ten', 'eleven', 'twelve'];
+
+  const offences = [];
+  for (const limit of limits) {
+    const text = String(limit.detail ?? '');
+    const m = /holds on all (\w+) shapes it reaches/.exec(text);
+    if (!m) continue;
+    const subject = /adapters\/([a-z-]+)/.exec(text)?.[1];
+    assert.ok(subject, 'the claim no longer names the adapter it is about');
+    const reached = result.filter(
+      (c) => c.subject === subject && c.verdict !== 'undefined' && c.verdict !== 'unmeasured',
+    );
+    const stated = words.indexOf(m[1].toLowerCase());
+    if (stated !== reached.length) {
+      offences.push(`${subject}: the limits say ${m[1]} shapes, the run says ${reached.length}`);
+    }
+    const held = reached.filter((c) => c.verdict === 'handled').length;
+    if (held !== reached.length) {
+      offences.push(`${subject}: "holds on all" is false, ${held} of ${reached.length} handled`);
+    }
+  }
+  assert.deepEqual(offences, [], offences.join('\n  '));
+});

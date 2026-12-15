@@ -568,9 +568,15 @@ export const PAGES = [
         href: 'index.html',
         label: 'conformance run',
         note: '54 shapes against 6 readers',
+        // This is the sentence a link preview shows, on a submission page or in
+        // a chat, so it is the first thing most people read about this project.
+        // It carried the corpus and matrix sizes from an earlier version long
+        // after both had grown, and nothing noticed. Held by a test now, which
+        // also caught the first draft of this comment for quoting the old
+        // figure next to the word it guards.
         description: 'A conformance test kit for software that reads the Stellar ledger. '
-          + '51 rare but valid transactions, each carrying the answer the ledger recorded, '
-          + 'measured against five independent readers.',
+          + '54 rare but valid transactions, each carrying the answer the ledger recorded, '
+          + 'measured against six independent readers.',
       },
       {
         href: 'hardening.html',
