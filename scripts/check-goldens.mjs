@@ -174,12 +174,20 @@ const arms = await declaredArms(SCHEMA);
 const ledgerArms = arms.filter((a) => !UNREACHABLE_FILES.has(a.file));
 const reachedByGoldens = ledgerArms.filter((a) => armReached(a, observed));
 
-let reachedByCorpus = [];
+// The corpus side comes from out/coverage.json, which is a build output and
+// not committed. The first CI run of this check ran in a job that had never
+// produced it, so the comparison read zero arms for the corpus and announced
+// that stellar-core's goldens reach 213 arms this corpus does not. Every one
+// of those was false, and the number was printed with the same confidence as a
+// measured one, which is the failure this whole kit exists to catch. So a
+// missing corpus side now suppresses the comparison instead of defaulting it
+// to empty.
+let reachedByCorpus = null;
 try {
   reachedByCorpus = JSON.parse(
     await fs.readFile(path.join(root, 'out', 'coverage.json'), 'utf8'),
-  ).union_arms.reached_arms ?? [];
-} catch { /* a run without coverage still reports the goldens' own side */ }
+  ).union_arms.reached_arms ?? null;
+} catch { /* reported as unavailable below, never as zero */ }
 
 // armId is a name, not a key. Two distinct arms in one file can generate the
 // same one: anonymous(OperationType)::ALLOW_TRUST is both the operation body
@@ -188,11 +196,16 @@ try {
 // of names, deduplicated, and are smaller than the counts for that reason. It
 // is written this way rather than quietly deduplicated everywhere, because a
 // list that silently drops half its entries is worse than one that says why.
-const corpusSet = new Set(reachedByCorpus);
 const goldenIds = reachedByGoldens.map(armId);
 const goldenSet = new Set(goldenIds);
-const onlyGoldens = [...new Set(goldenIds.filter((id) => !corpusSet.has(id)))].sort();
-const onlyCorpus = [...new Set(reachedByCorpus.filter((id) => !goldenSet.has(id)))].sort();
+const compared = reachedByCorpus !== null;
+const corpusSet = new Set(reachedByCorpus ?? []);
+const onlyGoldens = compared
+  ? [...new Set(goldenIds.filter((id) => !corpusSet.has(id)))].sort()
+  : null;
+const onlyCorpus = compared
+  ? [...new Set(reachedByCorpus.filter((id) => !goldenSet.has(id)))].sort()
+  : null;
 
 const report = {
   note: "stellar-core's own captured LedgerCloseMeta goldens, decoded with the decoder this "
@@ -208,8 +221,9 @@ const report = {
   failed: failures.length,
   arms: {
     reached_by_goldens: goldenIds.length,
-    reached_by_corpus: reachedByCorpus.length,
-    reached_by_both: goldenIds.filter((id) => corpusSet.has(id)).length,
+    compared_with_corpus: compared,
+    reached_by_corpus: compared ? reachedByCorpus.length : null,
+    reached_by_both: compared ? goldenIds.filter((id) => corpusSet.has(id)).length : null,
     only_goldens: onlyGoldens,
     only_corpus: onlyCorpus,
     note: 'The two counts are of arm records. The two lists are of names, deduplicated, '
@@ -226,9 +240,14 @@ await fs.writeFile(
 console.log(`\nstellar-core goldens: ${files} files, ${records} records, all decoded`);
 console.log(`  suites: ${suites.join(', ')}`);
 console.log(`\narms reached by the goldens  ${goldenIds.length}`);
-console.log(`arms reached by this corpus  ${reachedByCorpus.length}`);
-console.log(`reached by both              ${report.arms.reached_by_both}`);
-console.log(`\n${onlyGoldens.length} arm name${onlyGoldens.length === 1 ? '' : 's'} stellar-core's own tests reach and this corpus does not:`);
-for (const id of onlyGoldens) console.log(`  ${id}`);
-console.log(`\n${onlyCorpus.length} this corpus reaches and stellar-core's goldens do not.`);
+if (!compared) {
+  console.log('\nout/coverage.json is not present, so what this corpus reaches is unknown here');
+  console.log('and no comparison is reported. Run `npm run coverage` first for that half.');
+} else {
+  console.log(`arms reached by this corpus  ${reachedByCorpus.length}`);
+  console.log(`reached by both              ${report.arms.reached_by_both}`);
+  console.log(`\n${onlyGoldens.length} arm name${onlyGoldens.length === 1 ? '' : 's'} stellar-core's own tests reach and this corpus does not:`);
+  for (const id of onlyGoldens) console.log(`  ${id}`);
+  console.log(`\n${onlyCorpus.length} this corpus reaches and stellar-core's goldens do not.`);
+}
 console.log('\nwrote corpus/goldens.json');

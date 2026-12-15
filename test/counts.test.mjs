@@ -304,3 +304,39 @@ test('a bare number never establishes that an arm was reached', async () => {
     'the decoder renders these arms v0, v1, v2 and they must still be matched',
   );
 });
+
+/**
+ * The goldens report may not present a missing half as a measured zero.
+ *
+ * Its first CI run did. The comparison against stellar-core's goldens needs
+ * what this corpus reaches, which lives in out/coverage.json, a build output.
+ * The job that ran the check had never produced it, so the corpus side read as
+ * an empty list and the step announced that stellar-core's goldens reach 213
+ * arms this corpus does not. Every one was false, and the figure was printed
+ * in the same shape as a measured one.
+ *
+ * That is the failure this kit is built to catch, in the kit itself, which is
+ * why it is held by a test rather than only fixed.
+ */
+test('the goldens report distinguishes an unmeasured half from a zero', async () => {
+  const report = JSON.parse(
+    await fs.readFile(path.join(root, 'corpus', 'goldens.json'), 'utf8'),
+  );
+  assert.equal(typeof report.arms.compared_with_corpus, 'boolean');
+
+  if (!report.arms.compared_with_corpus) {
+    for (const key of ['reached_by_corpus', 'reached_by_both', 'only_goldens', 'only_corpus']) {
+      assert.equal(
+        report.arms[key], null,
+        `${key} must be null when no comparison was made, never 0 or an empty list`,
+      );
+    }
+    return;
+  }
+
+  assert.ok(report.arms.reached_by_corpus > 0, 'a comparison was claimed against nothing');
+  assert.ok(Array.isArray(report.arms.only_goldens));
+  assert.ok(Array.isArray(report.arms.only_corpus));
+  assert.equal(report.failed, 0, 'a golden that did not decode must fail the check');
+  assert.ok(report.files > 0 && report.records >= report.files);
+});

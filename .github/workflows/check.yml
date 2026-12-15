@@ -218,6 +218,13 @@ jobs:
           git clone --depth 1 --filter=blob:none --sparse \
             https://github.com/stellar/stellar-core /tmp/stellar-core
           git -C /tmp/stellar-core sparse-checkout set test-lcm-current
+      # The comparison half needs what this corpus reaches, which is a build
+      # output. Without it the first CI run of this step read the corpus as
+      # reaching nothing and announced 213 arms that stellar-core covers and
+      # this kit does not, every one of them false. Coverage is computed here
+      # so both halves are real, rather than the step quietly reporting one.
+      - name: What this corpus reaches, for the comparison
+        run: node scripts/coverage.mjs
       - name: Every golden decodes, and what they reach that this corpus does not
         run: node scripts/check-goldens.mjs --goldens /tmp/stellar-core/test-lcm-current --require
 
