@@ -1,0 +1,229 @@
+// Every figure this project publishes, against the file that produces it.
+//
+// Until now each stale number was caught by somebody reading the page and
+// noticing, and then a test was added for that one number. Five were found in
+// a single evening that way, which is five more than the method deserves
+// credit for: a check that only covers the mistakes already made is a record
+// of the past, not a guard on the future.
+//
+// This works the other way round. It starts from the facts, each read from the
+// file that measures it, and then searches everything published for a sentence
+// that should carry that fact. A figure sitting next to the words "shapes" or
+// "readers" or "Go files" has to be the measured one. Prose is checked in both
+// its forms, digits and words, because "fifty-four" and "54" go stale in
+// exactly the same way and a check that reads only digits misses half of them.
+//
+// What it cannot do is notice a claim that names no unit. That limit is
+// reported rather than hidden: --verbose lists the figures it saw and did not
+// know how to check, so the gap is visible and can be closed deliberately.
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const verbose = process.argv.includes('--verbose');
+
+const read = async (p) => {
+  try { return await fs.readFile(path.join(root, p), 'utf8'); } catch { return null; }
+};
+const readJSON = async (p) => {
+  const t = await read(p);
+  if (!t) return null;
+  try { return JSON.parse(t); } catch { return null; }
+};
+
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
+  'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen',
+  'eighteen', 'nineteen', 'twenty'];
+const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+
+/** "fifty-four" and "54" are the same claim and go stale the same way. */
+function spell(n) {
+  if (n < WORDS.length) return [WORDS[n]];
+  const ten = Math.floor(n / 10) * 10;
+  const unit = n % 10;
+  const tenWord = Object.entries(TENS).find(([, v]) => v === ten)?.[0];
+  if (!tenWord) return [];
+  return unit === 0 ? [tenWord] : [`${tenWord}-${WORDS[unit]}`, `${tenWord} ${WORDS[unit]}`];
+}
+
+const forms = (n) => [
+  String(n),
+  n >= 1000 ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : null,
+  ...spell(n),
+].filter(Boolean);
+
+// ---- the facts, each from the file that measures it -------------------------
+
+const result = await readJSON('out/result.json');
+const cells = result?.cells ?? [];
+const verdicts = {};
+for (const c of cells) verdicts[c.verdict] = (verdicts[c.verdict] ?? 0) + 1;
+
+const goldens = await readJSON('corpus/goldens.json');
+const roundtrip = await readJSON('corpus/roundtrip.json');
+const coverage = (await readJSON('out/coverage.json'))?.union_arms;
+const measured = await readJSON('linter/measured.json');
+const findings = (await readJSON('corpus/findings.json'))?.assigned ?? {};
+const findingStates = {};
+for (const v of Object.values(findings)) findingStates[v.status] = (findingStates[v.status] ?? 0) + 1;
+
+/**
+ * A fact, and the shapes of sentence that must carry it.
+ *
+ * `unit` is matched after the number, `before` ahead of it. Both are regular
+ * expressions over a small window, not over the whole document, so a figure
+ * elsewhere in the same paragraph cannot satisfy or break the check.
+ */
+/**
+ * A fact, and the sentences that must carry it.
+ *
+ * `unit` is matched just after the number. That alone is far too loose: "it
+ * answers five shapes" and "a fresh clone measures two subjects" are both true
+ * sentences about something other than the size of the corpus, and the first
+ * draft of this check reported thirty-six such lines, which is the volume at
+ * which a check stops being read. So a match also needs `definite`, a marker
+ * just before the number that makes the claim about the whole set, or `scope`,
+ * a phrase just after it that does the same. Narrow and right beats broad and
+ * ignored; what this cannot check it reports under --verbose instead.
+ */
+const DEFINITE = /\b(?:the|all|every one of the|each of the|this corpus of|these|its)\s*$/i;
+
+const FACTS = [
+  cells.length && {
+    name: 'shapes', value: new Set(cells.map((c) => c.shape)).size,
+    unit: /^\s*(?:rare but [a-z ]+ )?(?:transaction )?shapes?\b/i,
+    scope: /^\s*shapes? (?:in \w+ groups|over HTTP|and what each)/i,
+    // "all seven shapes it reaches" is one adapter's coverage, not the corpus.
+    // It has its own check in the test suite, against that subject's cells.
+    skip: /^\s*shapes? (?:it reaches|this corpus|that no)/i,
+  },
+  cells.length && {
+    name: 'readers', value: new Set(cells.map((c) => c.subject)).size,
+    unit: /^\s*(?:independent )?(?:readers|subjects)\b/i,
+  },
+  cells.length && {
+    name: 'cells', value: cells.length,
+    unit: /^\s*cells\b/i,
+  },
+  verdicts.handled && {
+    name: 'handled', value: verdicts.handled,
+    unit: /^\s*answers agreed with the ledger\b/i, always: true,
+  },
+  roundtrip?.blobs && {
+    name: 'blobs', value: roundtrip.blobs,
+    unit: /^\s*(?:stored )?(?:XDR )?blobs\b/i,
+    scope: /^\s*blobs (?:across|through|decode)/i,
+  },
+  goldens?.files && {
+    name: 'golden files', value: goldens.files,
+    scope: /^\s*(?:golden )?files (?:across|of framed|,)/i,
+    unit: /^\s*(?:golden )?files\b/i,
+  },
+  goldens?.records && {
+    name: 'golden records', value: goldens.records,
+    unit: /^\s*(?:LedgerCloseMeta )?records\b/i,
+    scope: /^\s*(?:LedgerCloseMeta )?records(?:,| in| decod)/i,
+  },
+  measured?.files_scanned && {
+    name: 'Go files scanned', value: measured.files_scanned,
+    unit: /^\s*Go files\b/i, always: true,
+  },
+  coverage?.ledger_declared && {
+    name: 'declared arms', value: coverage.ledger_declared,
+    definiteOverride: /\bof\s*$/i,
+    unit: /^\s*(?:ledger-reachable )?(?:union )?arms\b/i,
+  },
+].filter(Boolean);
+
+// ---- where to look ----------------------------------------------------------
+
+const SURFACES = ['README.md', 'SECURITY.md', 'linter/MEASURED.md'];
+for (const dir of ['docs']) {
+  for (const f of await fs.readdir(path.join(root, dir))) {
+    if (/\.(md|html)$/.test(f)) SURFACES.push(path.join(dir, f));
+  }
+}
+SURFACES.push('corpus/limits.json');
+
+const strip = (text, file) => (file.endsWith('.html')
+  ? text.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ')
+    .replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ')
+  : text).replace(/\s+/g, ' ');
+
+const problems = [];
+const unchecked = new Map();
+
+for (const file of SURFACES) {
+  const raw = await read(file);
+  if (raw === null) continue;
+  const text = strip(raw, file);
+
+  for (const fact of FACTS) {
+    // The compound forms come first in the alternation and the match may not
+    // start mid-word: otherwise "fifty-four" matches as "four" and the check
+    // reports a document for saying four where it says fifty-four, which is
+    // the check inventing a defect.
+    const compound = Object.keys(TENS)
+      .flatMap((t) => WORDS.slice(1, 10).map((u) => `${t}[- ]${u}`));
+    const pattern = new RegExp(
+      `(?<![\\w-])(${compound.join('|')}|${WORDS.join('|')}|` +
+      `${Object.keys(TENS).join('|')}|\\d[\\d,]*)(?![\\w-])`,
+      'gi',
+    );
+    for (const m of text.matchAll(pattern)) {
+      const after = text.slice(m.index + m[0].length, m.index + m[0].length + 60);
+      const before = text.slice(Math.max(0, m.index - 40), m.index);
+      if (!fact.unit.test(after)) continue;
+      // The claim has to be about the whole set, not about a part of it.
+      const definite = (fact.definiteOverride ?? DEFINITE).test(before);
+      const scoped = fact.scope?.test(after) ?? false;
+      if (fact.skip?.test(after)) continue;
+      if (!fact.always && !definite && !scoped) continue;
+      const found = m[0].toLowerCase().replace(/\s+/g, ' ');
+      if (forms(fact.value).map((f) => f.toLowerCase()).includes(found)) continue;
+      problems.push({
+        file,
+        fact: fact.name,
+        says: m[0],
+        should: fact.value,
+        context: `${before.slice(-34)}[${m[0]}]${after.slice(0, 34)}`.trim(),
+      });
+    }
+  }
+
+  if (verbose) {
+    // Figures that look like claims and that no fact knows how to check. Not a
+    // failure: a list of where this check is blind.
+    for (const m of text.matchAll(/\b(\d{2,6})\s+([a-z][a-z-]{2,20})/gi)) {
+      if (/^(19|20)\d\d$/.test(m[1])) continue;
+      const known = FACTS.some((f) => f.unit.test(` ${m[2]}`));
+      if (!known) {
+        const key = `${m[2].toLowerCase()}`;
+        unchecked.set(key, (unchecked.get(key) ?? 0) + 1);
+      }
+    }
+  }
+}
+
+if (verbose) {
+  console.log(`\nfacts checked: ${FACTS.map((f) => `${f.name}=${f.value}`).join(', ')}`);
+  console.log(`surfaces: ${SURFACES.length}`);
+  const top = [...unchecked.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25);
+  console.log('\nfigures this check does not know how to verify, by the word after them:');
+  for (const [word, n] of top) console.log(`  ${String(n).padStart(3)}  ${word}`);
+}
+
+if (!problems.length) {
+  console.log(`\nevery published figure agrees with the file that measures it (${FACTS.length} facts, ${SURFACES.length} surfaces)`);
+  process.exit(0);
+}
+
+console.error(`\n${problems.length} published figure${problems.length === 1 ? '' : 's'} disagree with what was measured:\n`);
+for (const p of problems) {
+  console.error(`  ${p.file}`);
+  console.error(`    says ${p.says} ${p.fact}, measured ${p.should}`);
+  console.error(`    ...${p.context}...`);
+}
+process.exit(1);

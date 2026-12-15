@@ -470,6 +470,7 @@ npm run test:lint                  the Go linter's own tests
 node scripts/check-corpus.mjs      the corpus is complete and self-consistent
 node scripts/check-roundtrip.mjs   every stored byte survives both decoders
 node scripts/check-goldens.mjs     stellar-core's own goldens decode, and what they reach
+node scripts/check-claims.mjs      every published figure against the file that measures it
 node sightings/run.mjs             the published defects still reproduce
 node crosscheck/run.mjs            the findings still hold on the public network
 node scripts/coverage.mjs          what the corpus reaches of the XDR definitions
