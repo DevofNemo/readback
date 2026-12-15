@@ -144,7 +144,14 @@ let lintVersion = null;
 try {
   const { stdout } = await run('go', ['version']);
   lintVersion = stdout.trim();
-  await run('go', ['build', '-o', path.join(docs, 'readback-lint.wasm'), '.'], {
+  // -trimpath and an empty -buildid make this byte-reproducible. Without them
+  // Go embeds the build path and a build id, so every docs build produced a
+  // different 4 MB binary: `npm run release` left a dirty tree, and each
+  // release wrote a 4 MB diff into the history for a file whose behaviour had
+  // not changed. Two builds of the same source now produce the same bytes,
+  // which also means a reviewer can rebuild the published WASM and compare.
+  await run('go', ['build', '-trimpath', '-ldflags=-buildid=',
+    '-o', path.join(docs, 'readback-lint.wasm'), '.'], {
     cwd: path.join(root, 'linter'),
     env: { ...process.env, GOOS: 'js', GOARCH: 'wasm' },
   });
