@@ -493,8 +493,18 @@ test('the sightings catalogue agrees with its own tables', async () => {
  */
 test('page descriptions carry no stale shape or subject count', async () => {
   const { ALL_PAGES } = await import('../src/shell.mjs');
-  const result = JSON.parse(await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8'))
-    .cells ?? [];
+  // out/ is a build directory and is not committed, so this has to tolerate
+  // its absence or it fails on every clean checkout. That was the second time
+  // today a test here read it without a guard, which is why the next test in
+  // this file checks that none of them do.
+  let result = [];
+  try {
+    result = JSON.parse(
+      await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8'),
+    ).cells ?? [];
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+  }
   if (!result.length) return;
   const shapes = new Set(result.map((c) => c.shape)).size;
   const subjects = new Set(result.map((c) => c.subject)).size;
@@ -608,4 +618,39 @@ test('the report and the limits match the linter table and the catalogue', async
     stated, rows,
     `the limits say ${entry.heading.split(' ')[0]} unestablished, the catalogue lists ${rows}`,
   );
+});
+
+/**
+ * No test may read a build output without tolerating its absence.
+ *
+ * Twice in one day a check here read out/result.json directly, passed locally
+ * where a run had already written it, and failed on the first clean checkout
+ * in CI. The fix each time was one try/catch; the problem was that nothing
+ * stopped the third.
+ *
+ * Reads this file's own source, because the rule is about how these tests are
+ * written rather than about what they measure.
+ */
+test('no test reads out/ without tolerating a clean checkout', async () => {
+  const dir = path.join(root, 'test');
+  const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.mjs'));
+
+  const offences = [];
+  for (const file of files) {
+    const source = await fs.readFile(path.join(dir, file), 'utf8');
+    const re = /fs\.readFile\(\s*path\.join\(root, 'out'/g;
+    for (const m of source.matchAll(re)) {
+      // The read is guarded when a try opens before it and no catch has closed
+      // in between. Crude, and that is deliberate: a cleverer check here would
+      // be another thing to get wrong.
+      const before = source.slice(0, m.index);
+      const lastTry = before.lastIndexOf('try {');
+      const lastCatch = before.lastIndexOf('} catch');
+      if (lastTry === -1 || lastCatch > lastTry) {
+        const line = before.split('\n').length;
+        offences.push(`${file}:${line} reads out/ outside a try`);
+      }
+    }
+  }
+  assert.deepEqual(offences, [], offences.join('\n  '));
 });
