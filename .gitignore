@@ -24,3 +24,5 @@ readers/ingest/readback-ingest
 # that the adapter can be built from inside it. Not part of this project.
 .wallet-backend/
 adapters/wallet-backend/readback-wallet-backend
+film/frames/
+film/*.mp4
