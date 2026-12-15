@@ -232,3 +232,35 @@ test('the README ledger evidence matches the attestation and the fixtures', asyn
     );
   }
 });
+
+/**
+ * A withdrawn finding may not linger in the disclosure record.
+ *
+ * Three did. Each carried a note describing Horizon behaviour that the
+ * withdrawal had already disproved, filed under a status meaning "not yet
+ * reported", which reads as three unreported defects rather than three
+ * mistakes this kit made and corrected. The withdrawal record is an asset
+ * here; a stale disclosure note beside it is the opposite.
+ */
+test('the disclosure record holds no withdrawn finding', async () => {
+  const assigned = JSON.parse(
+    await fs.readFile(path.join(root, 'corpus', 'findings.json'), 'utf8'),
+  ).assigned;
+  const disclosures = JSON.parse(
+    await fs.readFile(path.join(root, 'corpus', 'disclosures.json'), 'utf8'),
+  ).disclosures;
+
+  const withdrawn = Object.entries(assigned)
+    .filter(([, v]) => v.status === 'withdrawn')
+    .map(([k]) => k);
+  const lingering = withdrawn.filter((k) => k in disclosures);
+  assert.deepEqual(lingering, [], `withdrawn but still disclosed: ${lingering.join(', ')}`);
+
+  // And the reverse: anything still open must have a disclosure line, because
+  // SECURITY.md promises one and the page counts the ones that say "none".
+  const open = Object.entries(assigned)
+    .filter(([, v]) => v.status === 'open')
+    .map(([k]) => k);
+  const undisclosed = open.filter((k) => !(k in disclosures));
+  assert.deepEqual(undisclosed, [], `open with no disclosure line: ${undisclosed.join(', ')}`);
+});
