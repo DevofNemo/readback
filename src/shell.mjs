@@ -113,8 +113,12 @@ export const STYLE = `<style>
     font-weight: 600; padding: .5rem .9rem; border-radius: 0 0 var(--r) 0; text-decoration: none;
   }
   .skip:focus { left: 0; }
-  /* Said to a screen reader, drawn for nobody. A table of 255 cells needs a
-     sentence saying what it is before the first cell makes any sense. */
+  /* Said to a screen reader, drawn for nobody. A table of 324 cells needs a
+     sentence saying what it is before the first cell makes any sense.
+     It said 255 until today, the product of a corpus and a reader set that
+     both stopped existing two sizes ago. It shipped in the stylesheet of
+     every page, unread by the claim check, which does not scan stylesheets
+     and which had no working test for this figure anywhere else either. */
   .visually-hidden {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;

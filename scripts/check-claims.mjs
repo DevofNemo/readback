@@ -106,6 +106,13 @@ const FACTS = [
   cells.length && {
     name: 'cells', value: cells.length,
     unit: /^\s*cells\b/i,
+    // The matrix is only ever written as a total reached through "of":
+    // "127 of 324 cells", "a table of 324 cells". The shared list of definite
+    // openers has no "of" in it, so this fact matched nothing on any surface
+    // and reported success while checking no figure at all. The number right
+    // before "cells" is always the whole matrix; a part is written before the
+    // "of", where this unit does not look.
+    definiteOverride: /\b(?:the|all|every one of the|each of the|this corpus of|these|its|of)\s*$/i,
   },
   verdicts.handled && {
     name: 'handled', value: verdicts.handled,
@@ -163,6 +170,8 @@ const strip = (text, file) => (file.endsWith('.html')
   : text).replace(/\s+/g, ' ');
 
 const problems = [];
+// Per fact, how many published figures it actually read and agreed with.
+const confirmed = new Map();
 const unchecked = new Map();
 
 for (const file of SURFACES) {
@@ -192,7 +201,14 @@ for (const file of SURFACES) {
       if (fact.skip?.test(after)) continue;
       if (!fact.always && !definite && !scoped) continue;
       const found = m[0].toLowerCase().replace(/\s+/g, ' ');
-      if (forms(fact.value).map((f) => f.toLowerCase()).includes(found)) continue;
+      if (forms(fact.value).map((f) => f.toLowerCase()).includes(found)) {
+        // A figure this fact checked and agreed with. Counted, because until
+        // now only disagreements were recorded, which made a fact that matches
+        // nothing look exactly like a fact that matches and passes. One of the
+        // nine matched nothing anywhere and nobody could tell.
+        confirmed.set(fact.name, (confirmed.get(fact.name) ?? 0) + 1);
+        continue;
+      }
       problems.push({
         file,
         fact: fact.name,
@@ -237,7 +253,26 @@ if (!problems.length) {
       process.exit(1);
     }
   } else {
-    console.log(`\nevery published figure agrees with the file that measures it (${FACTS.length} facts, ${SURFACES.length} surfaces)`);
+    // A fact that confirmed nothing is not a passing check, it is a check that
+  // never ran. Either no page publishes that figure, in which case the fact is
+  // dead weight, or its unit pattern does not match the wording anybody
+  // actually used, in which case this script is blind exactly where it claims
+  // to be looking. Both are defects, and both read as success before this.
+  const silent = FACTS.filter((f) => !confirmed.has(f.name));
+  if (silent.length) {
+    console.error('facts that matched no published figure anywhere:\n');
+    for (const f of silent) {
+      console.error(`  ${f.name} (expects ${f.value}, unit ${f.unit})`);
+    }
+    console.error('\nEach either checks a figure no page publishes, or its unit pattern does');
+    console.error('not match how that figure is written. A check that never runs cannot fail,');
+    console.error('and this one reported success while one of its nine facts did nothing.');
+    process.exit(1);
+  }
+
+  const total = [...confirmed.values()].reduce((a, b) => a + b, 0);
+  console.log(`\nevery published figure agrees with the file that measures it `
+    + `(${FACTS.length} facts, ${SURFACES.length} surfaces, ${total} figures read)`);
   }
   process.exit(0);
 }

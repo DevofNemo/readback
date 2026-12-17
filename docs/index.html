@@ -108,8 +108,12 @@
     font-weight: 600; padding: .5rem .9rem; border-radius: 0 0 var(--r) 0; text-decoration: none;
   }
   .skip:focus { left: 0; }
-  /* Said to a screen reader, drawn for nobody. A table of 255 cells needs a
-     sentence saying what it is before the first cell makes any sense. */
+  /* Said to a screen reader, drawn for nobody. A table of 324 cells needs a
+     sentence saying what it is before the first cell makes any sense.
+     It said 255 until today, the product of a corpus and a reader set that
+     both stopped existing two sizes ago. It shipped in the stylesheet of
+     every page, unread by the claim check, which does not scan stylesheets
+     and which had no working test for this figure anywhere else either. */
   .visually-hidden {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -616,7 +620,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-15 22:37:53Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 14:08:54Z</div>
     <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
   </div>
 </aside>
@@ -672,7 +676,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-15 22:37:53Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-17 14:08:54Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -804,7 +808,7 @@
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">127</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 7.468s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 8.123s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -856,7 +860,7 @@ filmed from the site itself rather than mocked up.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">126 agreed, 0 crashed, 197 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-15 22:38:00Z</span></div>
+       <span class="s">2026-12-17 14:09:02Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1172,19 +1176,19 @@ filmed from the site itself rather than mocked up.</p>
 <p>
   First, both networks are served by the same software. Each Horizon deployment publishes the
   commit it was built from at its own root, and on
-  2026-12-15 they reported this:
+  2026-12-17 they reported this:
 </p>
 <div class="mwrap">
 <table class="matrix">
   <thead><tr><th>Network</th><th scope="col">Horizon build</th><th scope="col">Core</th><th scope="col">Protocol</th></tr></thead>
   <tbody>
-  <tr><td class="sid">testnet</td><td class="sname"><span class="hash">30.0.1-6f7cff3903be1df4fb980a12910a1313c5d7d8dd</span></td><td class="sname">stellar-core 30.0.0 (0e49751aa9ddf892302cca02cea7f3f5d97df9f1)</td><td class="sid">30</td></tr>
+  <tr><td class="sid">testnet</td><td class="sname"><span class="hash">30.0.0-b3ff4119cc99ebcc8048334f5ec64e78c16d1666</span></td><td class="sname">stellar-core 30.1.0 (489e7872b1eac0a053d60ece5dedfa7c17559c4c)</td><td class="sid">30</td></tr>
   <tr><td class="sid">public</td><td class="sname"><span class="hash">30.0.1-6f7cff3903be1df4fb980a12910a1313c5d7d8dd</span></td><td class="sname">stellar-core 30.0.0 (0e49751aa9ddf892302cca02cea7f3f5d97df9f1)</td><td class="sid">30</td></tr>
   </tbody>
 </table>
 </div>
 <p>
-  The build identifiers match down to the commit, so the two deployments are not two versions of Horizon. They are one build serving two ledgers. A behaviour of the code is therefore a behaviour of both, and the only thing testnet changes is which transactions exist.
+  The build identifiers differ, so nothing measured on one network transfers to the other by assumption. Each case below is measured on the public network directly.
 </p>
 <p>
   Second, the mechanism behind each finding was looked for in real public-network traffic. These
@@ -1270,7 +1274,7 @@ filmed from the site itself rather than mocked up.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-four exist because somebody built them on purpose.
-  Measured 2026-12-15T22:37:51Z against the public network with
+  Measured 2026-12-17T14:08:52Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1291,7 +1295,7 @@ filmed from the site itself rather than mocked up.</p>
     rel="noreferrer noopener" target="_blank"
     title="open this transaction's record on testnet Horizon">b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de</a></dd>
     <dt>reproduce</dt><dd class="hash">readback run --shape D5 --subject horizon</dd>
-    <dt>measured</dt><dd>against a running service on 2026-12-15; true of it then, not necessarily now</dd>
+    <dt>measured</dt><dd>against a running service on 2026-12-17; true of it then, not necessarily now</dd>
     <dt>disclosure</dt><dd>none &middot; Not reported yet. A stored failed transaction serves no operation result codes, though extras.result_codes.operations is served on the submit path and documented there, so this is an asymmetry between the two paths rather than something Horizon does not know. The cause is recoverable from result_xdr. A report is written and checked against the live API in sightings/F-005-report.md; it is not filed, and this says so rather than implying otherwise. It goes to stellar/stellar-horizon: the stellar/go monorepo was archived in December 2025 and Horizon removed from it, and stellar-deprecated/horizon points back at that archive, so both are dead ends.</dd>
   </dl>
 </div>
@@ -1523,12 +1527,12 @@ filmed from the site itself rather than mocked up.</p>
   <br><br>
   <div class="sect"><h2>When each of these was measured</h2>
   <p>
-  the findings against the public network &nbsp; <b>2026-12-15 22:37Z, within the hour</b><br>
-  the published defects reproduced &nbsp; <b>2026-12-15 22:37Z, within the hour</b><br>
-  coverage of the schema &nbsp; <b>2026-12-15 22:37Z, within the hour</b><br>
-  the stored bytes, through both decoders &nbsp; <b>2026-12-15 22:37Z, within the hour</b><br>
-  defects reproduced before and after their fix &nbsp; <b>2026-12-15 09:36Z, 13 hours ago</b><br>
-  stellar-core&#39;s own goldens &nbsp; <b>2026-12-15 22:37Z, within the hour</b>
+  the findings against the public network &nbsp; <b>2026-12-17 14:08Z, within the hour</b><br>
+  the published defects reproduced &nbsp; <b>2026-12-17 14:08Z, within the hour</b><br>
+  coverage of the schema &nbsp; <b>2026-12-17 14:08Z, within the hour</b><br>
+  the stored bytes, through both decoders &nbsp; <b>2026-12-17 14:08Z, within the hour</b><br>
+  defects reproduced before and after their fix &nbsp; <b>2026-12-15, 2 days ago</b><br>
+  stellar-core&#39;s own goldens &nbsp; <b>2026-12-17 14:08Z, within the hour</b>
   </p>
   <p>Every date above is read from the file that measurement writes, not written here. A kit
   that reports on other people's software has to say how old its own reading is, because a
