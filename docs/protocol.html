@@ -407,6 +407,13 @@
      empty cell as missing data. */
   .v.undefined { color: #757d89; }
   .v.unmeasured { color: var(--faint); font-style: italic; }
+  /* The sightings catalogue reports what each upstream build does, in its own
+     three words, and refused was painted the same green as ok. They are not
+     the same: a build that rejects the input has not read it correctly, it has
+     declined to read it, which is safe but different. Same family, so the
+     defect still reads as gone, and distinguishable, so the two columns can be
+     told apart without opening the detail below. */
+  .v.refused { color: var(--ok); opacity: .72; font-style: italic; }
   .mark { font-family: var(--mono); font-size: .86em; color: var(--ok); }
   .mark.off { color: var(--no); }
   .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .8rem;
@@ -654,7 +661,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 22:37:29Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 22:43:15Z</div>
     <div class="srow"><i class="dot"></i>49c2e36d37d7a134&hellip;</div>
   </div>
 </aside>
@@ -662,7 +669,7 @@
 
 <h1>What v30.0 added</h1>
 <p>Union arms declared in the XDR at v28.0, against the schema this corpus is built on. A corpus is a photograph; this is how it finds out what moved.</p>
-<div class="twrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>from</td><td>v28.0</td></tr><tr><td>to</td><td>v30.0</td></tr><tr><td>arms before</td><td>581</td></tr><tr><td>arms after</td><td>583</td></tr><tr><td>added</td><td>2</td></tr><tr><td>added and reachable from a transaction</td><td>2</td></tr><tr><td>of those, reached by this corpus</td><td>1</td></tr></tbody></table></div>
+<div class="twrap"><table><thead><tr><th>what</th><th>value</th></tr></thead><tbody><tr><td>from</td><td>v28.0</td></tr><tr><td>to</td><td>v30.0</td></tr><tr><td>arms before</td><td>581</td></tr><tr><td>arms after</td><td>583</td></tr><tr><td>added</td><td>2</td></tr><tr><td>added and reachable from a transaction</td><td>2</td></tr><tr><td>of those, reached by this corpus</td><td>1</td></tr></tbody></table></div>
 <h2>Where the denominator comes from</h2>
 <p>Every coverage number this project publishes is computed from the <code>.x</code> files vendored in <code>schema-xdr/</code>. Against <code>v30.0</code>:</p>
 <p>every file is present and byte for byte identical.</p>

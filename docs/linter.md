@@ -21,7 +21,7 @@ number nobody can reach twice is not a measurement.
 
 ## The seven runs
 
-| | findings | what changed |
+| run | findings | what changed |
 | --- | --- | --- |
 | First | 136 | as first written |
 | Second | 130 | the discriminant is not always called `Type` |

@@ -407,6 +407,13 @@
      empty cell as missing data. */
   .v.undefined { color: #757d89; }
   .v.unmeasured { color: var(--faint); font-style: italic; }
+  /* The sightings catalogue reports what each upstream build does, in its own
+     three words, and refused was painted the same green as ok. They are not
+     the same: a build that rejects the input has not read it correctly, it has
+     declined to read it, which is safe but different. Same family, so the
+     defect still reads as gone, and distinguishable, so the two columns can be
+     told apart without opening the detail below. */
+  .v.refused { color: var(--ok); opacity: .72; font-style: italic; }
   .mark { font-family: var(--mono); font-size: .86em; color: var(--ok); }
   .mark.off { color: var(--no); }
   .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .8rem;
@@ -654,7 +661,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 22:37:29Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 22:43:15Z</div>
     <div class="srow"><i class="dot"></i>49c2e36d37d7a134&hellip;</div>
   </div>
 </aside>
@@ -664,6 +671,7 @@
 <p>The request for proposals lists eighteen public sightings across the Stellar ecosystem as supporting signals. This is what each one turned out to be, and how that was established.</p>
 <p>The method matters more than the list. Another project answering the same request publishes a catalogue of the same eighteen, and copying a reading of an issue from somebody else&#39;s document would be assembling evidence out of hearsay. So nothing here comes from an issue page. Each entry was looked for in the repository&#39;s own history, by cloning it and finding the commit that references the number, and what could not be established that way is recorded as not established rather than filled in.</p>
 <p>That method has a limit worth stating first, because it shapes the whole table. GitHub numbers issues and pull requests in one sequence. A number that names a merged pull request appears in the commit that merged it and resolves immediately; a number that names an issue appears only if the fixing commit happens to cite it, and several of these projects do not cite issues in commit messages. Seven of the eighteen are therefore unresolved here. That is a property of how those projects write commit messages, not evidence that the sightings are not real.</p>
+<p>The sections below hold twenty-one rows between them, not eighteen, because three sightings appear twice: a sighting established from a commit and then reproduced on pinned builds is listed under both, since each section records a different kind of evidence rather than a different sighting. The distinct count is eighteen, and <code>node sightings/run.mjs</code> reports the subset reproduced here rather than the whole list.</p>
 <h2>Established from the repository&#39;s own history</h2>
 <div class="twrap"><table><thead><tr><th>Sighting</th><th>Commit</th><th>Date</th><th>What it was</th></tr></thead><tbody><tr><td><code>stellar-core#5435</code></td><td><code>1b9d421f</code></td><td>2026-09-25</td><td><code>--check-lcm</code> mode, to verify captured LedgerCloseMeta golden data in CI</td></tr><tr><td><code>rs-stellar-xdr#581</code></td><td><code>7b7d39f</code></td><td>2026-09-10</td><td>capacity reserved when decoding a <code>VecM</code> was taken from the declared length</td></tr><tr><td><code>rs-stellar-xdr#598</code></td><td><code>a7018f6</code></td><td>2026-09-29</td><td>the same class again, on the serde path: <code>VecM</code> max length not enforced on deserialize (fixes <code>#594</code>)</td></tr><tr><td><code>rs-soroban-sdk#2099</code></td><td><code>5ad4708</code></td><td>2026-09-29</td><td><code>MuxedAddress</code> panicked on an <code>ScVal</code> that is not an address</td></tr><tr><td><code>js-stellar-sdk#1766</code></td><td><code>c103c9b</code></td><td>2026-09-30</td><td>asset issuers and <code>ScVal</code> map keys ordered as text rather than as the network orders them</td></tr><tr><td><code>wallet-backend#729</code></td><td><code>2c87335</code></td><td>2026-09-08</td><td>CAP-40 signed-payload signers not handled in ingestion</td></tr><tr><td><code>js-xdr#165</code></td><td><code>96862ad</code></td><td>2026-10-16</td><td><code>Writer</code> primitive methods coerced invalid input through <code>DataView</code> instead of refusing it. Established through pull request <code>#173</code>, whose body opens &quot;Closes <code>#165</code>&quot;</td></tr><tr><td><code>js-stellar-sdk#1823</code></td><td><code>c997839</code></td><td>2026-10-20</td><td>the <code>.value</code> getter on <code>string&lt;N&gt;</code> union arms decodes leniently and can change bytes. Established through pull request <code>#1824</code>, which closes it by <strong>documenting</strong> the behaviour rather than changing it, so the lenient decode is still there and a reader still meets it</td></tr><tr><td><code>wallet-backend#731</code></td><td><code>c152783</code></td><td>2026-09-18</td><td>a trustline created by a Stellar Asset Contract&#39;s <code>trust()</code> recorded no state change</td></tr></tbody></table></div>
 <p><code>stellar-core#5435</code> is the odd one, and the most useful. It is not a defect at all: it is stellar-core gaining a mode that verifies golden LedgerCloseMeta data. The request for proposals lists it as a supporting signal and its own first acceptance check leans on it, asking that corpus entries match those goldens. This was a gap here, recorded as one, and it is closed: the goldens <code>--check-lcm</code> verifies are committed in stellar-core&#39;s own repository, 866 files across ten test suites, and <code>npm run check:goldens</code> reads them with no core binary and no <code>--check-lcm</code> run at all. All 866 decode under this kit&#39;s canonical decoder. The sighting is the reason that check exists, which makes it the most useful of the eighteen.</p>

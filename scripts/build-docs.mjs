@@ -46,7 +46,9 @@ lines.push('This page is generated from `corpus/shapes.json` and the captured fi
 lines.push("gives the question a reader is asked, where the canonical answer lives, and the");
 lines.push('transaction it was captured from.');
 lines.push('');
-lines.push('| | |');
+// An empty header cell announces nothing to a screen reader, and these are
+// label-and-value tables whose first column is the label.
+lines.push('| what | value |');
 lines.push('| --- | --- |');
 lines.push(`| shapes | ${doc.shapes.length} |`);
 lines.push(`| network | ${sources.network} |`);

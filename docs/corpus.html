@@ -407,6 +407,13 @@
      empty cell as missing data. */
   .v.undefined { color: #757d89; }
   .v.unmeasured { color: var(--faint); font-style: italic; }
+  /* The sightings catalogue reports what each upstream build does, in its own
+     three words, and refused was painted the same green as ok. They are not
+     the same: a build that rejects the input has not read it correctly, it has
+     declined to read it, which is safe but different. Same family, so the
+     defect still reads as gone, and distinguishable, so the two columns can be
+     told apart without opening the detail below. */
+  .v.refused { color: var(--ok); opacity: .72; font-style: italic; }
   .mark { font-family: var(--mono); font-size: .86em; color: var(--ok); }
   .mark.off { color: var(--no); }
   .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .8rem;
@@ -654,7 +661,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 22:37:29Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 22:43:15Z</div>
     <div class="srow"><i class="dot"></i>49c2e36d37d7a134&hellip;</div>
   </div>
 </aside>
@@ -663,7 +670,7 @@
 <h1>The corpus</h1>
 <p>54 transaction shapes in 9 groups. Every one is valid, every one has been constructed on a live network, and every one is a place where a reasonable assumption about the ledger turns out to be false.</p>
 <p>This page is generated from <code>corpus/shapes.json</code> and the captured fixtures. Each entry gives the question a reader is asked, where the canonical answer lives, and the transaction it was captured from.</p>
-<div class="twrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>shapes</td><td>54</td></tr><tr><td>network</td><td>testnet</td></tr><tr><td>decoder</td><td>stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)</td></tr></tbody></table></div>
+<div class="twrap"><table><thead><tr><th>what</th><th>value</th></tr></thead><tbody><tr><td>shapes</td><td>54</td></tr><tr><td>network</td><td>testnet</td></tr><tr><td>decoder</td><td>stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)</td></tr></tbody></table></div>
 <h2>A. Identity and address</h2>
 <h3>A1. Payment to a muxed account</h3>
 <p><em>CAP-27</em></p>

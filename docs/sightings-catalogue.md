@@ -18,6 +18,12 @@ cite issues in commit messages. Seven of the eighteen are therefore unresolved h
 a property of how those projects write commit messages, not evidence that the sightings are
 not real.
 
+The sections below hold twenty-one rows between them, not eighteen, because three sightings
+appear twice: a sighting established from a commit and then reproduced on pinned builds is
+listed under both, since each section records a different kind of evidence rather than a
+different sighting. The distinct count is eighteen, and `node sightings/run.mjs` reports the
+subset reproduced here rather than the whole list.
+
 ## Established from the repository's own history
 
 | Sighting | Commit | Date | What it was |

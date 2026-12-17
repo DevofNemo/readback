@@ -414,6 +414,13 @@ export const STYLE = `<style>
      empty cell as missing data. */
   .v.undefined { color: #757d89; }
   .v.unmeasured { color: var(--faint); font-style: italic; }
+  /* The sightings catalogue reports what each upstream build does, in its own
+     three words, and refused was painted the same green as ok. They are not
+     the same: a build that rejects the input has not read it correctly, it has
+     declined to read it, which is safe but different. Same family, so the
+     defect still reads as gone, and distinguishable, so the two columns can be
+     told apart without opening the detail below. */
+  .v.refused { color: var(--ok); opacity: .72; font-style: italic; }
   .mark { font-family: var(--mono); font-size: .86em; color: var(--ok); }
   .mark.off { color: var(--no); }
   .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .8rem;

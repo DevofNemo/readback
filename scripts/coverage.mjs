@@ -152,7 +152,11 @@ const lines = ['# Coverage', '',
   '| CAP | shapes |', '| --- | --- |'];
 for (const [cap, ids] of caps) lines.push(`| ${cap} | ${ids.join(', ')} |`);
 lines.push('', '## Other bases', '', '| basis | shapes |', '| --- | --- |');
-for (const [basis, ids] of others) lines.push(`| ${basis} | ${ids.length} shapes |`);
+// Two of these bases have one shape, and the table printed "1 shapes" twice,
+// in a document whose whole subject is counting carefully.
+for (const [basis, ids] of others) {
+  lines.push(`| ${basis} | ${ids.length} ${ids.length === 1 ? 'shape' : 'shapes'} |`);
+}
 lines.push('', '## XDR union arms', '',
   `**${report.union_arms.ledger_reached} of ${report.union_arms.ledger_declared}** arms that a`,
   'transaction corpus could reach are reached by at least one fixture.',

@@ -431,14 +431,26 @@ ${(() => {
   fixed it. The thing to look for is the diagonal: present where the changelog says it was
   present, gone from the fix onwards.
 </p>
+<p class="note">
+  The three words in this table are what each build does with the input, and not the five verdicts
+  the matrix above uses: <b class="v handled">ok</b> reads it correctly,
+  <b class="v refused">refused</b> rejects it with an error rather than reading it wrongly, and
+  <b class="v wrong">mishandled</b> reads it and gets it wrong. Only the last is the defect.
+</p>
 <div class="mwrap">
 <table class="matrix">
-  <thead><tr><th>Sighting</th><th scope="col">Fixed in</th>${sightings.builds.map((b) => `<th>${esc(b.id)}</th>`).join('')}</tr></thead>
+  <thead><tr><th scope="col">Sighting</th><th scope="col">Fixed in</th>${sightings.builds.map((b) => `<th scope="col">${esc(b.id)}</th>`).join('')}</tr></thead>
   <tbody>
   ${sightings.sightings.map((s) => `<tr><th scope="row" class="sid">${esc(s.id)}</th><td class="sid">${esc(s.fixed_in)}</td>${
     sightings.builds.map((b) => {
       const v = s.results[b.id]?.verdict ?? 'unavailable';
-      const klass = v === 'mishandled' ? 'wrong' : v === 'crashed' ? 'crashed' : v === 'unavailable' ? 'undefined' : 'handled';
+      // ok and refused both came out as handled green, so two different
+      // behaviours looked identical in the one place a reader scans.
+      const klass = v === 'mishandled' ? 'wrong'
+        : v === 'crashed' ? 'crashed'
+          : v === 'unavailable' ? 'undefined'
+            : v === 'refused' ? 'refused'
+              : 'handled';
       return `<td><span class="v ${klass}">${esc(v)}</span></td>`;
     }).join('')}</tr>`).join('\n  ')}
   </tbody>

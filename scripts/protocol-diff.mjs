@@ -215,7 +215,8 @@ if (args.write) {
   lines.push(`Union arms declared in the XDR at ${args.from}, against the schema this corpus is`);
   lines.push(`built on. A corpus is a photograph; this is how it finds out what moved.`);
   lines.push('');
-  lines.push('| | |');
+  // Named rather than blank: an empty th is read out as nothing.
+  lines.push('| what | value |');
   lines.push('| --- | --- |');
   lines.push(`| from | ${args.from} |`);
   lines.push(`| to | ${toName} |`);

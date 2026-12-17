@@ -8,7 +8,7 @@ This page is generated from `corpus/shapes.json` and the captured fixtures. Each
 gives the question a reader is asked, where the canonical answer lives, and the
 transaction it was captured from.
 
-| | |
+| what | value |
 | --- | --- |
 | shapes | 54 |
 | network | testnet |

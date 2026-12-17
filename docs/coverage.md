@@ -27,8 +27,8 @@ Stellar's own protocol repository by hand.
 
 | basis | shapes |
 | --- | --- |
-| SAC | 1 shapes |
-| SEP-41 | 1 shapes |
+| SAC | 1 shape |
+| SEP-41 | 1 shape |
 | Soroban | 2 shapes |
 | core | 18 shapes |
 

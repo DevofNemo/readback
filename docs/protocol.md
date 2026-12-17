@@ -3,7 +3,7 @@
 Union arms declared in the XDR at v28.0, against the schema this corpus is
 built on. A corpus is a photograph; this is how it finds out what moved.
 
-| | |
+| what | value |
 | --- | --- |
 | from | v28.0 |
 | to | v30.0 |

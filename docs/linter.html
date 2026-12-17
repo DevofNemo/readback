@@ -407,6 +407,13 @@
      empty cell as missing data. */
   .v.undefined { color: #757d89; }
   .v.unmeasured { color: var(--faint); font-style: italic; }
+  /* The sightings catalogue reports what each upstream build does, in its own
+     three words, and refused was painted the same green as ok. They are not
+     the same: a build that rejects the input has not read it correctly, it has
+     declined to read it, which is safe but different. Same family, so the
+     defect still reads as gone, and distinguishable, so the two columns can be
+     told apart without opening the detail below. */
+  .v.refused { color: var(--ok); opacity: .72; font-style: italic; }
   .mark { font-family: var(--mono); font-size: .86em; color: var(--ok); }
   .mark.off { color: var(--no); }
   .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .8rem;
@@ -654,7 +661,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 22:37:29Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 22:43:15Z</div>
     <div class="srow"><i class="dot"></i>49c2e36d37d7a134&hellip;</div>
   </div>
 </aside>
@@ -668,7 +675,7 @@ git -C /tmp/wallet-backend checkout b6676f8f
 cd linter &amp;&amp; go build -o readback-lint . &amp;&amp; ./readback-lint /tmp/wallet-backend</code></pre>
 <p>The revision is pinned, and it is the one in <code>adapters/wallet-backend/REVISION</code>. The recipe used to clone main at whatever it happened to be, so the figures below were measured against a tree that moves. The count published before this one was taken on a day when main held one more Go file than the pinned revision does, so the figure could not be landed on again, and a number nobody can reach twice is not a measurement.</p>
 <h2>The seven runs</h2>
-<div class="twrap"><table><thead><tr><th></th><th>findings</th><th>what changed</th></tr></thead><tbody><tr><td>First</td><td>136</td><td>as first written</td></tr><tr><td>Second</td><td>130</td><td>the discriminant is not always called <code>Type</code></td></tr><tr><td>Third</td><td>29</td><td>a package constructor is not a union read; a guard on an ancestor counts</td></tr><tr><td>Fourth</td><td>27</td><td>a function that tests the outcome, or that only enumerates and delegates, is not deriving participants from the envelope</td></tr><tr><td>Fifth</td><td>18</td><td>the arm can be established by whoever calls the function, not only inside it</td></tr><tr><td>Sixth</td><td>10</td><td>a guard clause establishes it as firmly as a switch case, and the arm match has to ignore case</td></tr><tr><td>Seventh</td><td>11</td><td>three rules stopped going silent: the pointer half, which had never run; recursion, which any comparison turned off; and participants, which a parameter&#39;s type name suppressed</td></tr></tbody></table></div>
+<div class="twrap"><table><thead><tr><th>run</th><th>findings</th><th>what changed</th></tr></thead><tbody><tr><td>First</td><td>136</td><td>as first written</td></tr><tr><td>Second</td><td>130</td><td>the discriminant is not always called <code>Type</code></td></tr><tr><td>Third</td><td>29</td><td>a package constructor is not a union read; a guard on an ancestor counts</td></tr><tr><td>Fourth</td><td>27</td><td>a function that tests the outcome, or that only enumerates and delegates, is not deriving participants from the envelope</td></tr><tr><td>Fifth</td><td>18</td><td>the arm can be established by whoever calls the function, not only inside it</td></tr><tr><td>Sixth</td><td>10</td><td>a guard clause establishes it as firmly as a switch case, and the arm match has to ignore case</td></tr><tr><td>Seventh</td><td>11</td><td>three rules stopped going silent: the pointer half, which had never run; recursion, which any comparison turned off; and participants, which a parameter&#39;s type name suppressed</td></tr></tbody></table></div>
 <p>219 Go files scanned at <code>b6676f8f</code>, none unparseable.</p>
 <p><strong>The first correction.</strong> Stellar&#39;s XDR does not spell its discriminant one way. Most unions carry <code>Type</code>, the versioned transaction metas carry <code>V</code>. The check knew only <code>Type</code>, so every guarded read of a <code>TransactionMeta</code> in the indexer came back as suspect, including this, which is correct:</p>
 <pre><code>switch tx.UnsafeMeta.V {

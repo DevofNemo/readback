@@ -407,6 +407,13 @@
      empty cell as missing data. */
   .v.undefined { color: #757d89; }
   .v.unmeasured { color: var(--faint); font-style: italic; }
+  /* The sightings catalogue reports what each upstream build does, in its own
+     three words, and refused was painted the same green as ok. They are not
+     the same: a build that rejects the input has not read it correctly, it has
+     declined to read it, which is safe but different. Same family, so the
+     defect still reads as gone, and distinguishable, so the two columns can be
+     told apart without opening the detail below. */
+  .v.refused { color: var(--ok); opacity: .72; font-style: italic; }
   .mark { font-family: var(--mono); font-size: .86em; color: var(--ok); }
   .mark.off { color: var(--no); }
   .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .8rem;
@@ -654,7 +661,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 22:37:29Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 22:43:15Z</div>
     <div class="srow"><i class="dot"></i>49c2e36d37d7a134&hellip;</div>
   </div>
 </aside>
@@ -666,7 +673,7 @@
 <p>Which protocol changes the corpus exercises. Every number here can be checked against Stellar&#39;s own protocol repository by hand.</p>
 <div class="twrap"><table><thead><tr><th>CAP</th><th>shapes</th></tr></thead><tbody><tr><td>CAP-15</td><td>A4, H2, H5, X1</td></tr><tr><td>CAP-18</td><td>D1, D4</td></tr><tr><td>CAP-21</td><td>F2</td></tr><tr><td>CAP-23</td><td>E3, E4, E5, H6, X4</td></tr><tr><td>CAP-27</td><td>A1, A5, X1, X3</td></tr><tr><td>CAP-33</td><td>E1, E2, E6, X2</td></tr><tr><td>CAP-35</td><td>D2, D3, X2, X4</td></tr><tr><td>CAP-38</td><td>C4, D5, H3, H4, H7, X3</td></tr><tr><td>CAP-40</td><td>D7</td></tr><tr><td>CAP-71</td><td>G5</td></tr><tr><td>CAP-73</td><td>G4, G6</td></tr><tr><td>CAP-84</td><td>A2</td></tr><tr><td>CAP-88</td><td>F6</td></tr></tbody></table></div>
 <h2>Other bases</h2>
-<div class="twrap"><table><thead><tr><th>basis</th><th>shapes</th></tr></thead><tbody><tr><td>SAC</td><td>1 shapes</td></tr><tr><td>SEP-41</td><td>1 shapes</td></tr><tr><td>Soroban</td><td>2 shapes</td></tr><tr><td>core</td><td>18 shapes</td></tr></tbody></table></div>
+<div class="twrap"><table><thead><tr><th>basis</th><th>shapes</th></tr></thead><tbody><tr><td>SAC</td><td>1 shape</td></tr><tr><td>SEP-41</td><td>1 shape</td></tr><tr><td>Soroban</td><td>2 shapes</td></tr><tr><td>core</td><td>18 shapes</td></tr></tbody></table></div>
 <h2>XDR union arms</h2>
 <p><strong>230 of 493</strong> arms that a transaction corpus could reach are reached by at least one fixture. Across every XDR definition in the protocol, including the ones no corpus of transactions can reach, it is 252 of 583.</p>
 <p>A union arm is a case in an XDR union: a payment operation, a pool-share trustline, a muxed account. Most readers break on an arm they have never seen, so the arms a corpus never exercises are an honest statement of what it does not test. Fifty-four transactions cannot reach most of the protocol, and the number is published so that is visible rather than implied.</p>
