@@ -1,0 +1,251 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
+// Does the test suite notice when the measurement is wrong?
+//
+// Every other check in this repository asks whether the kit measures correctly
+// today. None of them asks whether the checks themselves would catch it if it
+// stopped. A suite can pass on a hundred assertions and still be blind to the
+// line that decides a verdict, and the only way to find out is to break that
+// line on purpose and see whether anything says so.
+//
+// So this changes one operator or one literal in the measuring code, re-runs
+// the measurement, and records whether the change was caught. A mutation that
+// nothing notices is a line nothing is holding. That is the finding, and it is
+// reported as a path and a line rather than a score, because a score cannot be
+// acted on.
+//
+// Two stages, because the full suite takes nineteen seconds and there are a
+// few hundred mutations. First the result hash over the whole corpus, which is
+// fast and catches anything that changes an answer. A mutation the hash does
+// not notice goes on to the full suite, which is slower and catches what the
+// hash cannot: counts, prose, page structure, the guards. Only a mutation that
+// survives both is reported.
+//
+//   node scripts/mutate.mjs                 the measuring core
+//   node scripts/mutate.mjs src/verdict.mjs one file
+//   node scripts/mutate.mjs --limit 40      stop after forty mutations
+
+import { execFile } from 'node:child_process';
+import { rmSync } from 'node:fs';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+
+const exec = promisify(execFile);
+const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// Everything below runs in a copy, not in the repository.
+//
+// The first version mutated the working tree in place and restored each file
+// afterwards, which is correct until something interrupts it: a run that is
+// killed leaves a deliberately broken operator in src/, and nothing else can
+// run while it works, because every test in another terminal would be reading
+// a mutated file. One of those happened during this script's own development,
+// and the test being written at the time reported a function throwing on every
+// input, which was the mutation and not the function.
+//
+// A copy costs a few seconds and makes the repository untouchable.
+const root = await fs.mkdtemp(path.join(os.tmpdir(), 'readback-mutate-'));
+process.on('exit', () => {
+  // rmSync, not the promise API: an exit handler gets no await.
+  try { rmSync(root, { recursive: true, force: true }); } catch { /* going anyway */ }
+});
+await exec('cp', ['-a', `${source}/.`, root], { maxBuffer: 64 * 1024 * 1024 });
+console.log(`working in a copy at ${root}`);
+
+const args = process.argv.slice(2);
+const limitAt = args.indexOf('--limit');
+const limit = limitAt === -1 ? Infinity : Number(args[limitAt + 1]);
+const quick = args.includes('--quick');
+const targets = args.filter((a) => !a.startsWith('--') && a !== String(limit));
+
+// The code that decides what a run says. Pages and prose are checked by other
+// scripts; these four files are where a wrong answer would come from.
+const CORE = [
+  'src/verdict.mjs',
+  'src/runner.mjs',
+  'src/arms.mjs',
+  'corpus/checks.mjs',
+];
+
+/**
+ * The mutations, as literal text swaps.
+ *
+ * Deliberately textual and deliberately small. A parser would let this mutate
+ * more precisely, and it would also be a second implementation of the thing
+ * being tested, which is how a tool like this starts agreeing with the bug it
+ * was meant to find. Each entry must leave the file parsing, which is checked
+ * before the mutation is run.
+ */
+const SWAPS = [
+  ['===', '!=='],
+  ['!==', '==='],
+  [' >= ', ' > '],
+  [' <= ', ' < '],
+  [' > ', ' >= '],
+  [' < ', ' <= '],
+  [' && ', ' || '],
+  [' || ', ' && '],
+  ['true', 'false'],
+  ['false', 'true'],
+  ['?.', '.'],
+  ['.length', '.length + 1'],
+];
+
+// Lines that are comments or licence headers are not behaviour.
+const isCode = (line) => {
+  const t = line.trim();
+  return t && !t.startsWith('//') && !t.startsWith('*') && !t.startsWith('/*');
+};
+
+async function sites(rel) {
+  const text = await fs.readFile(path.join(root, rel), 'utf8');
+  const lines = text.split('\n');
+  const found = [];
+  for (const [n, line] of lines.entries()) {
+    if (!isCode(line)) continue;
+    for (const [from, to] of SWAPS) {
+      let at = line.indexOf(from);
+      while (at !== -1) {
+        found.push({ rel, line: n + 1, col: at, from, to });
+        at = line.indexOf(from, at + 1);
+      }
+    }
+  }
+  return found;
+}
+
+/** Apply one mutation to the file's text, by line and column. */
+function mutate(text, site) {
+  const lines = text.split('\n');
+  const line = lines[site.line - 1];
+  if (line.slice(site.col, site.col + site.from.length) !== site.from) return null;
+  lines[site.line - 1] = line.slice(0, site.col) + site.to
+    + line.slice(site.col + site.from.length);
+  return lines.join('\n');
+}
+
+const run = async (cmd, cmdArgs, opts = {}) => {
+  try {
+    const { stdout } = await exec(cmd, cmdArgs, { cwd: root, maxBuffer: 64 * 1024 * 1024, ...opts });
+    return { ok: true, out: stdout };
+  } catch (e) {
+    return { ok: false, out: String(e.stdout ?? '') + String(e.stderr ?? '') };
+  }
+};
+
+/** The run's own answer, as the hash over every cell. */
+async function resultHash() {
+  const r = await run(process.execPath, ['src/cli.mjs', 'run', '--json']);
+  // run exits 1 on a disagreement, which is the normal state, so the exit code
+  // says nothing here. The hash does.
+  const m = /"result_hash":\s*"([0-9a-f]{64})"/.exec(r.out);
+  return m?.[1] ?? null;
+}
+
+const baseline = await resultHash();
+if (!baseline) {
+  console.error('cannot establish a baseline result hash; fix the run before mutating');
+  process.exit(2);
+}
+console.log(`baseline result hash ${baseline.slice(0, 16)}`);
+
+const files = targets.length ? targets : CORE;
+// Read from the repository before anything is mutated, so the comparison at
+// the end is against what was there at the start.
+const untouched = new Map();
+for (const rel of files) untouched.set(rel, await fs.readFile(path.join(source, rel), 'utf8'));
+
+let all = [];
+for (const rel of files) all = all.concat(await sites(rel));
+// A stable order, so two runs mutate the same things in the same sequence and
+// a survivor can be looked at again.
+all.sort((a, b) => a.rel.localeCompare(b.rel) || a.line - b.line || a.col - b.col);
+const chosen = all.slice(0, limit === Infinity ? all.length : limit);
+
+console.log(`${all.length} mutation sites in ${files.length} file(s)`
+  + `${chosen.length === all.length ? '' : `, running ${chosen.length}`}\n`);
+
+const survived = [];
+const unparsed = [];
+let killedByHash = 0;
+let killedBySuite = 0;
+
+for (const [i, site] of chosen.entries()) {
+  const file = path.join(root, site.rel);
+  const original = await fs.readFile(file, 'utf8');
+  const mutated = mutate(original, site);
+  if (mutated === null || mutated === original) continue;
+
+  await fs.writeFile(file, mutated);
+  try {
+    // A mutation that does not parse tests nothing, so it is set aside rather
+    // than counted as caught: counting it would flatter the result.
+    const parses = await run(process.execPath, ['--check', file]);
+    if (!parses.ok) {
+      unparsed.push(site);
+      continue;
+    }
+
+    const hash = await resultHash();
+    if (hash !== baseline) {
+      killedByHash += 1;
+      continue;
+    }
+
+    if (quick) {
+      survived.push({ ...site, stage: 'hash only' });
+      continue;
+    }
+
+    const suite = await run('npm', ['test']);
+    if (!suite.ok) {
+      killedBySuite += 1;
+      continue;
+    }
+    survived.push({ ...site, stage: 'hash and suite' });
+  } finally {
+    await fs.writeFile(file, original);
+  }
+
+  if ((i + 1) % 25 === 0) {
+    console.log(`  ${i + 1} of ${chosen.length}: ${killedByHash + killedBySuite} caught, `
+      + `${survived.length} not`);
+  }
+}
+
+// The repository itself must be untouched: the whole point of the copy.
+for (const rel of new Set(chosen.map((s) => s.rel))) {
+  const here = await fs.readFile(path.join(source, rel), 'utf8');
+  const kept = untouched.get(rel);
+  if (here !== kept) {
+    console.error(`\n${rel} in the repository changed during this run, which should be `
+      + 'impossible; check it before trusting anything above');
+    process.exit(2);
+  }
+}
+
+const ran = killedByHash + killedBySuite + survived.length;
+console.log(`\n${ran} mutations run`);
+console.log(`  ${killedByHash} changed the result hash`);
+if (!quick) console.log(`  ${killedBySuite} were caught by the suite`);
+console.log(`  ${survived.length} were not noticed`);
+if (unparsed.length) console.log(`  ${unparsed.length} did not parse and were set aside`);
+
+if (survived.length) {
+  console.log('\nLines nothing is holding:');
+  for (const s of survived) {
+    console.log(`  ${s.rel}:${s.line}  ${s.from.trim()} -> ${s.to.trim()}  (${s.stage})`);
+  }
+  console.log('\nEach of these is a change to the measuring code that every check in this');
+  console.log('repository passed over. Either the line does not matter, in which case it can');
+  console.log('go, or nothing is testing it.');
+}
+
+// Reporting is the job; a survivor is a finding to read, not a build failure,
+// because the honest number here is never zero and a gate at zero would be
+// gamed by deleting mutation operators.
+process.exit(0);

@@ -668,7 +668,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 22:55:48Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 23:26:06Z</div>
     <div class="srow"><i class="dot"></i>49c2e36d37d7a134&hellip;</div>
   </div>
 </aside>
@@ -724,7 +724,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &middot; replaying the run of 2026-12-17 22:55:48Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &middot; replaying the run of 2026-12-17 23:26:06Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -856,7 +856,7 @@
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">127</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 7.692s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result 49c2e36d37d7a13423c22dbe60d7dcead8a7947feb194d1c3db4886e5953b98d</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 7.527s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result 49c2e36d37d7a13423c22dbe60d7dcead8a7947feb194d1c3db4886e5953b98d</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -908,7 +908,7 @@ filmed from the site itself rather than mocked up.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">126 agreed, 0 crashed, 197 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-17 22:55:55Z</span></div>
+       <span class="s">2026-12-17 23:26:14Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1332,7 +1332,7 @@ filmed from the site itself rather than mocked up.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-four exist because somebody built them on purpose.
-  Measured 2026-12-17T22:55:46Z against the public network with
+  Measured 2026-12-17T23:26:04Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1428,6 +1428,132 @@ filmed from the site itself rather than mocked up.</p>
     <dt>reported</dt><dd>Nothing was reported. Withdrawn before disclosure.</dd>
   </dl>
 </div>
+
+<h2 id="ungraded">Where this kit decided not to grade</h2>
+<p>
+  This run left 197 cells ungraded. 26 of those were left so for a reason
+  about that particular shape, rather than because the reader does not cover that part of the
+  corpus. Each one is this project deciding that a missing answer is not a defect, which
+  is a judgement about software it does not own, so each is printed with the reason it was
+  made. The rest carry a reader's scope and are not repeated here.
+</p>
+<div class="finding">
+  <div class="top">
+    <span class="fid">A1/wallet-backend, A2/wallet-backend, A5/wallet-backend, X1/wallet-backend, X3/wallet-backend</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>wallet-backend documents that ingestion normalises muxed addresses to their base address before storage (internal/indexer/types), so a sub-account id is out of scope by design here rather than silently dropped</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">A2/horizon</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>a muxed contract address is a contract-side concept; Horizon serves no operation record naming it</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">A4/wallet-backend</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>wallet-backend&#39;s participants processor attributes the fee bump to its fee payer correctly, but derives no transaction identity hash, which this shape also asks for</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">D1/horizon</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>the trustline flag state after the operation lives in the ledger entry changes, which Horizon does not serve</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">D4/horizon</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>the removal of the open offers appears only in the ledger entry changes, which Horizon does not serve</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">D7/horizon, D7/js-sdk, G6/horizon, G6/js-sdk, H7/horizon</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>no adapter written for this shape</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">F6/horizon</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>Horizon timestamps a transaction to the second in created_at and serves no millisecond close time</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">F6/js-sdk</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>the millisecond close time lives in the ledger header, which this library does not expose through any transaction-level type</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">F7/horizon, G1/horizon</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>Horizon serves no contract events</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">G2/horizon, G5/horizon</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>Horizon serves no Soroban authorization entries</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">G3/horizon</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>Horizon serves no contract call arguments</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">G4/horizon</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>the created entry appears only in the ledger entry changes, which Horizon does not serve</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">H2/horizon</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>the inner transaction object omits fee_charged, which the specification defines as always zero; the real fee is served as 200</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">H3/horizon</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>the trades that filled the operation are served on a separate trades endpoint rather than on the operation record</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">H4/horizon</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>the two balance movements appear in the ledger entry changes, which Horizon does not serve</p>
+</div>
+<div class="finding">
+  <div class="top">
+    <span class="fid">H4/ingest-sdk</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>the ingestion layer pairs a state change with its new value into a single Change, so it counts three where the raw meta holds six; the two are not comparable and no disagreement is claimed</p>
+</div>
+<p class="note">
+  If one of these is wrong, it is wrong in this repository and not in the software it describes:
+  the reason is written at the call site in <code>src/subjects/</code>, and changing
+  <code>unsupported</code> to <code>absent</code> there turns the cell into a graded answer.
+</p>
 
 <h2>Shapes with partial coverage</h2>
 <p>Every shape in this run is captured in full.</p>
@@ -1585,12 +1711,12 @@ filmed from the site itself rather than mocked up.</p>
   <br><br>
   <div class="sect"><h2>When each of these was measured</h2>
   <p>
-  the findings against the public network &nbsp; <b>2026-12-17 22:55Z, within the hour</b><br>
-  the published defects reproduced &nbsp; <b>2026-12-17 22:55Z, within the hour</b><br>
-  coverage of the schema &nbsp; <b>2026-12-17 22:55Z, within the hour</b><br>
-  the stored bytes, through both decoders &nbsp; <b>2026-12-17 22:55Z, within the hour</b><br>
+  the findings against the public network &nbsp; <b>2026-12-17 23:26Z, within the hour</b><br>
+  the published defects reproduced &nbsp; <b>2026-12-17 23:26Z, within the hour</b><br>
+  coverage of the schema &nbsp; <b>2026-12-17 23:26Z, within the hour</b><br>
+  the stored bytes, through both decoders &nbsp; <b>2026-12-17 23:26Z, within the hour</b><br>
   defects reproduced before and after their fix &nbsp; <b>2026-12-15, 3 days ago</b><br>
-  stellar-core&#39;s own goldens &nbsp; <b>2026-12-17 22:52Z, within the hour</b>
+  stellar-core&#39;s own goldens &nbsp; <b>2026-12-17 23:25Z, within the hour</b>
   </p>
   <p>Every date above is read from the file that measurement writes, not written here. A kit
   that reports on other people's software has to say how old its own reading is, because a

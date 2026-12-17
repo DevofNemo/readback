@@ -811,6 +811,56 @@ ${(corpus.withdrawn ?? []).length === 0
   </dl>
 </div>`).join('\n')}`}
 
+${(() => {
+  // Where this kit decided not to grade.
+  //
+  // An ungraded cell is this kit excusing the subject, and the decision is
+  // made in the adapter, by whoever wrote it, one call site at a time. H2 is
+  // the clearest case: Horizon omits an inner fee the specification defines as
+  // always zero, the adapter calls that unsupported rather than absent, and
+  // the whole argument for doing so lived in a code comment. That is a
+  // judgement about somebody else's software, taken by this project, recorded
+  // where only this project would read it.
+  //
+  // Most ungraded cells are scope rather than judgement: a reader that covers
+  // the amount group says so once and it applies to eighty-six cells. Those
+  // are not listed. The ones that reason about a particular shape are, so that
+  // the excuses can be read together and argued with.
+  const ungraded = result.cells.filter((c) => c.verdict === 'undefined' && c.detail);
+  const byReason = new Map();
+  for (const c of ungraded) {
+    const key = c.detail.trim();
+    byReason.set(key, (byReason.get(key) ?? []).concat([c]));
+  }
+  // A reason given for a whole group of shapes is a scope statement; one given
+  // for a handful is a decision about those shapes.
+  const decisions = [...byReason].filter(([, cells]) => cells.length <= 8)
+    .sort((a, b) => a[1][0].shape.localeCompare(b[1][0].shape));
+  if (!decisions.length) return '';
+  const cells = decisions.reduce((n, [, c]) => n + c.length, 0);
+
+  return `<h2 id="ungraded">Where this kit decided not to grade</h2>
+<p>
+  This run left ${ungraded.length} cells ungraded. ${cells} of those were left so for a reason
+  about that particular shape, rather than because the reader does not cover that part of the
+  corpus. Each one is this project deciding that a missing answer is not a defect, which
+  is a judgement about software it does not own, so each is printed with the reason it was
+  made. The rest carry a reader's scope and are not repeated here.
+</p>
+${decisions.map(([reason, group]) => `<div class="finding">
+  <div class="top">
+    <span class="fid">${esc(group.map((c) => `${c.shape}/${c.subject}`).join(', '))}</span>
+    <span class="tags">not graded</span>
+  </div>
+  <p>${esc(reason)}</p>
+</div>`).join('\n')}
+<p class="note">
+  If one of these is wrong, it is wrong in this repository and not in the software it describes:
+  the reason is written at the call site in <code>src/subjects/</code>, and changing
+  <code>unsupported</code> to <code>absent</code> there turns the cell into a graded answer.
+</p>`;
+})()}
+
 <h2>Shapes with partial coverage</h2>
 ${shapes.filter((s) => corpus.fixtures[s.id]?.truth?.gap).length === 0
     ? '<p>Every shape in this run is captured in full.</p>'
