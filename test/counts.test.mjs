@@ -18,6 +18,35 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * Read a file from out/, which is a build directory and is not committed.
+ *
+ * A clean checkout has no run to compare against, so these reads returned null
+ * and the assertions below them quietly did nothing. That is right for a clean
+ * checkout and wrong for the release chain, which builds the pages before it
+ * tests them: there, a missing build output means the assertion was skipped at
+ * the one moment it was supposed to run, and the chain passes saying nothing.
+ * One of them swallowed every error rather than only ENOENT, so a malformed
+ * result would have been skipped too.
+ *
+ * READBACK_REQUIRE_BUILD=1, which `npm run release` sets, turns a missing file
+ * into a failure. Anything other than a missing file always fails.
+ */
+async function readBuildOutput(...parts) {
+  try {
+    return JSON.parse(await fs.readFile(path.join(root, 'out', ...parts), 'utf8'));
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    if (process.env.READBACK_REQUIRE_BUILD === '1') {
+      throw new Error(
+        `out/${parts.join('/')} is missing while READBACK_REQUIRE_BUILD=1, so this check would `
+        + 'have been skipped; run `node src/cli.mjs report` before the tests',
+      );
+    }
+    return null;
+  }
+}
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // Only the counts a sentence would plausibly use. A number appearing for some
@@ -246,12 +275,7 @@ test('the README ledger evidence matches the attestation and the fixtures', asyn
   // run to compare against. The README's figures are checked against the
   // attestation above either way; this last step only adds the case where a
   // run exists locally and has moved on from what was attested.
-  let latest = null;
-  try {
-    latest = JSON.parse(await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8'));
-  } catch (e) {
-    if (e.code !== 'ENOENT') throw e;
-  }
+  const latest = await readBuildOutput('result.json');
   if (latest) {
     assert.equal(
       latest.result_hash,
@@ -525,14 +549,7 @@ test('page descriptions carry no stale shape or subject count', async () => {
   // its absence or it fails on every clean checkout. That was the second time
   // today a test here read it without a guard, which is why the next test in
   // this file checks that none of them do.
-  let result = [];
-  try {
-    result = JSON.parse(
-      await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8'),
-    ).cells ?? [];
-  } catch (e) {
-    if (e.code !== 'ENOENT') throw e;
-  }
+  const result = (await readBuildOutput('result.json'))?.cells ?? [];
   if (!result.length) return;
   const shapes = new Set(result.map((c) => c.shape)).size;
   const subjects = new Set(result.map((c) => c.subject)).size;
@@ -569,10 +586,7 @@ test('page descriptions carry no stale shape or subject count', async () => {
 test('the limits agree with each subject reach', async () => {
   const limitsFile = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'limits.json'), 'utf8'));
   const limits = limitsFile.limits ?? limitsFile;
-  let result;
-  try {
-    result = JSON.parse(await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8')).cells;
-  } catch { return; }
+  const result = (await readBuildOutput('result.json'))?.cells;
   if (!result?.length) return;
 
   const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
@@ -674,7 +688,11 @@ test('no test reads out/ without tolerating a clean checkout', async () => {
       const before = source.slice(0, m.index);
       const lastTry = before.lastIndexOf('try {');
       const lastCatch = before.lastIndexOf('} catch');
-      if (lastTry === -1 || lastCatch > lastTry) {
+      // readBuildOutput is the guard, and the only read inside it is its own,
+      // so a read in that function is the one this rule is satisfied by.
+      const inHelper = /async function readBuildOutput\([^)]*\)\s*\{(?![\s\S]*?\n\})/
+        .test(before.slice(before.lastIndexOf('async function')));
+      if (!inHelper && (lastTry === -1 || lastCatch > lastTry)) {
         const line = before.split('\n').length;
         offences.push(`${file}:${line} reads out/ outside a try`);
       }

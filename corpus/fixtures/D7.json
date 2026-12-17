@@ -5,13 +5,13 @@
   "basis": "CAP-40",
   "question": "What kind of signer was added, and how long is its key?",
   "network": "testnet",
-  "captured_at": "2026-12-15T09:34:04.371Z",
+  "captured_at": "2026-12-17T22:12:29.540Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "truth": {
     "answer": {
       "signer_kind": "ed25519_signed_payload",
       "payload_bytes": 64,
-      "key_payload_bytes": 100
+      "key_data_bytes": 100
     },
     "evidence": "a CAP-40 signer key whose payload does not fit where a 32-byte account key does",
     "located_at": "envelope set_options signer -> an ed25519_signed_payload key, whose payload is longer than a 32-byte account key",

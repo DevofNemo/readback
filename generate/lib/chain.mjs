@@ -2,8 +2,8 @@
 // Copyright 2026 Readback
 // Talking to testnet while building the corpus.
 //
-// The corpus is fifty-one transactions that each carry one rare but entirely
-// valid shape, and until now the scripts that built them were not in the
+// The corpus is transactions that each carry one rare but entirely valid
+// shape, and until now the scripts that built them were not in the
 // repository: the recorded limit said the corpus could be verified and not
 // rebuilt. This is the first half of removing that limit. It is the plumbing,
 // deliberately small, and everything shape-specific lives in a builder of its

@@ -598,7 +598,7 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &mdash; Indexer hardening guide</span>
-    <span class="wmeta">corpus 0.1.0 · d3cd19f8</span>
+    <span class="wmeta">corpus 0.1.0 · c6e60c04</span>
   </div>
   <div class="shell">
 <aside class="side">
@@ -606,7 +606,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · d3cd19f8</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · c6e60c04</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -654,8 +654,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 22:10:45Z</div>
-    <div class="srow"><i class="dot"></i>5a75ef7d84ae65c1&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 22:21:44Z</div>
+    <div class="srow"><i class="dot"></i>49c2e36d37d7a134&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -723,7 +723,7 @@ npm ci &amp;&amp; node src/cli.mjs run --shape H1</code></pre>
 <p><strong>One hundred operations is the ceiling, and it is reachable.</strong> Pagination that silently stops short of it drops real operations. <code>F3</code></p>
 <h2>What this guide covers</h2>
 <div class="twrap"><table><thead><tr><th>section</th><th>shapes behind it</th><th>protocol changes</th></tr></thead><tbody><tr><td>Read the result, not just the operation</td><td>F1, H1, D7, G6, H7, H6, D5, H2</td><td>CAP-15, CAP-23, CAP-38, CAP-40, CAP-73, core</td></tr><tr><td>Keep amounts exact</td><td>B1, B5, G3, B3</td><td>SEP-41, core</td></tr><tr><td>Zero and one are values, not absences</td><td>B2, B4</td><td>core</td></tr><tr><td>Identity is not what it looks like</td><td>A3, A1, A2, A5, X1, X3, A6, G2, G5</td><td>CAP-15, CAP-27, CAP-38, CAP-71, CAP-84, Soroban, core</td></tr><tr><td>An asset is a code and an issuer, never a code</td><td>C3, C2, C1, C5, C4</td><td>CAP-38, core</td></tr><tr><td>Balances change without payments</td><td>D2, X2, D3, X4, E3, E4, E5, G4, E1, E2, E6</td><td>CAP-23, CAP-33, CAP-35, CAP-73</td></tr><tr><td>Authorisation is a bitfield, not a boolean</td><td>D1, D4, D6, D5</td><td>CAP-18, CAP-38, core</td></tr><tr><td>The seam between the two worlds</td><td>F7, G1</td><td>SAC, Soroban</td></tr><tr><td>Things that are simply not where you expect</td><td>H5, A4, X3, H3, H4, F4, F5, F8, F2, F6, F3</td><td>CAP-15, CAP-21, CAP-27, CAP-38, CAP-88, core</td></tr></tbody></table></div>
-<p>Generated from <code>corpus/manifest.json</code> at corpus digest <code>d3cd19f82aeda4e0</code>. Every one of the 54 shapes in the corpus is cited by some section above, and every citation names a shape that exists; <code>npm run hardening</code> fails otherwise.</p>
+<p>Generated from <code>corpus/manifest.json</code> at corpus digest <code>c6e60c0414272c12</code>. Every one of the 54 shapes in the corpus is cited by some section above, and every citation names a shape that exists; <code>npm run hardening</code> fails otherwise.</p>
 <h2>What this guide does not tell you</h2>
 <p>Nothing here is a vulnerability report. These are places where a reasonable reading of the ledger produces a wrong answer, which is a different thing from a way to steal money. If running the corpus against your own software turns up something that looks exploitable rather than merely wrong, see <a href="security.html">the disclosure policy</a> before publishing it anywhere.</p>
 <p>Nothing here was measured against your indexer either. The corpus is static and the adapter is twenty lines; measuring it is cheaper than reading this page twice. <a href="adapters.html">Measuring your own reader</a> is the whole of what that takes.</p>
@@ -734,7 +734,7 @@ npm ci &amp;&amp; node src/cli.mjs run --shape H1</code></pre>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
     <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
-    <span class="chip grow">result 5a75ef7d84ae65c1b0cb5fe9dcfc03a7d7dbd643a9d41c221ff6435eda82d26f</span>
+    <span class="chip grow">result 49c2e36d37d7a13423c22dbe60d7dcead8a7947feb194d1c3db4886e5953b98d</span>
   </div>
 </div>
 </div>

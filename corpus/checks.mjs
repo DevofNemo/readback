@@ -741,7 +741,12 @@ export const checks = {
       answer: {
         signer_kind: 'ed25519_signed_payload',
         payload_bytes: decoded.declared,
-        key_payload_bytes: decoded.payload.length,
+        // Named key_payload_bytes, and it is not the payload: the strkey's
+        // data section is a 32-byte account key, a 4-byte length and the
+        // 64-byte payload, so this reads 100 where payload_bytes reads 64. A
+        // field whose name contradicts the field beside it is the confusion
+        // this shape exists to expose, printed by the kit itself.
+        key_data_bytes: decoded.payload.length,
       },
       evidence: 'a CAP-40 signer key whose payload does not fit where a 32-byte account key does',
     };

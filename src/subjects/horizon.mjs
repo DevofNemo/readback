@@ -90,7 +90,13 @@ class Unmeasurable extends Error {
  */
 function classify(status) {
   if (status === 429) return 'ours';                      // we asked too fast
-  if (status === 503 || status === 504) return 'ours';    // gateway, not Horizon's answer
+  // 502 is a gateway saying it could not reach the service, exactly like 503
+  // and 504, and it was the one of the three left out, so a bad gateway was
+  // recorded as a crash in somebody else's software. 408 and Cloudflare's
+  // 52x are the same kind of answer from the same kind of middlebox.
+  if (status === 408) return 'ours';
+  if (status === 502 || status === 503 || status === 504) return 'ours';
+  if (status >= 520 && status <= 527) return 'ours';
   return 'subject';
 }
 
@@ -114,6 +120,26 @@ async function getJson(url) {
 }
 
 function cacheKey(hash, kind) { return `${kind}:${hash}`; }
+
+/**
+ * A missing collection, as an empty array that still says it is missing.
+ *
+ * The two collection endpoints returned the bare {notFound: true} object when
+ * Horizon served a 404, and every caller that went straight to .some, .map or
+ * [0] got an object where it expected a list. One call site guarded it; the
+ * rest would have thrown inside the adapter and been recorded as a crash in
+ * Horizon, which is a false accusation produced by this kit's own plumbing.
+ *
+ * An array carrying the flag satisfies both readings: the guards that test
+ * .notFound keep working, and the ones that do not see an empty collection,
+ * which is what a 404 means.
+ */
+function missingCollection(body) {
+  const empty = [];
+  empty.notFound = true;
+  empty.status = body.status ?? 404;
+  return empty;
+}
 
 export default {
   id: 'horizon',
@@ -145,7 +171,7 @@ export default {
         if (!cache.has(key)) {
           const body = await getJson(
             `${base}/transactions/${transactionHash(hash)}/operations?limit=200`);
-          cache.set(key, body.notFound ? body : (body._embedded?.records ?? []));
+          cache.set(key, body.notFound ? missingCollection(body) : (body._embedded?.records ?? []));
         }
         return cache.get(key);
       },
@@ -167,7 +193,7 @@ export default {
         if (!cache.has(key)) {
           const body = await getJson(
             `${base}/transactions/${transactionHash(hash)}/effects?limit=200`);
-          cache.set(key, body.notFound ? body : (body._embedded?.records ?? []));
+          cache.set(key, body.notFound ? missingCollection(body) : (body._embedded?.records ?? []));
         }
         return cache.get(key);
       },

@@ -241,7 +241,7 @@ filmed from the site itself rather than mocked up.</p>
     <b>Put your reader on this matrix</b>
     <span>About twenty lines for the first shape, and no network or account, because the fixtures
     carry the bytes and the answer. Then your column sits beside these
-    ${result.subject_count ?? subjects.length}.</span>
+    ${subjects.length}.</span>
     <a href="adapters.html">measure your own &rarr;</a>
   </div>
 </div>
@@ -577,6 +577,23 @@ ${(() => {
   const span = created.length && day(created[0]) === day(created.at(-1))
     ? `on ${day(created[0])} between ${time(created[0])} and ${time(created.at(-1))} UTC`
     : `between ${day(created[0] ?? '')} and ${day(created.at(-1) ?? '')}`;
+  // This said "at HH:MM UTC the same day", taking the last capture time and
+  // asserting the day. Neither held: the transactions were written across two
+  // days and the fixtures were frozen across four, one of them re-captured
+  // later to correct it. A provenance paragraph is the one place in the kit
+  // where a tidy sentence is worth least.
+  const frozenSpan = (caps, made) => {
+    if (!caps.length) return 'immediately afterwards';
+    const first = caps[0];
+    const last = caps.at(-1);
+    if (day(first) === day(last)) {
+      return day(first) === day(made[0] ?? '')
+        ? `at ${time(last)} UTC the same day`
+        : `on ${day(last)}`;
+    }
+    return `between ${day(first)} and ${day(last)}, as each shape's check passed`;
+  };
+
   return `<h2 id="provenance">Where this data came from</h2>
 <p>
   These transactions were not found, they were made. Nothing here was selected out of existing
@@ -585,7 +602,7 @@ ${(() => {
   funded on ${esc(p.network ?? 'the test network')}, and a transaction was built to produce
   exactly that shape and nothing else. ${p.transactions} transactions in all, written
   ${esc(span)}${ledgers.length ? `, into ledgers ${Math.min(...ledgers)} to ${Math.max(...ledgers)}` : ''},
-  and frozen into fixtures ${captured.length ? `at ${esc(time(captured.at(-1)))} UTC the same day` : 'immediately afterwards'}.
+  and frozen into fixtures ${esc(frozenSpan(captured, created))}.
 </p>
 <p>
   A fixture is written only after the transaction has been read back and the shape&rsquo;s own

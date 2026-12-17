@@ -34,11 +34,17 @@ async function load() {
 function expand(scripts, line, seen = new Set()) {
   return line.split('&&').flatMap((part) => {
     const step = part.trim();
+    // A step may be prefixed with environment assignments, as the chain's
+    // check-syntax and test steps are. Matching the npm name from the raw step
+    // missed those, so an expanded chain lost whatever the prefixed step would
+    // have expanded to, and the assertions below looked for flags that were
+    // one indirection away behind an env var.
+    const bare = step.replace(/^(?:[A-Z_][A-Z_0-9]*=\S*\s+)+/, '');
     // Both spellings: `npm run coverage` and the bare `npm test`, which npm
     // defines without the run. Matching only the first left `npm test` in the
     // chain unexpanded, and the assertion below looked for a flag that was one
     // indirection away.
-    const named = /^npm (?:run )?([a-z:0-9-]+)/.exec(step);
+    const named = /^npm (?:run )?([a-z:0-9-]+)/.exec(bare);
     if (named && scripts[named[1]] && !seen.has(named[1])) {
       seen.add(named[1]);
       return expand(scripts, scripts[named[1]], seen);
