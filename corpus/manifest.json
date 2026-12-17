@@ -1,5 +1,5 @@
 {
-  "corpus_digest": "00cffbd2d5b359f4",
+  "corpus_digest": "d3cd19f82aeda4e0",
   "generated_from": "corpus/caps.json, corpus/shapes.json, corpus/fixtures, out/coverage.json",
   "schema": "schema-xdr, pinned to the release scripts/protocol-diff.mjs verifies",
   "changes": {
@@ -1373,15 +1373,15 @@
         "close_time_ms"
       ],
       "expected": {
-        "ledger": 6251858,
-        "close_time_ms": "1797282943250",
-        "close_time_seconds": "1797282943",
+        "ledger": 6251863,
+        "close_time_ms": "1797282968250",
+        "close_time_seconds": "1797282968",
         "ext_arm": "signed_ms"
       },
       "located_at": "ledger header scp_value.ext -> signed_ms.close_time_ms, in milliseconds",
       "provenance": {
         "network": "testnet",
-        "captured_at": "2026-12-14T21:16:09.493Z",
+        "captured_at": "2026-12-17T22:08:58.988Z",
         "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
         "transactions": [
           {

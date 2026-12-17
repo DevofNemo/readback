@@ -24,6 +24,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sameValue } from '../src/verdict.mjs';
 import { decodeStdin, decoderVersion } from '../src/canonical.mjs';
 import { opResults, opResultArm, arm } from '../src/xdrpath.mjs';
 import { transactionHash } from '../src/validate.mjs';
@@ -176,7 +177,21 @@ for (const kase of doc.cases) {
     const result = await decodeStdin('TransactionResult', record.result_xdr);
     const ledger = LEDGER_ANSWER[kase.shape](result);
     const served = await HORIZON_ANSWER[kase.shape](hash);
-    const reproduced = 'absent' in served;
+    // Reproduced used to mean "Horizon said absent", which asks about the
+    // shape of the reply and not about the answer. A finding is that the
+    // ledger's answer cannot be got from Horizon, and serving a wrong number
+    // fails that just as serving nothing does; recorded the old way it came
+    // out as FIXED, which is the one verdict this file must never give
+    // wrongly. Horizon now has to serve the ledger's own answer to clear it.
+    const disagreements = 'value' in served
+      ? Object.keys(ledger).filter((k) => !sameValue(ledger[k], served.value?.[k]))
+      : [];
+    const reproduced = 'absent' in served || disagreements.length > 0;
+    const how = 'absent' in served
+      ? 'serves no answer'
+      : disagreements.length
+        ? `serves a different answer for ${disagreements.join(', ')}`
+        : 'serves the ledger answer';
 
     results.push({
       shape: kase.shape,
@@ -190,10 +205,12 @@ for (const kase of doc.cases) {
       ledger_answer_from: kase.ledger_answer_from,
       horizon_answer: served,
       reproduced,
+      how,
+      disagreements,
     });
 
     log(`  ${reproduced ? 'holds    ' : 'FIXED    '}${kase.shape.padEnd(3)} ledger ${record.ledger}  ${kase.asks}`);
-    if (!reproduced) log(`           Horizon now serves: ${JSON.stringify(served.value)}`);
+    log(`           Horizon ${how}${'value' in served ? `: ${JSON.stringify(served.value)}` : ''}`);
   } catch (e) {
     errored += 1;
     results.push({ shape: kase.shape, hash, error: e.message });

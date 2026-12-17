@@ -57,6 +57,15 @@ export function sameValue(a, b) {
   if (Array.isArray(a) || Array.isArray(b) || typeof a === 'object' || typeof b === 'object') {
     return JSON.stringify(normalise(a)) === JSON.stringify(normalise(b));
   }
+  // Numbers and strings are interchangeable on purpose: the whole reason this
+  // kit exists is that a large integer arrives as a string from one reader and
+  // a number from another, and calling that a disagreement would bury the real
+  // ones. Booleans are not part of that bargain. Comparing them as text let a
+  // reader answer the string "false" where the ledger says the boolean false
+  // and be graded correct, and a yes/no field returned as text is exactly the
+  // type confusion a conformance kit is supposed to catch.
+  if (typeof a === 'boolean' || typeof b === 'boolean') return a === b;
+
   return String(a) === String(b);
 }
 
@@ -77,6 +86,38 @@ function normalise(v) {
  * @param {object} reply    what the subject reported
  */
 export function grade(shape, truth, reply) {
+  // A reply names exactly one of the four states. The checks below are a
+  // first-match chain, so a reply naming two let the adapter pick which one
+  // applied: set unmeasured beside a wrong value and the wrong value is never
+  // looked at, which is an opt-out from grading that the measured subject
+  // never agreed to. A reason that is present but empty is the same fault in
+  // reverse, because an empty string is falsy and falls through into grading.
+  //
+  // Both are the kit misreporting itself, so both are its own fault.
+  if (reply && typeof reply === 'object') {
+    const STATES = ['value', 'absent', 'unsupported', 'unmeasured'];
+    const named = STATES.filter((k) => k in reply);
+    if (named.length > 1) {
+      return {
+        verdict: 'crashed',
+        severity: 'none',
+        detail: `the adapter named ${named.join(' and ')} in one reply, so which one applies `
+          + 'is the adapter\'s choice rather than the ledger\'s; name exactly one',
+        adapter_fault: true,
+      };
+    }
+    const reason = named.find((k) => k !== 'value');
+    if (reason && (typeof reply[reason] !== 'string' || !reply[reason].trim())) {
+      return {
+        verdict: 'crashed',
+        severity: 'none',
+        detail: `the adapter reported ${reason} with no reason, which reads as no answer at `
+          + 'all and would have been graded against the subject; give a reason',
+        adapter_fault: true,
+      };
+    }
+  }
+
   // Checked before everything else on purpose. A measurement that could not be
   // taken must never fall through into a branch that grades the subject, and
   // putting it first means no later condition can claim it by accident.

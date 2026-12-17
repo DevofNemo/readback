@@ -5,13 +5,13 @@
   "basis": "CAP-88",
   "question": "At what time did the ledger holding this transaction close?",
   "network": "testnet",
-  "captured_at": "2026-12-14T21:16:09.493Z",
+  "captured_at": "2026-12-17T22:08:58.988Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "truth": {
     "answer": {
-      "ledger": 6251858,
-      "close_time_ms": "1797282943250",
-      "close_time_seconds": "1797282943",
+      "ledger": 6251863,
+      "close_time_ms": "1797282968250",
+      "close_time_seconds": "1797282968",
       "ext_arm": "signed_ms"
     },
     "evidence": "the effective close time is the millisecond field; the legacy field is it truncated",
@@ -34,7 +34,7 @@
     }
   ],
   "ledger_header": {
-    "sequence": 6251858,
-    "xdr": "EvyG+mY7G3X2OEcQmhqZn0uKAbn7X7Z0zXfCbVzpfTYAAAAei4hmqVkohqL2H1FuTDyDR99m2ifHuOGBJjiJENa+4MlMKoVUSxm1NfmNEQvD4DNcUt47zwkC3dgDI2c5XoHAbwAAAABrIFx/AAAAAAAAAAMAAAGidmlREgAAAAC1XRCyu30oTtXAOkel4bWQyQ9Xg1VHHMRQe76CBNI8iwAAAEAmLP+cGfrcEspwpbnuI5pnCq+UrABY0tp4cXSvTx3RzRzhG+u4Fajv57+zuPSiTqMSJl/IeMg0uaX6Xv56QgoK/3ntcvxJJ4hXt3rWSj7dZIng8OoDU1dsiqqYlVWh84twQroTL8qqCCieJJ8x5fnJGXo3fzlmIzrosF3+U8eUVABfZVIN4Lazp2QAAAAALvb9LwL4AAAAAAAAAAAAEqD2AAAAZABMS0AAAADItN4fSuaK99CvFelRASpNKMz9GCQQ0mFynCgN8+uw3/6ugQh8msr2/9ZU1SSjhT6rABBofkTU6rBX9Z4Sast1j8d5WjgjEDwcLJrtMHkY5uW853zo0r6tpW0XxS6j5PA61qAuvfSDAfJmqtl4nONHiHEmdiPV+qkLjxyWK0W6f1UAAAAAAAAAAA=="
+    "sequence": 6251863,
+    "xdr": "rxjKQUUzPyeWD2S/CIJ5YRmzP+Up47/MN0UkyN96GOUAAAAeemMgNcVEwqqDFr0QQsNwNehHXhmawlR/D79Fwi6pwKrA1eZAgaYsVfSHpt+ectBQR5pa4gAZRs6MvPTJDmM+tQAAAABrIFyYAAAAAAAAAAMAAAGidmmyugAAAACoJM0YvJ11Bk0pmltbrKQ7w6ovMmk4FT2ML5u1y23wMwAAAEBrs19yaJLkd3B3/bUOOU0FZ7oUmiVOtOPN99unmhrc+rHLufB6cD8X2WeFkifhVpA/XO4nWzI+K1RGyiGb3O0BhArs5QEWqyflwHNBnLCBbb40Cxw1CuMSIL1qliE1LDSPkgknfVpVq28hJKa5Q4lpqm6AuxEfZHAzeOW1oT7g4wBfZVcN4Lazp2QAAAAALvb97lHmAAAAAAAAAAAAEqECAAAAZABMS0AAAADItN4fSuaK99CvFelRASpNKMz9GCQQ0mFynCgN8+uw3/6ugQh8msr2/9ZU1SSjhT6rABBofkTU6rBX9Z4Sast1j8d5WjgjEDwcLJrtMHkY5uW853zo0r6tpW0XxS6j5PA61qAuvfSDAfJmqtl4nONHiHEmdiPV+qkLjxyWK0W6f1UAAAAAAAAAAA=="
   }
 }

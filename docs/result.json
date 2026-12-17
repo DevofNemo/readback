@@ -2,13 +2,13 @@
   "kit": "readback",
   "tool_version": "0.1.0",
   "corpus_version": "0.1.0",
-  "corpus_digest": "00cffbd2d5b359f4",
+  "corpus_digest": "d3cd19f82aeda4e0",
   "adapters": "2d923a71b4a48453",
   "shape_count": 54,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-17T22:04:28.600Z",
-  "finished": "2026-12-17T22:04:36.111Z",
+  "started": "2026-12-17T22:10:45.707Z",
+  "finished": "2026-12-17T22:10:53.583Z",
   "subjects": [
     {
       "id": "go-sdk",
@@ -5140,5 +5140,5 @@
       "gap": null
     }
   ],
-  "result_hash": "fc20b5e5dc4ffa19e044614b476a895ce1ccc798b9ccfca3083348986322d086"
+  "result_hash": "5a75ef7d84ae65c1b0cb5fe9dcfc03a7d7dbd643a9d41c221ff6435eda82d26f"
 }

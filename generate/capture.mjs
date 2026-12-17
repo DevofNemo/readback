@@ -58,7 +58,13 @@ for (const shape of shapes) {
     // the header of the ledger that closed their reference transaction.
     let ledger = null;
     if (shape.id === 'F6') {
-      const ref = sourcesDoc.sources.F5?.[0];
+      // This read F5's transaction, not F6's. F6 asks when the ledger holding
+      // this transaction closed, and it was answered from the header of a
+      // ledger five apart from the one its own stored transaction is in, so
+      // the evidence link under the published answer pointed at a transaction
+      // the answer is not about. The shape's own source is the only one that
+      // can answer its own question.
+      const ref = sourcesDoc.sources[shape.id]?.[0];
       const refTx = await transactionXdr(ref, ep);
       const head = await ledgerHeaderXdr(refTx.ledger, ep);
       ledger = {
