@@ -23,8 +23,23 @@ let truth = null;
 
 async function loadTruth() {
   if (truth) return truth;
+  // res.ok was never looked at, so a 404 or a proxy's error page went into
+  // res.json() and came back as a parse error that says nothing about what
+  // went wrong. The page is served from the same directory as this file, so
+  // the only way this fails is that the deploy is incomplete, and that is
+  // worth saying in those words.
   const res = await fetch('truth.json');
-  truth = await res.json();
+  if (!res.ok) {
+    throw new Error(`truth.json came back ${res.status}; this page was published without it`);
+  }
+  try {
+    truth = await res.json();
+  } catch {
+    throw new Error('truth.json did not parse as JSON; this page was published with a broken copy');
+  }
+  if (!truth || typeof truth !== 'object' || !Object.keys(truth).length) {
+    throw new Error('truth.json carries no shapes');
+  }
   return truth;
 }
 
@@ -180,7 +195,22 @@ function fail(message) {
 }
 
 async function setUpGrading() {
-  const data = await loadTruth();
+  // This awaited without a guard. When truth.json failed, the function threw
+  // before wiring anything, so the shape picker stayed empty and the grade
+  // button kept its enabled look while its listener had never been attached:
+  // a control that does nothing and says nothing, on a page whose argument is
+  // that a measurement should explain itself.
+  let data;
+  try {
+    data = await loadTruth();
+  } catch (e) {
+    for (const id of ['shape', 'grade', 'answer']) {
+      const node = document.getElementById(id);
+      if (node) node.disabled = true;
+    }
+    fail(`grading is unavailable: ${e.message}`);
+    return;
+  }
   const picker = $('shape');
   const current = () => data[picker.value];
 
@@ -214,9 +244,14 @@ function loadScript(src) {
   });
 }
 
-function logLine(out, cls, subject, message, verdict) {
+// index is the row number in the console's first column. It was always passed
+// as nothing, so that column, 3.6rem of it, was blank on every line of this
+// page while the front page's console numbers the same column. Every row was
+// indented past an empty space for no reason, and a reader could not refer to
+// a line by number.
+function logLine(out, cls, subject, message, verdict, index) {
   const line = el('div', `l ${cls}`);
-  line.append(el('span', 'ix', ''));
+  line.append(el('span', 'ix', index === undefined ? '' : String(index).padStart(3, '0')));
   line.append(el('span', 'su', subject ?? ''));
   line.append(el('span', 'ms', message));
   line.append(el('span', 'vd', verdict ?? ''));
@@ -260,6 +295,7 @@ async function runHere() {
   const verdicts = {};
   const started = performance.now();
 
+  let row = 0;
   for (const id of ids) {
     const shape = truth[id];
     let result;
@@ -276,7 +312,7 @@ async function runHere() {
       ? JSON.stringify(result.actual ?? {}).slice(0, 72)
       : (result.detail ?? result.verdict).slice(0, 72);
     logLine(out, `res ${TONE[result.verdict] ?? ''}`, `${id} ${subject.id}`,
-      said, SAID[result.verdict] ?? result.verdict);
+      said, SAID[result.verdict] ?? result.verdict, ++row);
     // Yielding keeps the page answering while it runs, and makes the run
     // readable rather than a block of text appearing at once.
     await new Promise((r) => setTimeout(r, 0));

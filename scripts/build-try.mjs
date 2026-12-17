@@ -295,7 +295,7 @@ quietly changing an answer.</p>
   </div>
 </div>
 
-${shellClose(runState)}
+${shellClose(runState && { ...runState, label: 'the published run' })}
 <script type="module" src="try.js"></script>
 </html>
 `;

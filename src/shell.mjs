@@ -267,6 +267,10 @@ export const STYLE = `<style>
      phone, where nowrap clipped the tail with no scroll and no selection. It
      wraps now; the deliberate short form in the sidebar is unaffected. */
   .statusbar .grow { margin-left: auto; overflow-wrap: anywhere; white-space: normal; }
+  .statusbar .barlabel {
+    color: var(--faint); text-transform: uppercase; letter-spacing: .07em;
+    font-size: .63rem; font-weight: 600;
+  }
 
   /* ---- the console ---- */
   .console {
@@ -872,8 +876,14 @@ ${sidebar(current, state)}
 /** Everything below it, including the status strip along the bottom. */
 export function shellClose(state) {
   const st = state;
+  // A page that runs its own measurement shows two sets of figures: these,
+  // from the published run, and whatever its console produces live. On the try
+  // page neither was labelled, and nothing updates these counters there, so a
+  // visitor who ran js-sdk in the browser had the published numbers sitting
+  // under their own and no way to tell them apart. The label says which.
   const bar = st
-    ? `<span class="chip"><i class="dot ok"></i>handled <b data-count="handled">${st.tally.handled}</b></span>
+    ? `${st.label ? `<span class="chip barlabel">${esc(st.label)}</span>` : ''}
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">${st.tally.handled}</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="${st.tally.wrong ? 'bad' : ''}">${st.tally.wrong}</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">${st.tally.crashed}</b></span>
     <span class="chip"><i class="dot"></i>not covered <b>${st.tally.undefined}</b></span>

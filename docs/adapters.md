@@ -194,6 +194,14 @@ result read back out of its tables. That is the deepest version of this question
 not built. It is written down on the report, with everything else this kit does not do,
 rather than left to be discovered.
 
+The repository does contain `adapters/wallet-backend/harness.go`, and that is a different
+thing with the same word on it. It is a program that hands one fixture to wallet-backend's
+own derivation code and prints what came back: no database, no running service, nothing
+written to a table. The `ingest-sdk` subject is the nearest this kit gets to a replay, and
+it is not one either; it drives the ingestion library an indexer calls rather than the
+indexer itself. Both answer what a reader returns. Neither answers what a pipeline stored,
+which is what the paragraph above says is missing.
+
 ## If a run turns something up
 
 A finding in software you do not own needs a single transaction hash, a minimal

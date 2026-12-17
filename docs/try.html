@@ -260,6 +260,10 @@
      phone, where nowrap clipped the tail with no scroll and no selection. It
      wraps now; the deliberate short form in the sidebar is unaffected. */
   .statusbar .grow { margin-left: auto; overflow-wrap: anywhere; white-space: normal; }
+  .statusbar .barlabel {
+    color: var(--faint); text-transform: uppercase; letter-spacing: .07em;
+    font-size: .63rem; font-weight: 600;
+  }
 
   /* ---- the console ---- */
   .console {
@@ -664,7 +668,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 22:51:37Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 22:55:48Z</div>
     <div class="srow"><i class="dot"></i>49c2e36d37d7a134&hellip;</div>
   </div>
 </aside>
@@ -777,6 +781,7 @@ quietly changing an answer.</p>
     </main>
   </div>
   <div class="statusbar">
+    <span class="chip barlabel">the published run</span>
     <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
