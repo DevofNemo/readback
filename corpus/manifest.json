@@ -15,7 +15,7 @@
       "arms_attributed": 2,
       "arms_reached": [
         "Stellar-transaction.x:TransactionEnvelope::ENVELOPE_TYPE_TX_FEE_BUMP",
-        "Stellar-transaction.x:anonymous(TransactionResultCode)::txFEE_BUMP_INNER_SUCCESS"
+        "Stellar-transaction.x:TransactionResult.result::txFEE_BUMP_INNER_SUCCESS"
       ],
       "arms_not_reached": [],
       "arms_not_observable": [],
@@ -58,11 +58,13 @@
         "H6",
         "X4"
       ],
-      "arms_attributed": 3,
+      "arms_attributed": 5,
       "arms_reached": [
         "Stellar-ledger-entries.x:LedgerKey::CLAIMABLE_BALANCE",
-        "Stellar-transaction.x:anonymous(OperationType)::CREATE_CLAIMABLE_BALANCE",
-        "Stellar-transaction.x:anonymous(OperationType)::CLAIM_CLAIMABLE_BALANCE"
+        "Stellar-transaction.x:Operation.body::CREATE_CLAIMABLE_BALANCE",
+        "Stellar-transaction.x:OperationResult.tr::CREATE_CLAIMABLE_BALANCE",
+        "Stellar-transaction.x:Operation.body::CLAIM_CLAIMABLE_BALANCE",
+        "Stellar-transaction.x:OperationResult.tr::CLAIM_CLAIMABLE_BALANCE"
       ],
       "arms_not_reached": [],
       "arms_not_observable": [],
@@ -97,11 +99,14 @@
         "E6",
         "X2"
       ],
-      "arms_attributed": 3,
+      "arms_attributed": 6,
       "arms_reached": [
-        "Stellar-transaction.x:anonymous(OperationType)::BEGIN_SPONSORING_FUTURE_RESERVES",
-        "Stellar-transaction.x:anonymous(OperationType)::END_SPONSORING_FUTURE_RESERVES",
-        "Stellar-transaction.x:anonymous(OperationType)::REVOKE_SPONSORSHIP"
+        "Stellar-transaction.x:Operation.body::BEGIN_SPONSORING_FUTURE_RESERVES",
+        "Stellar-transaction.x:OperationResult.tr::BEGIN_SPONSORING_FUTURE_RESERVES",
+        "Stellar-transaction.x:Operation.body::END_SPONSORING_FUTURE_RESERVES",
+        "Stellar-transaction.x:OperationResult.tr::END_SPONSORING_FUTURE_RESERVES",
+        "Stellar-transaction.x:Operation.body::REVOKE_SPONSORSHIP",
+        "Stellar-transaction.x:OperationResult.tr::REVOKE_SPONSORSHIP"
       ],
       "arms_not_reached": [],
       "arms_not_observable": [],
@@ -116,11 +121,14 @@
         "X2",
         "X4"
       ],
-      "arms_attributed": 3,
+      "arms_attributed": 6,
       "arms_reached": [
-        "Stellar-transaction.x:anonymous(OperationType)::CLAWBACK",
-        "Stellar-transaction.x:anonymous(OperationType)::CLAWBACK_CLAIMABLE_BALANCE",
-        "Stellar-transaction.x:anonymous(OperationType)::SET_TRUST_LINE_FLAGS"
+        "Stellar-transaction.x:Operation.body::CLAWBACK",
+        "Stellar-transaction.x:OperationResult.tr::CLAWBACK",
+        "Stellar-transaction.x:Operation.body::CLAWBACK_CLAIMABLE_BALANCE",
+        "Stellar-transaction.x:OperationResult.tr::CLAWBACK_CLAIMABLE_BALANCE",
+        "Stellar-transaction.x:Operation.body::SET_TRUST_LINE_FLAGS",
+        "Stellar-transaction.x:OperationResult.tr::SET_TRUST_LINE_FLAGS"
       ],
       "arms_not_reached": [],
       "arms_not_observable": [],
@@ -137,11 +145,13 @@
         "H7",
         "X3"
       ],
-      "arms_attributed": 4,
+      "arms_attributed": 6,
       "arms_reached": [
         "Stellar-ledger-entries.x:LedgerKey::LIQUIDITY_POOL",
-        "Stellar-transaction.x:anonymous(OperationType)::LIQUIDITY_POOL_DEPOSIT",
-        "Stellar-transaction.x:anonymous(OperationType)::LIQUIDITY_POOL_WITHDRAW",
+        "Stellar-transaction.x:Operation.body::LIQUIDITY_POOL_DEPOSIT",
+        "Stellar-transaction.x:OperationResult.tr::LIQUIDITY_POOL_DEPOSIT",
+        "Stellar-transaction.x:Operation.body::LIQUIDITY_POOL_WITHDRAW",
+        "Stellar-transaction.x:OperationResult.tr::LIQUIDITY_POOL_WITHDRAW",
         "Stellar-transaction.x:ClaimAtom::CLAIM_ATOM_TYPE_LIQUIDITY_POOL"
       ],
       "arms_not_reached": [],
@@ -250,9 +260,10 @@
         "F7",
         "G2"
       ],
-      "arms_attributed": 1,
+      "arms_attributed": 2,
       "arms_reached": [
-        "Stellar-transaction.x:anonymous(OperationType)::INVOKE_HOST_FUNCTION"
+        "Stellar-transaction.x:Operation.body::INVOKE_HOST_FUNCTION",
+        "Stellar-transaction.x:OperationResult.tr::INVOKE_HOST_FUNCTION"
       ],
       "arms_not_reached": [],
       "arms_not_observable": [],

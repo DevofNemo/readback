@@ -313,11 +313,15 @@ test('a bare number never establishes that an arm was reached', async () => {
   const { declaredArms, armReached, armId } = await import('../src/arms.mjs');
   const arms = await declaredArms(path.join(root, 'schema-xdr'));
 
-  const anonymousInt = arms.filter((a) => /anonymous\(int\)/.test(armId(a)));
-  assert.ok(anonymousInt.length > 0, 'the schema should still declare anonymous int unions');
+  // The subject is an arm whose case is a bare number, which is what the
+  // extension points use. Selecting them by the union's name tied this test to
+  // how anonymous unions happen to be named, and it failed the day they were
+  // named properly, over a naming change that left its subject untouched.
+  const numberedCase = arms.filter((a) => /^[0-9]+$/.test(a.case));
+  assert.ok(numberedCase.length > 30, 'the schema should still declare numbered extension arms');
 
   const digitsOnly = new Set(['0', '1', '2', '3', '4', '5']);
-  const matched = anonymousInt.filter((a) => armReached(a, digitsOnly));
+  const matched = numberedCase.filter((a) => armReached(a, digitsOnly));
   assert.deepEqual(
     matched.map(armId),
     [],
@@ -328,7 +332,7 @@ test('a bare number never establishes that an arm was reached', async () => {
   // traded a false reach for a false miss.
   const realNames = new Set(['v0', 'v1', 'v2']);
   assert.ok(
-    anonymousInt.filter((a) => armReached(a, realNames)).length > 30,
+    numberedCase.filter((a) => armReached(a, realNames)).length > 30,
     'the decoder renders these arms v0, v1, v2 and they must still be matched',
   );
 });

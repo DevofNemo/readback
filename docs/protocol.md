@@ -24,8 +24,8 @@ every file is present and byte for byte identical.
 
 | arm | carries | reached |
 | --- | --- | --- |
-| `Stellar-ledger.x:anonymous(StellarValueType)::STELLAR_VALUE_SIGNED_MS` | void | yes |
-| `Stellar-ledger.x:anonymous(StellarValueType)::STELLAR_VALUE_EMPTY_TX_SET_MS` | void | no |
+| `Stellar-ledger.x:StellarValue.ext::STELLAR_VALUE_SIGNED_MS` | `signedMsValue` | yes |
+| `Stellar-ledger.x:StellarValue.ext::STELLAR_VALUE_EMPTY_TX_SET_MS` | `proposedMsValue` | no |
 
 An arm nothing reaches is a shape this corpus could be given. It is not a defect
 in anybody's software, and it will not become one until somebody measures it.

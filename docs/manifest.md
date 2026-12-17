@@ -18,11 +18,11 @@ confirm.
 | CAP-15 | Fee-bump transactions | A4, H2, H5, X1 | 2 | 2 | none |
 | CAP-18 | Fine-grained control of authorization | D1, D4 | 0 | 0 | no arms attributed |
 | CAP-21 | Generalized transaction preconditions | F2 | 1 | 1 | none |
-| CAP-23 | Two-part payments with claimable balances | E3, E4, E5, H6, X4 | 3 | 3 | none |
+| CAP-23 | Two-part payments with claimable balances | E3, E4, E5, H6, X4 | 5 | 5 | none |
 | CAP-27 | First-class multiplexed accounts | A1, A5, X1, X3 | 0 | 0 | not measurable this way |
-| CAP-33 | Sponsored reserves | E1, E2, E6, X2 | 3 | 3 | none |
-| CAP-35 | Asset clawback | D2, D3, X2, X4 | 3 | 3 | none |
-| CAP-38 | Automated market makers | C4, D5, H3, H4, H7, X3 | 4 | 4 | none |
+| CAP-33 | Sponsored reserves | E1, E2, E6, X2 | 6 | 6 | none |
+| CAP-35 | Asset clawback | D2, D3, X2, X4 | 6 | 6 | none |
+| CAP-38 | Automated market makers | C4, D5, H3, H4, H7, X3 | 6 | 6 | none |
 | CAP-40 | Signed-payload signers | D7 | 0 | 0 | not measurable this way |
 | CAP-71 | Soroban authorization with delegated signers | G5 | 0 | 0 | no arms attributed |
 | CAP-73 | Allow SAC to create G-account balances | G4, G6 | 0 | 0 | no arms attributed |
@@ -30,7 +30,7 @@ confirm.
 | CAP-88 | Ledger close time in milliseconds | F6 | 0 | 0 | no arms attributed |
 | SAC | Stellar Asset Contract | G1 | 0 | 0 | no arms attributed |
 | SEP-41 | Token interface | G3 | 0 | 0 | no arms attributed |
-| Soroban | Smart contract invocation | F7, G2 | 1 | 1 | none |
+| Soroban | Smart contract invocation | F7, G2 | 2 | 2 | none |
 | core | Core protocol, no single change | A3, A6, B1, B2, B3, B4, B5, C1, C2, C3, C5, D6, F1, F3, F4, F5, F8, H1 | 0 | 0 | no arms attributed |
 
 ## Why some changes have no arms attributed

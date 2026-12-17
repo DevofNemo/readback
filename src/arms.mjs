@@ -33,8 +33,14 @@ export async function declaredArms(dir) {
     // Each `union ... switch (...)` opens a block; take it to its matching
     // brace, whether or not the union is named, and read the cases inside it.
     const opener = /union\s*([A-Za-z0-9_]*)\s*switch\s*\(([^)]*)\)\s*\{/g;
+    // Unions nest, and two nested anonymous ones can be declared under the
+    // same field name inside the same named struct: TrustLineEntry holds an
+    // ext whose case 0 holds an inline struct that holds another ext. The
+    // enclosing named definition is the same for both, so the name has to
+    // carry the chain. Openers arrive in source order, so a stack of the
+    // spans still open gives it.
+    const open = [];
     for (const match of text.matchAll(opener)) {
-      const name = match[1] || `anonymous(${match[2].trim().split(/\s+/)[0]})`;
       let depth = 1;
       let i = match.index + match[0].length;
       const start = i;
@@ -45,21 +51,105 @@ export async function declaredArms(dir) {
       }
       const body = text.slice(start, i - 1);
 
+      // Naming an anonymous union after its discriminant type alone put every
+      // extension point in the schema under anonymous(int), so one file held
+      // fourteen different unions with the same name and the same case 0, and
+      // seventy-seven arms shared an id with another arm. Whatever reads this
+      // then counts them once, and a count that is short is a count that
+      // cannot be checked.
+      //
+      // The field the union is declared as, under the nearest enclosing
+      // definition, names it instead: AccountEntry.ext, Operation.body. That
+      // pair survives a protocol revision, which an occurrence number would
+      // not: insert one union earlier in the file and every number below it
+      // shifts, and the diff reports arms added and removed that nobody
+      // touched.
+      while (open.length && open[open.length - 1].end <= match.index) open.pop();
+      const declaredAs = text.slice(i).match(/^\s*([A-Za-z_][A-Za-z0-9_]*)/)?.[1];
+      const enclosing = [...text.slice(0, match.index)
+        // `union switch` is an anonymous union's own opener, not a name, so
+        // skip it and take the nearest enclosing definition that has one.
+        .matchAll(/\b(?:struct|union)\s+(?!switch\b)([A-Za-z0-9_]+)/g)].pop()?.[1];
+      const within = open.length ? open[open.length - 1].name : enclosing;
+      const name = match[1]
+        || (within && declaredAs ? `${within}.${declaredAs}` : null)
+        || `anonymous(${match[2].trim().split(/\s+/)[0]})`;
+      open.push({ end: i, name });
+
       // Only cases at this union's own depth, not ones inside a nested union.
+      //
+      // The declaration is almost never on the case line. The schema writes
+      //
+      //     case PAYMENT:
+      //         PaymentOp paymentOp;
+      //
+      // and reading only the rest of the case line found nothing, so every one
+      // of these arms was recorded as void. That is not a cosmetic slip: an
+      // arm with no field is identified by its own name alone, so arms that
+      // differ only by field collapsed onto one id, the protocol diff labelled
+      // the whole protocol "(void)", and the number of distinct arms the corpus
+      // reaches was counted against a denominator built the same wrong way.
+      // Stacked cases share one declaration, so a pending case is a list.
       let nested = 0;
+      let pending = [];
+      // An inline aggregate puts its field name after the closing brace:
+      //
+      //     case ACCOUNT:
+      //         struct
+      //         {
+      //             AccountID accountID;
+      //         } account;
+      //
+      // Reading the first line alone gave every one of these a field called
+      // "struct", so ten of LedgerKey's arms were named alike and the diff
+      // printed "(struct)" where the field is `account`. When the declaration
+      // opens an aggregate, the name is taken from the line that closes it.
+      let awaitingClose = false;
+      const settle = (decl) => {
+        const field = !decl || decl === 'void'
+          ? null
+          // Strip the array or length suffix, and nothing else. Stripping
+          // every trailing digit turned u32, u64 and u128 all into u, so
+          // SCVal's four numeric arms shared one name.
+          : decl.split(/\s+/).pop().replace(/[[<].*$/, '');
+        for (const c of pending) arms.push({ union: name, case: c, field, file });
+        pending = [];
+      };
       for (const line of body.split('\n')) {
         const opens = (line.match(/\{/g) ?? []).length;
         const closes = (line.match(/\}/g) ?? []).length;
         const caseAt = nested === 0 ? line.match(/^\s*case\s+([A-Za-z0-9_]+)\s*:(.*)$/) : null;
+        const defaultAt = nested === 0 && /^\s*default\s*:/.test(line);
         if (caseAt) {
-          const decl = caseAt[2].replace(/;.*$/, '').trim();
-          const field = !decl || decl === 'void'
-            ? null
-            : decl.split(/\s+/).pop().replace(/[<>\[\]0-9]+$/, '');
-          arms.push({ union: name, case: caseAt[1], field, file });
+          const inline = caseAt[2].replace(/;.*$/, '').trim();
+          // A case that carries its own declaration settles the ones stacked
+          // above it too, because they share whatever this one names.
+          if (inline) {
+            pending.push(caseAt[1]);
+            settle(inline);
+          } else {
+            pending.push(caseAt[1]);
+          }
+        } else if (awaitingClose) {
+          const closed = nested + opens - closes === 0
+            ? line.match(/\}\s*([A-Za-z_][A-Za-z0-9_]*)\s*;/)
+            : null;
+          if (closed) {
+            awaitingClose = false;
+            settle(closed[1]);
+          }
+        } else if (pending.length && nested === 0) {
+          const decl = line.replace(/;.*$/, '').trim();
+          // Blank lines sit between a case and its declaration; a default
+          // ends the run without giving the cases above it a field.
+          if (defaultAt) settle('');
+          else if (/^(?:struct|union)$/.test(decl) || /^(?:struct|union)\s*\{/.test(decl)) {
+            awaitingClose = true;
+          } else if (decl) settle(decl);
         }
         nested += opens - closes;
       }
+      if (pending.length) settle('');
     }
   }
   attachRenderedNames(arms);

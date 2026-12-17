@@ -188,6 +188,16 @@ lines.push('', '## XDR union arms', '',
   '> named, which silently skipped every anonymous union, including the one holding every',
   '> operation type. It reported 292 arms where there are 582. The denominator of a coverage',
   '> number has to be right or the number is worse than no number, so it walks the braces now.',
+  '',
+  '> Walking the braces was not enough on its own. The schema puts a case and the field it',
+  '> carries on separate lines, and only the case line was read, so every arm looked like a',
+  '> void arm. An arm with no field is known by its own name, so arms that differed only by',
+  '> field collapsed onto one id: seventy-seven of the 583 shared an id with another arm, one',
+  '> file held fourteen different unions all called anonymous(int), and the protocol diff',
+  '> labelled the entire protocol void. Anonymous unions are now named for the field they are',
+  '> declared as under the definition that holds them, nesting included, which no two of them',
+  '> share and which a protocol revision does not renumber. All 583 arms now have an id of',
+  '> their own, and the reached figure moved from 245 to ' + report.union_arms.reached + '.',
   '');
 await fs.writeFile(path.join(root, 'docs', 'coverage.md'), `${lines.join('\n')}\n`);
 
