@@ -159,6 +159,16 @@ const files = targets.length ? targets : CORE;
 const untouched = new Map();
 for (const rel of files) untouched.set(rel, await fs.readFile(path.join(source, rel), 'utf8'));
 
+// src/verdict.mjs -> test/verdict.test.mjs, where that file exists.
+const ownTest = new Map();
+for (const rel of files) {
+  const candidate = path.join('test', `${path.basename(rel, '.mjs')}.test.mjs`);
+  try {
+    await fs.access(path.join(root, candidate));
+    ownTest.set(rel, candidate);
+  } catch { /* the module has no test file of its own */ }
+}
+
 let all = [];
 for (const rel of files) all = all.concat(await sites(rel));
 // A stable order, so two runs mutate the same things in the same sequence and
@@ -199,6 +209,20 @@ for (const [i, site] of chosen.entries()) {
     if (quick) {
       survived.push({ ...site, stage: 'hash only' });
       continue;
+    }
+
+    // A module's own test file first, when it has one. It runs in about a
+    // second where the suite takes nineteen, and for a mutation in the module
+    // it covers it is the test most likely to be the one that notices. The
+    // suite still runs for anything that gets past it, so nothing is skipped;
+    // this only changes how long the run takes.
+    const own = ownTest.get(site.rel);
+    if (own) {
+      const unit = await run(process.execPath, ['--test', own]);
+      if (!unit.ok) {
+        killedBySuite += 1;
+        continue;
+      }
     }
 
     const suite = await run('npm', ['test']);

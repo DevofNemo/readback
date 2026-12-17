@@ -54,7 +54,13 @@ export function sameValue(a, b) {
   if (a === null || a === undefined || b === null || b === undefined) {
     return a === b;
   }
-  if (Array.isArray(a) || Array.isArray(b) || typeof a === 'object' || typeof b === 'object') {
+  // Arrays are objects, and null has already been returned above, so the two
+  // Array.isArray calls that used to open this condition could never decide
+  // it. scripts/mutate.mjs reported five mutations of this line that no check
+  // noticed, and they were not test gaps: inverting a term that cannot change
+  // the result is not a change. A condition with terms that cannot fail is a
+  // condition nobody can reason about.
+  if (typeof a === 'object' || typeof b === 'object') {
     return JSON.stringify(normalise(a)) === JSON.stringify(normalise(b));
   }
   // Numbers and strings are interchangeable on purpose: the whole reason this
@@ -167,6 +173,20 @@ export function grade(shape, truth, reply) {
     };
   }
 
+  // A shape that grades on nothing grades everything as correct: with an empty
+  // primary the filter below returns an empty list and every answer, including
+  // nonsense, comes back handled. The corpus check guards this, but it runs in
+  // a script the measuring commands do not call, and the engine should not be
+  // able to hand out a pass for a question it never asked.
+  if (!shape.primary?.length) {
+    return {
+      verdict: 'crashed',
+      severity: 'none',
+      detail: 'this shape compares on nothing, so it cannot grade anybody; give it a primary key',
+      adapter_fault: true,
+    };
+  }
+
   const expected = pick(truth, shape.primary);
 
   // A key the corpus does not answer cannot grade anybody. pick() fills a
@@ -192,19 +212,6 @@ export function grade(shape, truth, reply) {
     };
   }
 
-  // A shape that grades on nothing grades everything as correct: with an empty
-  // primary the filter below returns an empty list and every answer, including
-  // nonsense, comes back handled. The corpus check guards this, but it runs in
-  // a script the measuring commands do not call, and the engine should not be
-  // able to hand out a pass for a question it never asked.
-  if (!shape.primary?.length) {
-    return {
-      verdict: 'crashed',
-      severity: 'none',
-      detail: 'this shape compares on nothing, so it cannot grade anybody; give it a primary key',
-      adapter_fault: true,
-    };
-  }
 
   const actual = reply.value ?? {};
   const disagreements = shape.primary.filter((k) => !sameValue(expected[k], actual[k]));

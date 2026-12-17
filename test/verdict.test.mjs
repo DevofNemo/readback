@@ -20,7 +20,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { grade, isReply, sameValue } from '../src/verdict.mjs';
+import { crashed, grade, isReply, sameValue } from '../src/verdict.mjs';
 
 test('sameValue treats a missing value as missing, on either side', () => {
   // The guard reads "if either side is null or undefined, compare them
@@ -194,4 +194,81 @@ test('a wrong answer carries the figure, not only the complaint', () => {
   assert.deepEqual(r.actual, { stroops: '1' });
   assert.deepEqual(r.expected, { stroops: '9223372036854775807' });
   assert.match(r.detail, /stroops/);
+});
+
+test('grade survives a reply that is not a reply at all', () => {
+  // Every branch in grade that guards against a malformed reply was
+  // unexercised: `node scripts/mutate.mjs src/verdict.mjs` removed each
+  // optional chain in turn and nothing noticed, because the corpus only ever
+  // hands grade a well-formed object. An adapter that returns null, or a bare
+  // string, is a bug in this kit, and the engine has to report it as one
+  // rather than throw inside the measurement and take the run down with it.
+  const shape = { primary: ['x'], severity_if_wrong: 'critical' };
+  const truth = { x: 1 };
+
+  for (const junk of [null, undefined, '', 'handled', 0, 1, true, false, [], [1, 2], NaN]) {
+    let r;
+    assert.doesNotThrow(() => { r = grade(shape, truth, junk); },
+      `grade threw on ${JSON.stringify(junk) ?? 'undefined'}`);
+    assert.equal(r.verdict, 'crashed', `${JSON.stringify(junk) ?? 'undefined'} is not an answer`);
+    assert.equal(r.adapter_fault, true,
+      `${JSON.stringify(junk) ?? 'undefined'} is this kit's fault, not the subject's`);
+    assert.equal(typeof r.detail, 'string');
+    assert.ok(r.detail.length > 0, 'a fault with no detail cannot be acted on');
+  }
+});
+
+test('grade survives a shape that is missing the fields it grades by', () => {
+  // shape.primary?.length guarded a shape with no primary at all, and nothing
+  // ever passed one.
+  for (const shape of [{}, { severity_if_wrong: 'critical' }, { primary: null }]) {
+    let r;
+    assert.doesNotThrow(() => { r = grade(shape, { x: 1 }, { value: { x: 1 } }) ; },
+      `grade threw on ${JSON.stringify(shape)}`);
+    assert.equal(r.verdict, 'crashed');
+    assert.equal(r.adapter_fault, true);
+  }
+});
+
+test('crashed describes an error however little of one it is given', () => {
+  // error?.message and error?.adapter_fault both guarded a thrown value that
+  // is not an Error, which is anything a `throw` can carry.
+  for (const thrown of [null, undefined, 'went wrong', 0, { message: 'bad' },
+    new Error('real'), new TypeError('typed')]) {
+    let r;
+    assert.doesNotThrow(() => { r = crashed(thrown); },
+      `crashed threw on ${JSON.stringify(thrown) ?? 'undefined'}`);
+    assert.equal(r.verdict, 'crashed');
+    assert.equal(typeof r.detail, 'string');
+  }
+
+  // An adapter fault carried on the error is kept, because it decides whether
+  // the crash is counted against the subject or against this kit.
+  const mine = Object.assign(new Error('the adapter asked wrongly'), { adapter_fault: true });
+  assert.equal(crashed(mine).adapter_fault, true);
+  assert.equal(crashed(new Error('the decoder fell over')).adapter_fault, undefined);
+});
+
+test('sameValue does not mistake a stringified object for the object', () => {
+  // The structure branch sends either side to JSON when either is an object.
+  // Mutating one of its two terms leaves the other carrying the condition in
+  // every case the corpus contains, so this is where the two paths differ: a
+  // reader that stringifies an object badly answers the literal text
+  // "[object Object]", and the text comparison would call that correct.
+  assert.equal(sameValue({}, '[object Object]'), false);
+  assert.equal(sameValue('[object Object]', {}), false);
+  assert.equal(sameValue({ a: 1 }, '[object Object]'), false);
+  assert.equal(sameValue([1, 2], '1,2'), false);
+  assert.equal(sameValue('1,2', [1, 2]), false);
+});
+
+test('sameValue normalises a BigInt inside a structure, not only on its own', () => {
+  // normalise turns a BigInt into its text so that JSON.stringify can take it;
+  // without that it throws. Scalars never reach normalise, so a BigInt nested
+  // in an answer is the only thing that exercises it, and nothing did.
+  assert.equal(sameValue({ x: 9223372036854775807n }, { x: '9223372036854775807' }), true);
+  assert.equal(sameValue({ x: '9223372036854775807' }, { x: 9223372036854775807n }), true);
+  assert.equal(sameValue([1n, 2n], ['1', '2']), true);
+  assert.equal(sameValue({ a: { b: 7n } }, { a: { b: 7 } }), true);
+  assert.equal(sameValue({ x: 1n }, { x: 2n }), false);
 });
