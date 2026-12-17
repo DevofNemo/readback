@@ -278,3 +278,16 @@ if (args.write) {
   await fs.writeFile(out, `${lines.join('\n')}\n`);
   console.log(`wrote docs/protocol.md`);
 }
+
+// A mismatch has to stop the chain. The verification was computed, printed and
+// then dropped: the release step ran, said DIFFERS, and exited zero. An edit
+// that changes the arm count is caught indirectly, because coverage recomputes
+// and the claim check then sees a stale figure; an edit that leaves the count
+// alone, a renamed type or a substituted file, was caught by nothing at all,
+// while the coverage script's own comment says a denominator from a directory
+// nobody checked is a number with a story rather than a source.
+if (verification
+  && (verification.missing.length || verification.extra.length || verification.differing.length)) {
+  console.error('\nthe vendored schema does not match ' + verification.tag + '.');
+  process.exit(1);
+}

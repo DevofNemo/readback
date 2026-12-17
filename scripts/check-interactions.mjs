@@ -24,6 +24,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// A skip is a failure when the chain demands one. `npm run release` used to
+// accept three of its last four steps printing one line and exiting zero, so
+// the final verdict was the same whether the pages had been checked in a
+// browser or not. CI guarded this by grepping for each step's success line;
+// the chain had no equivalent, and the chain is what a maintainer runs.
+const REQUIRED = process.env.READBACK_REQUIRE_BROWSER === '1';
 const docs = path.join(root, 'docs');
 
 let chromium;
@@ -40,6 +47,7 @@ for (const where of [
   } catch { /* try the next */ }
 }
 if (!chromium) {
+  if (REQUIRED) { console.error('playwright is required here and is not installed'); process.exit(1); }
   console.log('playwright is not installed, so the pages were not driven');
   process.exit(0);
 }

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 package testdata
 
 import "github.com/stellar/go-stellar-sdk/xdr"

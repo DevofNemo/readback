@@ -45,7 +45,13 @@ function citationsBySection(markdown) {
       continue;
     }
     if (!current) continue;
-    for (const m of line.matchAll(/`([A-HX][0-9])`/g)) {
+    // Anything written as a shape id, not only the ones that exist. The
+    // pattern used to be /`([A-HX][0-9])`/, so a citation to `Z9` or `H12`
+    // was not seen as a citation at all and the "the guide cites a shape that
+    // is not in the corpus" branch could never fire, while this script writes
+    // into the published guide that every citation names a shape that exists
+    // and that `npm run hardening` fails otherwise.
+    for (const m of line.matchAll(/`([A-Z][0-9]{1,2})`/g)) {
       if (!current.shapes.includes(m[1])) current.shapes.push(m[1]);
     }
   }

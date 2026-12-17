@@ -92,9 +92,20 @@ runs:
           if [ "${{ inputs.strict }}" = "true" ]; then args+=(--strict); fi
           node scripts/baseline.mjs "${args[@]}"
         else
-          node src/cli.mjs run --subject "$subject"
+          # No baseline: report, do not judge. The exit code is kept for the
+          # output below rather than ending the step here.
+          node src/cli.mjs run --subject "$subject" || true
         fi
-        node src/cli.mjs run --subject "$subject" --json > "$RUNNER_TEMP/result.json"
+        # The result document, for the outputs below. Written whatever the
+        # verdicts are: `run` exits 1 on any disagreement, and under
+        # `set -e` that ended the step. So with a baseline the comparison
+        # above would pass, saying nothing had regressed, and the build would
+        # fail anyway on the next line over a finding the baseline records as
+        # known. The action's own description promises the opposite: with a
+        # baseline, a regression fails the build, and without one the run only
+        # reports. This is the file other projects copy, so it failed them in
+        # the one case it exists to handle.
+        node src/cli.mjs run --subject "$subject" --json > "$RUNNER_TEMP/result.json" || true
         {
           echo 'result<<READBACK_EOF'
           cat "$RUNNER_TEMP/result.json"

@@ -275,6 +275,29 @@ const report = {
   },
 };
 
+// Never replace a comparison with the absence of one. On a clone that has not
+// built out/, the corpus side is unavailable, the comparison is suppressed
+// (correctly) and this used to write the file anyway with every comparison
+// field null, under --require, exiting zero. `release` runs this step before
+// coverage.mjs, so that was the default path on any fresh clone: the published
+// record quietly lost the half that makes it worth publishing, and the tests
+// that read it passed because null is not a wrong number.
+const previous = await (async () => {
+  try {
+    return JSON.parse(await fs.readFile(path.join(root, 'corpus', 'goldens.json'), 'utf8'));
+  } catch { return null; }
+})();
+if (!report.arms.compared_with_corpus && previous?.arms?.compared_with_corpus) {
+  if (required) {
+    console.error('this run could not compare the goldens against the corpus, and the record');
+    console.error('already holds a comparison. Refusing to replace it with nulls.');
+    console.error('run `node scripts/coverage.mjs` first.');
+    process.exit(1);
+  }
+  console.log('keeping the comparison already recorded: this run had no corpus side to compare');
+  report.arms = previous.arms;
+}
+
 await fs.writeFile(
   path.join(root, 'corpus', 'goldens.json'),
   `${JSON.stringify(report, null, 2)}\n`,

@@ -16,8 +16,22 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PAGES = ['index', 'hardening', 'try', 'adapters', 'corpus', 'coverage', 'protocol', 'candidates', 'security',
-  'sightings-catalogue', 'linter'];
+
+// A skip is a failure when the chain demands one. `npm run release` used to
+// accept three of its last four steps printing one line and exiting zero, so
+// the final verdict was the same whether the pages had been checked in a
+// browser or not. CI guarded this by grepping for each step's success line;
+// the chain had no equivalent, and the chain is what a maintainer runs.
+const REQUIRED = process.env.READBACK_REQUIRE_BROWSER === '1';
+// Every page the build produced, read from disk rather than written down.
+// The hand-kept list named eleven while twelve were published, so
+// manifest.html was checked by nothing: a broken link or a duplicate id in it
+// passed in silence, and the omission was invisible because a list cannot
+// report what is not on it.
+const PAGES = (await fs.readdir(path.join(root, 'docs')))
+  .filter((f) => f.endsWith('.html'))
+  .map((f) => f.replace(/\.html$/, ''))
+  .sort();
 const WIDTHS = [320, 390, 768];
 
 // Resolved from wherever it is installed, including globally, so the check runs
@@ -40,16 +54,23 @@ for (const where of candidates) {
     if (chromium) break;
   } catch { /* try the next one */ }
 }
-if (!chromium) {
-  console.log('playwright is not installed, so the layout check did not run');
+// The width sweep needs a browser. The link, anchor and duplicate-id checks
+// below read files and need nothing, and they used to sit under this exit, so
+// a machine without Playwright skipped them too and said only that "the
+// layout check" had not run. The duplicate-id check is the one written
+// because two buttons were dead on the published page; it is not optional.
+const haveBrowser = Boolean(chromium);
+if (!haveBrowser) {
+  if (REQUIRED) { console.error('playwright is required here and is not installed'); process.exit(1); }
+  console.log('playwright is not installed, so the width sweep did not run');
   console.log('install it with: npm i -D playwright && npx playwright install chromium');
-  process.exit(0);
+  console.log('the link, anchor and duplicate-id checks below need no browser and did run');
 }
 
-const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const browser = haveBrowser ? await chromium.launch({ args: ['--no-sandbox'] }) : null;
 const problems = [];
 
-for (const width of WIDTHS) {
+for (const width of (haveBrowser ? WIDTHS : [])) {
   for (const name of PAGES) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     try {
@@ -84,7 +105,7 @@ for (const width of WIDTHS) {
   }
 }
 
-await browser.close();
+if (browser) await browser.close();
 
 // Every link and anchor the published pages point at, checked against what the
 // build actually produced. Added after a limits entry shipped pointing at
