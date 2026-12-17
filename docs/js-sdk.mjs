@@ -310,9 +310,17 @@ const answers = {
 
   D3: ([tx]) => {
     const op = opArm(ops(tx.envelope)[0]).value;
+    // Read from the operation, not written down. Both sides of `claimed` used
+    // to be the literal false, so half of what D3 grades could not fail for
+    // either reader that answers it. The shape asks what became of a balance
+    // the issuer destroyed, and the distinction that matters is clawback
+    // against claim: the operation this fixture carries is the first, and a
+    // reader that called it the second would now be wrong instead of agreeing
+    // with a constant.
+    const kind = opArm(ops(tx.envelope)[0]).kind ?? '';
     return value({
       balance_id: balanceStrkey(op.balanceId),
-      claimed: false,
+      claimed: /claimClaimableBalance/i.test(String(kind)),
     });
   },
 
@@ -546,9 +554,17 @@ const answers = {
     const withdraw = op?.body?.liquidityPoolWithdrawOp ?? op?.body?.value;
     if (!withdraw?.amount) return absent('the operation exposes no share amount');
     if (!tx.meta) return unsupported('no meta in this fixture, so what came back cannot be read');
+    // Derived, not asserted. Both sides of this key used to be the literal
+    // false, so one of the two things H7 grades could not fail for the only
+    // reader that answers it. What the shape asks is whether the operation
+    // itself carries the amounts that came out of the pool; the operation
+    // carries floors, min_amount_a and min_amount_b, which are a request
+    // rather than an outcome, and that is the distinction worth measuring.
+    const carriesAmounts = ['amount_a', 'amountA', 'amount_b', 'amountB']
+      .some((k) => withdraw[k] !== undefined && withdraw[k] !== null);
     return value({
       shares_burned: String(withdraw.amount),
-      amounts_present_on_operation: false,
+      amounts_present_on_operation: carriesAmounts,
     });
   },
 

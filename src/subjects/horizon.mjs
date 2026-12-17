@@ -375,7 +375,14 @@ const answers = {
     const [op] = await api.operations(txs[0].hash);
     if (!op) return absent('Horizon serves no operation record for this transaction');
     if (op.balance_id === undefined) return absent('the clawback record carries no balance id');
-    return value({ balance_id: balanceIdToStrkey(op.balance_id), claimed: false });
+    // Read from the record, not written down. This was the literal false on
+    // both sides, so half of what D3 grades could not fail for either reader
+    // that answers it. Horizon names the operation type, and claim against
+    // clawback is the distinction the shape exists to measure.
+    return value({
+      balance_id: balanceIdToStrkey(op.balance_id),
+      claimed: op.type === 'claim_claimable_balance',
+    });
   },
 
   D4: () => unsupported(

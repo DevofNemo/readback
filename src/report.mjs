@@ -728,7 +728,16 @@ ${findings.length === 0
   <dl>
     <dt>asked</dt><dd>${esc(shape.question)}</dd>
     <dt>the ledger says</dt><dd>${esc(JSON.stringify(c.expected))}</dd>
-    <dt>the subject says</dt><dd class="bad">${esc(c.detail ?? JSON.stringify(c.actual))}</dd>
+    <dt>the subject says</dt><dd class="bad">${esc(
+      // The number, not the complaint. A value disagreement always sets detail
+      // to "disagrees on <keys>", so the fallback was dead and the figure the
+      // runner had already stored was never printed. The page's own thesis is
+      // that the danger is the confident wrong number, which tells nobody;
+      // this is where that number belongs.
+      c.actual !== undefined && c.actual !== null && Object.keys(c.actual).length
+        ? JSON.stringify(c.actual)
+        : (c.detail ?? 'nothing'),
+    )}</dd>
     <dt>truth from</dt><dd>${esc(shape.truth)}</dd>
     <dt>evidence</dt><dd>${hashLink(c.evidence, result.network)}</dd>
     <dt>reproduce</dt><dd class="hash">${esc(c.reproduce)}</dd>

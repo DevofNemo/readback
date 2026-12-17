@@ -151,6 +151,20 @@ export function grade(shape, truth, reply) {
     };
   }
 
+  // A shape that grades on nothing grades everything as correct: with an empty
+  // primary the filter below returns an empty list and every answer, including
+  // nonsense, comes back handled. The corpus check guards this, but it runs in
+  // a script the measuring commands do not call, and the engine should not be
+  // able to hand out a pass for a question it never asked.
+  if (!shape.primary?.length) {
+    return {
+      verdict: 'crashed',
+      severity: 'none',
+      detail: 'this shape compares on nothing, so it cannot grade anybody; give it a primary key',
+      adapter_fault: true,
+    };
+  }
+
   const actual = reply.value ?? {};
   const disagreements = shape.primary.filter((k) => !sameValue(expected[k], actual[k]));
 
