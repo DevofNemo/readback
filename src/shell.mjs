@@ -50,7 +50,11 @@ export const STYLE = `<style>
     --line2: #323a4a;
     --fg: #ccd3de;
     --dim: #8a92a3;
-    --faint: #586071;
+    /* 4.5:1 on the window background. It was #586071, which measures 2.97:1,
+       and it carries the small print on every page: the run metadata, the
+       sidebar labels, the measured counts, the navigation sub-labels and the
+       console timings. Small grey text that cannot be read is not restraint. */
+    --faint: #757d89;
     --acc: #a996f5;
     --ok: #3fd07e;
     --no: #ff5f57;
@@ -149,6 +153,7 @@ export const STYLE = `<style>
     font-family: var(--mono); font-size: .72rem; color: var(--dim); min-width: 0;
   }
   .srow b { color: var(--fg); font-weight: 500; overflow-wrap: anywhere; }
+  .shint { margin-left: auto; font-size: .62rem; color: var(--faint); white-space: nowrap; }
   .dot {
     width: .46rem; height: .46rem; border-radius: 50%; flex: none; background: var(--faint);
   }
@@ -256,7 +261,10 @@ export const STYLE = `<style>
   .statusbar .chip { display: flex; align-items: center; gap: .38rem; white-space: nowrap; }
   .statusbar .chip b { color: var(--fg); font-weight: 600; }
   .statusbar .chip b.bad { color: var(--no); }
-  .statusbar .grow { margin-left: auto; overflow-wrap: anywhere; }
+  /* The result hash is 64 characters and the bar is narrower than that on a
+     phone, where nowrap clipped the tail with no scroll and no selection. It
+     wraps now; the deliberate short form in the sidebar is unaffected. */
+  .statusbar .grow { margin-left: auto; overflow-wrap: anywhere; white-space: normal; }
 
   /* ---- the console ---- */
   .console {
@@ -287,7 +295,8 @@ export const STYLE = `<style>
   .l[hidden] { display: none; }
   .l { display: grid; grid-template-columns: 3.6rem 6.2rem minmax(0, 1fr) 3.9rem;
        gap: 0 .7rem; align-items: baseline; }
-  .l .ix { color: #39414f; }
+  /* 4.5:1 on the console's darker ground. #39414f measured 1.96:1. */
+  .l .ix { color: #707884; }
   .l .su { color: var(--info); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .l .ms { color: var(--dim); overflow-wrap: anywhere; min-width: 0; }
   .l .vd { text-align: right; font-weight: 600; }
@@ -332,8 +341,14 @@ export const STYLE = `<style>
   }
   p { margin: .75rem 0; max-width: 44rem; font-size: .9rem; color: #b9c1cf; }
   a { color: var(--acc); text-underline-offset: 3px; }
+  /* An XDR path is one long token with no spaces, and the window clips, so a
+     phone cut it dead at the edge with no ellipsis and no way to scroll: the
+     corpus page showed envelope.operations[0].body.invoke_host_fur and the
+     sentence read as if it ended there. Breaking anywhere is ugly on a path
+     and unreadable is worse. */
   code { font-family: var(--mono); font-size: .86em; color: var(--hi);
-         background: #151a24; padding: .08em .34em; border-radius: 4px; }
+         background: #151a24; padding: .08em .34em; border-radius: 4px;
+         overflow-wrap: anywhere; }
 
   .figcap { font-family: var(--mono); font-size: .69rem; color: var(--faint);
             margin: -1.2rem 0 1.6rem; max-width: 46rem; }
@@ -394,7 +409,10 @@ export const STYLE = `<style>
   .v.handled { color: var(--ok); }
   .v.wrong { color: var(--no); font-weight: 700; }
   .v.crashed { color: var(--hi); }
-  .v.undefined { color: #39414f; }
+  /* The word "not covered" and the dashes in the matrix, at 1.82:1 before.
+     This is a verdict, not decoration: a reader who cannot see it reads an
+     empty cell as missing data. */
+  .v.undefined { color: #757d89; }
   .v.unmeasured { color: var(--faint); font-style: italic; }
   .mark { font-family: var(--mono); font-size: .86em; color: var(--ok); }
   .mark.off { color: var(--no); }
@@ -408,6 +426,13 @@ export const STYLE = `<style>
                  font-size: .72rem; }
   table.matrix th, table.matrix td { padding: .3rem .7rem; text-align: left;
     border-bottom: 1px solid #1a2029; }
+  /* The shape and its name stay put while the reader columns scroll. On a
+     phone the table is wider than the window, and once the last two readers
+     were on screen the row had lost its identity: a column of handled and
+     dashes with nothing saying which shape they belonged to. */
+  table.matrix tbody th:first-child, table.matrix td:first-child {
+    position: sticky; left: 0; background: var(--sunk); z-index: 1; }
+  table.matrix thead th:first-child { position: sticky; left: 0; z-index: 3; }
   table.matrix thead th { background: #10131a; border-bottom: 1px solid var(--line2);
     font-weight: 500; font-size: .67rem; color: var(--dim); position: sticky; top: 0;
     letter-spacing: .04em; text-transform: uppercase; }
@@ -771,8 +796,13 @@ ${pages}
   const pc = (n, d) => (d ? Math.round((n / d) * 100) : 0);
   const readers = st.subjects.map((s) => {
     const live = st.live.includes(s.id);
-    return `    <div class="srow"><i class="dot ${live ? 'hi' : 'ok'}"></i>`
-      + `<b>${esc(s.id)}</b></div>`;
+    // The dot carried the whole distinction: amber for a reader asked live,
+    // green for one answered from frozen bytes, with no title, no label and
+    // no legend anywhere. A reader who cannot tell the two hues apart had to
+    // infer it from the matrix. The word is there now, and the dot repeats it.
+    const how = live ? 'asked live' : 'from frozen bytes';
+    return `    <div class="srow"><i class="dot ${live ? 'hi' : 'ok'}" aria-hidden="true"></i>`
+      + `<b>${esc(s.id)}</b><span class="shint">${esc(how)}</span></div>`;
   }).join('\n');
 
   return `<aside class="side">

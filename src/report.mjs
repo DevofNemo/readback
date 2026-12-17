@@ -218,7 +218,7 @@ ${summary}
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
-back. Green agreed with the ledger, red did not. The matrix below fills in as the replay
+back. Each line says <code>ok</code> or <code>WRONG</code>; the colour repeats that and is not the only way to read it. The matrix below fills in as the replay
 reaches each cell. There is also
 <a href="https://www.youtube.com/watch?v=MAmKS79Iu5A">ninety seconds of this page working</a>,
 filmed from the site itself rather than mocked up.</p>
@@ -625,9 +625,14 @@ ${!crosscheck ? '' : (() => {
   might already be fixed on the network that matters. Two measurements answer it.
 </p>
 <p>
-  First, both networks are served by the same software. Each Horizon deployment publishes the
-  commit it was built from at its own root, and on
+  First, whether the two networks are served by the same software, which decides what a case
+  measured on one says about the other. Each Horizon deployment publishes the commit it was
+  built from at its own root, and on
   ${esc(String(crosscheck.measured_at).slice(0, 10))} they reported this:
+  ${crosscheck.same_build
+    ? 'one build serving two ledgers, so a behaviour of the code is a behaviour of both.'
+    : 'two different builds, so nothing measured on one network transfers to the other by '
+      + 'assumption and each case below stands on the traffic it was found in.'}
 </p>
 <div class="mwrap">
 <table class="matrix">

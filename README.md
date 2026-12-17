@@ -202,18 +202,22 @@ npm run crosscheck
 ```
 
 Two measurements. First, each Horizon deployment publishes at its own root the commit it was
-built from, and the kit compares them. At the last run both networks reported
-`30.0.1-6f7cff3903be1df4fb980a12910a1313c5d7d8dd` and `stellar-core 30.0.0`, identical down to
-the commit, on protocol 30 either side. One build serving two ledgers, so a behaviour of the
-code is a behaviour of both.
+built from, and the kit compares them, recording the answer in `crosscheck/result.json` as
+`same_build` and `same_core`. The comparison exists because the inference depends on it: when
+the two networks run one build, a behaviour measured on either is a behaviour of the code, and
+when they do not, nothing transfers by assumption and each case has to stand on the traffic it
+was found in. They were identical when this was first written and they are not now, which is
+why the page reports the comparison rather than its answer: a conclusion that was true on the
+day it was typed is not a measurement.
 
 Second, the mechanism behind each finding is looked for in real public-network traffic:
 transactions nobody constructed, picked out of recent ledgers. The ledger's answer comes from
 the canonical decoder, the public Horizon is asked the same question the same way, and the
 result is written to `crosscheck/result.json` with the transaction hash of each case.
 
-Three of the four findings that were raised here reproduce in public-network cases. Four of the
-five findings this project has raised were later withdrawn, and the record of each retraction
+Three of the four findings this crosscheck attempts reproduce in public-network cases; the
+fifth, `H5`, has no public-network case and is not attempted here. Four of the five findings
+this project has raised were later withdrawn, and the record of each retraction
 is in `corpus/withdrawn.json`; what follows is why they were raised, which is worth keeping.
 Two of the three cases below, `H1` and `H6`, belong to withdrawn findings: the mechanism each
 demonstrates still occurs, and the retraction was about which Horizon endpoint the adapter had

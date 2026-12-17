@@ -60,10 +60,22 @@ function describe(shape) {
 
   // A starting point rather than an answer: the keys that are compared, each
   // left empty, so nobody has to guess the shape of the reply.
-  const template = Object.fromEntries(shape.primary.map((k) => [k, '']));
-  $('answer').value = JSON.stringify(template, null, 2);
+  // The template is a starting point, not an eraser. Changing the shape used
+  // to overwrite whatever had been typed, with no warning and no way back, so
+  // reading a neighbouring question cost you your answer. An answer that is
+  // still the untouched template of another shape is safe to replace; one that
+  // somebody edited is not.
+  const template = JSON.stringify(Object.fromEntries(shape.primary.map((k) => [k, ''])), null, 2);
+  const current = $('answer').value.trim();
+  const untouched = current === '' || TEMPLATES.has(current);
+  TEMPLATES.add(template);
+  if (untouched) $('answer').value = template;
   $('out-grade').hidden = true;
 }
+
+// Every template this page has offered, so a shape change can tell an
+// untouched one from an answer somebody wrote.
+const TEMPLATES = new Set();
 
 function readReply(shape) {
   const raw = $('answer').value.trim();
@@ -311,6 +323,12 @@ function startLinter() {
       await new Promise((r) => setTimeout(r, 15));
     }
   })();
+  // A failed start must not be remembered as the answer. The rejected promise
+  // used to be kept forever, so one dropped fetch of a four megabyte download
+  // meant every later click reported the same "could not start the linter"
+  // without asking the network again, and the only way back was reloading the
+  // page. Nothing in the interface said so.
+  lintReady.catch(() => { lintReady = null; });
   return lintReady;
 }
 
