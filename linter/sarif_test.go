@@ -96,7 +96,7 @@ func TestEveryResultPointsAtItsRule(t *testing.T) {
 		if strings.HasPrefix(loc.ArtifactLocation.URI, "./") {
 			t.Errorf("result %d keeps a leading ./ in %q", i, loc.ArtifactLocation.URI)
 		}
-		if res.PartialFingerprints["readbackCheckLine/v1"] == "" {
+		if res.PartialFingerprints["readbackCheckLine/v2"] == "" {
 			t.Errorf("result %d carries no fingerprint, so code scanning will show it "+
 				"again every time the line moves", i)
 		}
@@ -127,13 +127,13 @@ func TestFingerprintIgnoresTheLineNumber(t *testing.T) {
 	a := Finding{Check: "unvalidated-field", File: "a.go", Line: 10, Snippet: "x.MustFoo()"}
 	b := a
 	b.Line = 4000
-	if fingerprint(a) != fingerprint(b) {
+	if fingerprint(a, 0) != fingerprint(b, 0) {
 		t.Error("the fingerprint changed when the line moved")
 	}
 
 	c := a
 	c.File = "b.go"
-	if fingerprint(a) == fingerprint(c) {
+	if fingerprint(a, 0) == fingerprint(c, 0) {
 		t.Error("two files share a fingerprint")
 	}
 }
@@ -147,5 +147,34 @@ func TestRuleNameIsAnIdentifier(t *testing.T) {
 		if got := ruleName(c.in); got != c.want {
 			t.Errorf("ruleName(%q) = %q, want %q", c.in, got, c.want)
 		}
+	}
+}
+
+// Two findings alike in everything but their line must not share a
+// fingerprint. Code scanning keys an alert on the rule and the fingerprint
+// together, so a collision is an alert that is never shown.
+//
+// Against one real indexer this mattered: three functions in one file all read
+// prevLedgerEntryState.Data.MustAccount(), and two reads of entries.Val.MustB()
+// sat in another. Ten findings produced seven fingerprints, so three of them
+// were invisible to anyone reading the alerts.
+func TestFingerprintsAreUniqueAcrossAReport(t *testing.T) {
+	rep := report{Findings: []Finding{
+		{Check: "unvalidated-field", File: "a.go", Line: 10, Function: "readA", Snippet: "x.MustAccount()"},
+		{Check: "unvalidated-field", File: "a.go", Line: 20, Function: "readB", Snippet: "x.MustAccount()"},
+		{Check: "unvalidated-field", File: "a.go", Line: 30, Function: "readC", Snippet: "x.MustAccount()"},
+		{Check: "unvalidated-field", File: "a.go", Line: 40, Function: "readC", Snippet: "x.MustAccount()"},
+		{Check: "unvalidated-field", File: "b.go", Line: 10, Function: "readA", Snippet: "x.MustAccount()"},
+	}}
+	log := toSARIF(rep)
+	seen := map[string]int{}
+	for _, r := range log.Runs[0].Results {
+		for _, fp := range r.PartialFingerprints {
+			seen[fp]++
+		}
+	}
+	if len(seen) != len(rep.Findings) {
+		t.Fatalf("%d findings produced %d fingerprints; findings alike in function and snippet collided",
+			len(rep.Findings), len(seen))
 	}
 }

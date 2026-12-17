@@ -3,16 +3,23 @@
 A linter is worth exactly its false-positive rate. One that reports a hundred things
 teaches its operator to ignore all of them, and a check nobody reads finds nothing. So
 this was not written and shipped. It was written, pointed at a real indexer, and then
-corrected five times because the real indexer showed it was wrong.
+corrected six times because the real indexer showed it was wrong.
 
 Everything below is reproducible:
 
 ```
-git clone --depth 1 https://github.com/stellar/wallet-backend /tmp/wallet-backend
+git clone https://github.com/stellar/wallet-backend /tmp/wallet-backend
+git -C /tmp/wallet-backend checkout b6676f8f
 cd linter && go build -o readback-lint . && ./readback-lint /tmp/wallet-backend
 ```
 
-## The six runs
+The revision is pinned, and it is the one in `adapters/wallet-backend/REVISION`. The recipe
+used to clone main at whatever it happened to be, so the figures below were measured against
+a tree that moves. The count published before this one was taken on a day when main held one
+more Go file than the pinned revision does, so the figure could not be landed on again, and a
+number nobody can reach twice is not a measurement.
+
+## The seven runs
 
 | | findings | what changed |
 | --- | --- | --- |
@@ -22,8 +29,9 @@ cd linter && go build -o readback-lint . && ./readback-lint /tmp/wallet-backend
 | Fourth | 27 | a function that tests the outcome, or that only enumerates and delegates, is not deriving participants from the envelope |
 | Fifth | 18 | the arm can be established by whoever calls the function, not only inside it |
 | Sixth | 10 | a guard clause establishes it as firmly as a switch case, and the arm match has to ignore case |
+| Seventh | 11 | three rules stopped going silent: the pointer half, which had never run; recursion, which any comparison turned off; and participants, which a parameter's type name suppressed |
 
-220 Go files scanned, none unparseable.
+219 Go files scanned at `b6676f8f`, none unparseable.
 
 **The first correction.** Stellar's XDR does not spell its discriminant one way. Most
 unions carry `Type`, the versioned transaction metas carry `V`. The check knew only
@@ -89,9 +97,12 @@ call, which is how the real indexer writes its delegation, and so it still flagg
 that delegated to a plain function. Go writes the same thing two ways and the check has to
 know both.
 
-## What the 10 are
-
-Most of what this check used to report was correct code it could not see the guard for.
+**The fourth correction.** A function that tests the outcome before it collects, or that
+only enumerates and hands the work to something else, is not deriving participants from the
+envelope. Both were reported until the indexer showed what they look like in practice. This
+is the correction the table counts fourth, and it had no paragraph of its own until now: the
+prose ran first, second, third, fifth, sixth, so a reader following the table along could not
+map the rows to the text.
 
 **The fifth correction.** A `Must` accessor whose arm is established by the caller, typically
 a dispatcher switching on the operation type before calling a handler, is correct code, and a
@@ -133,6 +144,59 @@ The author knew: the comment is there to say so. It is not a defect today. It is
 where correctness depends on an assumption that nothing in this function enforces, which
 is the whole of what the RFP calls trusting unvalidated fields.
 
+**The seventh correction.** Three of the published rules did less than they said, and nobody
+noticed because each failure was silence rather than noise.
+
+The `unvalidated-field` check has promised since the first release to find "a pointer field
+dereferenced with no nil test anywhere in the same function". It never did. The scan collected
+the dereferences and the nil tests into two fields and the analysis read neither, so half the
+rule the RFP names first existed only as a sentence in the JSON. Implementing it literally
+reported 1090 places in this indexer, because dereferencing a pointer field is ordinary Go; it
+is now restricted to values the function was handed from the `xdr` and `ingest` packages, where
+an empty optional field is the sender's choice rather than the programmer's. That finds one
+place here, in a test helper that reads `tx.Envelope.V1` without asking which envelope version
+it has.
+
+`uncapped-recursion` treated any comparison at all as a bound, so `for i := 0; i < len(entries);
+i++`, which is how anybody walks an `ScVec`, turned the check off, and so did looking at the data
+with `v.I128.Hi > 0`. A bound now has to name a size or a budget and must not be a loop's own
+condition: a loop bounds one level's breadth, not the depth the sender chose.
+
+`participants-from-envelope` scanned the whole function declaration including its parameter
+list, so a function that took an `xdr.LedgerCloseMeta` and never opened it counted as touching
+the meta. It also treated writing the answer into a `Participants` field as delegating to
+somebody else. Both are what the mistake looks like when real code makes it. The scan reads the
+body now, delegation means a call, and the promised "name or result" finally reads the result.
+
+Two smaller ones came with them. Reading a discriminant, or assigning to it, used to count as
+testing it, so a `fmt.Println(change.Type)` above an unguarded read silenced the finding; only a
+comparison or a switch establishes an arm now. And a `Must...` method that takes an argument is
+not an XDR arm accessor, so `db.MustGetString(key)` no longer produces a finding whose text
+asserts a union and a discriminant that do not exist in the code it points at.
+
+## What the 11 are
+
+Most of what this check used to report was correct code it could not see the guard for.
+These eleven are what is left after seven corrections, at `b6676f8f`:
+
+| where | what is read |
+| --- | --- |
+| `accounts.go:161` | `change.Pre.Data.MustAccount()` |
+| `accounts.go:162` | `change.Post.Data.MustAccount()` |
+| `effects.go:303` | `prevLedgerEntryState.Data.MustTrustLine()` |
+| `effects.go:475` | `prevLedgerEntryState.Data.MustAccount()` |
+| `effects.go:527` | `prevLedgerEntryState.Data.MustData()` |
+| `effects.go:586` | `prevLedgerEntryState.Data.MustAccount()` |
+| `effects.go:617` | `prevLedgerEntryState.Data.MustAccount()` |
+| `processors_test_utils.go:358` | `*tx.Envelope.V1` |
+| `sac_balances.go:144` | `entries.Val.MustI128()` |
+| `sac_balances.go:144` | `entries.Val.MustB()` |
+| `sac_balances.go:144` | `entries.Val.MustB()` |
+
+The eighth is the one the pointer half found, and it is the mildest of them: a test helper
+reaching into `Envelope.V1` without asking which envelope version it was handed. The three
+on one line of `sac_balances.go` are three reads in one expression.
+
 ## What it still cannot see
 
 Found while reading those results, recorded rather than quietly fixed: the example above
@@ -146,7 +210,7 @@ hurried fourth check with no measurements behind it.
 
 Deciding to install a linter in order to find out whether it is worth installing is a
 circle most people do not walk round. The same checks are compiled to WebAssembly and
-served on [the try page](try.html): drop a Go file on it, or paste one, and read what it
+served on [the try page](https://devofnemo.github.io/readback/try.html): drop a Go file on it, or paste one, and read what it
 says. The file is parsed inside the page and is not sent anywhere, because there is
 nothing there to send it to.
 

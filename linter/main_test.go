@@ -66,6 +66,23 @@ func TestEachCheckFiresOnItsMistake(t *testing.T) {
 		// other, so they passed under both. Without this entry the fixture
 		// existed and nothing read it.
 		{"unvalidated_bad_substring_guard.go", "unvalidated-field"},
+		// A pointer field dereferenced with no nil test. Checks[0] has published
+		// this since the first release and Analyse never implemented it: the
+		// dereferences and the nil tests were both collected and neither was
+		// read. Half the rule the RFP names first was a sentence in the JSON.
+		{"unvalidated_bad_deref.go", "unvalidated-field"},
+		// Reading a discriminant, or assigning to it, or switching on a sibling
+		// field, all used to count as testing it, so a print statement above an
+		// unguarded read silenced the finding.
+		{"unvalidated_bad_read_not_test.go", "unvalidated-field"},
+		// Recursion whose only comparisons are a loop index and a look at the
+		// data. Any comparison at all used to count as a bound, so the ordinary
+		// way to walk an ScVec turned this check off.
+		{"recursion_bad_comparison.go", "uncapped-recursion"},
+		// Participants derived from the envelope, written three ways real code
+		// writes it: into a Participants field, with an unread meta parameter,
+		// and named only in the result. All three were silent.
+		{"participants_bad_naming.go", "participants-from-envelope"},
 	}
 	for _, c := range cases {
 		got := countOf(analyse(t, c.file), c.check)
@@ -97,6 +114,11 @@ func TestEachCheckStaysQuietOnCorrectCode(t *testing.T) {
 		// case-insensitive arm match: MustTrustLine against
 		// LedgerEntryTypeTrustline.
 		{"unvalidated_good_guard.go", "unvalidated-field"},
+		// A Must... helper that is not an XDR arm accessor at all: it takes an
+		// argument, which no arm accessor does. These were reported with a
+		// message asserting a union and a discriminant that do not exist in the
+		// code it pointed at.
+		{"unvalidated_good_not_xdr.go", "unvalidated-field"},
 	}
 	for _, c := range cases {
 		if got := countOf(analyse(t, c.file), c.check); got != 0 {

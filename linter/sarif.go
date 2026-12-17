@@ -29,6 +29,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -123,11 +124,26 @@ func ruleName(id string) string {
 }
 
 // fingerprint lets code scanning recognise a finding it has already shown
-// after the line it sits on has moved. It is built from the check, the file
-// and the text of the line rather than from the line number, which is the
-// only part of a finding that changes when something is inserted above it.
-func fingerprint(f Finding) string {
-	sum := sha256.Sum256([]byte(f.Check + "\x00" + f.File + "\x00" + strings.Join(strings.Fields(f.Snippet), " ")))
+// after the line it sits on has moved. It is built from the check, the file,
+// the function and the finding's own words rather than from the line number,
+// which is the only part of a finding that changes when something is inserted
+// above it.
+//
+// The function is in it because the snippet alone is not unique. Against one
+// real indexer, ten findings produced seven distinct fingerprints: three
+// different functions in effects.go all read
+// prevLedgerEntryState.Data.MustAccount() and shared one, and two reads of
+// entries.Val.MustB() in sac_balances.go shared another. Code scanning keys an
+// alert on the rule and the fingerprint together, so three of the ten
+// collapsed into one alert and the other two were never shown at all.
+//
+// occurrence separates findings that are alike even in the function: the same
+// accessor read twice in one body is two places to look, and the count is the
+// order they were found in, which is stable for an unchanged file.
+func fingerprint(f Finding, occurrence int) string {
+	sum := sha256.Sum256([]byte(f.Check + "\x00" + f.File + "\x00" + f.Function +
+		"\x00" + strings.Join(strings.Fields(f.Snippet), " ") +
+		"\x00" + strconv.Itoa(occurrence)))
 	return hex.EncodeToString(sum[:])[:16]
 }
 
@@ -172,6 +188,14 @@ func toSARIF(rep report) sarifLog {
 	}
 
 	results := make([]sarifResult, 0, len(rep.Findings))
+	// How many findings alike in check, file, function and snippet have been
+	// seen already, so that two of them do not share a fingerprint and
+	// collapse into one alert.
+	seen := map[string]int{}
+	key := func(f Finding) string {
+		return f.Check + "\x00" + f.File + "\x00" + f.Function + "\x00" +
+			strings.Join(strings.Fields(f.Snippet), " ")
+	}
 	for _, f := range rep.Findings {
 		snippet := strings.TrimSpace(f.Snippet)
 		results = append(results, sarifResult{
@@ -188,8 +212,9 @@ func toSARIF(rep report) sarifLog {
 					},
 				},
 			}},
-			PartialFingerprints: map[string]string{"readbackCheckLine/v1": fingerprint(f)},
+			PartialFingerprints: map[string]string{"readbackCheckLine/v2": fingerprint(f, seen[key(f)])},
 		})
+		seen[key(f)]++
 	}
 
 	return sarifLog{

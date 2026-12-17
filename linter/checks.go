@@ -75,7 +75,10 @@ var Checks = []CheckInfo{
 			"program has not established.",
 		Misses: "a discriminant tested in a caller rather than in the function that reads the " +
 			"field, and any check made through a helper. Both are correct code that this tool " +
-			"reports, so a finding here is a place to look rather than a fault.",
+			"reports, so a finding here is a place to look rather than a fault. The pointer " +
+			"half looks only at values the function was handed from the xdr or ingest " +
+			"packages: a pointer field on any other struct is ordinary Go, and counting those " +
+			"put 1090 findings in one indexer where there are eleven worth reading.",
 	},
 	{
 		ID:         "uncapped-recursion",
@@ -86,7 +89,9 @@ var Checks = []CheckInfo{
 			"a comparison against a bound. Contract values nest to whatever depth the sender " +
 			"chose, so a walk without a cap is a stack the sender controls.",
 		Misses: "recursion through two functions that call each other, and a bound enforced by " +
-			"the caller before the walk begins.",
+			"the caller before the walk begins. A comparison counts as a bound only if it " +
+			"names a size or a budget and is not a loop's own condition: a loop index against " +
+			"len(x) bounds one level's breadth, not the depth the sender chose.",
 	},
 	{
 		ID:         "participants-from-envelope",
@@ -97,7 +102,10 @@ var Checks = []CheckInfo{
 			"ledger entry changes. The envelope names who was asked to take part; the meta " +
 			"names whose balances actually moved, which is not the same list.",
 		Misses: "everything that calls those things by other names. This check rests on naming " +
-			"rather than on structure, and a project with its own vocabulary will defeat it.",
+			"rather than on structure, and a project with its own vocabulary will defeat it. " +
+			"Touching the meta means reading one in the body; a meta the function takes as a " +
+			"parameter and never opens does not count, which is how the mistake is usually " +
+			"written.",
 	},
 }
 
@@ -106,6 +114,13 @@ var xdrish = []string{
 	"ScVal", "ScMap", "ScVec", "ScAddress", "ScSpec",
 	"TransactionMeta", "LedgerEntryChange", "LedgerCloseMeta",
 	"TransactionEnvelope", "OperationResult", "ContractEvent",
+}
+
+// fromXdrPackage reports whether a type was decoded from the ledger: anything
+// the xdr package defines, or an ingest change that carries those.
+func fromXdrPackage(expr ast.Expr) bool {
+	name := typeName(expr)
+	return strings.HasPrefix(name, "xdr.") || strings.HasPrefix(name, "ingest.")
 }
 
 func looksXdrish(expr ast.Expr) bool {
@@ -478,7 +493,9 @@ type funcScan struct {
 	derefs        []*ast.StarExpr
 	selfCalls     []*ast.CallExpr
 	hasDepthParam bool
-	comparesBound bool
+	bounds        []*ast.BinaryExpr // comparisons that could cap a walk
+	loopConds     map[*ast.BinaryExpr]bool
+	xdrNames      map[string]bool // parameters whose type reads as decoded XDR
 	xdrParam      bool
 }
 
@@ -490,12 +507,26 @@ func scanFunc(fn *ast.FuncDecl) *funcScan {
 		name:      fn.Name.Name,
 		testsType: map[string]bool{},
 		nilTested: map[string]bool{},
+		loopConds: map[*ast.BinaryExpr]bool{},
+		xdrNames:  map[string]bool{},
 	}
 
 	if fn.Type.Params != nil {
 		for _, p := range fn.Type.Params.List {
 			if looksXdrish(p.Type) {
 				s.xdrParam = true
+			}
+			// A wider test, for the pointer check only. The list above names
+			// the structures that nest, which is what the recursion check
+			// needs; an optional field belongs to any decoded value, so what
+			// matters here is where the type came from. Dereferencing a
+			// pointer field is ordinary Go, and without this restriction the
+			// check reported 1090 places in one indexer, which is a number
+			// nobody reads.
+			if fromXdrPackage(p.Type) {
+				for _, n := range p.Names {
+					s.xdrNames[n.Name] = true
+				}
 			}
 			for _, n := range p.Names {
 				lower := strings.ToLower(n.Name)
@@ -507,7 +538,12 @@ func scanFunc(fn *ast.FuncDecl) *funcScan {
 		}
 	}
 
-	ast.Inspect(fn, func(n ast.Node) bool {
+	// The body, not the whole declaration. Inspecting fn included fn.Type, so a
+	// parameter's TYPE set the flags: GetParticipants(tx xdr.TransactionEnvelope,
+	// lcm xdr.LedgerCloseMeta) counted as touching the meta without reading one
+	// line of it, and the exact mistake this check exists for went silent when
+	// written the way real code writes it.
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
 		switch node := n.(type) {
 		case *ast.SelectorExpr:
 			// Stellar's XDR does not spell its discriminant one way. Most
@@ -515,10 +551,11 @@ func scanFunc(fn *ast.FuncDecl) *funcScan {
 			// Arm or Discriminant. A check that knew only Type reported every
 			// guarded read of a TransactionMeta in a real indexer as suspect,
 			// which is how a linter loses its audience in one run.
-			switch node.Sel.Name {
-			case "Type", "V", "Arm", "Discriminant":
-				s.testsType[rootOf(node.X)] = true
-			}
+			// Reading a discriminant is not testing it. This used to mark the
+			// subject tested for any mention at all, so fmt.Println(change.Type)
+			// and even an assignment TO change.Type silenced the read below it.
+			// The comparison and switch cases further down are what establish an
+			// arm now.
 			lower := strings.ToLower(node.Sel.Name)
 			if strings.Contains(lower, "meta") || strings.Contains(lower, "changes") ||
 				strings.Contains(lower, "ledgerentry") {
@@ -532,18 +569,23 @@ func scanFunc(fn *ast.FuncDecl) *funcScan {
 				strings.Contains(lower, "isfailed") || strings.Contains(lower, "resultcode") {
 				s.testsOutcome = true
 			}
-			// A call out to something that speaks of participants itself: this
-			// function is enumerating, not deciding.
-			if strings.Contains(lower, "participant") {
-				s.delegates = true
-			}
+			// Delegation is a CALL to something that speaks of participants,
+			// handled in the CallExpr case below. It used to be any selector,
+			// so writing the answer into out.Participants, which is what the
+			// mistake looks like, marked the function as delegating and
+			// silenced the finding.
 
 		case *ast.SwitchStmt:
 			// Switching on anything belonging to a subject establishes
 			// something about that subject, whatever the field is called. This
 			// catches the discriminants the list above does not know.
-			if node.Tag != nil {
-				if root := rootOf(node.Tag); root != "" {
+			// Only a switch on a discriminant. Switching on any sibling field
+			// used to establish the whole subject, so
+			// switch change.Pre.LastModifiedLedgerSeq silenced an unguarded
+			// read of change.Pre.Data.
+			if sel, ok := node.Tag.(*ast.SelectorExpr); ok && isDiscriminant(sel.Sel.Name) {
+				root := rootOf(sel.X)
+				if root != "" {
 					if idx := strings.LastIndex(root, "."); idx > 0 {
 						s.testsType[root[:idx]] = true
 					}
@@ -570,16 +612,40 @@ func scanFunc(fn *ast.FuncDecl) *funcScan {
 						s.nilTested[rootOf(other)] = true
 					}
 				}
+				// Comparing a discriminant is what testing it means.
+				for _, side := range []ast.Expr{node.X, node.Y} {
+					if sel, ok := side.(*ast.SelectorExpr); ok && isDiscriminant(sel.Sel.Name) {
+						root := rootOf(sel.X)
+						if root != "" {
+							if idx := strings.LastIndex(root, "."); idx > 0 {
+								s.testsType[root[:idx]] = true
+							}
+							s.testsType[root] = true
+						}
+					}
+				}
 			}
-			// A comparison against a bound: len(x) > N, depth > N, i < max.
+			// A bound: len(x) > N, depth > N, i < max. Any comparison at all
+			// used to count, so the ordinary way to walk an ScVec,
+			// for i := 0; i < len(entries); i++, turned the recursion check
+			// off, and so did inspecting the data with v.I128.Hi > 0. A loop
+			// condition bounds the breadth of one level, not the depth of the
+			// recursion, and is excluded below where the loops are collected.
 			if node.Op == token.GTR || node.Op == token.LSS ||
 				node.Op == token.GEQ || node.Op == token.LEQ {
-				s.comparesBound = true
+				if boundsSomething(node) {
+					s.bounds = append(s.bounds, node)
+				}
 			}
 
 		case *ast.CallExpr:
 			if sel, ok := node.Fun.(*ast.SelectorExpr); ok {
-				if strings.HasPrefix(sel.Sel.Name, "Must") && len(sel.Sel.Name) > 4 {
+				// Zero arguments. An XDR arm accessor takes none; a helper
+				// such as db.MustGetString(key) takes one, and reporting those
+				// produced a finding that asserted a union and a discriminant
+				// that do not exist anywhere in the code it was pointing at.
+				if strings.HasPrefix(sel.Sel.Name, "Must") && len(sel.Sel.Name) > 4 &&
+					len(node.Args) == 0 {
 					s.mustCalls = append(s.mustCalls, node)
 				}
 			}
@@ -596,6 +662,13 @@ func scanFunc(fn *ast.FuncDecl) *funcScan {
 				}
 			}
 
+		case *ast.ForStmt:
+			if node.Cond != nil {
+				if b, ok := node.Cond.(*ast.BinaryExpr); ok {
+					s.loopConds[b] = true
+				}
+			}
+
 		case *ast.StarExpr:
 			s.derefs = append(s.derefs, node)
 		}
@@ -603,6 +676,58 @@ func scanFunc(fn *ast.FuncDecl) *funcScan {
 	})
 
 	return s
+}
+
+// isDiscriminant reports whether a field name is one of the names Stellar's
+// XDR gives a union's tag. Most unions carry Type, the versioned metas carry
+// V, and a few carry Arm or Discriminant.
+func isDiscriminant(name string) bool {
+	switch name {
+	case "Type", "V", "Arm", "Discriminant":
+		return true
+	}
+	return false
+}
+
+// boundsSomething reports whether a comparison could be capping a walk, as
+// opposed to inspecting the data being walked.
+//
+// A cap names a size or a budget: len(x) < max, depth > 8, remaining <= 0.
+// Reading a field of the value and comparing it, v.I128.Hi > 0, caps nothing,
+// and counting it silenced the recursion check on any function that looked at
+// what it was walking.
+func boundsSomething(node *ast.BinaryExpr) bool {
+	for _, side := range []ast.Expr{node.X, node.Y} {
+		if call, ok := side.(*ast.CallExpr); ok {
+			if id, ok := call.Fun.(*ast.Ident); ok && (id.Name == "len" || id.Name == "cap") {
+				return true
+			}
+		}
+		if capName(side) {
+			return true
+		}
+	}
+	return false
+}
+
+// capName reports whether an expression names something that reads as a cap.
+func capName(e ast.Expr) bool {
+	var name string
+	switch v := e.(type) {
+	case *ast.Ident:
+		name = v.Name
+	case *ast.SelectorExpr:
+		name = v.Sel.Name
+	default:
+		return false
+	}
+	lower := strings.ToLower(name)
+	for _, word := range []string{"depth", "limit", "budget", "remaining", "max", "cap", "size", "count"} {
+		if strings.Contains(lower, word) {
+			return true
+		}
+	}
+	return false
 }
 
 // Analyse runs the three checks over one parsed file.
@@ -662,8 +787,59 @@ func Analyse(fset *token.FileSet, file *ast.File, filename string) []Finding {
 			})
 		}
 
+		// 1b. A pointer field dereferenced with no nil test anywhere in the
+		// function. Checks[0] has published this since the first release and
+		// it was never implemented: scanFunc collected the dereferences and
+		// the nil tests, and Analyse read neither, so half of the rule the RFP
+		// cares most about was a sentence in the JSON and nothing else.
+		for _, star := range s.derefs {
+			sel, ok := star.X.(*ast.SelectorExpr)
+			if !ok {
+				// *p on a bare local is ordinary Go. The mistake worth naming
+				// is dereferencing a field that the decoder leaves nil.
+				continue
+			}
+			subject := rootOf(sel.X)
+			// Only a value this function was handed as decoded XDR. The
+			// optional fields that matter, SourceAccount, Vec, Map,
+			// TimeBounds, belong to those; every other pointer field in a Go
+			// program is somebody's ordinary struct.
+			if root := strings.SplitN(subject, ".", 2)[0]; !s.xdrNames[root] {
+				continue
+			}
+			// No package test here. isPackageLike treats a bare lower-case
+			// identifier with no field path as a package, which is right for
+			// xdr.MustAddress and wrong for *op.SourceAccount, where op is an
+			// ordinary local. Dereferencing a package member is not a thing
+			// worth guarding against anyway.
+			full := subject + "." + sel.Sel.Name
+			if s.nilTested[full] || s.nilTested[subject] || s.guarded(full) || s.guarded(subject) {
+				continue
+			}
+			out = append(out, Finding{
+				Check:      "unvalidated-field",
+				Confidence: "structural",
+				File:       filename,
+				Line:       at(star.Pos()),
+				Function:   s.name,
+				Snippet:    fmt.Sprintf("*%s", full),
+				Says: fmt.Sprintf("%s is dereferenced and this function never tests it "+
+					"against nil. An optional field the decoder left empty is a nil "+
+					"pointer here, and the panic is the sender's to trigger", full),
+				ToBeSure: "check whether a caller establishes that the field is present; if it " +
+					"does, the panic is unreachable and this finding is noise",
+			})
+		}
+
 		// 2. Missing depth and size caps on recursive structures.
-		if len(s.selfCalls) > 0 && s.xdrParam && !s.hasDepthParam && !s.comparesBound {
+		capped := s.hasDepthParam
+		for _, b := range s.bounds {
+			if !s.loopConds[b] {
+				capped = true
+				break
+			}
+		}
+		if len(s.selfCalls) > 0 && s.xdrParam && !capped {
 			out = append(out, Finding{
 				Check:      "uncapped-recursion",
 				Confidence: "structural",
@@ -679,7 +855,18 @@ func Analyse(fset *token.FileSet, file *ast.File, filename string) []Finding {
 		}
 
 		// 3. Deriving participants from the envelope instead of the meta.
+		// The name, or the result. Checks[2] has always said "a function whose
+		// name or result speaks of participants"; only the name was read, so
+		// func collect(...) (participants []string) was invisible.
 		lower := strings.ToLower(s.name)
+		if fn.Type.Results != nil {
+			for _, r := range fn.Type.Results.List {
+				for _, n := range r.Names {
+					lower += " " + strings.ToLower(n.Name)
+				}
+				lower += " " + strings.ToLower(typeName(r.Type))
+			}
+		}
 		speaksOfParticipants := strings.Contains(lower, "participant") ||
 			strings.Contains(lower, "accountsinvolved") || strings.Contains(lower, "involved") ||
 			strings.Contains(lower, "addresses") || strings.Contains(lower, "affected")
