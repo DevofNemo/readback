@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Films the published site into a 35 second piece, at 25 frames a second.
 //
 // Nothing here is a mockup. Every frame is the real page, served from docs/,

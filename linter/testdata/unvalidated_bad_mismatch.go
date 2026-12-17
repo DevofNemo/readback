@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The mistake that caller-following must not hide.
 //
 // There is a dispatch table, and every helper is reached from exactly one

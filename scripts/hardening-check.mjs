@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Hold the hardening guide to the manifest, and gate its publication.
 //
 // The guide is the one deliverable here written for a human rather than

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Build and run the wallet-backend adapter.
 //
 // The adapter is a single Go file in this repository that calls wallet-backend's

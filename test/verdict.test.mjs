@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The verdict model decides what gets published about somebody else's
 // software, so its edges are worth pinning down. In particular: a field a
 // service does not carry must grade as wrong, a service with no surface for the

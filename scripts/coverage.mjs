@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Coverage: which of the protocol's shapes this corpus actually reaches.
 //
 // Two measures, kept apart because they answer different questions.

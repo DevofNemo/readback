@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Comparing one run's verdicts with an earlier run's.
 //
 // Kept apart from the script that reads the files and prints the result,

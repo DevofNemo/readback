@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Talking to testnet while building the corpus.
 //
 // The corpus is fifty-one transactions that each carry one rare but entirely

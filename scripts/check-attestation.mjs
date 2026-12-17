@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Does the recorded attestation still name this repository's run?
 //
 // The record names a run id, and the run id is derived from the corpus digest,

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The report page, generated from a run rather than written by hand.
 //
 // Every figure on it comes out of result.json, and every row carries the

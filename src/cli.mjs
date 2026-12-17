@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // readback: ask a piece of software to read the Stellar ledger back, and check
 // the readback against what the ledger itself recorded.
 

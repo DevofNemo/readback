@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Every figure this project publishes, against the file that produces it.
 //
 // Until now each stale number was caught by somebody reading the page and

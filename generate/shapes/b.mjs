@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Group B: amount and precision.
 //
 // Each builder constructs one shape on testnet and hands back the transaction

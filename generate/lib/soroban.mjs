@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The contract side of the ledger, for the shapes that live on the seam.
 //
 // Seven of the fifty-one shapes are about what happens when the same value

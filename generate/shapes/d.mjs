@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Group D: authorization and trustlines.
 //
 // A trustline is not a boolean. It can be authorized, half-authorized so that

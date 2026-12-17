@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The window every published page lives in.
 //
 // The kit is a command you point at a node, so the site is the thing you would

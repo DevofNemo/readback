@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Subject: wallet-backend's own indexer, called as a library.
 //
 // This is the closest thing in the kit to the thing the hardening guide is

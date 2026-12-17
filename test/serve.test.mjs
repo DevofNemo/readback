@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The replay server has to serve the corpus, not a version of it.
 //
 // It exists so that an indexer can ingest the fifty-four shapes without a

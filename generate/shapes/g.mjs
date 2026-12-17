@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Group G, and the two shapes elsewhere that need a contract: the Soroban seam.
 //
 // The same ledger holds two ways of moving value, and these are the places

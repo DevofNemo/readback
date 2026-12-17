@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Group F: the transaction level, and what a new protocol added to it.
 //
 // These shapes are about the envelope rather than the operations inside it: a

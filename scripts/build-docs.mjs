@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Builds the published pages: the corpus reference and the latest report.
 //
 // The reference is generated from the register rather than written beside it,

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Does every published page declare a link-preview image that is actually there?
 //
 // A shared link opens a card built by somebody else's server: Slack, Discord,

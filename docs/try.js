@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // What makes the try page work. Everything here runs in the visitor's browser.
 //
 // Nothing is sent anywhere. The grader is the kit's own module, copied into

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Re-derive every fixture's canonical answer from its own stored bytes.
 //
 // The corpus stores, per shape, the XDR a transaction produced and the answer

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Validation at the boundaries.
 //
 // Three values in this kit travel from a file into something that interprets

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Navigating the canonical decoder's JSON.
 //
 // The decoder renders XDR unions as single-key objects, so reading a value

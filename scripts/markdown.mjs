@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // A small markdown renderer, written out rather than depended on.
 //
 // The published pages link to the guide and the candidate queue. GitHub Pages

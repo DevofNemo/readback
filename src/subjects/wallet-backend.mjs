@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Subject: wallet-backend's indexer, the kit's one real downstream consumer.
 //
 // Every other subject in this kit is a decoder or the shared ingestion layer.

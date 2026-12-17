@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Subject: the Go SDK.
 //
 // A separate program, built from readers/go, decoding the same stored XDR with

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Readback
 """The score, written to the cut rather than laid under it.
 
 film/marks.json carries the frame each act and each click landed on, so the

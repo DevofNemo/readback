@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Each check has to fire on the mistake and stay quiet on the correct version
 // of the same code. The pairs in testdata differ only in the thing being
 // checked, so a check that passes both tests is distinguishing the mistake

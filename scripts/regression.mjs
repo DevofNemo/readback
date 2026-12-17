@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Run one corpus entry against a subject before and after a named fix.
 //
 // Everything else in this kit measures software as it is today. This measures a

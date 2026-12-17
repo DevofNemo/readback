@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Group H: what the operation does not say.
 //
 // The shapes here all have the same structure. The transaction records what

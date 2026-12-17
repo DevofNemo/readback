@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Runs every sighting against every pinned SDK build and prints the matrix.
 //
 // The thing to look for is the diagonal: each defect mishandled on the builds

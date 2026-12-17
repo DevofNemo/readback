@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The sightings are the kit's own evidence that it measures something real.
 // If the diagonal stops holding, either a pinned build moved or a check has
 // drifted, and both are worth failing over.

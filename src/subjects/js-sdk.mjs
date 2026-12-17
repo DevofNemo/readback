@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Subject: the JavaScript SDK.
 //
 // This reads each fixture's stored XDR with @stellar/stellar-sdk and answers

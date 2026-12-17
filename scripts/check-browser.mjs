@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Does the subject that runs in the browser agree with the one that ran here.
 //
 // The try page claims something specific: that it runs the same subject file

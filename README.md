@@ -20,7 +20,7 @@ key, which is the point: a conformance claim nobody can check is a claim nobody 
 | What | Where |
 | --- | --- |
 | The attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
-| The run it holds | result hash `a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f`, written at ledger 6268578, 2026-12-15T20:29:03Z |
+| The run it holds | result hash `a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f`, written at ledger 6298831, 2026-12-17T14:30:09Z |
 | A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer that shape D7 is built from |
 | Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the Stellar Asset Contract `trust()` call behind shape G6 |
 
@@ -574,8 +574,8 @@ on the Stellar testnet, in a contract nobody here controls the clock of:
 |---|---|
 | Contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` |
 | Network | testnet |
-| Transaction | `87becea9f136a18345a39c2085c98f4aff481f78570a24b1f41c6c0fb733b60b` |
-| Ledger | 6268578, closed 2026-12-15T20:29:03Z |
+| Transaction | `a6135478154e8316552ac9ca9426b4a9fa88a16b7cd286d09179cdb0015b6887` |
+| Ledger | 6298831, closed 2026-12-17T14:30:09Z |
 | Result hash | `a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f` |
 
 That ledger close is a timestamp issued by the network, not by this project. It cannot be

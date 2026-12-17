@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Round-trip every stored byte through the canonical Rust implementation.
 //
 // Everything else in this kit argues about what a transaction MEANS. This

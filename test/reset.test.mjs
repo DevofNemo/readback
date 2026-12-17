@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // What the kit does on the morning after a testnet reset.
 //
 // Testnet history is cleared to the genesis ledger a few times a year, and

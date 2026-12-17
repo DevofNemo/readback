@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Correct code where the arm is established by the caller, not by the function
 // doing the read.
 //

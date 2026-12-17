@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Group X: compositions.
 //
 // Each of these puts two shapes that a reader survives separately into one

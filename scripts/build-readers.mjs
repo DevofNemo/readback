@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Builds the readers written in other languages.
 //
 // A missing toolchain skips that reader rather than failing the build. The

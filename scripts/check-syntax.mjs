@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Every JavaScript file in the repository has to parse.
 //
 // The tests cover what the tests import, and this repository ships more than

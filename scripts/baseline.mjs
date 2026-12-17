@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Record what a reader does today, so that a change in it is noticed tomorrow.
 //
 //   node scripts/baseline.mjs write [--subject my-indexer] [--file baseline.json]

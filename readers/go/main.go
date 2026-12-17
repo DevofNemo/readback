@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // A Readback subject written in Go.
 //
 // It reads one fixture on stdin and prints one reply on stdout, so the language

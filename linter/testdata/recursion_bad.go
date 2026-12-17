@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Walks a contract value to whatever depth it happens to have.
 package sample
 

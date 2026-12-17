@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // A guard that protects the wrong arm.
 //
 // The shape is the one the check learned to trust: a loop over mixed ledger

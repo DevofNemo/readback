@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The published text may not claim a shape count the register contradicts.
 //
 // Adding the fifty-second shape left nine files saying fifty-one, in prose, in
@@ -714,4 +716,44 @@ test('the attribution the licence makes a condition is actually in NOTICE', asyn
     String(attestation.ledger), attestation.result_hash]) {
     assert.ok(has(readme, value), `the README provenance no longer names ${value}`);
   }
+});
+
+test('every source file says what it is and under what terms', async () => {
+  // Apache-2.0's own appendix asks for a notice in each file, and the reason
+  // is practical rather than ceremonial: a file copied out of this repository
+  // carries nothing else. The LICENSE and NOTICE sit at the root, and a single
+  // adapter or check lifted into somebody's project arrives with no statement
+  // of what it is or what the terms are. Nothing breaks when a header is
+  // dropped, which is why this is a test and not a convention.
+  const { execFileSync } = await import('node:child_process');
+  const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' })
+    .split('\n').filter(Boolean);
+  // Third-party code, vendored to be served. Stamping this project's copyright
+  // on somebody else's work would be a false claim, and the stronger kind:
+  // wasm_exec.js carries the Go Authors' BSD notice three lines in, and the
+  // SDK bundle is published under its own terms. They keep their own headers
+  // and this list names them so the exemption is a decision on the record
+  // rather than a gap in a pattern.
+  const VENDORED = new Set(['docs/stellar-sdk.min.js', 'docs/wasm_exec.js']);
+  const sources = tracked
+    .filter((f) => /\.(mjs|js|go|py|rs)$/.test(f))
+    .filter((f) => !VENDORED.has(f));
+  for (const f of VENDORED) {
+    assert.ok(tracked.includes(f), `${f} is exempted here but is no longer in the repository`);
+  }
+  assert.ok(sources.length > 100, `expected the source tree, found ${sources.length} files`);
+
+  const missing = [];
+  for (const file of sources) {
+    const head = (await fs.readFile(path.join(root, file), 'utf8')).slice(0, 400);
+    if (!head.includes('SPDX-License-Identifier: Apache-2.0')) missing.push(`${file}: no licence line`);
+    else if (!head.includes('Copyright 2026 Readback')) missing.push(`${file}: no copyright line`);
+    // A shebang has to stay on line one or the file stops being executable,
+    // so the header goes under it, never above.
+    const first = head.split('\n')[0];
+    if (first.startsWith('// SPDX') && head.split('\n')[2]?.startsWith('#!')) {
+      missing.push(`${file}: header pushed the shebang off line one`);
+    }
+  }
+  assert.deepEqual(missing, [], `source files without a licence header:\n  ${missing.join('\n  ')}`);
 });

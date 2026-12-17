@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Subject: the ingestion layer, not the decoder underneath it.
 //
 // The other readers in this repository decode XDR and report what the bytes

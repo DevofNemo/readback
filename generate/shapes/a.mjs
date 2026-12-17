@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Group A: identity and address.
 //
 // Every shape here is about who a transaction says is involved, and every one

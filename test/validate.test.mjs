@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Validation at the boundaries. These values travel into a URL and into
 // subprocess arguments, and the tests exist because nothing in normal use would
 // ever exercise the rejecting path.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Corpus integrity check.
 //
 // This runs in CI and is the thing that stops the corpus from quietly making

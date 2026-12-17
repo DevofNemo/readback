@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Recording a run on the ledger.
 //
 // A conformance claim that lives only on a web page can be edited after the

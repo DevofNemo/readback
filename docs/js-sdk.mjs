@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Subject: the JavaScript SDK.
 //
 // Published copy, written by scripts/build-try.mjs. The only difference from

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // readback-lint: the three ingestion mistakes, looked for in Go source.
 //
 // Usage:

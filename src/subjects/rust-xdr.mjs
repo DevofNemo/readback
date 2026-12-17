@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Subject: the Rust XDR crate.
 //
 // A separate program, built from readers/rust, decoding the same stored XDR

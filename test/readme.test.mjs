@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The README may not promise a command that does not exist, and the release
 // chain may not contain a step the README never mentions.
 //

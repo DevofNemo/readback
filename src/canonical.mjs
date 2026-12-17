@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Ground truth comes from the canonical decoder and from nowhere else.
 //
 // Every expected answer in this kit is derived by handing base64 XDR to the

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Generate the per-change manifest: corpus/manifest.json and docs/manifest.md.
 //
 // The corpus already says which protocol change each shape rests on, and the

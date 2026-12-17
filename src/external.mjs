@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Running a subject that is not written in JavaScript.
 //
 // A reader in another language is a separate program. It receives one fixture

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Cross-check: do the findings hold on the public network?
 //
 // The corpus is testnet, for reasons recorded in cases.json. The obvious

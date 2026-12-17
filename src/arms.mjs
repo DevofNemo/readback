@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Reading the XDR definitions, and counting what is in them.
 //
 // Two scripts need this now: the coverage report, which asks how much of the

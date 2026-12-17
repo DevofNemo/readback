@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Group C: asset identity.
 //
 // An asset is a code and an issuer, and neither half identifies it alone. Most

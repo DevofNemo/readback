@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // A guard whose constant merely contains, or ends with, the arm name.
 //
 // The shape of unvalidated_bad_guard_mismatch.go, with the one difference

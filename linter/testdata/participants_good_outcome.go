@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Modelled on the shape of a real indexer's code, which was corrected upstream
 // before this linter ever saw it. A program that distinguishes a failed
 // transaction from a successful one has engaged with the exact question, since

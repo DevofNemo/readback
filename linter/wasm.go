@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The same checks, in a browser, over code that never leaves it.
 //
 // A linter is only run by somebody who has already decided to install it, and

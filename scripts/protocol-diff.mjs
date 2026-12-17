@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // What a protocol added, and whether this corpus reaches any of it.
 //
 //   node scripts/protocol-diff.mjs [--from v28.0] [--to v30.0] [--verify] [--write]

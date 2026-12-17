@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Capture: turn live transactions into frozen fixtures.
 //
 // For each shape this fetches the raw XDR, decodes it with the canonical

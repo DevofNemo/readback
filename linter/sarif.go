@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The same findings, in the format code scanning reads.
 //
 // A linter that prints to a terminal is run once by whoever installed it. A

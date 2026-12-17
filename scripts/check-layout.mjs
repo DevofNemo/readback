@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Does any published page scroll sideways on a phone.
 //
 // The report did, by 426 pixels, and a screenshot did not show it: the page

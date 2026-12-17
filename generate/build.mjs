@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Building the corpus, rather than only verifying it.
 //
 //   node generate/build.mjs B2            one shape

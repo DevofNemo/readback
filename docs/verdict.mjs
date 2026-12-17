@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The verdict model.
 //
 // Five verdicts, and the distinction between two of them is the whole reason

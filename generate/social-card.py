@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Readback
 """Draw docs/social.png, the image a link preview shows.
 
 Run by hand, not by the build. The card carries nothing that can go stale:

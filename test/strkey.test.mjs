@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The strkey decoder is written out in this repository rather than imported,
 // so it needs tests of its own. The byte order it handles is the one that
 // produced a wrong-looking-but-valid address during development, which is

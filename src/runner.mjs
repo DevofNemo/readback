@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The runner. Loads the frozen corpus, asks each subject each shape's
 // question, and grades the answer against the canonical truth in the fixture.
 //

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Strkey decoding, written out rather than imported.
 //
 // The canonical decoder renders a muxed account as its strkey, so the

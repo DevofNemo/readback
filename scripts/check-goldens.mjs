@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The corpus against stellar-core's own captured LedgerCloseMeta goldens.
 //
 // The RFP's first acceptance check asks for two things: that the corpus

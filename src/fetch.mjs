@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Fetching raw XDR from the network.
 //
 // Two sources, for a reason worth stating. Horizon serves the envelope and the

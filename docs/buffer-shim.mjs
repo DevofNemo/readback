@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Buffer, as much of it as one subject uses, for the browser.
 //
 // The SDK's browser build hands byte fields back as plain Uint8Array rather

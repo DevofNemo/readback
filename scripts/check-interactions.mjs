@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Driving the published pages the way a visitor does.
 //
 // Every test written for the try page passed while two of its buttons did

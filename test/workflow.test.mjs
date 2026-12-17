@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The CI workflow has to be valid YAML with no duplicate keys.
 //
 // A duplicate key is the specific failure this exists for. The workflow gained

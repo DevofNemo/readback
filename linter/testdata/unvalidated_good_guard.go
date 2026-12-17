@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Correct code where a guard clause establishes the arm.
 //
 // This is the other half of how real ingestion filters a mixed stream. A

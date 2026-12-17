@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // One check per shape.
 //
 // A check does two jobs at once. It proves that the captured transaction

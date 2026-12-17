@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The bridge to a reader in another language.
 //
 // The protocol is small on purpose, which puts the weight on this file reading

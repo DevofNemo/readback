@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The public-network cross-check is the kit's answer to "but is this still true
 // on the network that matters". These tests keep that answer honest offline:
 // that every case names a shape the corpus really carries, that a case claims a

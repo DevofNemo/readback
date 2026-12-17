@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Reads an operation body as a payment without ever asking what it is.
 package sample
 

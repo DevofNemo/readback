@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Group E: sponsorship and set-aside balances.
 //
 // Two ideas that both put value somewhere other than where a reader expects to

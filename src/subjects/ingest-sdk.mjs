@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Subject: the ingestion layer the ecosystem's pipelines are built on.
 //
 // Every other subject in this kit decodes XDR and reports what the bytes say.

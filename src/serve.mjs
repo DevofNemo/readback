@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Serving the corpus the way the network would, so an indexer can ingest it.
 //
 //   node src/serve.mjs [--port 8899]

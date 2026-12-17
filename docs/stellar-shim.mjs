@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The SDK, reached the way a browser reaches it.
 //
 // The subject imports '@stellar/stellar-sdk' because that is what it is: under

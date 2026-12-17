@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // What the project says it cannot do.
 //
 // These limits are the part of the page a sceptic reads first, so they are held

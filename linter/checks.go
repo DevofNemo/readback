@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The three ingestion mistakes, as checks over Go source.
 //
 // These are the three the RFP names for a linter of indexer code: trusting

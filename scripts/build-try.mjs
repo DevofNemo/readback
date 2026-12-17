@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // The page where somebody measures their own reader without installing anything.
 //
 // Two things happen on it, and both run in the visitor's browser with no

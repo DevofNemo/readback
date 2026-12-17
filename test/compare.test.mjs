@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // What counts as a regression, and what does not.
 //
 // The comparison decides whether somebody's build goes red, so each rule it

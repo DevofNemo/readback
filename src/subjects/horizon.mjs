@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Subject: the Horizon REST API.
 //
 // This asks each shape's question the way an application developer would: by

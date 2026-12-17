@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Sightings: real, published defects, turned into checks.
 //
 // The corpus asks whether software reads stored ledger bytes correctly. These

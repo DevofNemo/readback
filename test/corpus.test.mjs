@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
 // Tests over the frozen corpus itself. These need no network: the fixtures
 // carry everything, which is the property being asserted.
 
