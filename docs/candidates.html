@@ -414,11 +414,20 @@
   tbody tr:hover td { background: #121620; }
   /* The matrix fills in as the replay passes each cell. Without script every
      cell is already there, so the page is complete whether or not it runs. */
-  html.js .m .v { opacity: .14; transition: opacity .18s linear; }
-  html.js .m .v.lit { opacity: 1; }
+  /* Dimmed only while the replay is actually running. It used to be dimmed
+     from the start, lit one cell at a time by the replay, and the replay only
+     began when the console scrolled into view. The console sits thousands of
+     pixels above the matrix on a phone, so a reader who arrived at the matrix
+     another way, including through this page's own #public link, found a
+     table of 324 cells at 14% opacity: the verdicts barely legible and the
+     not-covered dashes invisible, which reads as missing data rather than as
+     an animation that never started. The table is now readable by default and
+     the animation is what asks for the dimming, not the other way round. */
+  html.js .m.replaying .v { opacity: .14; transition: opacity .18s linear; }
+  html.js .m.replaying .v.lit { opacity: 1; }
   html.js .m .v.hit { background: rgba(169, 150, 245, .22); border-radius: 3px; }
   @media (prefers-reduced-motion: reduce) {
-    html.js .m .v { opacity: 1; }
+    html.js .m.replaying .v { opacity: 1; }
   }
 
   .finding { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
@@ -564,7 +573,7 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &mdash; Next version candidates</span>
-    <span class="wmeta">corpus 0.1.0 · 429113fe</span>
+    <span class="wmeta">corpus 0.1.0 · 00cffbd2</span>
   </div>
   <div class="shell">
 <aside class="side">
@@ -572,7 +581,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 429113fe</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 00cffbd2</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -620,8 +629,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 14:34:41Z</div>
-    <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 21:04:45Z</div>
+    <div class="srow"><i class="dot"></i>fc20b5e5dc4ffa19&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -650,12 +659,7 @@
 <p><strong>Performance.</strong> How fast something reads the ledger is not what this measures.</p>
 <h2>Linter checks for the next version</h2>
 <p>The linter covers the three mistakes the RFP names and nothing else. These were found while reading its output against a real indexer, and are recorded rather than added in a hurry, because a check shipped without measurements behind it is how a linter loses its audience.</p>
-<ul><li><strong>Indexing a decoded sequence with no length test.</strong> <code>entries[0]</code>, <code>[1]</code>, <code>[2]</code> on an</li></ul>
-<p>SCMap that arrived with fewer entries panics before any discriminant check matters. It is the same mistake as reading an arm without testing the discriminant, and the sharpest real example found so far combines both on one line.</p>
-<ul><li><strong>A guard established in a caller.</strong> Most of the residual findings in the</li></ul>
-<p><code>unvalidated-field</code> check are correct code whose guard sits one frame up. Following a call graph would separate them from the rest, and would turn the check from structural into something that needs the code to build.</p>
-<ul><li><strong>Recursion through two functions that call each other.</strong> The depth check sees direct</li></ul>
-<p>self-calls only, so a walk split across <code>walkVal</code> and <code>walkMap</code> passes it unnoticed.</p>
+<ul><li><strong>Indexing a decoded sequence with no length test.</strong> <code>entries[0]</code>, <code>[1]</code>, <code>[2]</code> on an SCMap that arrived with fewer entries panics before any discriminant check matters. It is the same mistake as reading an arm without testing the discriminant, and the sharpest real example found so far combines both on one line.</li><li><strong>A guard established in a caller.</strong> Most of the residual findings in the <code>unvalidated-field</code> check are correct code whose guard sits one frame up. Following a call graph would separate them from the rest, and would turn the check from structural into something that needs the code to build.</li><li><strong>Recursion through two functions that call each other.</strong> The depth check sees direct self-calls only, so a walk split across <code>walkVal</code> and <code>walkMap</code> passes it unnoticed.</li></ul>
 <h2>Arms the last protocol added that nothing here meets</h2>
 <p><code>node scripts/protocol-diff.mjs --from v28.0 --to v30.0</code> reports two union arms added since v28.0, both arms of the <code>StellarValueType</code> union in the ledger header: <code>STELLAR_VALUE_SIGNED_MS</code>, which the corpus now reaches through F6, and <code>STELLAR_VALUE_EMPTY_TX_SET_MS</code>, which nothing here meets. The command says so itself, &quot;the corpus reaches 1 of the 2 reachable arms this protocol added&quot;, and the generated <a href="protocol.html">protocol page</a> marks the first as reached. This entry said both were unreached and was the stale half of a disagreement between two published pages.</p>
 <p>This is worth noticing because F6 already covers the millisecond close time that CAP-88 introduced, and covers it from the header field rather than from these arms. A fixture whose ledger header carries one of them would close the gap, and until one does the coverage number is honest about not reaching them. Neither is a defect in anybody&#39;s software; they are shapes this corpus has not been given.</p>
@@ -673,7 +677,7 @@
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
     <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
-    <span class="chip grow">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span>
+    <span class="chip grow">result fc20b5e5dc4ffa19e044614b476a895ce1ccc798b9ccfca3083348986322d086</span>
   </div>
 </div>
 </div>

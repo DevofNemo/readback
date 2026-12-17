@@ -65,7 +65,7 @@ function describe(shape) {
   $('out-grade').hidden = true;
 }
 
-function readReply() {
+function readReply(shape) {
   const raw = $('answer').value.trim();
   if (!raw) throw new Error('nothing to grade yet');
   let parsed;
@@ -79,9 +79,31 @@ function readReply() {
   if (parsed && typeof parsed === 'object'
     && ('value' in parsed || 'absent' in parsed || 'unsupported' in parsed
       || 'unmeasured' in parsed)) {
-    return parsed;
+    return named(shape, parsed);
   }
-  return { value: parsed };
+  return named(shape, { value: parsed });
+}
+
+/**
+ * Give a bare value the key the shape grades on.
+ *
+ * Grading reads `value[key]` for each key the shape compares, so a scalar
+ * value had no key and read as null for every one of them. Pasting the
+ * correct answer to a single-key shape, which is what the page invites and
+ * what 37 of the 54 shapes are, came back "wrong, severity critical,
+ * disagrees on stroops" with "your software: null" beside it. The page told
+ * people their software returned nothing when it had returned the right
+ * answer, under the most alarming label on the site.
+ *
+ * Only done where it is unambiguous: one key to grade on, and a value that is
+ * not already an object. Anything else is left exactly as pasted.
+ */
+function named(shape, reply) {
+  const keys = shape?.primary ?? [];
+  if (keys.length !== 1) return reply;
+  const v = reply.value;
+  if (v === undefined || (v !== null && typeof v === 'object')) return reply;
+  return { ...reply, value: { [keys[0]]: v } };
 }
 
 const VERDICT_WORD = {
@@ -155,7 +177,7 @@ async function setUpGrading() {
 
   $('grade').addEventListener('click', () => {
     try {
-      showVerdict(current(), readReply());
+      showVerdict(current(), readReply(current()));
     } catch (e) {
       fail(e.message);
     }

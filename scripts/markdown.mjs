@@ -87,6 +87,15 @@ export function renderMarkdown(source) {
 
     if (/^\s*$/.test(line)) { flush(); continue; }
 
+    // An HTML comment. The generators write one above each block they own, to
+    // mark it as generated. It is a note to whoever edits the markdown, not
+    // text for the page, and it used to be rendered as prose.
+    if (/^\s*<!--/.test(line)) {
+      flush();
+      while (i < lines.length && !lines[i].includes('-->')) i += 1;
+      continue;
+    }
+
     const heading = line.match(/^(#{1,6})\s+(.*)$/);
     if (heading) {
       flush();
@@ -110,11 +119,43 @@ export function renderMarkdown(source) {
       continue;
     }
 
+    // A blockquote. The renderer handled neither these nor HTML comments, so
+    // hardening.md's review banner reached the published page as one run-on
+    // paragraph beginning "<!-- generated: review status ... --> > **Not yet
+    // reviewed** > >", with the markers in the middle of sentences. That page
+    // is the one the home page sends indexer maintainers to first.
+    const quoted = line.match(/^\s*>\s?(.*)$/);
+    if (quoted) {
+      flush();
+      const body = [quoted[1]];
+      while (i + 1 < lines.length) {
+        const next = lines[i + 1].match(/^\s*>\s?(.*)$/);
+        if (!next) break;
+        body.push(next[1]);
+        i += 1;
+      }
+      // Blank quoted lines separate paragraphs inside the quote.
+      const paras = body.join('\n').split(/\n\s*\n/)
+        .map((t) => t.trim()).filter(Boolean);
+      out.push(`<blockquote>${paras.map((t) => `<p>${inline(t.replace(/\n/g, ' '))}</p>`).join('')}</blockquote>`);
+      continue;
+    }
+
     const bullet = line.match(/^\s*[-*]\s+(.*)$/);
     if (bullet) {
       flushParagraph();
       if (!list || list.tag !== 'ul') { flushList(); list = { tag: 'ul', items: [] }; }
       list.items.push(bullet[1]);
+      continue;
+    }
+
+    // A wrapped list item continues the item above it. Without this, the
+    // second line of any bullet that wrapped in the source closed the list and
+    // opened a paragraph, so a promise in security.md rendered as a bullet
+    // ending "came from a convenience library instead of the" with an orphan
+    // line "canonical decoder." underneath it.
+    if (list && line.trim() && !line.startsWith('#') && !line.trim().startsWith('|')) {
+      list.items[list.items.length - 1] += ` ${line.trim()}`;
       continue;
     }
     const numbered = line.match(/^\s*\d+\.\s+(.*)$/);

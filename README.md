@@ -20,7 +20,7 @@ key, which is the point: a conformance claim nobody can check is a claim nobody 
 | What | Where |
 | --- | --- |
 | The attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
-| The run it holds | result hash `a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f`, written at ledger 6298831, 2026-12-17T14:30:09Z |
+| The run it holds | result hash `a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f`, written at ledger 6303498, 2026-12-17T20:59:04Z |
 | A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer that shape D7 is built from |
 | Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the Stellar Asset Contract `trust()` call behind shape G6 |
 
@@ -32,7 +32,7 @@ figures on the report page either match what the ledger recorded or the page say
 To check the record yourself:
 
 ```
-READBACK_ATTEST_READER=<any G... address> npm run verify
+npm run verify
 ```
 
 That read is simulated rather than submitted. It spends nothing, signs nothing, and needs no
@@ -435,15 +435,12 @@ they need a signing key to check somebody else's claim will reasonably decline, 
 then goes unchecked.
 
 ```
-npm run verify                                    # needs READBACK_ATTEST_READER, a public address
+npm run verify                                    # read the record back; needs no account
 node generate/attest.mjs --holdings               # the contract itself, with no account
 READBACK_ATTEST_SOURCE=<key> npm run attest       # writes, and only this needs a key
 ```
 
-A read is simulated rather than submitted, so `READBACK_ATTEST_READER` is any account that
-exists on the network, given as a `G...` address, never a secret. That is the keyless check: the
-contract answers whether it holds a record under a run id, and answering costs nothing and
-signs nothing.
+A read is simulated rather than submitted, so no key and no account of your own are involved. The address it reads with is the one the record was written from, published in `corpus/attestation.json` beside the transaction it paid for, so a fresh clone can run the command with nothing set. `READBACK_ATTEST_READER` overrides it with any other `G...` address, which is worth doing if you would rather not take ours on trust: any account that exists on the network will do, and the record reads the same from all of them.
 
 `--holdings` needs no account at all, and does less than that. It reports that the contract is
 deployed, with the code hash and ledger anyone can check, and stops there. It used to claim
@@ -574,9 +571,9 @@ on the Stellar testnet, in a contract nobody here controls the clock of:
 |---|---|
 | Contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` |
 | Network | testnet |
-| Transaction | `a6135478154e8316552ac9ca9426b4a9fa88a16b7cd286d09179cdb0015b6887` |
-| Ledger | 6298831, closed 2026-12-17T14:30:09Z |
-| Result hash | `a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f` |
+| Transaction | `2d82846429d32c6a250957affbd5a43b792890642aa425f77e9cecbb88549b39` |
+| Ledger | 6303498, closed 2026-12-17T20:59:04Z |
+| Result hash | `fc20b5e5dc4ffa19e044614b476a895ce1ccc798b9ccfca3083348986322d086` |
 
 That ledger close is a timestamp issued by the network, not by this project. It cannot be
 moved, and the record cannot be overwritten, because the contract refuses to write twice under

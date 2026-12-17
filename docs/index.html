@@ -414,11 +414,20 @@
   tbody tr:hover td { background: #121620; }
   /* The matrix fills in as the replay passes each cell. Without script every
      cell is already there, so the page is complete whether or not it runs. */
-  html.js .m .v { opacity: .14; transition: opacity .18s linear; }
-  html.js .m .v.lit { opacity: 1; }
+  /* Dimmed only while the replay is actually running. It used to be dimmed
+     from the start, lit one cell at a time by the replay, and the replay only
+     began when the console scrolled into view. The console sits thousands of
+     pixels above the matrix on a phone, so a reader who arrived at the matrix
+     another way, including through this page's own #public link, found a
+     table of 324 cells at 14% opacity: the verdicts barely legible and the
+     not-covered dashes invisible, which reads as missing data rather than as
+     an animation that never started. The table is now readable by default and
+     the animation is what asks for the dimming, not the other way round. */
+  html.js .m.replaying .v { opacity: .14; transition: opacity .18s linear; }
+  html.js .m.replaying .v.lit { opacity: 1; }
   html.js .m .v.hit { background: rgba(169, 150, 245, .22); border-radius: 3px; }
   @media (prefers-reduced-motion: reduce) {
-    html.js .m .v { opacity: 1; }
+    html.js .m.replaying .v { opacity: 1; }
   }
 
   .finding { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
@@ -572,7 +581,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 429113fe</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 00cffbd2</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -620,8 +629,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 14:34:41Z</div>
-    <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 21:04:45Z</div>
+    <div class="srow"><i class="dot"></i>fc20b5e5dc4ffa19&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -637,7 +646,7 @@
 <div class="who">
   <p class="found">
     This run put <b>54</b> of them to <b>6</b> readers.
-    126 answers agreed with the ledger and <b>1</b> did not. Five of the six readers disagreed with it nowhere, which is a finding of its own: being able to say that is the point, and it needs the same evidence as a defect.
+    126 answers agreed with the ledger and <b>1</b> did not. five of the six readers disagreed with it nowhere, which is a finding of its own: being able to say that is the point, and it needs the same evidence as a defect.
   </p>
 
   <p class="found">
@@ -676,7 +685,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-17 14:34:41Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-17 21:04:45Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -808,7 +817,7 @@
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">127</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 8.143s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 9.579s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result fc20b5e5dc4ffa19e044614b476a895ce1ccc798b9ccfca3083348986322d086</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -860,7 +869,7 @@ filmed from the site itself rather than mocked up.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">126 agreed, 0 crashed, 197 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-17 14:34:49Z</span></div>
+       <span class="s">2026-12-17 21:04:55Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1274,7 +1283,7 @@ filmed from the site itself rather than mocked up.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-four exist because somebody built them on purpose.
-  Measured 2026-12-17T14:34:38Z against the public network with
+  Measured 2026-12-17T21:04:43Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1486,8 +1495,8 @@ filmed from the site itself rather than mocked up.</p>
 
 <div class="attest">
   corpus_version &nbsp;&nbsp; <b>0.1.0</b><br>
-  corpus_digest &nbsp;&nbsp;&nbsp; <b>429113fe5ff9165e</b><br>
-  result_hash &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</b><br>
+  corpus_digest &nbsp;&nbsp;&nbsp; <b>00cffbd2d5b359f4</b><br>
+  result_hash &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>fc20b5e5dc4ffa19e044614b476a895ce1ccc798b9ccfca3083348986322d086</b><br>
   derived_by &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)<br>
   <br>
   The result hash covers the verdicts alone, sorted, with no timestamps, so two runs of the same
@@ -1527,12 +1536,12 @@ filmed from the site itself rather than mocked up.</p>
   <br><br>
   <div class="sect"><h2>When each of these was measured</h2>
   <p>
-  the findings against the public network &nbsp; <b>2026-12-17 14:34Z, within the hour</b><br>
-  the published defects reproduced &nbsp; <b>2026-12-17 14:34Z, within the hour</b><br>
-  coverage of the schema &nbsp; <b>2026-12-17 14:34Z, within the hour</b><br>
-  the stored bytes, through both decoders &nbsp; <b>2026-12-17 14:34Z, within the hour</b><br>
+  the findings against the public network &nbsp; <b>2026-12-17 21:04Z, within the hour</b><br>
+  the published defects reproduced &nbsp; <b>2026-12-17 21:04Z, within the hour</b><br>
+  coverage of the schema &nbsp; <b>2026-12-17 21:04Z, within the hour</b><br>
+  the stored bytes, through both decoders &nbsp; <b>2026-12-17 21:04Z, within the hour</b><br>
   defects reproduced before and after their fix &nbsp; <b>2026-12-15, 2 days ago</b><br>
-  stellar-core&#39;s own goldens &nbsp; <b>2026-12-17 14:34Z, within the hour</b>
+  stellar-core&#39;s own goldens &nbsp; <b>2026-12-17 21:04Z, within the hour</b>
   </p>
   <p>Every date above is read from the file that measurement writes, not written here. A kit
   that reports on other people's software has to say how old its own reading is, because a
@@ -1540,11 +1549,11 @@ filmed from the site itself rather than mocked up.</p>
   </div>
 
   recorded on testnet, in contract <b>CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN</b><br>
-  run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>f0d671f75ccd9e76f9c7b68e1da9992a00824cf15b496d14f8b9b5a4eab10b64</b><br>
-  transaction &nbsp;&nbsp;&nbsp; <a class="hash tx" href="https://horizon-testnet.stellar.org/transactions/a6135478154e8316552ac9ca9426b4a9fa88a16b7cd286d09179cdb0015b6887"
+  run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>763ed805c2d9315506d89581a1e9d59d167e29119ec6b425129869d2b45f4ce0</b><br>
+  transaction &nbsp;&nbsp;&nbsp; <a class="hash tx" href="https://horizon-testnet.stellar.org/transactions/2d82846429d32c6a250957affbd5a43b792890642aa425f77e9cecbb88549b39"
     rel="noreferrer noopener" target="_blank"
-    title="open this transaction's record on testnet Horizon">a6135478154e8316552ac9ca9426b4a9fa88a16b7cd286d09179cdb0015b6887</a><br>
-  ledger &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 6298831, 2026-12-17T14:30:09Z<br>
+    title="open this transaction's record on testnet Horizon">2d82846429d32c6a250957affbd5a43b792890642aa425f77e9cecbb88549b39</a><br>
+  ledger &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 6303498, 2026-12-17T20:59:04Z<br>
   <br>
   The contract refuses to overwrite a run id it already holds, so this result hash existed at
   that ledger close and has not been edited since. Reading it back needs no key and no
@@ -1564,7 +1573,7 @@ filmed from the site itself rather than mocked up.</p>
   Written in the open on <a href="https://github.com/DevofNemo/readback">github.com/DevofNemo/readback</a>,
   where the commit history and the workflow runs are the record of when each figure here
   arrived. The run on this page is also recorded on the Stellar testnet, at ledger
-  6298831, which is a timestamp the network issued and nobody
+  6303498, which is a timestamp the network issued and nobody
   here can move. That is what tells an original from a copy.
 </footer>
 
@@ -1575,7 +1584,7 @@ filmed from the site itself rather than mocked up.</p>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
     <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
-    <span class="chip grow">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span>
+    <span class="chip grow">result fc20b5e5dc4ffa19e044614b476a895ce1ccc798b9ccfca3083348986322d086</span>
   </div>
 </div>
 </div>
@@ -1594,6 +1603,9 @@ filmed from the site itself rather than mocked up.</p>
 
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var cells = document.querySelectorAll('.m .v');
+  // The matrix is only dimmed while the replay is running, so the class goes
+  // on when it starts and comes off the moment it ends or is skipped.
+  var matrix = document.querySelector('.m');
   var counts = {};
   ['handled', 'wrong', 'crashed'].forEach(function (k) {
     counts[k] = document.querySelector('[data-count="' + k + '"]');
@@ -1613,6 +1625,7 @@ filmed from the site itself rather than mocked up.</p>
   var timer = null;
 
   function lightAll() {
+    if (matrix) matrix.classList.remove('replaying');
     for (var i = 0; i < cells.length; i++) {
       cells[i].classList.add('lit');
       cells[i].classList.remove('hit');
@@ -1647,6 +1660,7 @@ filmed from the site itself rather than mocked up.</p>
 
   function play() {
     if (timer) clearInterval(timer);
+    if (matrix) matrix.classList.add('replaying');
     show(0);
     tail.forEach(function (el) { el.hidden = true; });
     for (var i = 0; i < cells.length; i++) cells[i].classList.remove('lit', 'hit');

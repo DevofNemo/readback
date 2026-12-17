@@ -414,11 +414,20 @@
   tbody tr:hover td { background: #121620; }
   /* The matrix fills in as the replay passes each cell. Without script every
      cell is already there, so the page is complete whether or not it runs. */
-  html.js .m .v { opacity: .14; transition: opacity .18s linear; }
-  html.js .m .v.lit { opacity: 1; }
+  /* Dimmed only while the replay is actually running. It used to be dimmed
+     from the start, lit one cell at a time by the replay, and the replay only
+     began when the console scrolled into view. The console sits thousands of
+     pixels above the matrix on a phone, so a reader who arrived at the matrix
+     another way, including through this page's own #public link, found a
+     table of 324 cells at 14% opacity: the verdicts barely legible and the
+     not-covered dashes invisible, which reads as missing data rather than as
+     an animation that never started. The table is now readable by default and
+     the animation is what asks for the dimming, not the other way round. */
+  html.js .m.replaying .v { opacity: .14; transition: opacity .18s linear; }
+  html.js .m.replaying .v.lit { opacity: 1; }
   html.js .m .v.hit { background: rgba(169, 150, 245, .22); border-radius: 3px; }
   @media (prefers-reduced-motion: reduce) {
-    html.js .m .v { opacity: 1; }
+    html.js .m.replaying .v { opacity: 1; }
   }
 
   .finding { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
@@ -564,7 +573,7 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &mdash; Indexer hardening guide</span>
-    <span class="wmeta">corpus 0.1.0 · 429113fe</span>
+    <span class="wmeta">corpus 0.1.0 · 00cffbd2</span>
   </div>
   <div class="shell">
 <aside class="side">
@@ -572,7 +581,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 429113fe</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 00cffbd2</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -620,14 +629,14 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 14:34:41Z</div>
-    <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 21:04:45Z</div>
+    <div class="srow"><i class="dot"></i>fc20b5e5dc4ffa19&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
 
 <h1>Indexer hardening guide</h1>
-<p>&lt;!-- generated: review status, by scripts/hardening-check.mjs --&gt; &gt; <strong>Not yet reviewed, and not ready for the Stellar developer documentation.</strong> &gt; &gt; This guide is written to be published on developers.stellar.org, and it should not be &gt; until someone who works on stellar-core or the platform has read it. Nobody has. Every &gt; claim below cites the shape that produced it and every shape has a transaction on the &gt; ledger, so each one is checkable, but checkable is not the same as checked by the people &gt; who maintain the implementation. Treat it as a reading of the corpus, not as guidance &gt; from the protocol team. <code>npm run hardening -- --export</code> refuses to produce a submission &gt; bundle while this notice stands. &lt;!-- end generated --&gt;</p>
+<blockquote><p><strong>Not yet reviewed, and not ready for the Stellar developer documentation.</strong></p><p>This guide is written to be published on developers.stellar.org, and it should not be until someone who works on stellar-core or the platform has read it. Nobody has. Every claim below cites the shape that produced it and every shape has a transaction on the ledger, so each one is checkable, but checkable is not the same as checked by the people who maintain the implementation. Treat it as a reading of the corpus, not as guidance from the protocol team. <code>npm run hardening -- --export</code> refuses to produce a submission bundle while this notice stands.</p></blockquote>
 <p>Everything here came out of running the corpus. Each item names the shape that produced it, so you can reproduce the failure before you fix it:</p>
 <pre><code>git clone https://github.com/DevofNemo/readback &amp;&amp; cd readback
 npm ci &amp;&amp; node src/cli.mjs run --shape H1</code></pre>
@@ -688,9 +697,8 @@ npm ci &amp;&amp; node src/cli.mjs run --shape H1</code></pre>
 <p><strong>Close times are milliseconds now.</strong> Protocol 30 added <code>closeTimeMs</code> to the ledger header. The legacy whole-second field is that value truncated. Ordering transactions within a ledger by the second-resolution field loses the order. <code>F6</code></p>
 <p><strong>One hundred operations is the ceiling, and it is reachable.</strong> Pagination that silently stops short of it drops real operations. <code>F3</code></p>
 <h2>What this guide covers</h2>
-<p>&lt;!-- generated: coverage table, by scripts/hardening-check.mjs --&gt;</p>
 <div class="twrap"><table><thead><tr><th>section</th><th>shapes behind it</th><th>protocol changes</th></tr></thead><tbody><tr><td>Read the result, not just the operation</td><td>F1, H1, D7, G6, H7, H6, D5, H2</td><td>CAP-15, CAP-23, CAP-38, CAP-40, CAP-73, core</td></tr><tr><td>Keep amounts exact</td><td>B1, B5, G3, B3</td><td>SEP-41, core</td></tr><tr><td>Zero and one are values, not absences</td><td>B2, B4</td><td>core</td></tr><tr><td>Identity is not what it looks like</td><td>A3, A1, A2, A5, X1, X3, A6, G2, G5</td><td>CAP-15, CAP-27, CAP-38, CAP-71, CAP-84, Soroban, core</td></tr><tr><td>An asset is a code and an issuer, never a code</td><td>C3, C2, C1, C5, C4</td><td>CAP-38, core</td></tr><tr><td>Balances change without payments</td><td>D2, X2, D3, X4, E3, E4, E5, G4, E1, E2, E6</td><td>CAP-23, CAP-33, CAP-35, CAP-73</td></tr><tr><td>Authorisation is a bitfield, not a boolean</td><td>D1, D4, D6, D5</td><td>CAP-18, CAP-38, core</td></tr><tr><td>The seam between the two worlds</td><td>F7, G1</td><td>SAC, Soroban</td></tr><tr><td>Things that are simply not where you expect</td><td>H5, A4, X3, H3, H4, F4, F5, F8, F2, F6, F3</td><td>CAP-15, CAP-21, CAP-27, CAP-38, CAP-88, core</td></tr></tbody></table></div>
-<p>Generated from <code>corpus/manifest.json</code> at corpus digest <code>429113fe5ff9165e</code>. Every one of the 54 shapes in the corpus is cited by some section above, and every citation names a shape that exists; <code>npm run hardening</code> fails otherwise. &lt;!-- end generated --&gt;</p>
+<p>Generated from <code>corpus/manifest.json</code> at corpus digest <code>00cffbd2d5b359f4</code>. Every one of the 54 shapes in the corpus is cited by some section above, and every citation names a shape that exists; <code>npm run hardening</code> fails otherwise.</p>
 <h2>What this guide does not tell you</h2>
 <p>Nothing here is a vulnerability report. These are places where a reasonable reading of the ledger produces a wrong answer, which is a different thing from a way to steal money. If running the corpus against your own software turns up something that looks exploitable rather than merely wrong, see <a href="security.html">the disclosure policy</a> before publishing it anywhere.</p>
 <p>Nothing here was measured against your indexer either. The corpus is static and the adapter is twenty lines; measuring it is cheaper than reading this page twice. <a href="adapters.html">Measuring your own reader</a> is the whole of what that takes.</p>
@@ -701,7 +709,7 @@ npm ci &amp;&amp; node src/cli.mjs run --shape H1</code></pre>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
     <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
-    <span class="chip grow">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span>
+    <span class="chip grow">result fc20b5e5dc4ffa19e044614b476a895ce1ccc798b9ccfca3083348986322d086</span>
   </div>
 </div>
 </div>

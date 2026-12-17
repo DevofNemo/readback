@@ -1,5 +1,5 @@
 {
-  "corpus_digest": "429113fe5ff9165e",
+  "corpus_digest": "00cffbd2d5b359f4",
   "generated_from": "corpus/caps.json, corpus/shapes.json, corpus/fixtures, out/coverage.json",
   "schema": "schema-xdr, pinned to the release scripts/protocol-diff.mjs verifies",
   "changes": {

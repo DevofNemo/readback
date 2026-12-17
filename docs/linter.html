@@ -414,11 +414,20 @@
   tbody tr:hover td { background: #121620; }
   /* The matrix fills in as the replay passes each cell. Without script every
      cell is already there, so the page is complete whether or not it runs. */
-  html.js .m .v { opacity: .14; transition: opacity .18s linear; }
-  html.js .m .v.lit { opacity: 1; }
+  /* Dimmed only while the replay is actually running. It used to be dimmed
+     from the start, lit one cell at a time by the replay, and the replay only
+     began when the console scrolled into view. The console sits thousands of
+     pixels above the matrix on a phone, so a reader who arrived at the matrix
+     another way, including through this page's own #public link, found a
+     table of 324 cells at 14% opacity: the verdicts barely legible and the
+     not-covered dashes invisible, which reads as missing data rather than as
+     an animation that never started. The table is now readable by default and
+     the animation is what asks for the dimming, not the other way round. */
+  html.js .m.replaying .v { opacity: .14; transition: opacity .18s linear; }
+  html.js .m.replaying .v.lit { opacity: 1; }
   html.js .m .v.hit { background: rgba(169, 150, 245, .22); border-radius: 3px; }
   @media (prefers-reduced-motion: reduce) {
-    html.js .m .v { opacity: 1; }
+    html.js .m.replaying .v { opacity: 1; }
   }
 
   .finding { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
@@ -564,7 +573,7 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &mdash; The linter, and what it got wrong</span>
-    <span class="wmeta">corpus 0.1.0 · 429113fe</span>
+    <span class="wmeta">corpus 0.1.0 · 00cffbd2</span>
   </div>
   <div class="shell">
 <aside class="side">
@@ -572,7 +581,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 429113fe</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · 00cffbd2</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -620,8 +629,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 14:34:41Z</div>
-    <div class="srow"><i class="dot"></i>a995ab5c85d762dd&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 21:04:45Z</div>
+    <div class="srow"><i class="dot"></i>fc20b5e5dc4ffa19&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -648,9 +657,9 @@ beforeAccount := change.Pre.Data.MustAccount()</code></pre>
 <p>The second run flagged two functions in <code>internal/indexer/processors/participants.go</code>, named <code>GetOperationsParticipants</code> and <code>GetOperationParticipants</code>. That looked like the check doing exactly what it is for, on exactly the file where it would matter.</p>
 <p>It was wrong, and the way it was wrong is the useful part.</p>
 <p>Reading the history of that file turned up a commit from 2026-09-25, <code>9538b3c</code>, whose subject is <code>fix(indexer): derive Soroban participants from executed meta, not the auth tree</code>. Its message describes the defect better than any linter could:</p>
-<p>&gt; The declared authorization tree is submitter input. The host never checks entries that no &gt; require_auth call matched, so any address in it can be planted in a victim&#39;s history for a &gt; fraction of a cent.</p>
+<blockquote><p>The declared authorization tree is submitter input. The host never checks entries that no require_auth call matched, so any address in it can be planted in a victim&#39;s history for a fraction of a cent.</p></blockquote>
 <p>and, further down, the other half:</p>
-<p>&gt; A failed transaction changes no state beyond its fee, but operation participants were &gt; still read from the envelope, so a failed payment or RevokeSponsorship attributed any &gt; named account at base-fee cost.</p>
+<blockquote><p>A failed transaction changes no state beyond its fee, but operation participants were still read from the envelope, so a failed payment or RevokeSponsorship attributed any named account at base-fee cost.</p></blockquote>
 <p>So the mistake the RFP names was real in this indexer, was found by its own maintainers, and was fixed three months before this tool existed. The current code carries the reasoning in a comment and attributes only the source and the fee-bump source when a transaction failed. The two findings were against the fix.</p>
 <p>The check now stands down on two signals, both learned from that code. A function that distinguishes a failed transaction from a successful one has engaged with the exact question, because the mistake is attributing what the envelope names whatever the outcome. And a function that enumerates the operations and hands each to another is not the one deciding anything: reading the envelope to find out which operations exist is not optional.</p>
 <p>One detail of that correction is worth keeping. The first attempt watched only for a method call, which is how the real indexer writes its delegation, and so it still flagged a fixture that delegated to a plain function. Go writes the same thing two ways and the check has to know both.</p>
@@ -687,7 +696,7 @@ return amount.String128(entries[0].Val.MustI128()), entries[1].Val.MustB(), entr
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
     <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
-    <span class="chip grow">result a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f</span>
+    <span class="chip grow">result fc20b5e5dc4ffa19e044614b476a895ce1ccc798b9ccfca3083348986322d086</span>
   </div>
 </div>
 </div>

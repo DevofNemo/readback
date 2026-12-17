@@ -19,6 +19,58 @@ const TOOL_VERSION = JSON.parse(
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 
+/**
+ * The corpus identity: a digest over every byte a verdict can rest on.
+ *
+ * The capture timestamp is left out, because no verdict rests on it, so
+ * re-running an unchanged corpus is the same corpus while a re-capture of
+ * different transactions is a different one.
+ *
+ * It used to cover the shape id, the transaction hashes and the answer, and
+ * nothing else. That left the stored XDR outside the identity the ledger
+ * record is built from: replacing a blob with unrelated base64 and setting
+ * the network to mainnet left corpus_digest, result_hash and the attestation
+ * all unchanged, so the hash recorded on chain was never bound to the bytes
+ * it was published as evidence for. Nothing else re-derives a transaction
+ * hash from its envelope either, so the hash beside a verdict is a label
+ * until something checks it; what makes it evidence now is that changing any
+ * of these bytes changes the hash the contract holds.
+ *
+ * Takes the fixtures rather than reading them, so that a test can ask what a
+ * changed corpus would hash to without writing a changed corpus to disk. The
+ * first version of that test mutated a tracked fixture in place, and the test
+ * files run in parallel processes: another check read A1 mid-edit and failed
+ * on ground truth that was true a moment earlier and would be true a moment
+ * later. A killed run would have left the falsified fixture behind.
+ */
+export async function corpusDigest(shapes, fixtures) {
+  const { createHash } = await import('node:crypto');
+  const digest = createHash('sha256');
+  for (const shape of shapes) {
+    const fx = fixtures[shape.id];
+    if (!fx) continue;
+    digest.update(`${shape.id}\n`);
+    digest.update(`${fx.network}\n`);
+    digest.update(`${fx.derived_by}\n`);
+    for (const tx of fx.transactions) {
+      digest.update(`${tx.hash}\n`);
+      digest.update(`${tx.ledger}\n`);
+      // Named in a fixed order rather than JSON.stringify'd, so that a key
+      // reordered by a rewrite is not mistaken for different bytes.
+      for (const key of ['envelope', 'result', 'meta', 'fee_meta']) {
+        digest.update(`${key}:${tx.xdr?.[key] ?? ''}\n`);
+      }
+    }
+    if (fx.ledger_header) {
+      digest.update(`header:${fx.ledger_header.sequence}:${fx.ledger_header.xdr}\n`);
+    }
+    digest.update(`${JSON.stringify(fx.truth.answer)}\n`);
+    digest.update(`gap:${JSON.stringify(fx.truth.gap ?? null)}\n`);
+    digest.update(`evidence:${fx.truth.evidence ?? ''}\n`);
+  }
+  return digest;
+}
+
 export async function loadCorpus() {
   const doc = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
   // Findings this project published and then withdrew. They travel with the
@@ -128,26 +180,16 @@ export async function loadCorpus() {
   } catch { /* the corpus check reports a missing sources file */ }
   const fixtures = {};
   const missing = [];
-  const { createHash } = await import('node:crypto');
-  const digest = createHash('sha256');
 
   for (const shape of doc.shapes) {
     const file = path.join(root, 'corpus', 'fixtures', `${shape.id}.json`);
     try {
-      const raw = await fs.readFile(file, 'utf8');
-      fixtures[shape.id] = JSON.parse(raw);
-      // The corpus identity covers the shape and the transactions it was
-      // captured from, not the capture timestamp, so re-running an unchanged
-      // corpus is the same corpus while a re-capture of different transactions
-      // is a different one.
-      const fx = fixtures[shape.id];
-      digest.update(`${shape.id}\n`);
-      for (const tx of fx.transactions) digest.update(`${tx.hash}\n`);
-      digest.update(`${JSON.stringify(fx.truth.answer)}\n`);
+      fixtures[shape.id] = JSON.parse(await fs.readFile(file, 'utf8'));
     } catch {
       missing.push(shape.id);
     }
   }
+  const digest = await corpusDigest(doc.shapes, fixtures);
 
   return {
     ...doc,

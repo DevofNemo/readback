@@ -127,6 +127,30 @@ export function grade(shape, truth, reply) {
   }
 
   const expected = pick(truth, shape.primary);
+
+  // A key the corpus does not answer cannot grade anybody. pick() fills a
+  // missing key with null, and a null never equals a real answer, so a fixture
+  // with no ground truth graded every reader wrong on it: deleting one
+  // fixture's answer produced five wrong verdicts at critical severity, each
+  // rendered as a finding against somebody else's software with a transaction
+  // link and a reproduction line beside it. docs/adapters.md calls a false
+  // accusation the most serious defect this project can produce, and the only
+  // guard against it ran in a separate script that the measuring commands do
+  // not call.
+  //
+  // This is the kit failing, not the reader, so it is reported the way every
+  // other kit fault is.
+  const ungraded = shape.primary.filter((k) => truth?.[k] === undefined);
+  if (ungraded.length) {
+    return {
+      verdict: 'crashed',
+      severity: 'none',
+      detail: `the corpus has no answer for ${ungraded.join(', ')}, so this shape cannot grade `
+        + 'anybody; re-capture the fixture',
+      adapter_fault: true,
+    };
+  }
+
   const actual = reply.value ?? {};
   const disagreements = shape.primary.filter((k) => !sameValue(expected[k], actual[k]));
 

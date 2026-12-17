@@ -157,9 +157,19 @@ ${(() => {
         return `All ${handled} answers that could be graded agreed with the ledger, which is the `
           + 'result this kit is built to be able to state rather than assume.';
       }
+      // Counted, not written down. This read "Five of the six readers" as a
+      // constant, which was true of the run in front of it and would have
+      // printed the same words for any tally in any size of matrix. In a kit
+      // whose claim is that every published figure is measured, the lead
+      // paragraph was the counterexample.
+      const disagreeing = new Set(result.cells
+        .filter((c) => c.verdict === 'wrong' || c.verdict === 'crashed')
+        .map((c) => c.subject));
+      const clean = subjects.length - disagreeing.size;
       return `${handled} answers agreed with the ledger and <b>${wrong}</b> did not. `
-        + 'Five of the six readers disagreed with it nowhere, which is a finding of its own: '
-        + 'being able to say that is the point, and it needs the same evidence as a defect.';
+        + `${spell(clean)} of the ${spell(subjects.length)} readers disagreed with it nowhere, `
+        + 'which is a finding of its own: being able to say that is the point, and it needs the '
+        + 'same evidence as a defect.';
     })()}
   </p>
 
@@ -309,7 +319,7 @@ ${(() => {
       <div>
         <div class="said">${esc(units)}</div>
         <div class="note"><span class="mark">matches</span> &middot; ${decoders.length}
-          decoder${decoders.length === 1 ? '' : 's'} in ${decoders.length === 1 ? 'one language' : 'three languages'},
+          decoder${decoders.length === 1 ? '' : 's'} in ${`${spell(decoders.length)} language${decoders.length === 1 ? '' : 's'}`},
           ${decoders.length === 1 ? 'it reaches' : 'all reaching'} the amount in the result.</div>
       </div>
     </div>
@@ -996,6 +1006,9 @@ ${shellClose(panelState(result))}
 
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var cells = document.querySelectorAll('.m .v');
+  // The matrix is only dimmed while the replay is running, so the class goes
+  // on when it starts and comes off the moment it ends or is skipped.
+  var matrix = document.querySelector('.m');
   var counts = {};
   ['handled', 'wrong', 'crashed'].forEach(function (k) {
     counts[k] = document.querySelector('[data-count="' + k + '"]');
@@ -1015,6 +1028,7 @@ ${shellClose(panelState(result))}
   var timer = null;
 
   function lightAll() {
+    if (matrix) matrix.classList.remove('replaying');
     for (var i = 0; i < cells.length; i++) {
       cells[i].classList.add('lit');
       cells[i].classList.remove('hit');
@@ -1049,6 +1063,7 @@ ${shellClose(panelState(result))}
 
   function play() {
     if (timer) clearInterval(timer);
+    if (matrix) matrix.classList.add('replaying');
     show(0);
     tail.forEach(function (el) { el.hidden = true; });
     for (var i = 0; i < cells.length; i++) cells[i].classList.remove('lit', 'hit');

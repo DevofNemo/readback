@@ -284,7 +284,7 @@ short of it drops real operations. `F3`
 | The seam between the two worlds | F7, G1 | SAC, Soroban |
 | Things that are simply not where you expect | H5, A4, X3, H3, H4, F4, F5, F8, F2, F6, F3 | CAP-15, CAP-21, CAP-27, CAP-38, CAP-88, core |
 
-Generated from `corpus/manifest.json` at corpus digest `429113fe5ff9165e`.
+Generated from `corpus/manifest.json` at corpus digest `00cffbd2d5b359f4`.
 Every one of the 54 shapes in the corpus is cited by some section above,
 and every citation names a shape that exists; `npm run hardening` fails otherwise.
 <!-- end generated -->

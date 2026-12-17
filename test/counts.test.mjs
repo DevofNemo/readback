@@ -153,12 +153,18 @@ test('the published limits quote the byte check correctly', async () => {
     await fs.readFile(path.join(root, 'corpus', 'limits.json'), 'utf8'),
   );
 
+  let matched = 0;
   const offences = [];
   for (const limit of limits.limits) {
-    // The pattern said "stored blobs"; the limits say "blobs". It matched
-    // nothing, so the loop never ran and this test could not fail. A check
-    // that cannot fail is not a check, and this one guarded the byte count.
-    for (const m of String(limit.detail).matchAll(/(\d+) blobs across (\d+) shapes/g)) {
+    // Third spelling. It said "stored blobs", then "blobs"; the limits say
+    // "all 240 of them across 54 shapes". Each time the pattern matched
+    // nothing, the loop never ran, and the test passed over a figure it was
+    // the only guard on: the published limit could claim 999 blobs across 12
+    // shapes with the whole chain green. Rewriting the needle was the wrong
+    // fix twice, so the assertion below now fails when it matches nothing,
+    // which is the only way a check like this stays honest.
+    for (const m of String(limit.detail).matchAll(/(\d+) of them across (\d+) shapes/g)) {
+      matched += 1;
       if (Number(m[1]) !== record.blobs || Number(m[2]) !== record.shapes) {
         offences.push(`${limit.id} says "${m[0]}" where the check recorded `
           + `${record.blobs} blobs across ${record.shapes} shapes`);
@@ -166,6 +172,12 @@ test('the published limits quote the byte check correctly', async () => {
     }
   }
 
+  // The figure has to be found, not merely not-contradicted. Twice this
+  // assertion passed because the sentence had been reworded out from under
+  // the pattern, and silence read as agreement.
+  assert.ok(matched > 0,
+    'the published limits no longer state the blob count in a form this test can read, '
+    + 'so the only guard on that figure checked nothing');
   assert.deepEqual(offences, [], `stale figures in the published limits:\n  ${offences.join('\n  ')}`);
 });
 

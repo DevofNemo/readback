@@ -5,7 +5,12 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadCorpus, loadSubjects, run, resultHash } from '../src/runner.mjs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadCorpus, loadSubjects, run, resultHash, corpusDigest } from '../src/runner.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const corpus = await loadCorpus();
 
@@ -139,4 +144,49 @@ test('the language decoders agree with each other where they both answer', async
       `${shape} was read differently by ${cells.map((c) => `${c.subject}=${c.verdict}`).join(', ')}`);
   }
   assert.ok(compared > 0, 'no shape was answered by more than one decoder');
+});
+
+test('the corpus identity covers every byte a verdict can rest on', async () => {
+  // The digest feeds the result hash, the result hash is what the Soroban
+  // contract holds, and the page calls that hash evidence that the figures
+  // have not been edited. For that to mean anything the digest has to change
+  // when the corpus does.
+  //
+  // It did not. The digest covered the shape id, the transaction hashes and
+  // the answer, so replacing a stored XDR blob with unrelated base64 and
+  // setting the network to mainnet left the digest, the result hash and the
+  // attestation identical. The hash on chain was never bound to the bytes.
+  //
+  // Every edit below is made to an in-memory copy. The first version of this
+  // test wrote each one to corpus/fixtures/A1.json, and because the test
+  // files run in parallel processes another check read that fixture mid-edit
+  // and failed on ground truth that was true a moment before and after. A
+  // test that falsifies the corpus for other readers is worse than the hole
+  // it guards.
+  const base = await corpusDigest(corpus.shapes, corpus.fixtures);
+
+  const clone = () => JSON.parse(JSON.stringify(corpus.fixtures));
+  const edits = {
+    'a stored XDR blob': (f) => { f.A1.transactions[0].xdr.result = 'AAAAAAAAAGQAAAAAAAAAAQ=='; },
+    'the network it was captured on': (f) => { f.A1.network = 'mainnet'; },
+    'how the answer was derived': (f) => { f.A1.derived_by = 'a pencil'; },
+    'the recorded gap': (f) => { f.A1.truth.gap = { faked: true }; },
+    'the evidence line': (f) => { f.A1.truth.evidence = 'something else'; },
+    'the ledger a transaction closed in': (f) => { f.A1.transactions[0].ledger += 1; },
+    'the answer itself': (f) => { f.A1.truth.answer = { ...f.A1.truth.answer, base_account: 'G' }; },
+  };
+
+  for (const [what, edit] of Object.entries(edits)) {
+    const fixtures = clone();
+    edit(fixtures);
+    const after = await corpusDigest(corpus.shapes, fixtures);
+    assert.notEqual(after.digest('hex'), base.copy().digest('hex'),
+      `changing ${what} left the corpus identity unchanged`);
+  }
+
+  // And the same corpus still hashes the same, so the digest is a function of
+  // the corpus rather than of the order anything ran in.
+  const again = await corpusDigest(corpus.shapes, clone());
+  assert.equal(again.digest('hex'), base.copy().digest('hex'),
+    'an unchanged corpus hashed differently the second time');
 });

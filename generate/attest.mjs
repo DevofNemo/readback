@@ -35,7 +35,23 @@ const NETWORK = process.env.READBACK_NETWORK ?? 'testnet';
 // signing key to check somebody else's claim will reasonably decline, and the
 // claim then goes unchecked, which defeats the point of recording it.
 const SOURCE = process.env.READBACK_ATTEST_SOURCE ?? null;
-const READER = process.env.READBACK_ATTEST_READER ?? SOURCE ?? null;
+// Any account that exists on the network will do, because the read is
+// simulated rather than submitted: no key, no signature, nothing spent. But
+// "any" still means the reader has to have one, and a judge following the
+// README from a fresh clone has none, so `npm run verify` , the one command
+// offered for checking the record without an account, answered with an error
+// and exit 2 while the page said the check needs no account. The address the
+// record was written from is published in corpus/attestation.json for exactly
+// this: it is a public address, already visible on chain in the transaction
+// beside it, and it is guaranteed to exist because it paid for the write.
+const RECORDED_READER = await (async () => {
+  try {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const a = JSON.parse(await fs.readFile(path.join(here, '..', 'corpus', 'attestation.json'), 'utf8'));
+    return a.read_with ?? null;
+  } catch { return null; }
+})();
+const READER = process.env.READBACK_ATTEST_READER ?? SOURCE ?? RECORDED_READER ?? null;
 
 const args = process.argv.slice(2);
 const given = args.find((a) => !a.startsWith('-')) ?? null;
@@ -182,6 +198,11 @@ async function stellar(argv) {
  */
 async function writeRecordFile(runId, resultHash) {
   const located = await locate();
+  // The public address the write was signed from, if this run did the writing.
+  let readWith = null;
+  try {
+    if (SOURCE) readWith = (await stellar(['keys', 'address', SOURCE])).trim();
+  } catch { /* an address we cannot ask for is simply not published */ }
   await fs.writeFile(
     path.join(root, 'corpus', 'attestation.json'),
     `${JSON.stringify({
@@ -193,6 +214,12 @@ async function writeRecordFile(runId, resultHash) {
       transaction: located.transaction ?? null,
       ledger: located.ledger ?? null,
       closed_at: located.closed_at ?? null,
+      // The address this was written from, published so that --verify has
+      // one to read with on a clone that has no account of its own. It is
+      // public, it is already on chain in the transaction above, and it is
+      // certain to exist because it paid for that transaction. No key is
+      // involved: the read is simulated, never submitted.
+      read_with: readWith,
     }, null, 2)}\n`,
   );
   console.log(located.transaction

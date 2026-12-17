@@ -421,11 +421,20 @@ export const STYLE = `<style>
   tbody tr:hover td { background: #121620; }
   /* The matrix fills in as the replay passes each cell. Without script every
      cell is already there, so the page is complete whether or not it runs. */
-  html.js .m .v { opacity: .14; transition: opacity .18s linear; }
-  html.js .m .v.lit { opacity: 1; }
+  /* Dimmed only while the replay is actually running. It used to be dimmed
+     from the start, lit one cell at a time by the replay, and the replay only
+     began when the console scrolled into view. The console sits thousands of
+     pixels above the matrix on a phone, so a reader who arrived at the matrix
+     another way, including through this page's own #public link, found a
+     table of 324 cells at 14% opacity: the verdicts barely legible and the
+     not-covered dashes invisible, which reads as missing data rather than as
+     an animation that never started. The table is now readable by default and
+     the animation is what asks for the dimming, not the other way round. */
+  html.js .m.replaying .v { opacity: .14; transition: opacity .18s linear; }
+  html.js .m.replaying .v.lit { opacity: 1; }
   html.js .m .v.hit { background: rgba(169, 150, 245, .22); border-radius: 3px; }
   @media (prefers-reduced-motion: reduce) {
-    html.js .m .v { opacity: 1; }
+    html.js .m.replaying .v { opacity: 1; }
   }
 
   .finding { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
