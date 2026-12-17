@@ -24,6 +24,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCorpus } from '../src/runner.mjs';
 import { requestFor } from '../src/external.mjs';
+import { sameValue } from '../src/verdict.mjs';
+
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHECKOUT = process.env.READBACK_WALLET_BACKEND ?? path.join(root, '.wallet-backend');
@@ -160,10 +162,16 @@ async function one(id, fixArg) {
 
   console.log('');
   const brokeBefore = before.absent !== undefined || before.unsupported !== undefined
-    || shape.primary.some((k) => String(before.value?.[k]) !== String(fixture.truth.answer[k]));
-  const holdsAfter = before.absent === undefined
-    ? false
-    : shape.primary.every((k) => String(after.value?.[k]) === String(fixture.truth.answer[k]));
+    || shape.primary.some((k) => !sameValue(before.value?.[k], fixture.truth.answer[k]));
+  // This returned false whenever the old build answered with anything at all,
+  // so the only regression it could ever confirm was one where the old build
+  // served nothing. A build that answered with a wrong number, which is the
+  // failure this kit cares about most, could not be separated from its fix:
+  // brokeBefore was true, holdsAfter was forced false, and the script said the
+  // two builds do not differ. Whether the fix holds is a question about the
+  // fix, and has nothing to do with the shape the old failure took.
+  const holdsAfter = shape.primary
+    .every((k) => sameValue(after.value?.[k], fixture.truth.answer[k]));
 
   if (brokeBefore && holdsAfter) {
     console.log(`${id} separates the two builds: the parent of ${fix} answers wrongly and ${fix} `

@@ -11,6 +11,9 @@ import { fileURLToPath } from 'node:url';
 import { renderMarkdown, page } from './markdown.mjs';
 import { panelState } from '../src/shell.mjs';
 
+// Pages that failed to build, reported together and fatal at the end.
+const failures = [];
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const docs = path.join(root, 'docs');
 await fs.mkdir(docs, { recursive: true });
@@ -134,6 +137,13 @@ for (const [file, title] of PAGES) {
     await fs.writeFile(path.join(docs, file.replace(/\.md$/, '.html')), html);
     console.log(`wrote docs/${file.replace(/\.md$/, '.html')}`);
   } catch (e) {
+    // This printed the failure and carried on with exit 0, so a document that
+    // stopped rendering simply stopped being published and the release chain
+    // said nothing. check-layout reads the pages that exist, so a page that
+    // was never written is not a page it finds missing. Every failure is
+    // collected, so one run shows all of them, and the script exits non-zero
+    // at the end.
+    failures.push(`${file}: ${e.message}`);
     console.log(`could not render ${file}: ${e.message}`);
   }
 }
@@ -146,11 +156,25 @@ try {
   const result = await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8');
   await fs.writeFile(path.join(docs, 'result.json'), result);
   console.log('wrote docs/index.html, docs/result.json, docs/.nojekyll');
-} catch {
-  console.log('no report in out/ yet; run `readback report` first to publish one');
+} catch (e) {
+  // The report is a build output and a clean checkout has none, so its
+  // absence is tolerated. Anything else here is a failure: an unreadable or
+  // unwritable report used to print the same reassuring line.
+  if (e.code === 'ENOENT') {
+    console.log('no report in out/ yet; run `readback report` first to publish one');
+  } else {
+    failures.push(`publishing the report: ${e.message}`);
+    console.log(`could not publish the report: ${e.message}`);
+  }
 }
 
 // The try page is built from the same corpus and shares the shell, so it is
 // part of building the docs rather than a separate command somebody has to
 // remember.
 await import('./build-try.mjs');
+
+if (failures.length) {
+  console.log(`\n${failures.length} page${failures.length === 1 ? '' : 's'} did not build:`);
+  for (const f of failures) console.log(`  ${f}`);
+  process.exit(1);
+}

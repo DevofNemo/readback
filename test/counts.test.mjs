@@ -220,20 +220,37 @@ test('the published limits quote the byte check correctly', async () => {
  * rebuild cannot reintroduce it.
  */
 test('published text carries no em dash', async () => {
-  const roots = ['src', 'scripts', 'docs', 'sightings', 'crosscheck', 'generate'];
-  const files = ['README.md'];
-  for (const dir of roots) {
+  // This read the top level of each directory and nothing below it, so the six
+  // subject adapters, the shape builders, the corpus checks and the linter's
+  // own documents were never looked at. An em dash did reach generate/ and was
+  // caught only because it landed in a file that happened to sit at the top.
+  // Walking down costs nothing and is the difference between a guard and the
+  // appearance of one.
+  const roots = ['src', 'scripts', 'docs', 'sightings', 'crosscheck', 'generate',
+    'corpus', 'linter', 'test', 'adapters'];
+  const files = ['README.md', 'NOTICE'];
+  const walk = async (dir) => {
     let entries = [];
-    try { entries = await fs.readdir(path.join(root, dir), { withFileTypes: true }); } catch { continue; }
+    try {
+      entries = await fs.readdir(path.join(root, dir), { withFileTypes: true });
+    } catch { return; }
     for (const e of entries) {
-      if (e.isFile() && /\.(mjs|md|html)$/.test(e.name)) files.push(path.join(dir, e.name));
+      if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
+      const rel = path.join(dir, e.name);
+      if (e.isDirectory()) await walk(rel);
+      else if (/\.(mjs|md|html|go)$/.test(e.name)) files.push(rel);
     }
-  }
+  };
+  for (const dir of roots) await walk(dir);
   const guilty = [];
   for (const f of files) {
     const text = await fs.readFile(path.join(root, f), 'utf8').catch(() => '');
     if (text.includes('\u2014')) guilty.push(f);
   }
+  // The floor guards the walk itself: a change that stops it descending drops
+  // the count sharply, and a test that then passes over fifty files is worse
+  // than no test. The old top-level-only walk reached 73 of the 132 below.
+  assert.ok(files.length > 110, `the walk found only ${files.length} files to check`);
   assert.deepEqual(guilty, [], `em dash in: ${guilty.join(', ')}`);
 });
 

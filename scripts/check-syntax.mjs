@@ -13,6 +13,7 @@
 
 import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -43,8 +44,30 @@ for await (const file of walk(root)) {
     // Modules and scripts are parsed under different rules, and this
     // repository has both: .mjs is always a module, and docs/try.js is one
     // because the page loads it as one.
+    // Both branches of this were the same command, so the distinction the
+    // comment above describes was never made: node --check decides by
+    // extension, and docs/try.js was parsed as a script while the page loads
+    // it as a module. The two differ, and not only in what they allow: `with`
+    // is legal in a script and rejected under module rules, so a construct
+    // that would throw in the browser passed this check.
+    //
+    // A file the page loads as a module is parsed under module rules by going
+    // through stdin, which is where --input-type applies.
     const asModule = file.endsWith('.mjs') || relative.startsWith('docs/');
-    await exec(process.execPath, asModule ? ['--check', file] : ['--check', file]);
+    if (asModule && !file.endsWith('.mjs')) {
+      // node --check takes a path and decides by extension, and execFile has
+      // no stdin to pipe to, so the content is checked through a temporary
+      // file whose extension says module. Errors still name the real path.
+      const tmp = path.join(os.tmpdir(), `readback-syntax-${process.pid}-${checked}.mjs`);
+      try {
+        await fs.writeFile(tmp, await fs.readFile(file, 'utf8'));
+        await exec(process.execPath, ['--check', tmp]);
+      } finally {
+        await fs.rm(tmp, { force: true });
+      }
+    } else {
+      await exec(process.execPath, ['--check', file]);
+    }
     checked += 1;
   } catch (e) {
     bad.push(`${relative}\n    ${String(e.stderr ?? e.message).trim().split('\n')[1] ?? ''}`);

@@ -100,118 +100,138 @@ page.on('pageerror', (e) => crashes.push(`uncaught: ${e.message}`));
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); };
 
-try {
-  // ---- the report ---------------------------------------------------------
-  await page.goto(`${base}/index.html`, { waitUntil: 'load' });
-  await page.waitForTimeout(400);
+// Each section runs inside its own guard. All of this was one try around a
+// hundred lines, so the first interaction that threw, a selector that moved
+// being enough, collapsed every check below it into the single line "the run
+// stopped" and about twenty assertions were reported as neither passing nor
+// failing. A section that cannot run now says so by name, and the sections
+// after it still run.
+const sections = [];
 
-  check(await page.locator('.ways .way').count() === 3,
-    'the report does not offer the three ways in');
+sections.push(['the report', async () => {
+    // ---- the report ---------------------------------------------------------
+    await page.goto(`${base}/index.html`, { waitUntil: 'load' });
+    await page.waitForTimeout(400);
 
-  // The band that tells a reader which of them they are. It was added after a
-  // look at the live page found the tagline clear and the question "what do I
-  // do with this" unanswered, so it is held to the same standard as the rest:
-  // three entries, and every link in them going somewhere.
-  check(await page.locator('.roles .role').count() === 3,
-    'the report does not say who it is for');
-  for (const href of await page.locator('.roles .role a').evaluateAll(
-    (as) => as.map((a) => a.getAttribute('href')),
-  )) {
-    check(Boolean(href) && !href.startsWith('#'),
-      `a link in the roles band goes nowhere: ${href}`);
+    check(await page.locator('.ways .way').count() === 3,
+      'the report does not offer the three ways in');
+
+    // The band that tells a reader which of them they are. It was added after a
+    // look at the live page found the tagline clear and the question "what do I
+    // do with this" unanswered, so it is held to the same standard as the rest:
+    // three entries, and every link in them going somewhere.
+    check(await page.locator('.roles .role').count() === 3,
+      'the report does not say who it is for');
+    for (const href of await page.locator('.roles .role a').evaluateAll(
+      (as) => as.map((a) => a.getAttribute('href')),
+    )) {
+      check(Boolean(href) && !href.startsWith('#'),
+        `a link in the roles band goes nowhere: ${href}`);
+    }
+    check(await page.locator('.m .v').count() > 100, 'the matrix did not render');
+
+    // The replay is the first thing a visitor watches, and it has to end.
+    await page.locator('[data-act="end"]').click();
+    await page.waitForTimeout(300);
+    const unlit = await page.locator('.m .v:not(.lit)').count();
+    check(unlit === 0, `skipping the replay left ${unlit} matrix cells dark`);
+
+    await page.locator('[data-act="replay"]').click();
+    await page.waitForTimeout(500);
+    check(await page.locator('.m .v.lit').count() > 0, 'replay did not light any cell');
+
+    // Every hash on the page should open the record it was measured from.
+    const txLinks = await page.locator('a.hash.tx').count();
+    check(txLinks > 0, 'no transaction hash on the report is a link');
+
+}]);
+
+sections.push(['the try page', async () => {
+    // ---- the try page -------------------------------------------------------
+    await page.goto(`${base}/try.html`, { waitUntil: 'load' });
+    await page.waitForTimeout(400);
+
+    // Grading: a wrong answer, then the ledger's own.
+    await page.locator('#answer').fill('{"subaccount_id":"1"}');
+    await page.locator('button#grade').click();
+    await page.waitForTimeout(200);
+    check(await page.locator('#out-grade').isVisible(), 'the grade button produced nothing');
+    check((await page.locator('#out-grade .v').textContent()).includes('wrong'),
+      'a wrong answer was not graded as wrong');
+
+    const right = await page.evaluate(async () => {
+      const truth = await (await fetch('truth.json')).json();
+      const shape = truth[document.getElementById('shape').value];
+      return JSON.stringify(Object.fromEntries(shape.primary.map((k) => [k, shape.answer[k]])));
+    });
+    await page.locator('#answer').fill(right);
+    await page.locator('button#grade').click();
+    await page.waitForTimeout(200);
+    check((await page.locator('#out-grade .v').textContent()).includes('handled'),
+      "the ledger's own answer was not graded as handled");
+
+    // The two replies that are not values.
+    await page.locator('#absent').click();
+    await page.waitForTimeout(150);
+    check((await page.locator('#out-grade .v').textContent()).includes('wrong'),
+      'an absent field was not graded as wrong');
+    await page.locator('#unsupported').click();
+    await page.waitForTimeout(150);
+    check(!(await page.locator('#out-grade .v').textContent()).includes('wrong'),
+      'no surface for a question was graded as a defect');
+
+    // Bad input says what is wrong rather than failing quietly.
+    await page.locator('#answer').fill('{not json');
+    await page.locator('button#grade').click();
+    await page.waitForTimeout(150);
+    check((await page.locator('#out-grade').textContent()).includes('not JSON'),
+      'invalid JSON did not say so');
+
+    // Changing the shape reloads the question.
+    const before = await page.locator('#asks .q').textContent();
+    await page.locator('#shape').selectOption({ index: 5 });
+    await page.waitForTimeout(200);
+    check(before !== await page.locator('#asks .q').textContent(),
+      'choosing another shape did not change the question');
+
+    // The linter, pressed rather than called.
+    await page.locator('#gosrc').fill('');
+    await page.locator('button#lint').click();
+    await page.waitForTimeout(200);
+    check((await page.locator('#out-lint').textContent()).includes('paste some Go'),
+      'linting nothing did not say so');
+
+    await page.locator('button#lintdemo').click();
+    await page.waitForFunction(() => document.documentElement.dataset.lintRun === 'done',
+      null, { timeout: 120000 });
+    check(await page.evaluate(() => window.readbackLintCount) > 0,
+      'the example produced no findings');
+
+    // The live run.
+    await page.locator('#live').click();
+    await page.waitForFunction(() => document.documentElement.dataset.liveRun === 'done',
+      null, { timeout: 120000 });
+    const verdicts = await page.evaluate(() => window.readbackLiveVerdicts);
+    check(Object.keys(verdicts ?? {}).length > 40,
+      `the run in the page answered ${Object.keys(verdicts ?? {}).length} shapes`);
+
+}]);
+
+sections.push(['keyboard', async () => {
+    // ---- keyboard -----------------------------------------------------------
+    await page.goto(`${base}/corpus.html`, { waitUntil: 'load' });
+    await page.waitForTimeout(200);
+    await page.keyboard.press('Tab');
+    check(await page.evaluate(() => document.activeElement.classList.contains('skip')),
+      'the first thing a keyboard reaches is not the skip link');
+}]);
+
+for (const [name, body] of sections) {
+  try {
+    await body();
+  } catch (e) {
+    failures.push(`${name} could not be checked: ${e.message.split('\n')[0]}`);
   }
-  check(await page.locator('.m .v').count() > 100, 'the matrix did not render');
-
-  // The replay is the first thing a visitor watches, and it has to end.
-  await page.locator('[data-act="end"]').click();
-  await page.waitForTimeout(300);
-  const unlit = await page.locator('.m .v:not(.lit)').count();
-  check(unlit === 0, `skipping the replay left ${unlit} matrix cells dark`);
-
-  await page.locator('[data-act="replay"]').click();
-  await page.waitForTimeout(500);
-  check(await page.locator('.m .v.lit').count() > 0, 'replay did not light any cell');
-
-  // Every hash on the page should open the record it was measured from.
-  const txLinks = await page.locator('a.hash.tx').count();
-  check(txLinks > 0, 'no transaction hash on the report is a link');
-
-  // ---- the try page -------------------------------------------------------
-  await page.goto(`${base}/try.html`, { waitUntil: 'load' });
-  await page.waitForTimeout(400);
-
-  // Grading: a wrong answer, then the ledger's own.
-  await page.locator('#answer').fill('{"subaccount_id":"1"}');
-  await page.locator('button#grade').click();
-  await page.waitForTimeout(200);
-  check(await page.locator('#out-grade').isVisible(), 'the grade button produced nothing');
-  check((await page.locator('#out-grade .v').textContent()).includes('wrong'),
-    'a wrong answer was not graded as wrong');
-
-  const right = await page.evaluate(async () => {
-    const truth = await (await fetch('truth.json')).json();
-    const shape = truth[document.getElementById('shape').value];
-    return JSON.stringify(Object.fromEntries(shape.primary.map((k) => [k, shape.answer[k]])));
-  });
-  await page.locator('#answer').fill(right);
-  await page.locator('button#grade').click();
-  await page.waitForTimeout(200);
-  check((await page.locator('#out-grade .v').textContent()).includes('handled'),
-    "the ledger's own answer was not graded as handled");
-
-  // The two replies that are not values.
-  await page.locator('#absent').click();
-  await page.waitForTimeout(150);
-  check((await page.locator('#out-grade .v').textContent()).includes('wrong'),
-    'an absent field was not graded as wrong');
-  await page.locator('#unsupported').click();
-  await page.waitForTimeout(150);
-  check(!(await page.locator('#out-grade .v').textContent()).includes('wrong'),
-    'no surface for a question was graded as a defect');
-
-  // Bad input says what is wrong rather than failing quietly.
-  await page.locator('#answer').fill('{not json');
-  await page.locator('button#grade').click();
-  await page.waitForTimeout(150);
-  check((await page.locator('#out-grade').textContent()).includes('not JSON'),
-    'invalid JSON did not say so');
-
-  // Changing the shape reloads the question.
-  const before = await page.locator('#asks .q').textContent();
-  await page.locator('#shape').selectOption({ index: 5 });
-  await page.waitForTimeout(200);
-  check(before !== await page.locator('#asks .q').textContent(),
-    'choosing another shape did not change the question');
-
-  // The linter, pressed rather than called.
-  await page.locator('#gosrc').fill('');
-  await page.locator('button#lint').click();
-  await page.waitForTimeout(200);
-  check((await page.locator('#out-lint').textContent()).includes('paste some Go'),
-    'linting nothing did not say so');
-
-  await page.locator('button#lintdemo').click();
-  await page.waitForFunction(() => document.documentElement.dataset.lintRun === 'done',
-    null, { timeout: 120000 });
-  check(await page.evaluate(() => window.readbackLintCount) > 0,
-    'the example produced no findings');
-
-  // The live run.
-  await page.locator('#live').click();
-  await page.waitForFunction(() => document.documentElement.dataset.liveRun === 'done',
-    null, { timeout: 120000 });
-  const verdicts = await page.evaluate(() => window.readbackLiveVerdicts);
-  check(Object.keys(verdicts ?? {}).length > 40,
-    `the run in the page answered ${Object.keys(verdicts ?? {}).length} shapes`);
-
-  // ---- keyboard -----------------------------------------------------------
-  await page.goto(`${base}/corpus.html`, { waitUntil: 'load' });
-  await page.waitForTimeout(200);
-  await page.keyboard.press('Tab');
-  check(await page.evaluate(() => document.activeElement.classList.contains('skip')),
-    'the first thing a keyboard reaches is not the skip link');
-} catch (e) {
-  failures.push(`the run stopped: ${e.message.split('\n')[0]}`);
 }
 
 await browser.close();
