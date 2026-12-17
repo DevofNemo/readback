@@ -238,7 +238,11 @@ if (args.json) {
   console.log('\n--------------------------------------------------');
   console.log(`handled ${t.handled}   wrong ${t.wrong}   crashed ${t.crashed}`
     + `   not covered ${t.undefined}`
-    + (t.unmeasured ? `   not measured ${t.unmeasured}` : ''));
+    + (t.unmeasured ? `   not measured ${t.unmeasured}` : '')
+    // Named, because a crash caused by this kit misreading a reply is not a
+    // reading of anybody's software, and the summary line is where a CI log
+    // gets looked at. The exit code stays 1: something is wrong either way.
+    + (t.adapter_fault ? `   (of which ${t.adapter_fault} this kit's own fault)` : ''));
   console.log(`measured ${t.measured} of ${t.cells} cells`);
   console.log(`result hash ${result.result_hash}`);
 }
@@ -263,8 +267,13 @@ if (args.command === 'report') {
   } catch { /* no cross-check run yet */ }
   const html = buildReport(result, corpus, sightings, crosscheck);
   await fs.writeFile(path.join(outDir, 'index.html'), html);
-  console.log(`\nwrote ${path.join(outDir, 'index.html')}`);
-  console.log(`wrote ${path.join(outDir, 'result.json')}`);
+  // To stderr when the document has gone to stdout, or the document stops
+  // being parseable: --json is documented as printing the result document,
+  // and it printed the document followed by two sentences, so piping it into
+  // anything that reads JSON failed on the first line after the closing brace.
+  const say = args.json ? console.error : console.log;
+  say(`\nwrote ${path.join(outDir, 'index.html')}`);
+  say(`wrote ${path.join(outDir, 'result.json')}`);
 }
 
 // `run` is the test command, so a disagreement makes it fail: that is what CI

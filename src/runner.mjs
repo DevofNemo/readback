@@ -352,6 +352,10 @@ export async function run({ subjects, corpus, shapeIds = null, skipped = [], onR
       wrong: tally.wrong ?? 0,
       undefined: tally.undefined ?? 0,
       unmeasured: tally.unmeasured ?? 0,
+      // Counted separately, and inside crashed as well, so a reader of the
+      // document can tell a reader that fell over from a reply this kit could
+      // not parse. The report had to recount the cells to find this out.
+      adapter_fault: cells.filter((c) => c.adapter_fault).length,
       measured: cells.filter(isMeasurement).length,
       cells: cells.length,
     },
@@ -361,7 +365,11 @@ export async function run({ subjects, corpus, shapeIds = null, skipped = [], onR
 
 /** A cell that actually put a question to the subject and got an answer. */
 function isMeasurement(cell) {
-  return cell.verdict !== 'undefined' && cell.verdict !== 'unmeasured';
+  // An adapter fault is this kit failing to understand a reply, not a reading
+  // of anybody's software. src/verdict.mjs says such a reply "has told us
+  // nothing"; the tally counted it as a measurement anyway, so a bug here
+  // inflated the measured figure and put a crash under the subject's name.
+  return cell.verdict !== 'undefined' && cell.verdict !== 'unmeasured' && !cell.adapter_fault;
 }
 
 /**

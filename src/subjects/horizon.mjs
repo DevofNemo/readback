@@ -676,9 +676,15 @@ const answers = {
     }
     // The route is not on the operation record, so ask the trades endpoint
     // before concluding that it is not served at all.
-    const trades = await fetch(`${api.base}/operations/${numericId(op.id, 'operation id')}/trades`)
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null);
+    // Through getJson, so a refusal is a refusal. This used to be a bare
+    // fetch that turned every failure into "no records", which bypassed the
+    // Unmeasurable machinery and the 429 case entirely: ask too fast, get
+    // told to slow down, and the kit concluded that the route "is not served
+    // anywhere" and published that as a finding against Horizon. That is the
+    // sentence the withdrawal of F-004 was written about, a claim about
+    // everywhere made from a sample, and the adapter could still make it when
+    // one of the two places refused our request for our own reasons.
+    const trades = await getJson(`${api.base}/operations/${numericId(op.id, 'operation id')}/trades`);
     const records = trades?._embedded?.records ?? [];
     if (records.length) {
       const route = records.map((tr) => (

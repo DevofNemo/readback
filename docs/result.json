@@ -3,12 +3,12 @@
   "tool_version": "0.1.0",
   "corpus_version": "0.1.0",
   "corpus_digest": "00cffbd2d5b359f4",
-  "adapters": "ae7ba536699f4f1b",
+  "adapters": "0c75a180f72d7552",
   "shape_count": 54,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-17T21:36:56.421Z",
-  "finished": "2026-12-17T21:37:05.097Z",
+  "started": "2026-12-17T21:45:06.357Z",
+  "finished": "2026-12-17T21:45:13.878Z",
   "subjects": [
     {
       "id": "go-sdk",
@@ -62,6 +62,7 @@
     "wrong": 1,
     "undefined": 197,
     "unmeasured": 0,
+    "adapter_fault": 0,
     "measured": 127,
     "cells": 324
   },

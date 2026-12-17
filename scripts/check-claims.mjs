@@ -158,7 +158,11 @@ const GATED_ON_RESULTS = FACTS_DECLARED - FACTS.length;
 
 // ---- where to look ----------------------------------------------------------
 
-const SURFACES = ['README.md', 'SECURITY.md', 'linter/MEASURED.md'];
+// submission.md is untracked on purpose, and it carries every headline figure
+// this project publishes, which is exactly why it is checked: it is the text
+// that goes to a judge, and nothing was reading it. Skipped without complaint
+// when it is not there, since a clone will not have it.
+const SURFACES = ['README.md', 'SECURITY.md', 'linter/MEASURED.md', 'submission.md'];
 for (const dir of ['docs']) {
   for (const f of await fs.readdir(path.join(root, dir))) {
     if (/\.(md|html)$/.test(f)) SURFACES.push(path.join(dir, f));

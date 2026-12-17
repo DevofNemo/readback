@@ -34,7 +34,7 @@ Withdrawing four of five findings is the result, not an embarrassment hidden beh
 
 **Regression harness.** Two real wallet-backend defects are reproduced on the commit before their fix and shown to pass on the fix itself: `stellar/wallet-backend#716` and `#729` through shape D7, `#731` through shape G6. The same adapter is built against both revisions and fed the same bytes, so the defect is shown rather than described.
 
-**A static linter.** A Go source checker for the pattern behind most of these defects: reading a union arm without testing its discriminant. It follows call sites and guard clauses, because most of what it first reported was correct code whose guard it could not see. 136 findings on its first run, then 130, 29, 27, 18, and 10 on wallet-backend's 220 Go files. Every correction is documented with what it got wrong.
+**A static linter.** A Go source checker for the pattern behind most of these defects: reading a union arm without testing its discriminant. It follows call sites and guard clauses, because most of what it first reported was correct code whose guard it could not see. 136 findings on its first run, then 130, 29, 27, 18, 10, and 11 across wallet-backend's 219 Go files at the revision this project pins. Every correction is documented with what it got wrong, including the seventh, where three of the rules turned out to be going silent on the cases they were written for.
 
 **Coverage against the schema.** 226 of 493 ledger-reachable union arms, 70 of 87 unions, computed from the schema rather than asserted.
 

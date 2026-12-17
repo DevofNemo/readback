@@ -125,7 +125,8 @@ ${(() => {
   const elapsed = ((new Date(result.finished) - new Date(result.started)) / 1000).toFixed(3);
   const summary = `<div class="l sys"><span class="ix"></span><span class="su"></span>`
     + `<span class="ms">${result.shape_count} shapes &times; ${result.subjects.length} subjects`
-    + ` &middot; ${entries.length} measured in ${elapsed}s</span><span class="vd"></span></div>`
+    + ` &middot; ${entries.filter((e) => e.v !== 'unmeasured').length} measured in ${elapsed}s`
+    + `</span><span class="vd"></span></div>`
     + `<div class="l sys done"><span class="ix"></span><span class="su"></span>`
     + `<span class="ms">handled ${t.handled} &middot; wrong ${t.wrong} &middot; crashed ${t.crashed}`
     + ` &middot; not covered ${t.undefined}</span><span class="vd"></span></div>`
@@ -355,10 +356,14 @@ ${!pipeline.length ? '' : `<p>
   derives this merge as a transfer and puts the amount in it. So the figure was never
   unavailable, and this is not a reading of ours against theirs. It is one of their surfaces
   against another.
-</p>`}
-
-<h2>Where to start</h2>`;
+</p>`}`;
 })()}
+
+${/* Outside the block above. The heading used to be the last line of a
+     template that returns an empty string when H1 has no wrong cell, so when
+     F-001 was withdrawn the heading vanished and the two paragraphs that
+     belong under it were left on the page with nothing above them. A heading
+     is not part of the story it introduces. */ ''}<h2>Where to start</h2>
 <p>
   If you maintain something that reads the Stellar ledger, there are two ways in and they lead
   to different places.
@@ -1046,14 +1051,24 @@ ${shellClose(panelState(result))}
 
   function setCounts(n) {
     var tallied = { handled: 0, wrong: 0, crashed: 0 };
-    for (var i = 0; i < n; i++) if (tallied[rows[i].v] !== undefined) tallied[rows[i].v]++;
+    // A cell nothing could be asked about is not a measurement. The runner
+    // says so in its own comment, and the replay counted them anyway: after a
+    // testnet reset it would have moved the sidebar from 89/324 to 140/324
+    // the moment the animation ran, inflating the page by the whole of the
+    // Horizon column, with the static figure and the scripted one disagreeing
+    // on the same screen.
+    var measured = 0;
+    for (var i = 0; i < n; i++) {
+      if (tallied[rows[i].v] !== undefined) tallied[rows[i].v]++;
+      if (rows[i].v !== 'unmeasured') measured++;
+    }
     Object.keys(counts).forEach(function (k) {
       if (counts[k]) counts[k].textContent = tallied[k];
     });
-    if (meters.measured) meters.measured.style.width = (n / totalCells * 100) + '%';
-    if (labels.measured) labels.measured.textContent = n + '/' + totalCells;
-    if (meters.agreed) meters.agreed.style.width = (n ? tallied.handled / n * 100 : 0) + '%';
-    if (labels.agreed) labels.agreed.textContent = tallied.handled + '/' + n;
+    if (meters.measured) meters.measured.style.width = (measured / totalCells * 100) + '%';
+    if (labels.measured) labels.measured.textContent = measured + '/' + totalCells;
+    if (meters.agreed) meters.agreed.style.width = (measured ? tallied.handled / measured * 100 : 0) + '%';
+    if (labels.agreed) labels.agreed.textContent = tallied.handled + '/' + measured;
   }
 
   function finish() {
