@@ -119,6 +119,8 @@ export const STYLE = `<style>
     font-weight: 600; padding: .5rem .9rem; border-radius: 0 0 var(--r) 0; text-decoration: none;
   }
   .skip:focus { left: 0; }
+  /* The second one sits below the first so both are readable when focused. */
+  .skip + .skip:focus { top: 2.6rem; }
   /* Said to a screen reader, drawn for nobody. A table of 324 cells needs a
      sentence saying what it is before the first cell makes any sense.
      It said 255 until today, the product of a corpus and a reader set that
@@ -785,7 +787,7 @@ function sidebar(current, st) {
   }).join('\n');
 
   if (!st) {
-    return `<aside class="side">
+    return `<aside class="side" id="sitenav" tabindex="-1">
   <div class="sgroup">
     <div class="slabel">node</div>
     <div class="srow"><i class="dot"></i> no run loaded</div>
@@ -812,7 +814,7 @@ ${pages}
       + `<b>${esc(s.id)}</b><span class="shint">${esc(how)}</span></div>`;
   }).join('\n');
 
-  return `<aside class="side">
+  return `<aside class="side" id="sitenav" tabindex="-1">
   <div class="sgroup">
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>${esc(st.network)}</b></div>
@@ -846,7 +848,14 @@ ${pages}
 
 /** Everything above the page's own content. */
 export function shellOpen({ title, window: win, meta = '', current = '', state = null }) {
+  // Two skip links, not one. On a narrow screen the panel moves below the
+  // pane so it does not fill the first screen, which is the right visual call,
+  // but nothing was done about what it costs a keyboard: measured on a phone
+  // viewport, the second tab stop sat 43,322px down the document, so reaching
+  // the navigation meant tabbing past the entire report. The visual order is
+  // unchanged and the navigation is now the second thing a keyboard reaches.
   return `<a class="skip" href="#content">Skip to the page</a>
+<a class="skip" href="#sitenav">Skip to the navigation</a>
 <div class="desk">
 <div class="win">
   <div class="titlebar">

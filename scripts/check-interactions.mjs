@@ -224,6 +224,37 @@ sections.push(['keyboard', async () => {
     await page.keyboard.press('Tab');
     check(await page.evaluate(() => document.activeElement.classList.contains('skip')),
       'the first thing a keyboard reaches is not the skip link');
+
+    // At phone width the panel moves below the pane, so without a second skip
+    // link the next tab stop was 43,322px down the document and reaching the
+    // navigation meant tabbing past the whole report. Checked at that width,
+    // because at desktop width the panel is beside the pane and the defect
+    // does not appear.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${base}/index.html`, { waitUntil: 'load' });
+    await page.waitForTimeout(600);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    const second = await page.evaluate(() => ({
+      skip: document.activeElement.classList.contains('skip'),
+      href: document.activeElement.getAttribute('href'),
+    }));
+    check(second.skip && second.href === '#sitenav',
+      `the second thing a keyboard reaches is not the navigation skip link (${second.href})`);
+
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    check(await page.evaluate(() => document.activeElement.id === 'sitenav'),
+      'the navigation skip link does not move focus to the navigation');
+
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(200);
+    const onScreen = await page.evaluate(() => {
+      const r = document.activeElement.getBoundingClientRect();
+      return Math.round(r.top);
+    });
+    check(onScreen >= 0 && onScreen < 844,
+      `after the navigation skip link the next stop is ${onScreen}px from the top of the screen`);
 }]);
 
 for (const [name, body] of sections) {

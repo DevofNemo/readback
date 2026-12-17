@@ -194,7 +194,7 @@ ${head({
 })}
 ${shellOpen({
   title: 'Try it',
-  window: '<b>readback</b> &mdash; try it',
+  window: '<b>readback</b> &middot; try it',
   meta: runState ? `corpus ${esc(runState.corpus)}` : '',
   current: 'try.html',
   state: runState,
@@ -247,7 +247,7 @@ ${shellOpen({
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run --subject js-sdk &mdash; in this browser, over the frozen corpus</span>
+    <span class="tt">$ readback run --subject js-sdk &middot; in this browser, over the frozen corpus</span>
     <button class="btn" type="button" id="live">&#9654; run it here</button>
   </div>
   <div class="out" id="live-out" role="log" aria-label="the JavaScript subject, running here">

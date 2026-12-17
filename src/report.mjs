@@ -135,7 +135,10 @@ ${(() => {
 
   return `${shellOpen({
     title: 'Readback',
-    window: `<b>readback</b> &mdash; conformance run &mdash; ${esc(result.network)}`,
+    // Published as an em dash, which this project does not use, and the
+    // guard that forbids them only looked for the literal character and never
+    // the HTML entity, so three of them sat on the front page.
+    window: `<b>readback</b> &middot; conformance run &middot; ${esc(result.network)}`,
     meta: `corpus ${esc(result.corpus_version)}`,
     current: 'index.html',
     state: st,
@@ -209,7 +212,7 @@ ${(() => {
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of ${esc(st.started)}, nothing is fetched now</span>
+    <span class="tt">$ readback run &middot; replaying the run of ${esc(st.started)}, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>

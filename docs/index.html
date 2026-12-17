@@ -112,6 +112,8 @@
     font-weight: 600; padding: .5rem .9rem; border-radius: 0 0 var(--r) 0; text-decoration: none;
   }
   .skip:focus { left: 0; }
+  /* The second one sits below the first so both are readable when focused. */
+  .skip + .skip:focus { top: 2.6rem; }
   /* Said to a screen reader, drawn for nobody. A table of 324 cells needs a
      sentence saying what it is before the first cell makes any sense.
      It said 255 until today, the product of a corpus and a reader set that
@@ -600,15 +602,16 @@
 </style>
 <script>document.documentElement.className = 'js';</script>
 <a class="skip" href="#content">Skip to the page</a>
+<a class="skip" href="#sitenav">Skip to the navigation</a>
 <div class="desk">
 <div class="win">
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
-    <span class="wtitle"><b>readback</b> &mdash; conformance run &mdash; testnet</span>
+    <span class="wtitle"><b>readback</b> &middot; conformance run &middot; testnet</span>
     <span class="wmeta">corpus 0.1.0</span>
   </div>
   <div class="shell">
-<aside class="side">
+<aside class="side" id="sitenav" tabindex="-1">
   <div class="sgroup">
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
@@ -661,7 +664,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 22:43:15Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 22:51:37Z</div>
     <div class="srow"><i class="dot"></i>49c2e36d37d7a134&hellip;</div>
   </div>
 </aside>
@@ -717,7 +720,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &mdash; replaying the run of 2026-12-17 22:43:15Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &middot; replaying the run of 2026-12-17 22:51:37Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -849,7 +852,7 @@
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">127</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 7.815s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result 49c2e36d37d7a13423c22dbe60d7dcead8a7947feb194d1c3db4886e5953b98d</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 7.677s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result 49c2e36d37d7a13423c22dbe60d7dcead8a7947feb194d1c3db4886e5953b98d</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -901,7 +904,7 @@ filmed from the site itself rather than mocked up.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">126 agreed, 0 crashed, 197 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-17 22:43:23Z</span></div>
+       <span class="s">2026-12-17 22:51:45Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1325,7 +1328,7 @@ filmed from the site itself rather than mocked up.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-four exist because somebody built them on purpose.
-  Measured 2026-12-17T22:43:13Z against the public network with
+  Measured 2026-12-17T22:51:35Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1578,12 +1581,12 @@ filmed from the site itself rather than mocked up.</p>
   <br><br>
   <div class="sect"><h2>When each of these was measured</h2>
   <p>
-  the findings against the public network &nbsp; <b>2026-12-17 22:43Z, within the hour</b><br>
-  the published defects reproduced &nbsp; <b>2026-12-17 22:43Z, within the hour</b><br>
-  coverage of the schema &nbsp; <b>2026-12-17 22:43Z, within the hour</b><br>
-  the stored bytes, through both decoders &nbsp; <b>2026-12-17 22:43Z, within the hour</b><br>
+  the findings against the public network &nbsp; <b>2026-12-17 22:51Z, within the hour</b><br>
+  the published defects reproduced &nbsp; <b>2026-12-17 22:51Z, within the hour</b><br>
+  coverage of the schema &nbsp; <b>2026-12-17 22:51Z, within the hour</b><br>
+  the stored bytes, through both decoders &nbsp; <b>2026-12-17 22:51Z, within the hour</b><br>
   defects reproduced before and after their fix &nbsp; <b>2026-12-15, 3 days ago</b><br>
-  stellar-core&#39;s own goldens &nbsp; <b>2026-12-17 22:38Z, within the hour</b>
+  stellar-core&#39;s own goldens &nbsp; <b>2026-12-17 22:43Z, within the hour</b>
   </p>
   <p>Every date above is read from the file that measurement writes, not written here. A kit
   that reports on other people's software has to say how old its own reading is, because a

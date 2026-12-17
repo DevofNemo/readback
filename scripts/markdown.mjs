@@ -181,7 +181,7 @@ export function page(title, bodyHtml, { current = "", state = null } = {}) {
 ${head({ title, description: page?.description ?? '', href: current })}
 ${shellOpen({
     title,
-    window: `<b>readback</b> &mdash; ${esc(title.replace(/ - Readback$/, ""))}`,
+    window: `<b>readback</b> &middot; ${esc(title.replace(/ - Readback$/, ""))}`,
     meta: state ? `corpus ${esc(state.corpus)}` : "",
     current,
     state,

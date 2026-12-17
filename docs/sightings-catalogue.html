@@ -112,6 +112,8 @@
     font-weight: 600; padding: .5rem .9rem; border-radius: 0 0 var(--r) 0; text-decoration: none;
   }
   .skip:focus { left: 0; }
+  /* The second one sits below the first so both are readable when focused. */
+  .skip + .skip:focus { top: 2.6rem; }
   /* Said to a screen reader, drawn for nobody. A table of 324 cells needs a
      sentence saying what it is before the first cell makes any sense.
      It said 255 until today, the product of a corpus and a reader set that
@@ -600,15 +602,16 @@
 </style>
 <script>document.documentElement.className = 'js';</script>
 <a class="skip" href="#content">Skip to the page</a>
+<a class="skip" href="#sitenav">Skip to the navigation</a>
 <div class="desk">
 <div class="win">
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
-    <span class="wtitle"><b>readback</b> &mdash; The eighteen sightings the RFP names</span>
+    <span class="wtitle"><b>readback</b> &middot; The eighteen sightings the RFP names</span>
     <span class="wmeta">corpus 0.1.0 · c6e60c04</span>
   </div>
   <div class="shell">
-<aside class="side">
+<aside class="side" id="sitenav" tabindex="-1">
   <div class="sgroup">
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
@@ -661,7 +664,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-17 22:43:15Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-17 22:51:37Z</div>
     <div class="srow"><i class="dot"></i>49c2e36d37d7a134&hellip;</div>
   </div>
 </aside>
