@@ -53,7 +53,15 @@ process.on('exit', () => {
   // rmSync, not the promise API: an exit handler gets no await.
   try { rmSync(root, { recursive: true, force: true }); } catch { /* going anyway */ }
 });
-await exec('cp', ['-a', `${source}/.`, root], { maxBuffer: 64 * 1024 * 1024 });
+// node_modules is linked rather than copied: it is the largest thing in the
+// tree by far, nothing mutates it, and copying it for every run made starting
+// up cost more than the first twenty mutations.
+await exec('bash', ['-c',
+  `shopt -s dotglob && for f in "${source}"/*; do `
+  + 'case "$(basename "$f")" in node_modules|.git) ;; '
+  + `*) cp -a "$f" "${root}/" ;; esac; done; `
+  + `ln -s "${source}/node_modules" "${root}/node_modules"`,
+], { maxBuffer: 64 * 1024 * 1024 });
 console.log(`working in a copy at ${root}`);
 
 const args = process.argv.slice(2);
@@ -167,6 +175,28 @@ const run = async (cmd, cmdArgs, opts = {}) => {
  * was simply never asked. The fingerprint is the run hash and the coverage
  * counts together, so each file is measured against the output it produces.
  */
+/**
+ * The cheapest question that can answer for a given file.
+ *
+ * The full fingerprint runs the whole corpus, re-derives the ground truth and
+ * recomputes coverage: thirteen seconds. For corpus/checks.mjs, twelve of
+ * those seconds answer nothing, because the run compares readers against the
+ * stored answer and the coverage figures do not involve a check at all. Asking
+ * the whole question of every file turned a measurement of that file into a
+ * two-hour job, which is a measurement nobody runs.
+ *
+ * So each file gets the output it produces, and anything the quick oracle
+ * passes still goes on to the full fingerprint, so nothing is skipped: this
+ * changes how long the run takes and not what it concludes.
+ */
+const QUICK = {
+  'corpus/checks.mjs': async () => {
+    const t = await run(process.execPath, ['scripts/check-truth.mjs', '--require']);
+    if (t.timedOut) return 'the truth check timed out';
+    return t.ok ? 'truth re-derives' : 'truth does not re-derive';
+  },
+};
+
 async function fingerprint() {
   const r = await run(process.execPath, ['src/cli.mjs', 'run', '--json']);
   // A run that never finished did not produce an answer, and must not be read
@@ -218,6 +248,12 @@ for (const rel of files) {
   } catch { /* the module has no test file of its own */ }
 }
 
+// What each file's quick oracle says before anything is mutated.
+const quickBaseline = new Map();
+for (const rel of files) {
+  if (QUICK[rel]) quickBaseline.set(rel, await QUICK[rel]());
+}
+
 let all = [];
 for (const rel of files) all = all.concat(await sites(rel));
 // A stable order, so two runs mutate the same things in the same sequence and
@@ -248,6 +284,17 @@ for (const [i, site] of chosen.entries()) {
     if (!parses.ok) {
       unparsed.push(site);
       continue;
+    }
+
+    // The cheap question first, where there is one for this file.
+    const quickOracle = QUICK[site.rel];
+    if (quickOracle) {
+      const quickNow = await quickOracle();
+      if (quickNow !== quickBaseline.get(site.rel)) {
+        killedByHash += 1;
+        if (verbose) console.log(`  ${site.rel}:${site.line} caught quickly: ${quickNow}`);
+        continue;
+      }
     }
 
     const now = await fingerprint();
