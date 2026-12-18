@@ -677,7 +677,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-18 15:49:11Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-18 16:05:50Z</div>
     <div class="srow"><i class="dot"></i>f7bd0cd4592c046d&hellip;</div>
   </div>
 </aside>
@@ -732,7 +732,13 @@
 <p>That is a real gap and it is answered separately, by <code>scripts/check-guards.mjs</code>, which runs on every release. For each of sixteen checks it plants the defect that check exists to catch, asserts the check fails, restores the file, and verifies the restore before going on. Every defect is one this repository has actually had or one its own documentation calls impossible. It exists because two checks had in fact stopped checking, and a check that has stopped looks exactly like a check with nothing to complain about: both print a reassuring line and exit 0.</p>
 <p>What remains unanswered after both is narrower and worth naming: a change that weakens a check without stopping it from firing on its canonical defect would pass the guard suite, and mutating the check cannot be measured against itself. The guard suite narrows this by planting defects of different kinds across sixteen checks rather than one defect each, and nothing here closes it.</p>
 <h2>How to repeat it</h2>
-<p>npm run mutate                               the measuring core node scripts/mutate.mjs                      the same thing node scripts/mutate.mjs src/verdict.mjs      one file node scripts/mutate.mjs --quick              the hash stage only, no suite node scripts/mutate.mjs --limit 20           stop after twenty mutations node scripts/mutate.mjs --line 57            only the mutations on one line node scripts/mutate.mjs --verbose            print each fingerprint as it goes</p>
+<pre><code>npm run mutate                               the measuring core
+node scripts/mutate.mjs                      the same thing
+node scripts/mutate.mjs src/verdict.mjs      one file
+node scripts/mutate.mjs --quick              the hash stage only, no suite
+node scripts/mutate.mjs --limit 20           stop after twenty mutations
+node scripts/mutate.mjs --line 57            only the mutations on one line
+node scripts/mutate.mjs --verbose            print each fingerprint as it goes</code></pre>
 <p>The copy it works in is removed when it exits. The repository is compared against what it held at the start, and the script fails rather than reports if anything in it changed.</p>
     </main>
   </div>

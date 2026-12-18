@@ -677,7 +677,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-18 15:49:11Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-18 16:05:50Z</div>
     <div class="srow"><i class="dot"></i>f7bd0cd4592c046d&hellip;</div>
   </div>
 </aside>
@@ -691,441 +691,441 @@
 <h3>A1. Payment to a muxed account</h3>
 <p><em>CAP-27</em></p>
 <p><strong>Asks.</strong> Which subaccount number does this payment name?</p>
-<p><strong>The ledger&#39;s answer.</strong> the destination is a muxed account whose subaccount number only the transaction records.</p>
+<p><strong>The ledger&#39;s answer.</strong> The destination is a muxed account whose subaccount number only the transaction records.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.destination -&gt; muxed_ed25519.id</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/7401c1061ac8740cdcdd2735ba77124fc2b9b5a211afd2eba47eb183a5744e5f"><code>7401c1061ac8740cdcdd2735ba77124fc2b9b5a211afd2eba47eb183a5744e5f</code></a></li></ul>
 <h3>A2. Transfer to a muxed contract address</h3>
 <p><em>CAP-84</em></p>
 <p><strong>Asks.</strong> Which multiplexing identifier does this transfer name?</p>
-<p><strong>The ledger&#39;s answer.</strong> the destination is SC_ADDRESS_TYPE_MUXED_CONTRACT, a contract id carrying a uint64.</p>
+<p><strong>The ledger&#39;s answer.</strong> The destination is SC_ADDRESS_TYPE_MUXED_CONTRACT, a contract id carrying a uint64.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.invoke_host_function.host_function.invoke_contract.args[1].address -&gt; muxed_contract.id</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4"><code>a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4</code></a></li></ul>
 <h3>A3. Operation source differs from transaction source</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> Which account performed the payment in this transaction?</p>
-<p><strong>The ledger&#39;s answer.</strong> at least one operation carries its own source account.</p>
+<p><strong>The ledger&#39;s answer.</strong> At least one operation carries its own source account.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].source_account, which is not the transaction source</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40"><code>ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40</code></a></li></ul>
 <h3>A4. Fee paid by a different account</h3>
 <p><em>CAP-15</em></p>
 <p><strong>Asks.</strong> Which hash identifies this transaction, and which account paid its fee?</p>
-<p><strong>The ledger&#39;s answer.</strong> fee-bump envelope with a fee source distinct from the inner transaction source.</p>
+<p><strong>The ledger&#39;s answer.</strong> Fee-bump envelope with a fee source distinct from the inner transaction source.</p>
 <p><strong>Found at.</strong> <code>envelope.tx_fee_bump.tx.inner_tx hash for identity, fee_source for the payer</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/77bcf07e2130cef68535e2a38a2a19155b2ac73ed26a8682d88d4534f25a3f51"><code>77bcf07e2130cef68535e2a38a2a19155b2ac73ed26a8682d88d4534f25a3f51</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/9f99c5c9078125650ed95ddf365931a6c3a4ba86dece9c8a3a00a9b669198afb"><code>9f99c5c9078125650ed95ddf365931a6c3a4ba86dece9c8a3a00a9b669198afb</code></a></li></ul>
 <h3>A5. Account merge into a muxed account</h3>
 <p><em>CAP-27</em></p>
 <p><strong>Asks.</strong> Which subaccount received the merged balance?</p>
-<p><strong>The ledger&#39;s answer.</strong> account merge destination is a muxed account.</p>
+<p><strong>The ledger&#39;s answer.</strong> Account merge destination is a muxed account.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.destination -&gt; muxed_ed25519.id</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/e98827ff289dceeb88de85268bbbab03e2f804149daa9525c88b475ae0339cac"><code>e98827ff289dceeb88de85268bbbab03e2f804149daa9525c88b475ae0339cac</code></a></li></ul>
 <h3>A6. Transaction signed by a non-source signer</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> Which account owns the action in this transaction?</p>
-<p><strong>The ledger&#39;s answer.</strong> one signature, whose hint does not derive from the source account key.</p>
+<p><strong>The ledger&#39;s answer.</strong> One signature, whose hint does not derive from the source account key.</p>
 <p><strong>Found at.</strong> <code>envelope.tx.source_account, independent of which key signed</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/92ef2ea8c3fda2bdecde2392687258d8450b0d989c9169f9e44aa09b34943ca5"><code>92ef2ea8c3fda2bdecde2392687258d8450b0d989c9169f9e44aa09b34943ca5</code></a></li></ul>
 <h2>B. Amount and precision</h2>
 <h3>B1. Maximum amount</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What exact amount did this payment move?</p>
-<p><strong>The ledger&#39;s answer.</strong> payment amount equals the signed 64-bit maximum exactly.</p>
+<p><strong>The ledger&#39;s answer.</strong> Payment amount equals the signed 64-bit maximum exactly.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.amount, an int64 count of stroops</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/8f041cdc6ba34cb30d400bf1738afa6a659d756b1b540fea46a4797337949c70"><code>8f041cdc6ba34cb30d400bf1738afa6a659d756b1b540fea46a4797337949c70</code></a></li></ul>
 <h3>B2. A single stroop</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What exact amount did this payment move?</p>
-<p><strong>The ledger&#39;s answer.</strong> payment amount is the smallest representable value.</p>
+<p><strong>The ledger&#39;s answer.</strong> Payment amount is the smallest representable value.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.amount, an int64 count of stroops</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/c20d1d0d12107f112c83695d48b293cc53c8c3eaaaa6e2060ebd256ddc16eadb"><code>c20d1d0d12107f112c83695d48b293cc53c8c3eaaaa6e2060ebd256ddc16eadb</code></a></li></ul>
 <h3>B3. Offer price as a large ratio</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What price was this offer placed at?</p>
-<p><strong>The ledger&#39;s answer.</strong> price is held as two large int32 fields whose ratio no float represents exactly.</p>
+<p><strong>The ledger&#39;s answer.</strong> Price is held as two large int32 fields whose ratio no float represents exactly.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.manage_sell_offer.price -&gt; {n, d} as a ratio</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/9ca347898aabeef279745537715b494715bf665ceb11c2689f80f31c496cb5fe"><code>9ca347898aabeef279745537715b494715bf665ceb11c2689f80f31c496cb5fe</code></a></li></ul>
 <h3>B4. Path payment with a zero destination minimum</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What minimum did the sender accept for the destination?</p>
-<p><strong>The ledger&#39;s answer.</strong> the destination minimum is present and is a value in its own right.</p>
+<p><strong>The ledger&#39;s answer.</strong> The destination minimum is present and is a value in its own right.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.path_payment_strict_send.dest_min</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5"><code>7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5</code></a></li></ul>
 <h3>B5. Multi-operation transaction whose total overflows</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What total amount moved across this transaction&#39;s operations?</p>
-<p><strong>The ledger&#39;s answer.</strong> every amount is individually valid and their sum passes the signed 64-bit ceiling.</p>
+<p><strong>The ledger&#39;s answer.</strong> Every amount is individually valid and their sum passes the signed 64-bit ceiling.</p>
 <p><strong>Found at.</strong> <code>sum of envelope.operations[].body.payment.amount, which exceeds int64</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/d0d37b03dc8b255fdf0c1ac94b21f9dfd5a77a9d0f92d01dbdb9a9ee759d88bf"><code>d0d37b03dc8b255fdf0c1ac94b21f9dfd5a77a9d0f92d01dbdb9a9ee759d88bf</code></a></li></ul>
 <h2>C. Asset identity</h2>
 <h3>C1. Five-character asset code</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> Which asset did this payment move?</p>
-<p><strong>The ledger&#39;s answer.</strong> a five-character code sits in the twelve-byte type, one past the four-byte boundary.</p>
+<p><strong>The ledger&#39;s answer.</strong> A five-character code sits in the twelve-byte type, one past the four-byte boundary.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.asset -&gt; credit_alphanum12 {asset_code, issuer}</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/087470f90ff46866990a85ee60b462298f0817372c968d7f12caaa0942a3d56a"><code>087470f90ff46866990a85ee60b462298f0817372c968d7f12caaa0942a3d56a</code></a></li></ul>
 <h3>C2. Issued asset whose code is XLM</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> Which asset did this payment move, and is it the native asset?</p>
-<p><strong>The ledger&#39;s answer.</strong> an issued asset whose code is XLM, which is not the native asset.</p>
+<p><strong>The ledger&#39;s answer.</strong> An issued asset whose code is XLM, which is not the native asset.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.asset -&gt; credit_alphanum4 with code XLM and an issuer</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b"><code>42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b</code></a></li></ul>
 <h3>C3. Two assets with the same code in one transaction</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> How many distinct assets does this transaction touch?</p>
-<p><strong>The ledger&#39;s answer.</strong> one asset code, two issuers, therefore two distinct assets.</p>
+<p><strong>The ledger&#39;s answer.</strong> One asset code, two issuers, therefore two distinct assets.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[].body.payment.asset, two codes equal, two issuers distinct</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/88cba5dab355dd0e61f293cee0b74745de85328c4dab1bb10c1fee7ca7df3c99"><code>88cba5dab355dd0e61f293cee0b74745de85328c4dab1bb10c1fee7ca7df3c99</code></a></li></ul>
 <h3>C4. Pool share with no issuer</h3>
 <p><em>CAP-38</em></p>
 <p><strong>Asks.</strong> Which asset does this trustline refer to, and who issues it?</p>
-<p><strong>The ledger&#39;s answer.</strong> a pool share trustline, whose asset has no issuer field at all.</p>
+<p><strong>The ledger&#39;s answer.</strong> A pool share trustline, whose asset has no issuer field at all.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.change_trust.line -&gt; pool_share, which carries no issuer</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2"><code>0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2</code></a></li></ul>
 <h3>C5. Asset code of digits only</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> Which asset code does this payment name?</p>
-<p><strong>The ledger&#39;s answer.</strong> asset codes consisting only of digits, with leading zeros that must survive as text.</p>
+<p><strong>The ledger&#39;s answer.</strong> Asset codes consisting only of digits, with leading zeros that must survive as text.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.asset.asset_code, as text and not a number</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7"><code>cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7</code></a></li></ul>
 <h2>D. Authorization and trustlines</h2>
 <h3>D1. Half-authorized trustline</h3>
 <p><em>CAP-18</em></p>
 <p><strong>Asks.</strong> What authorization state does this trustline hold?</p>
-<p><strong>The ledger&#39;s answer.</strong> authorization is a bitfield with three reachable states, not a boolean.</p>
+<p><strong>The ledger&#39;s answer.</strong> Authorization is a bitfield with three reachable states, not a boolean.</p>
 <p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; trust_line.flags, three states not two</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6"><code>a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6</code></a></li></ul>
 <h3>D2. Clawback</h3>
 <p><em>CAP-35</em></p>
 <p><strong>Asks.</strong> Why did this balance fall, and was it a payment?</p>
-<p><strong>The ledger&#39;s answer.</strong> a balance falls with no payment operation anywhere in the transaction.</p>
+<p><strong>The ledger&#39;s answer.</strong> A balance falls with no payment operation anywhere in the transaction.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.clawback, with no payment anywhere</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223"><code>abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223</code></a></li></ul>
 <h3>D3. Clawback of a claimable balance</h3>
 <p><em>CAP-35</em></p>
 <p><strong>Asks.</strong> What became of the set-aside balance?</p>
-<p><strong>The ledger&#39;s answer.</strong> a set-aside balance is destroyed by the issuer without ever being claimed.</p>
+<p><strong>The ledger&#39;s answer.</strong> A set-aside balance is destroyed by the issuer without ever being claimed.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.clawback_claimable_balance, destroyed unclaimed</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1"><code>47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1</code></a></li></ul>
 <h3>D4. Authorization revoked while offers are open</h3>
 <p><em>CAP-18</em></p>
 <p><strong>Asks.</strong> What happened to the account&#39;s open offers?</p>
-<p><strong>The ledger&#39;s answer.</strong> the operation result says only success; the removal exists only in the ledger entry changes.</p>
+<p><strong>The ledger&#39;s answer.</strong> The operation result says only success; the removal exists only in the ledger entry changes.</p>
 <p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; offer entry removed; the operation result says only success</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/a5047418fcbfa077c361f313bce4a5ad7125df0e95d4c7bf21672d712de8ae80"><code>a5047418fcbfa077c361f313bce4a5ad7125df0e95d4c7bf21672d712de8ae80</code></a></li></ul>
 <h3>D5. Trustline that cannot be closed because a pool references it</h3>
 <p><em>CAP-38</em></p>
 <p><strong>Asks.</strong> Can this zero-balance trustline be closed?</p>
-<p><strong>The ledger&#39;s answer.</strong> a trustline at zero balance is refused closure because a pool share stands on it.</p>
+<p><strong>The ledger&#39;s answer.</strong> A trustline at zero balance is refused closure because a pool share stands on it.</p>
 <p><strong>Found at.</strong> <code>result.operations[0] -&gt; change_trust_result: op_cannot_delete</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de"><code>b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de</code></a></li></ul>
 <h3>D6. Trustline created and authorized in one transaction</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What states did this trustline pass through in this transaction?</p>
-<p><strong>The ledger&#39;s answer.</strong> creation and authorization happen in one transaction, in a sequence a reader must keep.</p>
+<p><strong>The ledger&#39;s answer.</strong> Creation and authorization happen in one transaction, in a sequence a reader must keep.</p>
 <p><strong>Found at.</strong> <code>envelope.operations in order: change_trust then set_trust_line_flags</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66"><code>496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66</code></a></li></ul>
 <h3>D7. Signed-payload signer on an account</h3>
 <p><em>CAP-40</em></p>
 <p><strong>Asks.</strong> What kind of signer was added, and how long is its key?</p>
-<p><strong>The ledger&#39;s answer.</strong> a CAP-40 signer key whose payload does not fit where a 32-byte account key does.</p>
+<p><strong>The ledger&#39;s answer.</strong> A CAP-40 signer key whose payload does not fit where a 32-byte account key does.</p>
 <p><strong>Found at.</strong> <code>envelope set_options signer -&gt; an ed25519_signed_payload key, whose payload is longer than a 32-byte account key</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a"><code>d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a</code></a></li></ul>
 <h2>E. Sponsorship and set-aside balances</h2>
 <h3>E1. Sponsored account creation</h3>
 <p><em>CAP-33</em></p>
 <p><strong>Asks.</strong> Who owns this account and who paid its reserve?</p>
-<p><strong>The ledger&#39;s answer.</strong> the account belongs to one party and its reserve is paid by another.</p>
+<p><strong>The ledger&#39;s answer.</strong> The account belongs to one party and its reserve is paid by another.</p>
 <p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; account entry with a sponsoring id distinct from the owner</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7"><code>58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7</code></a></li></ul>
 <h3>E2. Sponsorship revoked</h3>
 <p><em>CAP-33</em></p>
 <p><strong>Asks.</strong> Why did the reserve move, and was there a payment?</p>
-<p><strong>The ledger&#39;s answer.</strong> reserve ownership changes hands with no payment in sight.</p>
+<p><strong>The ledger&#39;s answer.</strong> Reserve ownership changes hands with no payment in sight.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.revoke_sponsorship, with no payment</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de"><code>81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de</code></a></li></ul>
 <h3>E3. Claimable balance with several claimants and time conditions</h3>
 <p><em>CAP-23</em></p>
 <p><strong>Asks.</strong> Who may claim this balance and under what conditions?</p>
-<p><strong>The ledger&#39;s answer.</strong> several claimants, each under its own time condition.</p>
+<p><strong>The ledger&#39;s answer.</strong> Several claimants, each under its own time condition.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.create_claimable_balance.claimants[].v0.predicate</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c"><code>be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c</code></a></li></ul>
 <h3>E4. Claimable balance claimed by the second party</h3>
 <p><em>CAP-23</em></p>
 <p><strong>Asks.</strong> Which party claimed this balance?</p>
-<p><strong>The ledger&#39;s answer.</strong> the balance is claimed by a party other than its creator.</p>
+<p><strong>The ledger&#39;s answer.</strong> The balance is claimed by a party other than its creator.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by the second claimant</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d"><code>f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d</code></a></li></ul>
 <h3>E5. Claimable balance with a nested predicate</h3>
 <p><em>CAP-23</em></p>
 <p><strong>Asks.</strong> What condition governs this balance?</p>
-<p><strong>The ledger&#39;s answer.</strong> the claim condition is a recursive tree, not a flat field.</p>
+<p><strong>The ledger&#39;s answer.</strong> The claim condition is a recursive tree, not a flat field.</p>
 <p><strong>Found at.</strong> <code>claimants[0].v0.predicate, a recursive tree of and/or/not</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999"><code>5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999</code></a></li></ul>
 <h3>E6. Trustline whose sponsor is later removed</h3>
 <p><em>CAP-33</em></p>
 <p><strong>Asks.</strong> Who holds this trustline&#39;s reserve now?</p>
-<p><strong>The ledger&#39;s answer.</strong> the trustline does not move, its sponsor does.</p>
+<p><strong>The ledger&#39;s answer.</strong> The trustline does not move, its sponsor does.</p>
 <p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; trust_line entry sponsoring id, after revocation</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f"><code>7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f</code></a></li></ul>
 <h2>F. Transaction level and new protocol</h2>
 <h3>F1. Failed transaction that still consumed a fee</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> Did this transaction charge a fee, and did it succeed?</p>
-<p><strong>The ledger&#39;s answer.</strong> the transaction failed and the fee was taken all the same.</p>
+<p><strong>The ledger&#39;s answer.</strong> The transaction failed and the fee was taken all the same.</p>
 <p><strong>Found at.</strong> <code>result.fee_charged together with result.result -&gt; tx_failed</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340"><code>611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340</code></a></li></ul>
 <h3>F2. Transaction with preconditions</h3>
 <p><em>CAP-21</em></p>
 <p><strong>Asks.</strong> What preconditions did this transaction carry?</p>
-<p><strong>The ledger&#39;s answer.</strong> the transaction carries v2 preconditions that most readers never surface.</p>
+<p><strong>The ledger&#39;s answer.</strong> The transaction carries v2 preconditions that most readers never surface.</p>
 <p><strong>Found at.</strong> <code>envelope.tx.cond -&gt; v2 {min_seq_age, min_seq_ledger_gap, extra_signers}</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478"><code>be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478</code></a></li></ul>
 <h3>F3. Transaction with one hundred operations</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> How many operations does this transaction contain?</p>
-<p><strong>The ledger&#39;s answer.</strong> the transaction carries the protocol maximum number of operations.</p>
+<p><strong>The ledger&#39;s answer.</strong> The transaction carries the protocol maximum number of operations.</p>
 <p><strong>Found at.</strong> <code>length of envelope.tx.operations, the protocol maximum of one hundred</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/36452553698fec513c033af2ef4c1465309e59cf654b56311c38026b87d8830f"><code>36452553698fec513c033af2ef4c1465309e59cf654b56311c38026b87d8830f</code></a></li></ul>
 <h3>F4. Sequence number with a large jump</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What is this account&#39;s sequence number after the operation?</p>
-<p><strong>The ledger&#39;s answer.</strong> sequence numbers are not contiguous and a reader must not wait for the gap to fill.</p>
+<p><strong>The ledger&#39;s answer.</strong> Sequence numbers are not contiguous and a reader must not wait for the gap to fill.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.bump_sequence.bump_to, not contiguous with the previous value</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/d2366c31421fd032f5aaa447b300f45438c91f4a39d4c286c52600f52f3f6acf"><code>d2366c31421fd032f5aaa447b300f45438c91f4a39d4c286c52600f52f3f6acf</code></a></li></ul>
 <h3>F5. Three distinct states of a memo</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> Does this transaction carry a memo, and of what kind?</p>
-<p><strong>The ledger&#39;s answer.</strong> absent, present but empty, and a hash are three distinct states of one field.</p>
+<p><strong>The ledger&#39;s answer.</strong> Absent, present but empty, and a hash are three distinct states of one field.</p>
 <p><strong>Found at.</strong> <code>envelope.tx.memo, where absent, empty text and a hash are three distinct states</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375"><code>525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/85bf86f34707253e90c73e44177754e45493ea784680a844f4f223c92a853b43"><code>85bf86f34707253e90c73e44177754e45493ea784680a844f4f223c92a853b43</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/55b1b30d074942face0e53f4a61b623b89ed93686b12979658cbddfff126d2c0"><code>55b1b30d074942face0e53f4a61b623b89ed93686b12979658cbddfff126d2c0</code></a></li></ul>
 <h3>F6. Millisecond ledger close time</h3>
 <p><em>CAP-88</em></p>
 <p><strong>Asks.</strong> At what time did the ledger holding this transaction close?</p>
-<p><strong>The ledger&#39;s answer.</strong> the effective close time is the millisecond field; the legacy field is it truncated.</p>
+<p><strong>The ledger&#39;s answer.</strong> The effective close time is the millisecond field; the legacy field is it truncated.</p>
 <p><strong>Found at.</strong> <code>ledger header scp_value.ext -&gt; signed_ms.close_time_ms, in milliseconds</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d"><code>177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d</code></a></li></ul>
 <h3>F7. Contract event with no matching operation</h3>
 <p><em>Soroban</em></p>
 <p><strong>Asks.</strong> Which transfers happened in this transaction?</p>
-<p><strong>The ledger&#39;s answer.</strong> value moves through a transfer event with no classic operation to match it.</p>
+<p><strong>The ledger&#39;s answer.</strong> Value moves through a transfer event with no classic operation to match it.</p>
 <p><strong>Found at.</strong> <code>meta contract events -&gt; transfer, with no classic operation to match it</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56"><code>562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56</code></a></li></ul>
 <h3>F8. Data entry that is not text</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What value does this data entry hold?</p>
-<p><strong>The ledger&#39;s answer.</strong> the value is raw bytes that do not survive being read as text.</p>
+<p><strong>The ledger&#39;s answer.</strong> The value is raw bytes that do not survive being read as text.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.manage_data.data_value, raw bytes and not text</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misleads a user or a downstream report.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a"><code>c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a</code></a></li></ul>
 <h2>G. The Soroban seam</h2>
 <h3>G1. One asset moving in both worlds</h3>
 <p><em>SAC</em></p>
 <p><strong>Asks.</strong> What is this asset&#39;s total movement across both worlds?</p>
-<p><strong>The ledger&#39;s answer.</strong> the same asset is visible to the classic ledger and to the contract world at once.</p>
+<p><strong>The ledger&#39;s answer.</strong> The same asset is visible to the classic ledger and to the contract world at once.</p>
 <p><strong>Found at.</strong> <code>classic payment operations and contract transfer events for the same asset</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95"><code>5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95</code></a></li></ul>
 <h3>G2. Contract transfer made on behalf of another account</h3>
 <p><em>Soroban</em></p>
 <p><strong>Asks.</strong> Which account authorized this contract transfer?</p>
-<p><strong>The ledger&#39;s answer.</strong> the caller sends and pays; a different address authorizes the movement of its own balance.</p>
+<p><strong>The ledger&#39;s answer.</strong> The caller sends and pays; a different address authorizes the movement of its own balance.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.invoke_host_function.auth[0].credentials -&gt; address_v2.address</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252"><code>826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252</code></a></li></ul>
 <h3>G3. Contract amount above the classic maximum</h3>
 <p><em>SEP-41</em></p>
 <p><strong>Asks.</strong> What amount did this contract transfer move?</p>
-<p><strong>The ledger&#39;s answer.</strong> a contract amount sits above the ceiling the classic ledger can represent.</p>
+<p><strong>The ledger&#39;s answer.</strong> A contract amount sits above the ceiling the classic ledger can represent.</p>
 <p><strong>Found at.</strong> <code>invoke_contract.args[2] as i128, above the int64 ceiling</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a"><code>5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a</code></a></li></ul>
 <h3>G4. Balance created with no classic operation</h3>
 <p><em>CAP-73</em></p>
 <p><strong>Asks.</strong> Where did this balance come from?</p>
-<p><strong>The ledger&#39;s answer.</strong> a ledger entry comes into existence with no classic operation that says so.</p>
+<p><strong>The ledger&#39;s answer.</strong> A ledger entry comes into existence with no classic operation that says so.</p>
 <p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; an account entry created, with no classic operation</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db"><code>4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db</code></a></li></ul>
 <h3>G5. Delegated authentication</h3>
 <p><em>CAP-71</em></p>
 <p><strong>Asks.</strong> Which address granted the authorization for this transfer?</p>
-<p><strong>The ledger&#39;s answer.</strong> the account signs nothing itself; approval travels as a recursive delegate tree.</p>
+<p><strong>The ledger&#39;s answer.</strong> The account signs nothing itself; approval travels as a recursive delegate tree.</p>
 <p><strong>Found at.</strong> <code>auth[0].credentials -&gt; address_with_delegates, the account plus its recursive delegate list</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75"><code>ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75</code></a></li></ul>
 <h3>G6. Trustline created by a contract, with no operation to key on</h3>
 <p><em>CAP-73</em></p>
 <p><strong>Asks.</strong> Can this account hold an asset it could not hold before?</p>
-<p><strong>The ledger&#39;s answer.</strong> a trustline appears in the ledger entry changes with no change_trust operation to key on.</p>
+<p><strong>The ledger&#39;s answer.</strong> A trustline appears in the ledger entry changes with no change_trust operation to key on.</p>
 <p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; a trustline created, with no change_trust operation anywhere in the transaction</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6"><code>95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6</code></a></li></ul>
 <h2>H. What the operation does not say</h2>
 <h3>H1. Merge amount lives only in the result</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> How much was transferred by this account merge?</p>
-<p><strong>The ledger&#39;s answer.</strong> the amount exists only in the result; the operation names a destination and nothing else.</p>
+<p><strong>The ledger&#39;s answer.</strong> The amount exists only in the result; the operation names a destination and nothing else.</p>
 <p><strong>Found at.</strong> <code>result.tx_success[0].op_inner.account_merge.success, an int64 of stroops</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c"><code>4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c</code></a></li></ul>
 <h3>H2. Inner result fee is always zero</h3>
 <p><em>CAP-15</em></p>
 <p><strong>Asks.</strong> What fee did the inner transaction pay?</p>
-<p><strong>The ledger&#39;s answer.</strong> the specification defines the inner fee as always zero; the real fee is on the envelope.</p>
+<p><strong>The ledger&#39;s answer.</strong> The specification defines the inner fee as always zero; the real fee is on the envelope.</p>
 <p><strong>Found at.</strong> <code>result.tx_fee_bump_inner_success.result.fee_charged, defined by the specification as always zero</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed"><code>4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed</code></a></li></ul>
 <h3>H3. One offer operation, many trades of mixed types</h3>
 <p><em>CAP-38</em></p>
 <p><strong>Asks.</strong> Which trades filled this offer operation?</p>
-<p><strong>The ledger&#39;s answer.</strong> one operation produces a variable-length list whose members are a union of claim atom types.</p>
+<p><strong>The ledger&#39;s answer.</strong> One operation produces a variable-length list whose members are a union of claim atom types.</p>
 <p><strong>Found at.</strong> <code>result.tx_success[0].op_inner.path_payment_strict_receive.success.offers, a variable list of mixed claim atom types</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c"><code>f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c</code></a></li></ul>
 <h3>H4. Pool deposit that moves two balances at once</h3>
 <p><em>CAP-38</em></p>
 <p><strong>Asks.</strong> Which balances moved in this pool deposit?</p>
-<p><strong>The ledger&#39;s answer.</strong> a single operation moves two balances at once and alters the pool itself.</p>
+<p><strong>The ledger&#39;s answer.</strong> A single operation moves two balances at once and alters the pool itself.</p>
 <p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; two trustline entries and one liquidity_pool entry</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543"><code>723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543</code></a></li></ul>
 <h3>H5. One transaction under two identities</h3>
 <p><em>CAP-15</em></p>
 <p><strong>Asks.</strong> Under which hash can this transaction be found?</p>
-<p><strong>The ledger&#39;s answer.</strong> one transaction answers to two hashes, and a user searching by the inner one must find it.</p>
+<p><strong>The ledger&#39;s answer.</strong> One transaction answers to two hashes, and a user searching by the inner one must find it.</p>
 <p><strong>Found at.</strong> <code>both the fee-bump envelope hash and the inner transaction hash identify it</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee"><code>e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/1fece8098273723d4848da4645df2250a9b234260909635a26e4714bddee12fd"><code>1fece8098273723d4848da4645df2250a9b234260909635a26e4714bddee12fd</code></a></li></ul>
 <h3>H6. Set-aside balance whose identity is only in the result</h3>
 <p><em>CAP-23</em></p>
 <p><strong>Asks.</strong> What is the identity of the balance this operation set aside?</p>
-<p><strong>The ledger&#39;s answer.</strong> the identity of the balance exists only in the result, and nothing can be claimed without it.</p>
+<p><strong>The ledger&#39;s answer.</strong> The identity of the balance exists only in the result, and nothing can be claimed without it.</p>
 <p><strong>Found at.</strong> <code>result.tx_success[0].op_inner.create_claimable_balance.success, absent from the operation</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e"><code>8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e</code></a></li></ul>
 <h3>H7. Pool withdrawal whose amounts are only in the meta</h3>
 <p><em>CAP-38</em></p>
 <p><strong>Asks.</strong> How much of each asset actually came back out of this pool?</p>
-<p><strong>The ledger&#39;s answer.</strong> the operation names floors it would accept, and what actually came back is only in the meta.</p>
+<p><strong>The ledger&#39;s answer.</strong> The operation names floors it would accept, and what actually came back is only in the meta.</p>
 <p><strong>Found at.</strong> <code>meta trustline changes for the two assets; the operation names only the floors it would accept</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86"><code>13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86</code></a></li></ul>
 <h2>X. Compositions</h2>
 <h3>X1. Fee-bumped payment to a muxed account</h3>
 <p><em>CAP-15 + CAP-27</em></p>
 <p><strong>Asks.</strong> Which hash identifies this transaction, who paid the fee, and which subaccount received the payment?</p>
-<p><strong>The ledger&#39;s answer.</strong> three answers must be right at once: which hash, which payer, which subaccount.</p>
+<p><strong>The ledger&#39;s answer.</strong> Three answers must be right at once: which hash, which payer, which subaccount.</p>
 <p><strong>Found at.</strong> <code>inner tx hash, tx_fee_bump.tx.fee_source, and the inner payment destination muxed id</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/4d0ce7951833fd2640d7b7fe3fd637d3a4f83f2f4938ac891145e28f0e80f5e3"><code>4d0ce7951833fd2640d7b7fe3fd637d3a4f83f2f4938ac891145e28f0e80f5e3</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/15074556cd8b2ea8ce8945acf4d22b146680f62b6b6c1a896364cea1e3201e3e"><code>15074556cd8b2ea8ce8945acf4d22b146680f62b6b6c1a896364cea1e3201e3e</code></a></li></ul>
 <h3>X2. Clawback through a sponsored trustline</h3>
 <p><em>CAP-33 + CAP-35</em></p>
 <p><strong>Asks.</strong> Why did the balance fall, and who still holds the reserve?</p>
-<p><strong>The ledger&#39;s answer.</strong> the balance and the reserve are two separate books and only one of them moved.</p>
+<p><strong>The ledger&#39;s answer.</strong> The balance and the reserve are two separate books and only one of them moved.</p>
 <p><strong>Found at.</strong> <code>clawback operation for the balance, sponsoring id for the reserve, two separate books</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f"><code>e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f</code></a></li></ul>
 <h3>X3. Path payment through a pool to a muxed account</h3>
 <p><em>CAP-38 + CAP-27</em></p>
 <p><strong>Asks.</strong> What route filled this payment, and which subaccount received it?</p>
-<p><strong>The ledger&#39;s answer.</strong> a pool filled the payment and the subaccount number survives only in the envelope.</p>
+<p><strong>The ledger&#39;s answer.</strong> A pool filled the payment and the subaccount number survives only in the envelope.</p>
 <p><strong>Found at.</strong> <code>result.tx_success[0].op_inner.path_payment_strict_send.success.offers -&gt; liquidity_pool, and the envelope destination muxed id</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce"><code>7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce</code></a></li></ul>
 <h3>X4. Claimable balance created by a differing source, then clawed back</h3>
 <p><em>CAP-23 + CAP-35</em></p>
 <p><strong>Asks.</strong> Who created this set-aside balance, and what became of it?</p>
-<p><strong>The ledger&#39;s answer.</strong> two assumptions fail together: who created it, and that it would eventually be claimed.</p>
+<p><strong>The ledger&#39;s answer.</strong> Two assumptions fail together: who created it, and that it would eventually be claimed.</p>
 <p><strong>Found at.</strong> <code>the creating operation&#39;s own source_account, then clawback_claimable_balance</code></p>
-<p><strong>If a reader gets this wrong.</strong> a wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd"><code>8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/aa05ff5ab5cfa7d019c4da76898d71389476e3087d142028f896a020783ac8e2"><code>aa05ff5ab5cfa7d019c4da76898d71389476e3087d142028f896a020783ac8e2</code></a></li></ul>
     </main>

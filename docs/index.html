@@ -677,7 +677,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-18 15:49:11Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-18 16:05:50Z</div>
     <div class="srow"><i class="dot"></i>f7bd0cd4592c046d&hellip;</div>
   </div>
 </aside>
@@ -694,11 +694,12 @@
 <div class="who">
   <p class="found">
     This run put <b>54</b> of them to <b>6</b> readers.
-    126 answers agreed with the ledger and <b>1</b> did not. five of the six readers disagreed with it nowhere, which is a finding of its own: being able to say that is the point, and it needs the same evidence as a defect.
+    126 answers agreed with the ledger and <b>1</b> did not. Five of the six readers disagreed with it nowhere, which is a finding of its own: being able to say that is the point, and it needs the same evidence as a defect.
   </p>
 
   <p class="found">
-    2 of these shapes also separate two builds of a real indexer.
+    Two of these shapes also separate two builds of a real
+    indexer.
     <b>D7</b> reproduces stellar/wallet-backend#716 and #729 on the commit
     before its fix and passes on the fix itself; <b>G6</b> reproduces stellar/wallet-backend#731 on the commit
     before its fix and passes on the fix itself. The same adapter is built against
@@ -733,7 +734,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &middot; replaying the run of 2026-12-18 15:49:11Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &middot; replaying the run of 2026-12-18 16:05:50Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -865,7 +866,7 @@
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">127</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 8.456s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result f7bd0cd4592c046df7300c13a902f70c0a4ebc06e6d845f1e3b82f1e600a66cd</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 8.684s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result f7bd0cd4592c046df7300c13a902f70c0a4ebc06e6d845f1e3b82f1e600a66cd</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -917,7 +918,7 @@ filmed from the site itself rather than mocked up.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">126 agreed, 0 crashed, 197 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-18 15:49:20Z</span></div>
+       <span class="s">2026-12-18 16:05:59Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1341,7 +1342,7 @@ filmed from the site itself rather than mocked up.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-four exist because somebody built them on purpose.
-  Measured 2026-12-18T15:49:09Z against the public network with
+  Measured 2026-12-18T16:05:48Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1451,42 +1452,42 @@ filmed from the site itself rather than mocked up.</p>
     <span class="fid">A1/wallet-backend, A2/wallet-backend, A5/wallet-backend, X1/wallet-backend, X3/wallet-backend</span>
     <span class="tags">not graded</span>
   </div>
-  <p>wallet-backend documents that ingestion normalises muxed addresses to their base address before storage (internal/indexer/types), so a sub-account id is out of scope by design here rather than silently dropped</p>
+  <p>Wallet-backend documents that ingestion normalises muxed addresses to their base address before storage (internal/indexer/types), so a sub-account id is out of scope by design here rather than silently dropped</p>
 </div>
 <div class="finding">
   <div class="top">
     <span class="fid">A2/horizon</span>
     <span class="tags">not graded</span>
   </div>
-  <p>a muxed contract address is a contract-side concept; Horizon serves no operation record naming it</p>
+  <p>A muxed contract address is a contract-side concept; Horizon serves no operation record naming it</p>
 </div>
 <div class="finding">
   <div class="top">
     <span class="fid">A4/wallet-backend</span>
     <span class="tags">not graded</span>
   </div>
-  <p>wallet-backend&#39;s participants processor attributes the fee bump to its fee payer correctly, but derives no transaction identity hash, which this shape also asks for</p>
+  <p>Wallet-backend&#39;s participants processor attributes the fee bump to its fee payer correctly, but derives no transaction identity hash, which this shape also asks for</p>
 </div>
 <div class="finding">
   <div class="top">
     <span class="fid">D1/horizon</span>
     <span class="tags">not graded</span>
   </div>
-  <p>the trustline flag state after the operation lives in the ledger entry changes, which Horizon does not serve</p>
+  <p>The trustline flag state after the operation lives in the ledger entry changes, which Horizon does not serve</p>
 </div>
 <div class="finding">
   <div class="top">
     <span class="fid">D4/horizon</span>
     <span class="tags">not graded</span>
   </div>
-  <p>the removal of the open offers appears only in the ledger entry changes, which Horizon does not serve</p>
+  <p>The removal of the open offers appears only in the ledger entry changes, which Horizon does not serve</p>
 </div>
 <div class="finding">
   <div class="top">
     <span class="fid">D7/horizon, D7/js-sdk, G6/horizon, G6/js-sdk, H7/horizon</span>
     <span class="tags">not graded</span>
   </div>
-  <p>no adapter written for this shape</p>
+  <p>No adapter written for this shape</p>
 </div>
 <div class="finding">
   <div class="top">
@@ -1500,7 +1501,7 @@ filmed from the site itself rather than mocked up.</p>
     <span class="fid">F6/js-sdk</span>
     <span class="tags">not graded</span>
   </div>
-  <p>the millisecond close time lives in the ledger header, which this library does not expose through any transaction-level type</p>
+  <p>The millisecond close time lives in the ledger header, which this library does not expose through any transaction-level type</p>
 </div>
 <div class="finding">
   <div class="top">
@@ -1528,35 +1529,35 @@ filmed from the site itself rather than mocked up.</p>
     <span class="fid">G4/horizon</span>
     <span class="tags">not graded</span>
   </div>
-  <p>the created entry appears only in the ledger entry changes, which Horizon does not serve</p>
+  <p>The created entry appears only in the ledger entry changes, which Horizon does not serve</p>
 </div>
 <div class="finding">
   <div class="top">
     <span class="fid">H2/horizon</span>
     <span class="tags">not graded</span>
   </div>
-  <p>the inner transaction object omits fee_charged, which the specification defines as always zero; the real fee is served as 200</p>
+  <p>The inner transaction object omits fee_charged, which the specification defines as always zero; the real fee is served as 200</p>
 </div>
 <div class="finding">
   <div class="top">
     <span class="fid">H3/horizon</span>
     <span class="tags">not graded</span>
   </div>
-  <p>the trades that filled the operation are served on a separate trades endpoint rather than on the operation record</p>
+  <p>The trades that filled the operation are served on a separate trades endpoint rather than on the operation record</p>
 </div>
 <div class="finding">
   <div class="top">
     <span class="fid">H4/horizon</span>
     <span class="tags">not graded</span>
   </div>
-  <p>the two balance movements appear in the ledger entry changes, which Horizon does not serve</p>
+  <p>The two balance movements appear in the ledger entry changes, which Horizon does not serve</p>
 </div>
 <div class="finding">
   <div class="top">
     <span class="fid">H4/ingest-sdk</span>
     <span class="tags">not graded</span>
   </div>
-  <p>the ingestion layer pairs a state change with its new value into a single Change, so it counts three where the raw meta holds six; the two are not comparable and no disagreement is claimed</p>
+  <p>The ingestion layer pairs a state change with its new value into a single Change, so it counts three where the raw meta holds six; the two are not comparable and no disagreement is claimed</p>
 </div>
 <p class="note">
   If one of these is wrong, it is wrong in this repository and not in the software it describes:
@@ -1592,7 +1593,7 @@ filmed from the site itself rather than mocked up.</p>
     <span class="fid">no-replay-harness</span>
     <span class="ftitle">One indexer is measured end to end; yours still is not</span>
   </div>
-  <p>node src/serve.mjs serves the fifty-four shapes over HTTP in the shape Horizon serves a transaction, in ledger order, with no network and no accounts, so an ingestion pipeline can be pointed at localhost and fed the whole corpus. Since then one real consumer has been measured directly rather than only served: adapters/wallet-backend calls stellar/wallet-backend&#39;s participants and token transfer processors on every shape and grades their answers, and it holds on all seven shapes it reaches. That is one indexer, through two of its processors, and the adapter declines far more shapes than it answers. What the replay server still does not do is look at what YOUR pipeline wrote: comparing your tables with the ledger is yours to do, and the ledger&#39;s own answer for every shape is on the corpus page to compare against. It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core rather than from the REST API cannot use it.</p>
+  <p>Node src/serve.mjs serves the fifty-four shapes over HTTP in the shape Horizon serves a transaction, in ledger order, with no network and no accounts, so an ingestion pipeline can be pointed at localhost and fed the whole corpus. Since then one real consumer has been measured directly rather than only served: adapters/wallet-backend calls stellar/wallet-backend&#39;s participants and token transfer processors on every shape and grades their answers, and it holds on all seven shapes it reaches. That is one indexer, through two of its processors, and the adapter declines far more shapes than it answers. What the replay server still does not do is look at what YOUR pipeline wrote: comparing your tables with the ledger is yours to do, and the ledger&#39;s own answer for every shape is on the corpus page to compare against. It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core rather than from the REST API cannot use it.</p>
   <dl><dt>check it</dt><dd><span class="hash">src/serve.mjs</span></dd></dl>
 </div>
 <div class="finding">
@@ -1720,12 +1721,12 @@ filmed from the site itself rather than mocked up.</p>
   <br><br>
   <div class="sect"><h2>When each of these was measured</h2>
   <p>
-  the findings against the public network &nbsp; <b>2026-12-18 15:49Z, within the hour</b><br>
-  the published defects reproduced &nbsp; <b>2026-12-18 15:49Z, within the hour</b><br>
-  coverage of the schema &nbsp; <b>2026-12-18 15:49Z, within the hour</b><br>
-  the stored bytes, through both decoders &nbsp; <b>2026-12-18 15:49Z, within the hour</b><br>
+  the findings against the public network &nbsp; <b>2026-12-18 16:05Z, within the hour</b><br>
+  the published defects reproduced &nbsp; <b>2026-12-18 16:05Z, within the hour</b><br>
+  coverage of the schema &nbsp; <b>2026-12-18 16:05Z, within the hour</b><br>
+  the stored bytes, through both decoders &nbsp; <b>2026-12-18 16:05Z, within the hour</b><br>
   defects reproduced before and after their fix &nbsp; <b>2026-12-15, 3 days ago</b><br>
-  stellar-core&#39;s own goldens &nbsp; <b>2026-12-18 15:18Z, within the hour</b>
+  stellar-core&#39;s own goldens &nbsp; <b>2026-12-18 15:49Z, within the hour</b>
   </p>
   <p>Every date above is read from the file that measurement writes, not written here. A kit
   that reports on other people's software has to say how old its own reading is, because a

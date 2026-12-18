@@ -22,11 +22,11 @@ transaction it was captured from.
 
 **Asks.** Which subaccount number does this payment name?
 
-**The ledger's answer.** the destination is a muxed account whose subaccount number only the transaction records.
+**The ledger's answer.** The destination is a muxed account whose subaccount number only the transaction records.
 
 **Found at.** `envelope.operations[0].body.payment.destination -> muxed_ed25519.id`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -38,11 +38,11 @@ transaction it was captured from.
 
 **Asks.** Which multiplexing identifier does this transfer name?
 
-**The ledger's answer.** the destination is SC_ADDRESS_TYPE_MUXED_CONTRACT, a contract id carrying a uint64.
+**The ledger's answer.** The destination is SC_ADDRESS_TYPE_MUXED_CONTRACT, a contract id carrying a uint64.
 
 **Found at.** `envelope.operations[0].body.invoke_host_function.host_function.invoke_contract.args[1].address -> muxed_contract.id`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -54,11 +54,11 @@ transaction it was captured from.
 
 **Asks.** Which account performed the payment in this transaction?
 
-**The ledger's answer.** at least one operation carries its own source account.
+**The ledger's answer.** At least one operation carries its own source account.
 
 **Found at.** `envelope.operations[0].source_account, which is not the transaction source`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -70,11 +70,11 @@ transaction it was captured from.
 
 **Asks.** Which hash identifies this transaction, and which account paid its fee?
 
-**The ledger's answer.** fee-bump envelope with a fee source distinct from the inner transaction source.
+**The ledger's answer.** Fee-bump envelope with a fee source distinct from the inner transaction source.
 
 **Found at.** `envelope.tx_fee_bump.tx.inner_tx hash for identity, fee_source for the payer`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -87,11 +87,11 @@ transaction it was captured from.
 
 **Asks.** Which subaccount received the merged balance?
 
-**The ledger's answer.** account merge destination is a muxed account.
+**The ledger's answer.** Account merge destination is a muxed account.
 
 **Found at.** `envelope.operations[0].body.destination -> muxed_ed25519.id`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -103,11 +103,11 @@ transaction it was captured from.
 
 **Asks.** Which account owns the action in this transaction?
 
-**The ledger's answer.** one signature, whose hint does not derive from the source account key.
+**The ledger's answer.** One signature, whose hint does not derive from the source account key.
 
 **Found at.** `envelope.tx.source_account, independent of which key signed`
 
-**If a reader gets this wrong.** a wrong answer here misleads a user or a downstream report.
+**If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
 
 **Captured from.**
 
@@ -121,11 +121,11 @@ transaction it was captured from.
 
 **Asks.** What exact amount did this payment move?
 
-**The ledger's answer.** payment amount equals the signed 64-bit maximum exactly.
+**The ledger's answer.** Payment amount equals the signed 64-bit maximum exactly.
 
 **Found at.** `envelope.operations[0].body.payment.amount, an int64 count of stroops`
 
-**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -137,11 +137,11 @@ transaction it was captured from.
 
 **Asks.** What exact amount did this payment move?
 
-**The ledger's answer.** payment amount is the smallest representable value.
+**The ledger's answer.** Payment amount is the smallest representable value.
 
 **Found at.** `envelope.operations[0].body.payment.amount, an int64 count of stroops`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -153,11 +153,11 @@ transaction it was captured from.
 
 **Asks.** What price was this offer placed at?
 
-**The ledger's answer.** price is held as two large int32 fields whose ratio no float represents exactly.
+**The ledger's answer.** Price is held as two large int32 fields whose ratio no float represents exactly.
 
 **Found at.** `envelope.operations[0].body.manage_sell_offer.price -> {n, d} as a ratio`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -169,11 +169,11 @@ transaction it was captured from.
 
 **Asks.** What minimum did the sender accept for the destination?
 
-**The ledger's answer.** the destination minimum is present and is a value in its own right.
+**The ledger's answer.** The destination minimum is present and is a value in its own right.
 
 **Found at.** `envelope.operations[0].body.path_payment_strict_send.dest_min`
 
-**If a reader gets this wrong.** a wrong answer here misleads a user or a downstream report.
+**If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
 
 **Captured from.**
 
@@ -185,11 +185,11 @@ transaction it was captured from.
 
 **Asks.** What total amount moved across this transaction's operations?
 
-**The ledger's answer.** every amount is individually valid and their sum passes the signed 64-bit ceiling.
+**The ledger's answer.** Every amount is individually valid and their sum passes the signed 64-bit ceiling.
 
 **Found at.** `sum of envelope.operations[].body.payment.amount, which exceeds int64`
 
-**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -203,11 +203,11 @@ transaction it was captured from.
 
 **Asks.** Which asset did this payment move?
 
-**The ledger's answer.** a five-character code sits in the twelve-byte type, one past the four-byte boundary.
+**The ledger's answer.** A five-character code sits in the twelve-byte type, one past the four-byte boundary.
 
 **Found at.** `envelope.operations[0].body.payment.asset -> credit_alphanum12 {asset_code, issuer}`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -219,11 +219,11 @@ transaction it was captured from.
 
 **Asks.** Which asset did this payment move, and is it the native asset?
 
-**The ledger's answer.** an issued asset whose code is XLM, which is not the native asset.
+**The ledger's answer.** An issued asset whose code is XLM, which is not the native asset.
 
 **Found at.** `envelope.operations[0].body.payment.asset -> credit_alphanum4 with code XLM and an issuer`
 
-**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -235,11 +235,11 @@ transaction it was captured from.
 
 **Asks.** How many distinct assets does this transaction touch?
 
-**The ledger's answer.** one asset code, two issuers, therefore two distinct assets.
+**The ledger's answer.** One asset code, two issuers, therefore two distinct assets.
 
 **Found at.** `envelope.operations[].body.payment.asset, two codes equal, two issuers distinct`
 
-**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -251,11 +251,11 @@ transaction it was captured from.
 
 **Asks.** Which asset does this trustline refer to, and who issues it?
 
-**The ledger's answer.** a pool share trustline, whose asset has no issuer field at all.
+**The ledger's answer.** A pool share trustline, whose asset has no issuer field at all.
 
 **Found at.** `envelope.operations[0].body.change_trust.line -> pool_share, which carries no issuer`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -267,11 +267,11 @@ transaction it was captured from.
 
 **Asks.** Which asset code does this payment name?
 
-**The ledger's answer.** asset codes consisting only of digits, with leading zeros that must survive as text.
+**The ledger's answer.** Asset codes consisting only of digits, with leading zeros that must survive as text.
 
 **Found at.** `envelope.operations[0].body.payment.asset.asset_code, as text and not a number`
 
-**If a reader gets this wrong.** a wrong answer here misleads a user or a downstream report.
+**If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
 
 **Captured from.**
 
@@ -285,11 +285,11 @@ transaction it was captured from.
 
 **Asks.** What authorization state does this trustline hold?
 
-**The ledger's answer.** authorization is a bitfield with three reachable states, not a boolean.
+**The ledger's answer.** Authorization is a bitfield with three reachable states, not a boolean.
 
 **Found at.** `meta ledger entry changes -> trust_line.flags, three states not two`
 
-**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -301,11 +301,11 @@ transaction it was captured from.
 
 **Asks.** Why did this balance fall, and was it a payment?
 
-**The ledger's answer.** a balance falls with no payment operation anywhere in the transaction.
+**The ledger's answer.** A balance falls with no payment operation anywhere in the transaction.
 
 **Found at.** `envelope.operations[0].body.clawback, with no payment anywhere`
 
-**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -317,11 +317,11 @@ transaction it was captured from.
 
 **Asks.** What became of the set-aside balance?
 
-**The ledger's answer.** a set-aside balance is destroyed by the issuer without ever being claimed.
+**The ledger's answer.** A set-aside balance is destroyed by the issuer without ever being claimed.
 
 **Found at.** `envelope.operations[0].body.clawback_claimable_balance, destroyed unclaimed`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -333,11 +333,11 @@ transaction it was captured from.
 
 **Asks.** What happened to the account's open offers?
 
-**The ledger's answer.** the operation result says only success; the removal exists only in the ledger entry changes.
+**The ledger's answer.** The operation result says only success; the removal exists only in the ledger entry changes.
 
 **Found at.** `meta ledger entry changes -> offer entry removed; the operation result says only success`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -349,11 +349,11 @@ transaction it was captured from.
 
 **Asks.** Can this zero-balance trustline be closed?
 
-**The ledger's answer.** a trustline at zero balance is refused closure because a pool share stands on it.
+**The ledger's answer.** A trustline at zero balance is refused closure because a pool share stands on it.
 
 **Found at.** `result.operations[0] -> change_trust_result: op_cannot_delete`
 
-**If a reader gets this wrong.** a wrong answer here misleads a user or a downstream report.
+**If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
 
 **Captured from.**
 
@@ -365,11 +365,11 @@ transaction it was captured from.
 
 **Asks.** What states did this trustline pass through in this transaction?
 
-**The ledger's answer.** creation and authorization happen in one transaction, in a sequence a reader must keep.
+**The ledger's answer.** Creation and authorization happen in one transaction, in a sequence a reader must keep.
 
 **Found at.** `envelope.operations in order: change_trust then set_trust_line_flags`
 
-**If a reader gets this wrong.** a wrong answer here misleads a user or a downstream report.
+**If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
 
 **Captured from.**
 
@@ -381,11 +381,11 @@ transaction it was captured from.
 
 **Asks.** What kind of signer was added, and how long is its key?
 
-**The ledger's answer.** a CAP-40 signer key whose payload does not fit where a 32-byte account key does.
+**The ledger's answer.** A CAP-40 signer key whose payload does not fit where a 32-byte account key does.
 
 **Found at.** `envelope set_options signer -> an ed25519_signed_payload key, whose payload is longer than a 32-byte account key`
 
-**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -399,11 +399,11 @@ transaction it was captured from.
 
 **Asks.** Who owns this account and who paid its reserve?
 
-**The ledger's answer.** the account belongs to one party and its reserve is paid by another.
+**The ledger's answer.** The account belongs to one party and its reserve is paid by another.
 
 **Found at.** `meta ledger entry changes -> account entry with a sponsoring id distinct from the owner`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -415,11 +415,11 @@ transaction it was captured from.
 
 **Asks.** Why did the reserve move, and was there a payment?
 
-**The ledger's answer.** reserve ownership changes hands with no payment in sight.
+**The ledger's answer.** Reserve ownership changes hands with no payment in sight.
 
 **Found at.** `envelope.operations[0].body.revoke_sponsorship, with no payment`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -431,11 +431,11 @@ transaction it was captured from.
 
 **Asks.** Who may claim this balance and under what conditions?
 
-**The ledger's answer.** several claimants, each under its own time condition.
+**The ledger's answer.** Several claimants, each under its own time condition.
 
 **Found at.** `envelope.operations[0].body.create_claimable_balance.claimants[].v0.predicate`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -447,11 +447,11 @@ transaction it was captured from.
 
 **Asks.** Which party claimed this balance?
 
-**The ledger's answer.** the balance is claimed by a party other than its creator.
+**The ledger's answer.** The balance is claimed by a party other than its creator.
 
 **Found at.** `envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by the second claimant`
 
-**If a reader gets this wrong.** a wrong answer here misleads a user or a downstream report.
+**If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
 
 **Captured from.**
 
@@ -463,11 +463,11 @@ transaction it was captured from.
 
 **Asks.** What condition governs this balance?
 
-**The ledger's answer.** the claim condition is a recursive tree, not a flat field.
+**The ledger's answer.** The claim condition is a recursive tree, not a flat field.
 
 **Found at.** `claimants[0].v0.predicate, a recursive tree of and/or/not`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -479,11 +479,11 @@ transaction it was captured from.
 
 **Asks.** Who holds this trustline's reserve now?
 
-**The ledger's answer.** the trustline does not move, its sponsor does.
+**The ledger's answer.** The trustline does not move, its sponsor does.
 
 **Found at.** `meta ledger entry changes -> trust_line entry sponsoring id, after revocation`
 
-**If a reader gets this wrong.** a wrong answer here misleads a user or a downstream report.
+**If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
 
 **Captured from.**
 
@@ -497,11 +497,11 @@ transaction it was captured from.
 
 **Asks.** Did this transaction charge a fee, and did it succeed?
 
-**The ledger's answer.** the transaction failed and the fee was taken all the same.
+**The ledger's answer.** The transaction failed and the fee was taken all the same.
 
 **Found at.** `result.fee_charged together with result.result -> tx_failed`
 
-**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -513,11 +513,11 @@ transaction it was captured from.
 
 **Asks.** What preconditions did this transaction carry?
 
-**The ledger's answer.** the transaction carries v2 preconditions that most readers never surface.
+**The ledger's answer.** The transaction carries v2 preconditions that most readers never surface.
 
 **Found at.** `envelope.tx.cond -> v2 {min_seq_age, min_seq_ledger_gap, extra_signers}`
 
-**If a reader gets this wrong.** a wrong answer here misleads a user or a downstream report.
+**If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
 
 **Captured from.**
 
@@ -529,11 +529,11 @@ transaction it was captured from.
 
 **Asks.** How many operations does this transaction contain?
 
-**The ledger's answer.** the transaction carries the protocol maximum number of operations.
+**The ledger's answer.** The transaction carries the protocol maximum number of operations.
 
 **Found at.** `length of envelope.tx.operations, the protocol maximum of one hundred`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -545,11 +545,11 @@ transaction it was captured from.
 
 **Asks.** What is this account's sequence number after the operation?
 
-**The ledger's answer.** sequence numbers are not contiguous and a reader must not wait for the gap to fill.
+**The ledger's answer.** Sequence numbers are not contiguous and a reader must not wait for the gap to fill.
 
 **Found at.** `envelope.operations[0].body.bump_sequence.bump_to, not contiguous with the previous value`
 
-**If a reader gets this wrong.** a wrong answer here misleads a user or a downstream report.
+**If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
 
 **Captured from.**
 
@@ -561,11 +561,11 @@ transaction it was captured from.
 
 **Asks.** Does this transaction carry a memo, and of what kind?
 
-**The ledger's answer.** absent, present but empty, and a hash are three distinct states of one field.
+**The ledger's answer.** Absent, present but empty, and a hash are three distinct states of one field.
 
 **Found at.** `envelope.tx.memo, where absent, empty text and a hash are three distinct states`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -579,11 +579,11 @@ transaction it was captured from.
 
 **Asks.** At what time did the ledger holding this transaction close?
 
-**The ledger's answer.** the effective close time is the millisecond field; the legacy field is it truncated.
+**The ledger's answer.** The effective close time is the millisecond field; the legacy field is it truncated.
 
 **Found at.** `ledger header scp_value.ext -> signed_ms.close_time_ms, in milliseconds`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -595,11 +595,11 @@ transaction it was captured from.
 
 **Asks.** Which transfers happened in this transaction?
 
-**The ledger's answer.** value moves through a transfer event with no classic operation to match it.
+**The ledger's answer.** Value moves through a transfer event with no classic operation to match it.
 
 **Found at.** `meta contract events -> transfer, with no classic operation to match it`
 
-**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -611,11 +611,11 @@ transaction it was captured from.
 
 **Asks.** What value does this data entry hold?
 
-**The ledger's answer.** the value is raw bytes that do not survive being read as text.
+**The ledger's answer.** The value is raw bytes that do not survive being read as text.
 
 **Found at.** `envelope.operations[0].body.manage_data.data_value, raw bytes and not text`
 
-**If a reader gets this wrong.** a wrong answer here misleads a user or a downstream report.
+**If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
 
 **Captured from.**
 
@@ -629,11 +629,11 @@ transaction it was captured from.
 
 **Asks.** What is this asset's total movement across both worlds?
 
-**The ledger's answer.** the same asset is visible to the classic ledger and to the contract world at once.
+**The ledger's answer.** The same asset is visible to the classic ledger and to the contract world at once.
 
 **Found at.** `classic payment operations and contract transfer events for the same asset`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -645,11 +645,11 @@ transaction it was captured from.
 
 **Asks.** Which account authorized this contract transfer?
 
-**The ledger's answer.** the caller sends and pays; a different address authorizes the movement of its own balance.
+**The ledger's answer.** The caller sends and pays; a different address authorizes the movement of its own balance.
 
 **Found at.** `envelope.operations[0].body.invoke_host_function.auth[0].credentials -> address_v2.address`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -661,11 +661,11 @@ transaction it was captured from.
 
 **Asks.** What amount did this contract transfer move?
 
-**The ledger's answer.** a contract amount sits above the ceiling the classic ledger can represent.
+**The ledger's answer.** A contract amount sits above the ceiling the classic ledger can represent.
 
 **Found at.** `invoke_contract.args[2] as i128, above the int64 ceiling`
 
-**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -677,11 +677,11 @@ transaction it was captured from.
 
 **Asks.** Where did this balance come from?
 
-**The ledger's answer.** a ledger entry comes into existence with no classic operation that says so.
+**The ledger's answer.** A ledger entry comes into existence with no classic operation that says so.
 
 **Found at.** `meta ledger entry changes -> an account entry created, with no classic operation`
 
-**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -693,11 +693,11 @@ transaction it was captured from.
 
 **Asks.** Which address granted the authorization for this transfer?
 
-**The ledger's answer.** the account signs nothing itself; approval travels as a recursive delegate tree.
+**The ledger's answer.** The account signs nothing itself; approval travels as a recursive delegate tree.
 
 **Found at.** `auth[0].credentials -> address_with_delegates, the account plus its recursive delegate list`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -709,11 +709,11 @@ transaction it was captured from.
 
 **Asks.** Can this account hold an asset it could not hold before?
 
-**The ledger's answer.** a trustline appears in the ledger entry changes with no change_trust operation to key on.
+**The ledger's answer.** A trustline appears in the ledger entry changes with no change_trust operation to key on.
 
 **Found at.** `meta ledger entry changes -> a trustline created, with no change_trust operation anywhere in the transaction`
 
-**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -727,11 +727,11 @@ transaction it was captured from.
 
 **Asks.** How much was transferred by this account merge?
 
-**The ledger's answer.** the amount exists only in the result; the operation names a destination and nothing else.
+**The ledger's answer.** The amount exists only in the result; the operation names a destination and nothing else.
 
 **Found at.** `result.tx_success[0].op_inner.account_merge.success, an int64 of stroops`
 
-**If a reader gets this wrong.** a wrong answer here moves money to the wrong place or reports the wrong balance.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -743,11 +743,11 @@ transaction it was captured from.
 
 **Asks.** What fee did the inner transaction pay?
 
-**The ledger's answer.** the specification defines the inner fee as always zero; the real fee is on the envelope.
+**The ledger's answer.** The specification defines the inner fee as always zero; the real fee is on the envelope.
 
 **Found at.** `result.tx_fee_bump_inner_success.result.fee_charged, defined by the specification as always zero`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -759,11 +759,11 @@ transaction it was captured from.
 
 **Asks.** Which trades filled this offer operation?
 
-**The ledger's answer.** one operation produces a variable-length list whose members are a union of claim atom types.
+**The ledger's answer.** One operation produces a variable-length list whose members are a union of claim atom types.
 
 **Found at.** `result.tx_success[0].op_inner.path_payment_strict_receive.success.offers, a variable list of mixed claim atom types`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -775,11 +775,11 @@ transaction it was captured from.
 
 **Asks.** Which balances moved in this pool deposit?
 
-**The ledger's answer.** a single operation moves two balances at once and alters the pool itself.
+**The ledger's answer.** A single operation moves two balances at once and alters the pool itself.
 
 **Found at.** `meta ledger entry changes -> two trustline entries and one liquidity_pool entry`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -791,11 +791,11 @@ transaction it was captured from.
 
 **Asks.** Under which hash can this transaction be found?
 
-**The ledger's answer.** one transaction answers to two hashes, and a user searching by the inner one must find it.
+**The ledger's answer.** One transaction answers to two hashes, and a user searching by the inner one must find it.
 
 **Found at.** `both the fee-bump envelope hash and the inner transaction hash identify it`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -808,11 +808,11 @@ transaction it was captured from.
 
 **Asks.** What is the identity of the balance this operation set aside?
 
-**The ledger's answer.** the identity of the balance exists only in the result, and nothing can be claimed without it.
+**The ledger's answer.** The identity of the balance exists only in the result, and nothing can be claimed without it.
 
 **Found at.** `result.tx_success[0].op_inner.create_claimable_balance.success, absent from the operation`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -824,11 +824,11 @@ transaction it was captured from.
 
 **Asks.** How much of each asset actually came back out of this pool?
 
-**The ledger's answer.** the operation names floors it would accept, and what actually came back is only in the meta.
+**The ledger's answer.** The operation names floors it would accept, and what actually came back is only in the meta.
 
 **Found at.** `meta trustline changes for the two assets; the operation names only the floors it would accept`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -842,11 +842,11 @@ transaction it was captured from.
 
 **Asks.** Which hash identifies this transaction, who paid the fee, and which subaccount received the payment?
 
-**The ledger's answer.** three answers must be right at once: which hash, which payer, which subaccount.
+**The ledger's answer.** Three answers must be right at once: which hash, which payer, which subaccount.
 
 **Found at.** `inner tx hash, tx_fee_bump.tx.fee_source, and the inner payment destination muxed id`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -859,11 +859,11 @@ transaction it was captured from.
 
 **Asks.** Why did the balance fall, and who still holds the reserve?
 
-**The ledger's answer.** the balance and the reserve are two separate books and only one of them moved.
+**The ledger's answer.** The balance and the reserve are two separate books and only one of them moved.
 
 **Found at.** `clawback operation for the balance, sponsoring id for the reserve, two separate books`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -875,11 +875,11 @@ transaction it was captured from.
 
 **Asks.** What route filled this payment, and which subaccount received it?
 
-**The ledger's answer.** a pool filled the payment and the subaccount number survives only in the envelope.
+**The ledger's answer.** A pool filled the payment and the subaccount number survives only in the envelope.
 
 **Found at.** `result.tx_success[0].op_inner.path_payment_strict_send.success.offers -> liquidity_pool, and the envelope destination muxed id`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -891,11 +891,11 @@ transaction it was captured from.
 
 **Asks.** Who created this set-aside balance, and what became of it?
 
-**The ledger's answer.** two assumptions fail together: who created it, and that it would eventually be claimed.
+**The ledger's answer.** Two assumptions fail together: who created it, and that it would eventually be claimed.
 
 **Found at.** `the creating operation's own source_account, then clawback_claimable_balance`
 
-**If a reader gets this wrong.** a wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 

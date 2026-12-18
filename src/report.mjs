@@ -52,6 +52,13 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
   // a file has to be spelled too, or it reads as a different voice.
   const spell = (n) => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven',
     'eight', 'nine', 'ten', 'eleven', 'twelve'][n] ?? String(n);
+  // The same text as it is written at the start of a sentence. Reasons,
+  // gaps and limits are all written as clauses, which is right where they are
+  // quoted mid-sentence and wrong where a paragraph opens with one: the
+  // ungraded section published "wallet-backend documents that ingestion
+  // normalises..." as a paragraph of its own, lowercase, and so did every
+  // coverage gap and every limit.
+  const opening = (word) => word.charAt(0).toUpperCase() + word.slice(1);
   // The linter's own history, read from the file it writes rather than typed
   // into this paragraph. It said "three times" and "then 27" long after the
   // check had been corrected five times and come down to ten.
@@ -171,14 +178,19 @@ ${(() => {
         .map((c) => c.subject));
       const clean = subjects.length - disagreeing.size;
       return `${handled} answers agreed with the ledger and <b>${wrong}</b> did not. `
-        + `${spell(clean)} of the ${spell(subjects.length)} readers disagreed with it nowhere, `
+        // Capitalised, because it opens a sentence. spell() gives the form a
+        // word takes mid-sentence, and interpolating it after a full stop
+        // published "1 did not. five of the six readers" on the front page.
+        + `${opening(spell(clean))} of the ${spell(subjects.length)} readers disagreed with it `
+        + 'nowhere, '
         + 'which is a finding of its own: being able to say that is the point, and it needs the '
         + 'same evidence as a defect.';
     })()}
   </p>
 
   ${regressions.length ? `<p class="found">
-    ${esc(regressions.length)} of these shapes also separate two builds of a real indexer.
+    ${opening(spell(regressions.length))} of these shapes also separate two builds of a real
+    indexer.
     ${regressions.map((r) => `<b>${esc(r.shape)}</b> reproduces ${esc(r.issue)} on the commit
     before its fix and passes on the fix itself`).join('; ')}. The same adapter is built against
     both revisions and fed the same bytes, so the defect is shown rather than described:
@@ -852,7 +864,7 @@ ${decisions.map(([reason, group]) => `<div class="finding">
     <span class="fid">${esc(group.map((c) => `${c.shape}/${c.subject}`).join(', '))}</span>
     <span class="tags">not graded</span>
   </div>
-  <p>${esc(reason)}</p>
+  <p>${esc(opening(reason))}</p>
 </div>`).join('\n')}
 <p class="note">
   If one of these is wrong, it is wrong in this repository and not in the software it describes:
@@ -866,7 +878,7 @@ ${shapes.filter((s) => corpus.fixtures[s.id]?.truth?.gap).length === 0
     ? '<p>Every shape in this run is captured in full.</p>'
     : shapes.filter((s) => corpus.fixtures[s.id]?.truth?.gap).map((s) => `<div class="finding">
   <div class="top"><span class="fid">${esc(s.id)}</span><span class="ftitle">${esc(s.name)}</span></div>
-  <p>${esc(corpus.fixtures[s.id].truth.gap)}</p>
+  <p>${esc(opening(corpus.fixtures[s.id].truth.gap))}</p>
 </div>`).join('\n')}
 
 ${(() => {
@@ -911,7 +923,7 @@ ${limits.map((l) => `<div class="finding">
     <span class="fid">${esc(l.id)}</span>
     <span class="ftitle">${esc(l.heading)}</span>
   </div>
-  <p>${esc(l.detail)}</p>
+  <p>${esc(opening(l.detail))}</p>
   <dl><dt>check it</dt><dd>${l.where.startsWith('#')
     ? `<a href="${esc(l.where)}">on this page</a>`
     : (l.where.endsWith('.html')

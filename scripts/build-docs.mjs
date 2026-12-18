@@ -12,6 +12,9 @@ import { renderMarkdown, page } from './markdown.mjs';
 import { panelState } from '../src/shell.mjs';
 
 // Pages that failed to build, reported together and fatal at the end.
+// A clause as it is written where a sentence begins.
+const opener = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
+
 const failures = [];
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -75,11 +78,17 @@ for (const [letter, title] of Object.entries(doc.groups)) {
     lines.push('');
     lines.push(`**Asks.** ${shape.question}`);
     lines.push('');
-    lines.push(`**The ledger's answer.** ${fx.truth.evidence}.`);
+    // Capitalised here rather than in the fixtures. Each evidence string is
+    // written as a clause and reads correctly in the places that quote it
+    // mid-sentence; after a label ending in a full stop it published "The
+    // ledger's answer. the destination is a muxed account", on all fifty-four
+    // shapes. Presentation is the template's job, not the data's. None of the
+    // fifty-four begins with a code identifier, so nothing is miscapitalised.
+    lines.push(`**The ledger's answer.** ${opener(fx.truth.evidence)}.`);
     lines.push('');
     lines.push(`**Found at.** \`${shape.truth}\``);
     lines.push('');
-    lines.push(`**If a reader gets this wrong.** ${SEVERITY_NOTE[shape.severity_if_wrong] ?? shape.severity_if_wrong}.`);
+    lines.push(`**If a reader gets this wrong.** ${opener(SEVERITY_NOTE[shape.severity_if_wrong] ?? shape.severity_if_wrong)}.`);
     lines.push('');
     if (fx.truth.gap) {
       lines.push(`**Partial coverage.** ${fx.truth.gap}`);

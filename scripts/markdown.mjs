@@ -85,6 +85,27 @@ export function renderMarkdown(source) {
       continue;
     }
 
+    // An indented code block, which is markdown as much as a fenced one is.
+    // Only fences were handled, so four spaces produced a paragraph: the
+    // command list on the mutation page was published as one run-on line of
+    // prose with every command inside it. The markdown looked right in an
+    // editor and the page did not, which is the worst shape a defect can take
+    // because nothing points at it.
+    if (/^ {4}\S/.test(line) && !paragraph.length) {
+      flush();
+      const body = [];
+      while (i < lines.length && (/^ {4}/.test(lines[i]) || /^\s*$/.test(lines[i]))) {
+        // A trailing blank line belongs to whatever comes next, not to this.
+        if (/^\s*$/.test(lines[i])
+          && !(lines[i + 1] !== undefined && /^ {4}\S/.test(lines[i + 1]))) break;
+        body.push(lines[i].replace(/^ {4}/, ''));
+        i += 1;
+      }
+      i -= 1;
+      out.push(`<pre><code>${esc(body.join('\n'))}</code></pre>`);
+      continue;
+    }
+
     if (/^\s*$/.test(line)) { flush(); continue; }
 
     // An HTML comment. The generators write one above each block they own, to
