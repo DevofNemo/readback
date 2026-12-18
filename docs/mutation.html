@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1219">
+<title>Whether the checks would notice - Readback</title>
+<meta name="description" content="Breaking the measuring code on purpose, one operator at a time, to find out which of its lines no check in this repository is holding.">
+<meta property="og:description" content="Breaking the measuring code on purpose, one operator at a time, to find out which of its lines no check in this repository is holding.">
+<meta name="twitter:description" content="Breaking the measuring code on purpose, one operator at a time, to find out which of its lines no check in this repository is holding.">
+<meta property="og:image" content="https://devofnemo.github.io/readback/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Readback, a conformance test kit for software that reads the Stellar ledger">
+<meta name="twitter:image" content="https://devofnemo.github.io/readback/social.png">
+<meta property="og:url" content="https://devofnemo.github.io/readback/mutation.html">
+<meta property="og:title" content="Whether the checks would notice - Readback">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Readback">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Whether the checks would notice - Readback">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%230e0f11%22%2F%3E%3Cpath%20d%3D%22M8%2010l5.5%206-5.5%206%22%20fill%3D%22none%22%20stroke%3D%22%2359ca6b%22%20stroke-width%3D%223.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M24%2010l-5.5%206%205.5%206%22%20fill%3D%22none%22%20stroke%3D%22%23fa8c33%22%20stroke-width%3D%223.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<style>
+  /* A terminal window on one side and a server panel on the other, which is
+     what this kit actually is: a command you run against a node, and a console
+     that shows what came back. The window is the macOS one, with its own
+     title bar and its lights; the sidebar is the panel, with the node's state,
+     the meters and the pages; the console in the middle replays the recorded
+     run, line by line, while the matrix fills in behind it. Panel chrome is
+     set in the interface face. Everything a machine said keeps the monospace
+     it was printed in. The lights and the verdicts share one set of colours:
+     green agreed, red disagreed, amber wants attention. */
+  :root {
+    color-scheme: dark;
+    --desk: #090a0e;
+    --win: #0f1219;
+    --bar: #1e232e;
+    --bar-b: #171b24;
+    --side: #12151d;
+    --sunk: #0c0e14;
+    --term: #06070b;
+    --line: #222936;
+    --line2: #323a4a;
+    --fg: #ccd3de;
+    --dim: #8a92a3;
+    /* 4.5:1 on the window background. It was #586071, which measures 2.97:1,
+       and it carries the small print on every page: the run metadata, the
+       sidebar labels, the measured counts, the navigation sub-labels and the
+       console timings. Small grey text that cannot be read is not restraint. */
+    --faint: #757d89;
+    --acc: #a996f5;
+    --ok: #3fd07e;
+    --no: #ff5f57;
+    --hi: #febc2e;
+    --info: #5ac8fa;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, "IBM Plex Mono", Consolas, monospace;
+    --ui: -apple-system, BlinkMacSystemFont, "Inter", system-ui, "Segoe UI", sans-serif;
+    --r: 6px;
+  }
+
+  body {
+    background:
+      radial-gradient(900px 540px at 18% -8%, #1a1630 0%, rgba(26, 22, 48, 0) 62%),
+      radial-gradient(720px 460px at 94% 4%, #10212b 0%, rgba(16, 33, 43, 0) 58%),
+      var(--desk);
+    background-attachment: fixed;
+    color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---- the window ---- */
+  .desk {
+    max-width: 84rem; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 1.4rem 2.4rem;
+  }
+  .win {
+    background: var(--win); border: 1px solid #2a3140; border-radius: 11px;
+    overflow: clip; box-shadow: 0 34px 70px -34px rgba(0, 0, 0, .9),
+                                  0 2px 0 0 rgba(255, 255, 255, .03) inset;
+  }
+  .titlebar {
+    position: sticky; top: 0; z-index: 8;
+    display: grid; grid-template-columns: 5.4rem minmax(0, 1fr) auto; align-items: center;
+    gap: .6rem; padding: .52rem .8rem;
+    background: linear-gradient(180deg, var(--bar) 0%, var(--bar-b) 100%);
+    border-bottom: 1px solid #0a0c11;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset;
+  }
+  .lights { display: flex; gap: .45rem; }
+  .lights i {
+    width: .72rem; height: .72rem; border-radius: 50%; display: block;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .35) inset;
+  }
+  .lights .r { background: #ff5f57; }
+  .lights .y { background: #febc2e; }
+  .lights .g { background: #28c840; }
+  .wtitle {
+    text-align: center; font-size: .78rem; color: #aeb6c4; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .wtitle b { color: #dfe4ec; font-weight: 600; }
+  .wmeta { font-family: var(--mono); font-size: .68rem; color: var(--faint); white-space: nowrap; }
+  @media (max-width: 40rem) { .wmeta { display: none; } }
+
+  /* Visible the moment it is focused, and out of the way otherwise. Without
+     it a keyboard reader walks the whole panel again on every page. */
+  .skip {
+    position: absolute; left: -9999px; top: 0; z-index: 20;
+    background: var(--acc); color: #10101a; font-family: var(--ui); font-size: .85rem;
+    font-weight: 600; padding: .5rem .9rem; border-radius: 0 0 var(--r) 0; text-decoration: none;
+  }
+  .skip:focus { left: 0; }
+  /* The second one sits below the first so both are readable when focused. */
+  .skip + .skip:focus { top: 2.6rem; }
+  /* Said to a screen reader, drawn for nobody. A table of 324 cells needs a
+     sentence saying what it is before the first cell makes any sense.
+     It said 255 until today, the product of a corpus and a reader set that
+     both stopped existing two sizes ago. It shipped in the stylesheet of
+     every page, unread by the claim check, which does not scan stylesheets
+     and which had no working test for this figure anywhere else either. */
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  table.matrix th[scope="row"] { font-weight: 500; text-align: left; }
+  .pane:focus { outline: none; }
+  a:focus-visible, .skip:focus-visible, nav.pages a:focus-visible {
+    outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 3px;
+  }
+  .shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
+  .pane { min-width: 0; padding: 1.5rem 1.6rem 2.2rem; }
+
+  /* ---- the panel ---- */
+  .side {
+    background: var(--side); border-right: 1px solid var(--line);
+    padding: 1rem .85rem 1.4rem; position: sticky; top: 2.3rem;
+    max-height: calc(100vh - 2.3rem); overflow: auto; min-width: 0;
+  }
+  .sgroup { margin-bottom: 1.3rem; }
+  .slabel {
+    font-size: .63rem; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--faint); font-weight: 600; margin: 0 .3rem .45rem;
+  }
+  .srow {
+    display: flex; align-items: center; gap: .45rem; padding: .22rem .3rem;
+    font-family: var(--mono); font-size: .72rem; color: var(--dim); min-width: 0;
+  }
+  .srow b { color: var(--fg); font-weight: 500; overflow-wrap: anywhere; }
+  .shint { margin-left: auto; font-size: .62rem; color: var(--faint); white-space: nowrap; }
+  .dot {
+    width: .46rem; height: .46rem; border-radius: 50%; flex: none; background: var(--faint);
+  }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 7px rgba(63, 208, 126, .55); }
+  .dot.no { background: var(--no); box-shadow: 0 0 7px rgba(255, 95, 87, .5); }
+  .dot.hi { background: var(--hi); }
+  .dot.ac { background: var(--acc); }
+
+  .meter { height: 3px; background: #1a2030; border-radius: 2px; margin: .35rem .3rem .75rem;
+           overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--acc); width: 0;
+             transition: width .25s linear; }
+  .meter i.ok { background: var(--ok); }
+  .mlab { display: flex; justify-content: space-between; gap: .5rem;
+          font-family: var(--mono); font-size: .68rem; color: var(--faint); margin: 0 .3rem; }
+  .mlab b { color: var(--dim); font-weight: 500; }
+
+  /* The panel says what each page is for, because a list of twelve names tells
+     a first-time reader which pages exist and nothing about which one they
+     want. Grouped by what you would be doing, not by what the file is. */
+  nav.pages { display: flex; flex-direction: column; gap: 0; }
+  .pgroup { margin-bottom: .85rem; }
+  .plabel {
+    font-size: .6rem; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--faint); font-weight: 600; margin: 0 .45rem .3rem;
+  }
+  nav.pages a {
+    display: flex; align-items: baseline; gap: .5rem; padding: .3rem .45rem;
+    border-radius: 5px; color: var(--dim); text-decoration: none; min-width: 0;
+  }
+  nav.pages a .dot { position: relative; top: -.1em; }
+  nav.pages a .pl {
+    min-width: 0; font-size: .79rem; color: var(--fg); display: block;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  nav.pages a .pn {
+    display: block; font-style: normal; font-size: .66rem; color: var(--faint);
+    line-height: 1.35; margin-top: .05rem;
+  }
+  nav.pages a:hover { background: #1a1f2b; }
+  nav.pages a:hover .pl { color: #fff; }
+  nav.pages a[aria-current="page"] { background: #1c2130; }
+  nav.pages a[aria-current="page"] .pl { color: #fff; }
+  nav.pages a[aria-current="page"] .dot { background: var(--acc); }
+  nav.pages a.cta .dot { background: var(--acc); box-shadow: 0 0 7px rgba(169, 150, 245, .5); }
+  nav.pages a.cta .pl { color: #e9e4ff; }
+
+  /* What a visitor can do here, said once, directly under the run they have
+     just watched. Three things, each a verb, because a reader who has to work
+     out what a page is for usually stops working it out. */
+  .who { margin: 1.4rem 0 1.1rem; }
+  .found {
+    font-size: .9rem; color: var(--fg); line-height: 1.6; margin: 0 0 1rem;
+    padding-left: .8rem; border-left: 2px solid var(--acc);
+  }
+  .found b { color: #eef1f6; }
+  .roles {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem;
+  }
+  .role {
+    border: 1px solid var(--line); border-radius: var(--r); padding: .7rem .8rem;
+    background: var(--sunk); display: flex; flex-direction: column; gap: .35rem;
+  }
+  .role b { font-size: .9rem; color: #eef1f6; font-weight: 600; }
+  .role span { font-size: .82rem; color: var(--dim); line-height: 1.5; }
+  .role a { color: var(--acc); }
+  @media (max-width: 44rem) { .roles { grid-template-columns: 1fr; } }
+  .ways {
+    display: grid; gap: .6rem; margin: 0 0 1.9rem;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  }
+  .way {
+    background: linear-gradient(180deg, #171427 0%, var(--sunk) 100%);
+    border: 1px solid #2e2947; border-top: 2px solid var(--acc);
+    border-radius: var(--r); padding: .8rem .9rem; min-width: 0;
+    display: flex; flex-direction: column; gap: .3rem;
+  }
+  .way b { font-size: .92rem; color: #eef1f6; font-weight: 600; }
+  .way span { font-size: .82rem; color: var(--dim); line-height: 1.5; flex: 1; }
+  .way a {
+    font-family: var(--mono); font-size: .74rem; text-decoration: none; color: var(--acc);
+    margin-top: .2rem;
+  }
+  .way a:hover { color: #cabdff; text-decoration: underline; }
+
+  /* On a narrow screen the panel would fill the first screen before the
+     console, so it moves below the pane and reads as a status footer. */
+  @media (max-width: 54rem) {
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .pane { order: 1; padding: 1.2rem 1.1rem 1.6rem; }
+    .side {
+      order: 2; position: static; max-height: none; border-right: 0;
+      border-top: 1px solid var(--line); padding-top: 1.1rem;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+      gap: 0 1.2rem; align-content: start;
+    }
+  }
+
+  /* ---- the status strip ---- */
+  .statusbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.1rem;
+    padding: .5rem .9rem; border-top: 1px solid var(--line); background: var(--sunk);
+    font-family: var(--mono); font-size: .7rem; color: var(--faint);
+  }
+  .statusbar .chip { display: flex; align-items: center; gap: .38rem; white-space: nowrap; }
+  .statusbar .chip b { color: var(--fg); font-weight: 600; }
+  .statusbar .chip b.bad { color: var(--no); }
+  /* The result hash is 64 characters and the bar is narrower than that on a
+     phone, where nowrap clipped the tail with no scroll and no selection. It
+     wraps now; the deliberate short form in the sidebar is unaffected. */
+  .statusbar .grow { margin-left: auto; overflow-wrap: anywhere; white-space: normal; }
+  .statusbar .barlabel {
+    color: var(--faint); text-transform: uppercase; letter-spacing: .07em;
+    font-size: .63rem; font-weight: 600;
+  }
+
+  /* ---- the console ---- */
+  .console {
+    background: var(--term); border: 1px solid var(--line); border-radius: 8px;
+    margin: 0 0 1.5rem; overflow: hidden;
+  }
+  .console .tb {
+    display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+    padding: .45rem .6rem; background: #0b0d13; border-bottom: 1px solid var(--line);
+  }
+  .console .tb .tt {
+    font-family: var(--mono); font-size: .7rem; color: var(--faint); margin-right: auto;
+    overflow-wrap: anywhere;
+  }
+  .btn {
+    font: inherit; font-family: var(--mono); font-size: .7rem; color: var(--dim);
+    background: #161b26; border: 1px solid var(--line2); border-radius: 5px;
+    padding: .18rem .55rem; cursor: pointer;
+  }
+  .btn:hover { color: var(--fg); border-color: #465063; }
+  .btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  .console .out {
+    height: 21rem; overflow: auto; padding: .7rem .8rem .9rem;
+    font-family: var(--mono); font-size: .73rem; line-height: 1.85;
+    scrollbar-width: thin;
+  }
+  @media (max-width: 40rem) { .console .out { height: 16rem; font-size: .68rem; } }
+  .l[hidden] { display: none; }
+  .l { display: grid; grid-template-columns: 3.6rem 6.2rem minmax(0, 1fr) 3.9rem;
+       gap: 0 .7rem; align-items: baseline; }
+  /* 4.5:1 on the console's darker ground. #39414f measured 1.96:1. */
+  .l .ix { color: #707884; }
+  .l .su { color: var(--info); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .l .ms { color: var(--dim); overflow-wrap: anywhere; min-width: 0; }
+  .l .vd { text-align: right; font-weight: 600; }
+  .l.req .ms { color: #6f7889; }
+  .l.res.ok .ms { color: #b9c2d0; }
+  .l.res.ok .vd { color: var(--ok); }
+  .l.res.no .ms { color: #ffb4ae; }
+  .l.res.no .vd { color: var(--no); }
+  .l.res.hi .vd { color: var(--hi); }
+  .l.sys { color: var(--faint); }
+  .l.sys .ms { color: var(--faint); }
+  .l.sys.done .ms { color: var(--acc); }
+  .l .hl { color: var(--hi); }
+  /* The four columns do not fit a phone, so the line runs as one sentence. */
+  @media (max-width: 44rem) {
+    .l { display: block; }
+    .l .ix { display: none; }
+    .l .su, .l .ms, .l .vd { display: inline; }
+    .l .su { margin-right: .35rem; }
+    .l .vd { margin-left: .35rem; }
+    .l .su:empty, .l .vd:empty { display: none; }
+  }
+  .cursor {
+    display: inline-block; width: .5em; height: 1em; background: var(--acc);
+    vertical-align: -.14em; animation: blink 1.05s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
+
+  /* ---- headings and prose in the pane ---- */
+  h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;
+       margin: 0 0 .5rem; text-wrap: balance; color: #eef1f6; }
+  .pitch { color: var(--dim); max-width: 44rem; margin: 0 0 1.4rem; font-size: .95rem; }
+  .pitch b { color: var(--fg); font-weight: 600; }
+  h2 {
+    font-size: 1.02rem; font-weight: 600; letter-spacing: -0.005em; color: #e6eaf1;
+    margin: 2.6rem 0 .7rem; padding-top: 1.1rem; border-top: 1px solid var(--line);
+    text-wrap: balance; display: flex; align-items: baseline; gap: .5rem;
+  }
+  h2::before {
+    content: "▸"; color: var(--acc); font-size: .72em; font-family: var(--mono);
+  }
+  p { margin: .75rem 0; max-width: 44rem; font-size: .9rem; color: #b9c1cf; }
+  a { color: var(--acc); text-underline-offset: 3px; }
+  /* An XDR path is one long token with no spaces, and the window clips, so a
+     phone cut it dead at the edge with no ellipsis and no way to scroll: the
+     corpus page showed envelope.operations[0].body.invoke_host_fur and the
+     sentence read as if it ended there. Breaking anywhere is ugly on a path
+     and unreadable is worse. */
+  code { font-family: var(--mono); font-size: .86em; color: var(--hi);
+         background: #151a24; padding: .08em .34em; border-radius: 4px;
+         overflow-wrap: anywhere; }
+
+  .figcap { font-family: var(--mono); font-size: .69rem; color: var(--faint);
+            margin: -1.2rem 0 1.6rem; max-width: 46rem; }
+
+  .runline { display: flex; flex-wrap: wrap; gap: .2rem 1.3rem; margin: 0;
+             font-family: var(--mono); font-size: .72rem; color: var(--faint); }
+  .runline span { white-space: nowrap; }
+
+  /* ---- panel cards, stats, tables ---- */
+  .stats {
+    display: grid; gap: 1px; margin: 1.1rem 0 1.5rem; background: var(--line);
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    border: 1px solid var(--line); border-radius: var(--r); overflow: hidden;
+  }
+  .stat { padding: .7rem .85rem; background: var(--sunk); min-width: 0; }
+  .stat .k { font-family: var(--mono); font-size: .65rem; color: var(--faint);
+             display: block; letter-spacing: .05em; text-transform: uppercase; }
+  .stat .n { font-family: var(--mono); font-size: 1.35rem; font-weight: 600; display: block;
+             margin-top: .1rem; line-height: 1.3; font-variant-numeric: tabular-nums;
+             color: #eef1f6; }
+  .stat .n.bad { color: var(--no); }
+  .stat .s { font-size: .76rem; color: var(--dim); display: block; line-height: 1.4;
+             overflow-wrap: anywhere; margin-top: .05rem; }
+
+  .card { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
+          margin: .9rem 0; overflow: hidden; }
+  .card > .chead { padding: .7rem .9rem; border-bottom: 1px solid var(--line);
+                   background: #10131a; }
+  .card > .chead .t { font-weight: 600; font-size: .9rem; margin: 0; color: #e6eaf1; }
+  .card > .chead .d { color: var(--faint); font-family: var(--mono); font-size: .71rem;
+                      margin: .2rem 0 0; overflow-wrap: anywhere; }
+  .card > .cbody { padding: .85rem .9rem; }
+  .card > .cbody.flush { padding: 0; }
+
+  .echo .row {
+    display: grid; grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+    gap: .15rem 1.1rem; padding: .6rem .9rem; border-bottom: 1px solid var(--line);
+    align-items: baseline;
+  }
+  .echo .row:last-child { border-bottom: 0; }
+  .echo .row.origin { background: #11141c; }
+  .echo .who { font-family: var(--mono); font-size: .74rem; color: var(--info);
+               overflow-wrap: anywhere; }
+  .echo .row.origin .who { color: var(--dim); }
+  .echo .said { font-family: var(--mono); font-size: .96rem; font-weight: 600;
+                overflow-wrap: anywhere; font-variant-numeric: tabular-nums; color: #e6eaf1; }
+  .echo .row.origin .said { font-size: 1.15rem; color: var(--hi); }
+  .echo .said.off { color: var(--no); }
+  .echo .note { grid-column: 2; font-size: .8rem; color: var(--dim); margin-top: .15rem; }
+  @media (max-width: 38rem) {
+    .echo .row { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+    .echo .note { grid-column: 1; }
+    .echo .said { font-size: .9rem; }
+    .echo .row.origin .said { font-size: 1.02rem; }
+  }
+
+  .v { font-family: var(--mono); font-size: .7rem; white-space: nowrap; }
+  .v.handled { color: var(--ok); }
+  .v.wrong { color: var(--no); font-weight: 700; }
+  .v.crashed { color: var(--hi); }
+  /* The word "not covered" and the dashes in the matrix, at 1.82:1 before.
+     This is a verdict, not decoration: a reader who cannot see it reads an
+     empty cell as missing data. */
+  .v.undefined { color: #757d89; }
+  .v.unmeasured { color: var(--faint); font-style: italic; }
+  /* The sightings catalogue reports what each upstream build does, in its own
+     three words, and refused was painted the same green as ok. They are not
+     the same: a build that rejects the input has not read it correctly, it has
+     declined to read it, which is safe but different. Same family, so the
+     defect still reads as gone, and distinguishable, so the two columns can be
+     told apart without opening the detail below. */
+  .v.refused { color: var(--ok); opacity: .72; font-style: italic; }
+  .mark { font-family: var(--mono); font-size: .86em; color: var(--ok); }
+  .mark.off { color: var(--no); }
+  .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .8rem;
+            color: var(--dim); margin: .3rem 0 .8rem; }
+
+  .mwrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line);
+           border-radius: var(--r); background: var(--sunk); }
+  .card .mwrap { border: 0; border-radius: 0; }
+  table.matrix { border-collapse: collapse; width: 100%; font-family: var(--mono);
+                 font-size: .72rem; }
+  table.matrix th, table.matrix td { padding: .3rem .7rem; text-align: left;
+    border-bottom: 1px solid #1a2029; }
+  /* The shape and its name stay put while the reader columns scroll. On a
+     phone the table is wider than the window, and once the last two readers
+     were on screen the row had lost its identity: a column of handled and
+     dashes with nothing saying which shape they belonged to. */
+  table.matrix tbody th:first-child, table.matrix td:first-child {
+    position: sticky; left: 0; background: var(--sunk); z-index: 1; }
+  table.matrix thead th:first-child { position: sticky; left: 0; z-index: 3; }
+  table.matrix thead th { background: #10131a; border-bottom: 1px solid var(--line2);
+    font-weight: 500; font-size: .67rem; color: var(--dim); position: sticky; top: 0;
+    letter-spacing: .04em; text-transform: uppercase; }
+  table.matrix th:first-child { width: 4.5rem; }
+  table.matrix th:nth-child(2) { width: 38%; }
+  td.sid { white-space: nowrap; color: var(--acc); font-weight: 500; }
+  td.sname { color: #b9c1cf; font-family: var(--ui); font-size: .78rem; }
+  tr.grp td { background: #10131a; border-bottom: 1px solid var(--line2);
+    font-weight: 600; font-size: .67rem; color: var(--dim); letter-spacing: .05em;
+    text-transform: uppercase; }
+  tbody tr:hover td { background: #121620; }
+  /* The matrix fills in as the replay passes each cell. Without script every
+     cell is already there, so the page is complete whether or not it runs. */
+  /* Dimmed only while the replay is actually running. It used to be dimmed
+     from the start, lit one cell at a time by the replay, and the replay only
+     began when the console scrolled into view. The console sits thousands of
+     pixels above the matrix on a phone, so a reader who arrived at the matrix
+     another way, including through this page's own #public link, found a
+     table of 324 cells at 14% opacity: the verdicts barely legible and the
+     not-covered dashes invisible, which reads as missing data rather than as
+     an animation that never started. The table is now readable by default and
+     the animation is what asks for the dimming, not the other way round. */
+  html.js .m.replaying .v { opacity: .14; transition: opacity .18s linear; }
+  html.js .m.replaying .v.lit { opacity: 1; }
+  html.js .m .v.hit { background: rgba(169, 150, 245, .22); border-radius: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    html.js .m.replaying .v { opacity: 1; }
+  }
+
+  .finding { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
+             padding: .85rem .95rem; margin: .85rem 0; }
+  .finding.alert { border-left: 3px solid var(--no); }
+  .finding .top { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: baseline;
+                  margin-bottom: .6rem; }
+  .fid { font-family: var(--mono); font-size: .74rem; font-weight: 600; color: var(--dim); }
+  .finding.alert .fid { color: var(--no); }
+  .ftitle { font-weight: 600; font-size: .92rem; color: #e6eaf1; }
+  .tags { font-family: var(--mono); font-size: .68rem; color: var(--faint); }
+  .finding dl { display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
+    gap: .3rem 1rem; margin: 0; font-size: .84rem; }
+  .finding dt { font-family: var(--mono); color: var(--faint); font-size: .68rem;
+                letter-spacing: .04em; text-transform: uppercase; padding-top: .3em; }
+  .finding dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: #b9c1cf; }
+  .finding p { max-width: 46rem; margin: .3rem 0; }
+  .hash { font-family: var(--mono); font-size: .72rem; word-break: break-all;
+          overflow-wrap: anywhere; color: var(--faint); }
+  /* Every transaction hash on these pages opens the record it was measured
+     from. For most of the findings that record is the evidence: the field the
+     reader could not give you is missing from the page the link opens. */
+  a.hash.tx { color: var(--dim); text-decoration-color: var(--line-bright); }
+  a.hash.tx:hover { color: var(--acc); }
+  .bad { color: var(--no); }
+
+  .tally { display: grid; gap: 1px; margin: .9rem 0 1.2rem; background: var(--line);
+           grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+           border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .tally div { padding: .6rem .8rem; background: var(--sunk); min-width: 0; }
+  .tally b { display: block; font-family: var(--mono); font-size: 1.15rem; font-weight: 600;
+             line-height: 1.3; font-variant-numeric: tabular-nums; color: #eef1f6; }
+  .tally b.bad { color: var(--no); }
+  .tally small { display: block; font-family: var(--mono); font-size: .67rem;
+                 color: var(--faint); letter-spacing: .03em; }
+
+  .attest { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
+            padding: .85rem .95rem; margin-top: 2.4rem; font-family: var(--mono);
+            font-size: .72rem; color: var(--dim); overflow-wrap: anywhere; line-height: 1.95; }
+  .attest b { color: var(--fg); font-weight: 600; }
+  footer { margin-top: 1.1rem; font-size: .76rem; color: var(--faint); }
+
+  /* ---- the try page: a form that looks like the panel it sits in ---- */
+  .sel {
+    font: inherit; font-family: var(--mono); font-size: .78rem; color: var(--fg);
+    background: var(--term); border: 1px solid var(--line2); border-radius: var(--r);
+    padding: .4rem .5rem; width: 100%; max-width: 32rem;
+  }
+  .ask { margin: .9rem 0 1rem; }
+  .ask .q { font-size: .95rem; color: #e6eaf1; margin: 0 0 .6rem; max-width: 44rem; }
+  .ask dl.meta {
+    display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
+    gap: .25rem .9rem; margin: 0;
+  }
+  .ask dl.meta dt { font-family: var(--mono); font-size: .67rem; color: var(--faint);
+                    letter-spacing: .04em; text-transform: uppercase; padding-top: .25em; }
+  .ask dl.meta dd { margin: 0; min-width: 0; font-family: var(--mono); font-size: .74rem;
+                    color: var(--dim); overflow-wrap: anywhere; }
+  .ask dl.meta dd a.txlink { color: var(--acc); }
+  .flab { display: block; font-family: var(--mono); font-size: .67rem; color: var(--faint);
+          letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .3rem; }
+  textarea {
+    font: inherit; font-family: var(--mono); font-size: .76rem; line-height: 1.7;
+    color: var(--fg); background: var(--term); border: 1px solid var(--line2);
+    border-radius: var(--r); padding: .6rem .7rem; width: 100%; resize: vertical;
+  }
+  textarea:focus-visible, .sel:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+  .row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; }
+  .graded { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .9rem; }
+  .vhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem .9rem; }
+  .vhead .v { font-size: .86rem; }
+  .graded .detail { font-size: .86rem; color: var(--dim); margin: .5rem 0 0; max-width: 44rem; }
+  .graded .detail.bad { color: var(--no); }
+  .graded .detail em { color: var(--dim); font-style: italic; }
+  .cmp {
+    display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
+    gap: .3rem .9rem; margin: .8rem 0 0; font-family: var(--mono); font-size: .76rem;
+  }
+  .cmpk { color: var(--faint); }
+  .cmpv { overflow-wrap: anywhere; color: var(--fg); }
+  .cmpv.hi { color: var(--hi); }
+  .cmpv.ok { color: var(--ok); }
+  .cmpv.no { color: var(--no); }
+  .btn[disabled] { opacity: .5; cursor: default; }
+
+  /* ---- dropping source on the page ---- */
+  .drop {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem;
+    border: 1px dashed var(--line2); border-radius: var(--r); background: var(--term);
+    padding: .8rem .9rem; margin: 0 0 .9rem;
+  }
+  .drop.over { border-color: var(--acc); background: #141225; }
+  .dhint { font-family: var(--mono); font-size: .72rem; color: var(--faint); }
+  .lf { border-top: 1px solid var(--line); padding-top: .8rem; margin-top: .8rem; }
+  .lf:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+  .lf .lwhere { font-family: var(--mono); font-size: .74rem; color: var(--acc); }
+  .lf .lcheck { font-family: var(--mono); font-size: .67rem; color: var(--faint);
+                letter-spacing: .04em; text-transform: uppercase; margin-left: .5rem; }
+  .lf .lsnip { font-family: var(--mono); font-size: .76rem; color: var(--hi);
+               margin: .3rem 0 .35rem; overflow-wrap: anywhere; }
+  .lf .lsays { font-size: .86rem; color: #b9c1cf; margin: 0; max-width: 46rem; }
+  .lf .lsure { font-size: .82rem; color: var(--dim); margin: .3rem 0 0; max-width: 46rem; }
+  .lf .lsure b { color: var(--faint); font-weight: 500; }
+
+  /* ---- the documents, in the same pane ---- */
+  .pane h3 { font-size: .88rem; font-weight: 600; color: #dde3ec; margin: 1.5rem 0 .25rem; }
+  .pane ul, .pane ol { padding-left: 1.2rem; max-width: 44rem; color: #b9c1cf; font-size: .9rem; }
+  .pane li { margin: .28rem 0; overflow-wrap: anywhere; }
+  .pane pre {
+    background: var(--term); border: 1px solid var(--line); border-radius: var(--r);
+    padding: .75rem .85rem; overflow-x: auto; margin: .9rem 0;
+  }
+  .pane pre code { background: none; padding: 0; color: #b9c2d0; font-size: .74rem;
+                   line-height: 1.8; }
+  .pane blockquote {
+    margin: 1rem 0; padding: .65rem .9rem; background: var(--sunk);
+    border: 1px solid var(--line); border-left: 3px solid var(--acc);
+    border-radius: var(--r); color: var(--dim); max-width: 44rem; font-size: .88rem;
+  }
+  .pane blockquote p { margin: .25rem 0; }
+  .pane hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+  .pane strong { color: #e6eaf1; font-weight: 600; }
+  .pane img { max-width: 100%; }
+  .twrap {
+    margin: 1rem 0; overflow-x: auto; background: var(--sunk);
+    border: 1px solid var(--line); border-radius: var(--r);
+  }
+  .twrap table { border-collapse: collapse; width: 100%; font-family: var(--mono);
+                 font-size: .72rem; }
+  .twrap th, .twrap td { text-align: left; padding: .35rem .7rem;
+                         border-bottom: 1px solid #1a2029; }
+  .twrap thead tr { background: #10131a; }
+  .twrap thead th { border-bottom: 1px solid var(--line2); font-size: .67rem; font-weight: 500;
+                    color: var(--dim); letter-spacing: .04em; text-transform: uppercase; }
+  .twrap thead th:empty { padding-block: .18rem; }
+  .twrap tbody tr:last-child td { border-bottom: 0; }
+  .twrap td code { background: none; padding: 0; color: var(--acc); }
+</style>
+<script>document.documentElement.className = 'js';</script>
+<a class="skip" href="#content">Skip to the page</a>
+<a class="skip" href="#sitenav">Skip to the navigation</a>
+<div class="desk">
+<div class="win">
+  <div class="titlebar">
+    <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
+    <span class="wtitle"><b>readback</b> &middot; Whether the checks would notice</span>
+    <span class="wmeta">corpus 0.1.0 · c6e60c04</span>
+  </div>
+  <div class="shell">
+<aside class="side" id="sitenav" tabindex="-1">
+  <div class="sgroup">
+    <div class="slabel">node</div>
+    <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
+    <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · c6e60c04</div>
+  </div>
+  <div class="sgroup">
+    <div class="slabel">readers</div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>go-sdk</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot hi" aria-hidden="true"></i><b>horizon</b><span class="shint">asked live</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>ingest-sdk</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>js-sdk</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>rust-xdr</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>wallet-backend</b><span class="shint">from frozen bytes</span></div>
+  </div>
+  <div class="sgroup">
+    <div class="slabel">coverage</div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">127/324</b></div>
+    <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/127</b></div>
+    <div class="meter"><i class="ok" data-meter="agreed" style="width:99%"></i></div>
+  </div>
+  <div class="sgroup">
+    <div class="slabel">pages</div>
+    <nav class="pages">
+    <div class="pgroup">
+      <div class="plabel">what this run found</div>
+      <a href="index.html"><i class="dot" aria-hidden="true"></i><span class="pl">conformance run<em class="pn">54 shapes against 6 readers</em></span></a>
+      <a href="hardening.html"><i class="dot" aria-hidden="true"></i><span class="pl">hardening guide<em class="pn">what to fix, and how it bites</em></span></a>
+    </div>
+    <div class="pgroup">
+      <div class="plabel">use it on your own software</div>
+      <a href="try.html" class="cta"><i class="dot" aria-hidden="true"></i><span class="pl">grade an answer<em class="pn">paste what your indexer said</em></span></a>
+      <a href="try.html#lint-go-source" class="cta"><i class="dot" aria-hidden="true"></i><span class="pl">lint Go source<em class="pn">three mistakes, in your browser</em></span></a>
+      <a href="adapters.html"><i class="dot" aria-hidden="true"></i><span class="pl">measure your own<em class="pn">wire your reader in, 20 lines</em></span></a>
+    </div>
+    <div class="pgroup">
+      <div class="plabel">what it rests on</div>
+      <a href="corpus.html"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 54 shapes, and what each asks</em></span></a>
+      <a href="coverage.html"><i class="dot" aria-hidden="true"></i><span class="pl">coverage<em class="pn">what it reaches, and what it misses</em></span></a>
+      <a href="manifest.html"><i class="dot" aria-hidden="true"></i><span class="pl">manifest<em class="pn">per protocol change</em></span></a>
+      <a href="protocol.html"><i class="dot" aria-hidden="true"></i><span class="pl">protocol diff<em class="pn">what the last protocol added</em></span></a>
+      <a href="linter.html"><i class="dot" aria-hidden="true"></i><span class="pl">linter<em class="pn">what it found, and got wrong</em></span></a>
+      <a href="sightings-catalogue.html"><i class="dot" aria-hidden="true"></i><span class="pl">sightings<em class="pn">the 18 the RFP names</em></span></a>
+      <a href="mutation.html" aria-current="page"><i class="dot" aria-hidden="true"></i><span class="pl">mutation<em class="pn">whether the checks would notice</em></span></a>
+      <a href="candidates.html"><i class="dot" aria-hidden="true"></i><span class="pl">next version<em class="pn">considered, not yet added</em></span></a>
+      <a href="security.html"><i class="dot" aria-hidden="true"></i><span class="pl">reporting<em class="pn">what happens to a finding</em></span></a>
+      <a href="result.json"><i class="dot" aria-hidden="true"></i><span class="pl">result.json<em class="pn">the run, unformatted</em></span></a>
+    </div>
+    </nav>
+  </div>
+  <div class="sgroup">
+    <div class="slabel">run</div>
+    <div class="srow"><i class="dot"></i>2026-12-18 00:07:52Z</div>
+    <div class="srow"><i class="dot"></i>49c2e36d37d7a134&hellip;</div>
+  </div>
+</aside>
+    <main class="pane" id="content" tabindex="-1">
+
+<h1>Whether the checks would notice</h1>
+<p>Every other document here answers whether this kit measures correctly. None of them answers whether the checks would catch it if it stopped. A suite can pass on a hundred and forty assertions and be blind to the line that decides a verdict, and the only way to find out is to break that line on purpose and see whether anything says so.</p>
+<p><code>node scripts/mutate.mjs</code> changes one operator or one literal in the measuring code, re-runs the measurement, and reports what nothing noticed. It works in a copy of the repository rather than in the repository itself, because the first version mutated the tree in place, and a test being written at the time reported a function throwing on every input, which was the mutation and not the function.</p>
+<p>A mutation is caught in one of three ways, tried in order so that the cheap check runs first:</p>
+<div class="twrap"><table><thead><tr><th>stage</th><th>what it is</th><th>cost</th></tr></thead><tbody><tr><td>the result hash</td><td>the whole corpus re-measured, hashed cell by cell</td><td>about eight seconds</td></tr><tr><td>the module&#39;s own test file</td><td><code>test/&lt;module&gt;.test.mjs</code>, when there is one</td><td>about one second</td></tr><tr><td>the full suite</td><td>everything in <code>test/</code></td><td>about nineteen seconds</td></tr></tbody></table></div>
+<p>A mutation that gets past all three is reported as a path and a line. It is not reported as a score, and the script exits 0 whatever it finds: a gate at zero survivors would be met by deleting mutation operators, which is the one change that improves the number without improving anything else.</p>
+<h2>src/verdict.mjs</h2>
+<p>This is the file that decides what a verdict is, so it was measured first.</p>
+<div class="twrap"><table><thead><tr><th>run</th><th>sites</th><th>caught by hash</th><th>caught by suite</th><th>not noticed</th></tr></thead><tbody><tr><td>First</td><td>62</td><td>23</td><td>21</td><td>15</td></tr><tr><td>After removing two terms that could not decide a condition</td><td>60</td><td>24</td><td>23</td><td>11</td></tr><tr><td>After <code>test/verdict.test.mjs</code></td><td>58</td><td>24</td><td>34</td><td>0</td></tr></tbody></table></div>
+<p>Two mutations in each run do not parse, and are set aside rather than counted as caught: counting them would flatter the result.</p>
+<p>The first run is the useful one to read. Twenty-three of its mutations changed an answer and the hash said so immediately, which is the engine working as intended. The fifteen that survived divided into two kinds, and only one kind was a missing test.</p>
+<p>Four were not changes at all. <code>sameValue</code> opened its structure branch with <code>Array.isArray(a) || Array.isArray(b) || typeof a === &#39;object&#39; || ...</code>, and arrays are objects, and null has already returned a line above, so neither <code>Array.isArray</code> call could ever decide that condition. Inverting a term that cannot change the result is not a change, and the tool was right to report it: a condition carrying terms that cannot fail is a condition nobody can reason about. They were removed, and the result hash did not move.</p>
+<p>The other eleven were branches no test entered. Every optional chain in <code>grade</code> guards against a malformed reply, and a run only reaches the paths the corpus contains: the corpus contains well-formed replies about real values. So an adapter returning <code>null</code>, or a bare string, would have thrown inside the measurement and taken the run down with it, rather than being reported as this kit&#39;s own fault, which is what it is. The same held for a shape missing the fields it grades by, for a thrown value that is not an <code>Error</code>, for a <code>BigInt</code> nested in an answer rather than standing on its own, and for an object compared against the literal text a careless stringify produces.</p>
+<p>Writing those tests turned up a real defect rather than a hypothetical one. The guard that refuses to grade a shape with an empty list of compared keys sat after two places that already walk that list, so it was unreachable for exactly the case it was written for, and such a shape threw instead of being reported. It runs first now.</p>
+<h2>How to repeat it</h2>
+<p>node scripts/mutate.mjs                      the measuring core node scripts/mutate.mjs src/verdict.mjs      one file node scripts/mutate.mjs --quick              the hash stage only, no suite node scripts/mutate.mjs --limit 20           stop after twenty mutations</p>
+<p>The copy it works in is removed when it exits. The repository is compared against what it held at the start, and the script fails rather than reports if anything in it changed.</p>
+    </main>
+  </div>
+  <div class="statusbar">
+    
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
+    <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
+    <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
+    <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
+    <span class="chip grow">result 49c2e36d37d7a13423c22dbe60d7dcead8a7947feb194d1c3db4886e5953b98d</span>
+  </div>
+</div>
+</div>
+
+</html>

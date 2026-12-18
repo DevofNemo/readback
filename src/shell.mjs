@@ -680,6 +680,8 @@ export const PAGES = [
         description: 'A Go linter for three ingestion mistakes, what it found in a real indexer, and where it was wrong.' },
       { href: 'sightings-catalogue.html', label: 'sightings', note: 'the 18 the RFP names',
         description: 'The eighteen reported defects the request for proposals names, and what could be established about each.' },
+      { href: 'mutation.html', label: 'mutation', note: 'whether the checks would notice',
+        description: 'Breaking the measuring code on purpose, one operator at a time, to find out which of its lines no check in this repository is holding.' },
       { href: 'candidates.html', label: 'next version', note: 'considered, not yet added',
         description: 'Shapes and checks considered for the next version, and why they are not in this one.' },
       { href: 'security.html', label: 'reporting', note: 'what happens to a finding',
