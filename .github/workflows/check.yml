@@ -145,8 +145,6 @@ jobs:
           set -o pipefail
           node scripts/check-preview.mjs | tee /tmp/preview.txt
           grep -q 'points at a 1200x630 card' /tmp/preview.txt
-      - name: The recorded attestation still names this run
-        run: node scripts/check-attestation.mjs
 
   linter:
     runs-on: ubuntu-latest
@@ -209,6 +207,13 @@ jobs:
       - name: The Go reader builds
         run: go build -o readback-go .
         working-directory: readers/go
+      # The ingestion reader was not built here, so the run below measured five
+      # readers and the claim check compared the pages against five sixths of
+      # the corpus. A job whose purpose is building the readers has to build
+      # all of them or the figures it produces are about something else.
+      - name: The ingestion reader builds
+        run: go build -o readback-ingest .
+        working-directory: readers/ingest
       # Two implementations, by different people, in different languages. The
       # check fails if either one changes a byte, and also if they disagree on
       # how many blobs there were to check.
@@ -283,6 +288,11 @@ jobs:
           set -o pipefail
           node scripts/check-claims.mjs --require | tee /tmp/claims.txt
           grep -q 'agrees with the file that measures it' /tmp/claims.txt
+      # Also needs the full run: the run id is derived from every subject's
+      # version, so a run with two of the six readers is a different run and
+      # the record correctly says it does not name it.
+      - name: The recorded attestation still names this run
+        run: node scripts/check-attestation.mjs
       # Last of all, because it plants a defect for every other check and needs
       # them working first. A check that has quietly stopped checking looks
       # exactly like a check with nothing to complain about, and two of them
