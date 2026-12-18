@@ -54,7 +54,11 @@ export const STYLE = `<style>
        and it carries the small print on every page: the run metadata, the
        sidebar labels, the measured counts, the navigation sub-labels and the
        console timings. Small grey text that cannot be read is not restraint. */
-    --faint: #757d89;
+    /* Measured, not chosen: against the page background #757d89 clears 4.5:1,
+       but the rows that use it sit on a lighter panel, where it came out at
+       4.39:1 across twenty-six page instances. This clears the threshold on
+       both. The earlier value, #586071, was 2.97:1. */
+    --faint: #848c99;
     --acc: #a996f5;
     --ok: #3fd07e;
     --no: #ff5f57;
@@ -155,7 +159,11 @@ export const STYLE = `<style>
     font-family: var(--mono); font-size: .72rem; color: var(--dim); min-width: 0;
   }
   .srow b { color: var(--fg); font-weight: 500; overflow-wrap: anywhere; }
-  .shint { margin-left: auto; font-size: .62rem; color: var(--faint); white-space: nowrap; }
+  /* .62rem is 9.92px, which is below the floor anything meant to be read should
+     sit at, and these two labels are the only thing on the page that says
+     whether an answer came from stored bytes or a live service. Measured at
+     both widths on all thirteen pages, they were the one element under 10px. */
+  .shint { margin-left: auto; font-size: .72rem; color: var(--faint); white-space: nowrap; }
   .dot {
     width: .46rem; height: .46rem; border-radius: 50%; flex: none; background: var(--faint);
   }
