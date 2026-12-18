@@ -149,18 +149,45 @@ function mutate(text, site) {
 // turn a passing mutation into a caught one.
 const TIMEOUT_MS = 120_000;
 
+// Each command runs in its own process group, and a timeout kills the group.
+//
+// execFile's own timeout kills the process it started and nothing below it. The
+// commands here are npm scripts, so the process it starts is npm and the work
+// is in a grandchild: a mutation that made a test loop forever had npm killed
+// out from under it and left `node --test` running at a full core, where it sat
+// for two hours slowing down every later measurement, including the run that
+// was trying to find it. The orphan is why this was ever noticed; without it
+// the only symptom is that everything gets slower.
 const run = async (cmd, cmdArgs, opts = {}) => {
+  let child;
   try {
-    const { stdout } = await exec(cmd, cmdArgs, {
-      cwd: root, maxBuffer: 64 * 1024 * 1024, timeout: TIMEOUT_MS, killSignal: 'SIGKILL', ...opts,
+    const p = exec(cmd, cmdArgs, {
+      cwd: root, maxBuffer: 64 * 1024 * 1024, detached: true, ...opts,
     });
-    return { ok: true, out: stdout };
+    child = p.child;
+    const timer = setTimeout(() => {
+      // Negative pid is the group. The child is its own leader because of
+      // detached, so this reaches npm, the shell it starts and the node under
+      // that.
+      try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ }
+    }, TIMEOUT_MS);
+    try {
+      const { stdout } = await p;
+      return { ok: true, out: stdout };
+    } finally {
+      clearTimeout(timer);
+    }
   } catch (e) {
     return {
       ok: false,
       out: String(e.stdout ?? '') + String(e.stderr ?? ''),
       timedOut: e.killed === true || e.signal === 'SIGKILL',
     };
+  } finally {
+    // Whatever happened, nothing from this command may outlive it.
+    if (child?.pid) {
+      try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ }
+    }
   }
 };
 
