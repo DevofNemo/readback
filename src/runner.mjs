@@ -339,32 +339,57 @@ export async function run({ subjects, corpus, shapeIds = null, skipped = [], onR
     })),
     subjects_skipped: skipped,
     measurement: {
-      frozen: cells.filter((c) => c.source === 'frozen' && isMeasurement(c)).length,
-      live: cells.filter((c) => c.source === 'live' && isMeasurement(c)).length,
+      ...measurementSplit(cells),
       live_subjects: subjects.filter((s) => s.needs_network).map((s) => s.id),
       note: 'Frozen measurements read bytes captured once and stored in this repository; they '
         + 'stay true as long as the bytes do. Live measurements were taken against a running '
         + 'service at the time stated, and say nothing about that service afterwards.',
     },
-    tally: {
-      handled: tally.handled ?? 0,
-      crashed: tally.crashed ?? 0,
-      wrong: tally.wrong ?? 0,
-      undefined: tally.undefined ?? 0,
-      unmeasured: tally.unmeasured ?? 0,
-      // Counted separately, and inside crashed as well, so a reader of the
-      // document can tell a reader that fell over from a reply this kit could
-      // not parse. The report had to recount the cells to find this out.
-      adapter_fault: cells.filter((c) => c.adapter_fault).length,
-      measured: cells.filter(isMeasurement).length,
-      cells: cells.length,
-    },
+    tally: tallyOf(cells),
     cells,
   };
 }
 
+/**
+ * The counts the page prints, from the cells alone.
+ *
+ * These were assembled inline in run(), which needs subjects, a corpus and in
+ * one case a network, so nothing could reach them without a full measurement
+ * and nothing tested them. `node scripts/mutate.mjs src/runner.mjs` changed
+ * every one of these counts in turn and twenty-seven of those changes went
+ * unnoticed: the result hash covers the cells rather than the counts over
+ * them, so a wrong total sat beside a right table.
+ *
+ * Pure, and exported, so the arithmetic can be checked against cells written
+ * out by hand.
+ */
+export function tallyOf(cells) {
+  const count = (verdict) => cells.filter((c) => c.verdict === verdict).length;
+  return {
+    handled: count('handled'),
+    crashed: count('crashed'),
+    wrong: count('wrong'),
+    undefined: count('undefined'),
+    unmeasured: count('unmeasured'),
+    // Counted separately, and inside crashed as well, so a reader of the
+    // document can tell a reader that fell over from a reply this kit could
+    // not parse. The report had to recount the cells to find this out.
+    adapter_fault: cells.filter((c) => c.adapter_fault).length,
+    measured: cells.filter(isMeasurement).length,
+    cells: cells.length,
+  };
+}
+
+/** How many of the measurements read stored bytes, and how many a live service. */
+export function measurementSplit(cells) {
+  return {
+    frozen: cells.filter((c) => c.source === 'frozen' && isMeasurement(c)).length,
+    live: cells.filter((c) => c.source === 'live' && isMeasurement(c)).length,
+  };
+}
+
 /** A cell that actually put a question to the subject and got an answer. */
-function isMeasurement(cell) {
+export function isMeasurement(cell) {
   // An adapter fault is this kit failing to understand a reply, not a reading
   // of anybody's software. src/verdict.mjs says such a reply "has told us
   // nothing"; the tally counted it as a measurement anyway, so a bug here

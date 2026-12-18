@@ -1,0 +1,170 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
+// The counts the page prints, on cells written out by hand.
+//
+// The result hash covers the cells: change an answer and it moves. It does not
+// cover the counts taken over those cells, and nothing else did either, because
+// they were assembled inside run(), which needs subjects, a corpus and in one
+// case a live network. `node scripts/mutate.mjs src/runner.mjs` changed each of
+// them in turn and twenty-seven of those changes went unnoticed, so a wrong
+// total could have sat beside a right table on the published page, which is the
+// one place this project cannot afford to be wrong.
+//
+// The counts are a pure function of the cells now, and these are the cells.
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { isMeasurement, measurementSplit, tallyOf } from '../src/runner.mjs';
+
+/** One cell, with only the fields the counts look at. */
+const cell = (verdict, extra = {}) => ({
+  shape: 'A1', subject: 'js-sdk', verdict, source: 'frozen', ...extra,
+});
+
+test('a cell is a measurement when the subject actually answered', () => {
+  assert.equal(isMeasurement(cell('handled')), true);
+  assert.equal(isMeasurement(cell('wrong')), true);
+  assert.equal(isMeasurement(cell('crashed')), true);
+
+  // A reader with no surface for the question did not answer it wrongly.
+  assert.equal(isMeasurement(cell('undefined')), false);
+  // A measurement that could not be taken says nothing about anybody.
+  assert.equal(isMeasurement(cell('unmeasured')), false);
+  // And a reply this kit could not parse is this kit's failing, not a reading
+  // of somebody's software, however the verdict beside it reads.
+  assert.equal(isMeasurement(cell('crashed', { adapter_fault: true })), false);
+  assert.equal(isMeasurement(cell('handled', { adapter_fault: true })), false);
+  assert.equal(isMeasurement(cell('wrong', { adapter_fault: true })), false);
+});
+
+test('the five verdicts account for every cell', () => {
+  const cells = [
+    cell('handled'), cell('handled'), cell('wrong'), cell('crashed'),
+    cell('undefined'), cell('undefined'), cell('undefined'), cell('unmeasured'),
+  ];
+  const t = tallyOf(cells);
+
+  assert.equal(t.handled, 2);
+  assert.equal(t.wrong, 1);
+  assert.equal(t.crashed, 1);
+  assert.equal(t.undefined, 3);
+  assert.equal(t.unmeasured, 1);
+  assert.equal(t.cells, 8);
+
+  // The invariant the page rests on: a cell is in exactly one of the five, so
+  // they sum to the whole matrix. A count that drifts leaves cells unaccounted
+  // for, and the page would print a total nobody could reconcile.
+  assert.equal(
+    t.handled + t.wrong + t.crashed + t.undefined + t.unmeasured,
+    t.cells,
+    'the verdicts do not account for every cell',
+  );
+});
+
+test('an adapter fault is counted apart and is not a measurement', () => {
+  const cells = [
+    cell('handled'), cell('wrong'),
+    cell('crashed', { adapter_fault: true }),
+    cell('crashed', { adapter_fault: true }),
+    cell('crashed'),
+  ];
+  const t = tallyOf(cells);
+
+  // It stays inside crashed, so the five still sum to the whole.
+  assert.equal(t.crashed, 3);
+  assert.equal(t.adapter_fault, 2);
+  assert.equal(t.cells, 5);
+  assert.equal(
+    t.handled + t.wrong + t.crashed + t.undefined + t.unmeasured,
+    t.cells,
+  );
+
+  // And it is excluded from measured, which is the figure that says how much
+  // of somebody else's software was actually read.
+  assert.equal(t.measured, 3, 'an adapter fault was counted as a measurement');
+});
+
+test('measured counts the cells that read something and nothing else', () => {
+  const cells = [
+    cell('handled'), cell('handled'), cell('wrong'), cell('crashed'),
+    cell('undefined'), cell('unmeasured'),
+    cell('crashed', { adapter_fault: true }),
+  ];
+  const t = tallyOf(cells);
+  assert.equal(t.measured, 4);
+  assert.equal(t.measured, cells.filter(isMeasurement).length);
+  assert.ok(t.measured <= t.cells);
+
+  // Nothing is measured in a run of nothing, and nothing is NaN either.
+  const empty = tallyOf([]);
+  for (const [k, v] of Object.entries(empty)) {
+    assert.equal(v, 0, `${k} should be 0 for an empty run, not ${v}`);
+  }
+});
+
+test('frozen and live split the measurements and only the measurements', () => {
+  const cells = [
+    cell('handled', { source: 'frozen' }),
+    cell('wrong', { source: 'frozen' }),
+    cell('handled', { source: 'live' }),
+    // Not measurements, so they belong to neither side of the split.
+    cell('undefined', { source: 'frozen' }),
+    cell('unmeasured', { source: 'live' }),
+    cell('crashed', { source: 'live', adapter_fault: true }),
+  ];
+  const split = measurementSplit(cells);
+  assert.equal(split.frozen, 2);
+  assert.equal(split.live, 1);
+
+  // The two sides add up to measured, which is what lets the page say how much
+  // of its own result depends on a service that could answer differently
+  // tomorrow.
+  assert.equal(split.frozen + split.live, tallyOf(cells).measured,
+    'the frozen and live measurements do not add up to the measured figure');
+});
+
+test('a cell with an unexpected verdict is counted in no bucket', () => {
+  // Not a case the engine produces, and the point is what happens if it ever
+  // does: it must leave the sum short rather than land in the wrong bucket,
+  // because a cell quietly counted as handled is the worst outcome here.
+  const t = tallyOf([cell('handled'), cell('nonsense')]);
+  assert.equal(t.handled, 1);
+  assert.equal(t.cells, 2);
+  assert.equal(
+    t.handled + t.wrong + t.crashed + t.undefined + t.unmeasured,
+    1,
+    'an unknown verdict was counted as one of the five',
+  );
+});
+
+test('the published run satisfies the same invariants', async () => {
+  // The figures above are arithmetic on invented cells. This is the same
+  // arithmetic on the run the page publishes, so the two cannot drift: a
+  // tally written by an older version of this code would fail here.
+  const fs = await import('node:fs/promises');
+  const path = await import('node:path');
+  const root = path.dirname(new URL(import.meta.url).pathname);
+
+  let result;
+  try {
+    result = JSON.parse(
+      await fs.readFile(path.join(root, '..', 'out', 'result.json'), 'utf8'));
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    if (process.env.READBACK_REQUIRE_BUILD === '1') {
+      throw new Error('out/result.json is missing while READBACK_REQUIRE_BUILD=1');
+    }
+    return;
+  }
+
+  assert.deepEqual(tallyOf(result.cells), result.tally,
+    'the tally in the result document is not the tally of its own cells');
+  assert.deepEqual(
+    measurementSplit(result.cells),
+    { frozen: result.measurement.frozen, live: result.measurement.live },
+    'the frozen and live figures are not the split of its own cells',
+  );
+  assert.equal(result.shape_count, new Set(result.cells.map((c) => c.shape)).size,
+    'the shape count does not match the shapes in the cells');
+});
