@@ -197,17 +197,39 @@ changes a cell.
 | `corpus/checks.mjs` | 249 | 0 |
 | the six subject adapters | 225 | 0 |
 | the four figure-producing scripts | 128 | 0 |
+| `strkey`, `canonical`, `compare`, `validate`, `xdrpath`, `external` | 137 | 0 |
 | `src/verdict.mjs` | 58 | 0 |
+| the three page builders | 50 | 0 |
 | `src/arms.mjs` | 46 | 9 |
+| `fetch`, `runid`, `serve` | 42 | 0 |
 | `src/runner.mjs` | 39 | 11 |
 
-One thousand and fifty-four mutations, twenty of them unnoticed. All twenty sit
+Every file in `src/` is in that list. One thousand two hundred and
+eighty-three mutations, twenty of them unnoticed. All twenty sit
 in the two parts that walk something: boundary conditions in the brace walker
 and optional chains guarding values the real input never leaves empty. Each was
 looked at, and each is a change that cannot alter the result on any input this
 kit has. They are left, and listed here, rather than killed with tests written
 to the mutation instead of to the schema, which would raise the number and
 measure nothing.
+
+## What is not measured this way
+
+Three groups of files are deliberately outside it, and saying which is part of
+the number meaning anything.
+
+The shape builders under `generate/` wrote the corpus once. The corpus is
+frozen into this repository and every published figure is measured against the
+stored bytes, so a mutation in the code that produced them cannot change a
+figure: there is nothing for it to move. Re-running them would write a
+different corpus, which is a different question from whether this one is
+measured correctly.
+
+The checking scripts are measured by the guard suite instead, which is the
+right instrument for them and is described below.
+
+The Go linter has its own Go tests, run by `npm run test:lint`, and is measured
+the way Go code is measured rather than by this script.
 
 ## What this does not answer
 
