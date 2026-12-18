@@ -170,21 +170,65 @@ with the bytes it reads is caught in a second and a half. The others above
 had no equivalent until their own tests were written, because the result hash
 answers a different question.
 
+## The six subject adapters
+
+These are the code that puts the corpus to each reader, so a mistake in one is
+an accusation against software this project does not own. The run hash is the
+right question for all six: a mutation changes what that reader answers, which
+changes a cell.
+
+| files | mutations run | not noticed |
+| --- | --- | --- |
+| `js-sdk`, `rust-xdr`, `go-sdk` | 111 | 0 |
+| `horizon`, `ingest-sdk`, `wallet-backend` | 114 | 0 |
+
+## The report and the pages
+
+| files | mutations run | not noticed |
+| --- | --- | --- |
+| `src/report.mjs`, `src/shell.mjs`, `src/cli.mjs` | 309 | 0 |
+| `coverage`, `manifest`, `protocol-diff`, `hardening-check` | 128 | 0 |
+
 ## Where it stands
 
 | file | mutations run | not noticed |
 | --- | --- | --- |
+| `src/report.mjs`, `src/shell.mjs`, `src/cli.mjs` | 309 | 0 |
 | `corpus/checks.mjs` | 249 | 0 |
+| the six subject adapters | 225 | 0 |
+| the four figure-producing scripts | 128 | 0 |
 | `src/verdict.mjs` | 58 | 0 |
-| `src/runner.mjs` | 39 | 11 |
 | `src/arms.mjs` | 46 | 9 |
+| `src/runner.mjs` | 39 | 11 |
 
-The twenty that remain all sit in the parts that walk something: boundary
-conditions in the brace walker and optional chains guarding values the real
-input never leaves empty. Each was looked at, and each is a change that cannot
-alter the result on any input this kit has. They are left, and listed here,
-rather than killed with tests written to the mutation instead of to the
-schema, which would raise the number and measure nothing.
+One thousand and fifty-four mutations, twenty of them unnoticed. All twenty sit
+in the two parts that walk something: boundary conditions in the brace walker
+and optional chains guarding values the real input never leaves empty. Each was
+looked at, and each is a change that cannot alter the result on any input this
+kit has. They are left, and listed here, rather than killed with tests written
+to the mutation instead of to the schema, which would raise the number and
+measure nothing.
+
+## What this does not answer
+
+A mutation measure asks whether the checks notice a change in the code they
+check. It cannot ask whether a check notices a change in itself, because
+mutating a check and then running that check is a question with no fixed point.
+
+That is a real gap and it is answered separately, by
+`scripts/check-guards.mjs`, which runs on every release. For each of sixteen
+checks it plants the defect that check exists to catch, asserts the check
+fails, restores the file, and verifies the restore before going on. Every
+defect is one this repository has actually had or one its own documentation
+calls impossible. It exists because two checks had in fact stopped checking,
+and a check that has stopped looks exactly like a check with nothing to
+complain about: both print a reassuring line and exit 0.
+
+What remains unanswered after both is narrower and worth naming: a change that
+weakens a check without stopping it from firing on its canonical defect would
+pass the guard suite, and mutating the check cannot be measured against itself.
+The guard suite narrows this by planting defects of different kinds across
+sixteen checks rather than one defect each, and nothing here closes it.
 
 ## How to repeat it
 

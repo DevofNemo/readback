@@ -1,5 +1,5 @@
 {
-  "measured_at": "2026-12-18T10:18:28.612Z",
+  "measured_at": "2026-12-18T12:58:15.893Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "purpose": "The corpus is built on testnet, because constructing fifty-four deliberate edge cases on a live network would mean spending real money and writing junk into a ledger other people depend on. That raises a fair objection: a defect seen on testnet might already be fixed on the network that matters. These cases answer it by measurement. Each one takes a transaction that occurred naturally on the public network, derives the ledger's own answer with the canonical decoder, and asks the public Horizon the same question through the same adapter the kit uses for testnet. A case does not reproduce a whole shape, which would require the transaction to have been constructed on purpose. It reproduces the mechanism the finding rests on.",
   "builds": {
@@ -9,7 +9,7 @@
       "core_version": "stellar-core 30.1.0 (489e7872b1eac0a053d60ece5dedfa7c17559c4c)",
       "current_protocol_version": 30,
       "network_passphrase": "Test SDF Network ; September 2015",
-      "latest_ledger": 6313090
+      "latest_ledger": 6315007
     },
     "public": {
       "base": "https://horizon.stellar.org",
@@ -17,7 +17,7 @@
       "core_version": "stellar-core 30.0.0 (0e49751aa9ddf892302cca02cea7f3f5d97df9f1)",
       "current_protocol_version": 30,
       "network_passphrase": "Public Global Stellar Network ; September 2015",
-      "latest_ledger": 66059551
+      "latest_ledger": 66061468
     }
   },
   "same_build": false,
