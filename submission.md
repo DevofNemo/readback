@@ -49,7 +49,7 @@ Withdrawing four of five findings is the result, not an embarrassment hidden beh
 | What | Where |
 | --- | --- |
 | Attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
-| The run it holds | result hash `a995ab5c85d762dd069212cef9dd87036088c1afee72bd4b8082805bfac8fc4f`, ledger 6260767 |
+| The run it holds | result hash `f7bd0cd4592c046df7300c13a902f70c0a4ebc06e6d845f1e3b82f1e600a66cd`, ledger 6306847 |
 | A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer behind shape D7 |
 | Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the SAC `trust()` call behind shape G6 |
 

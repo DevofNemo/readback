@@ -9,7 +9,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { grade, crashed } from './verdict.mjs';
+import { VERDICTS, crashed, grade } from './verdict.mjs';
 import { pathToFileURL } from 'node:url';
 
 // The tool's own version, read from its manifest so the two cannot drift.
@@ -365,12 +365,21 @@ export async function run({ subjects, corpus, shapeIds = null, skipped = [], onR
  */
 export function tallyOf(cells) {
   const count = (verdict) => cells.filter((c) => c.verdict === verdict).length;
+  // Counted from the vocabulary rather than from a list written out again
+  // here. VERDICTS was declared in src/verdict.mjs and read by nothing, not
+  // even by the file that declares it, so it was a canonical list of the five
+  // verdicts that nothing was canonical about: the engine could grow a sixth
+  // and these counts would quietly not include it, leaving the five short of
+  // the cell count with no sign of where the difference went.
+  const byVerdict = Object.fromEntries(VERDICTS.map((v) => [v, count(v)]));
+  // A verdict the vocabulary does not name is this kit having broken its own
+  // contract, and it must not be absorbed silently by a sum that is short.
+  const unknown = [...new Set(cells.map((c) => c.verdict))].filter((v) => !VERDICTS.includes(v));
+  if (unknown.length) {
+    throw new Error(`the run produced verdicts that are not in VERDICTS: ${unknown.join(', ')}`);
+  }
   return {
-    handled: count('handled'),
-    crashed: count('crashed'),
-    wrong: count('wrong'),
-    undefined: count('undefined'),
-    unmeasured: count('unmeasured'),
+    ...byVerdict,
     // Counted separately, and inside crashed as well, so a reader of the
     // document can tell a reader that fell over from a reply this kit could
     // not parse. The report had to recount the cells to find this out.

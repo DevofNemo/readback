@@ -30,6 +30,16 @@ for (const field of ['ledger', 'closed_at', 'transaction', 'result_hash']) {
   }
 }
 
+// submission.md as well as the README. It is the document that goes to a
+// judge, it carries the same two figures, and it was stamped by hand: it spent
+// several revisions naming a result hash from two attestations earlier beside
+// a ledger it never belonged to. Nothing was reading it until check-claims
+// grew a check for the attested figures, and nothing was writing it either.
+const targets = [
+  { file: 'README.md', required: true },
+  { file: 'submission.md', required: false },
+];
+
 const readme = path.join(root, 'README.md');
 const before = await fs.readFile(readme, 'utf8');
 
@@ -83,4 +93,26 @@ if (text !== before) {
   console.log(`stamped ${changed.join(', ')} from corpus/attestation.json`);
 } else {
   console.log('README already names the attested run');
+}
+
+// submission.md is untracked on purpose, so it is stamped when it is there and
+// passed over without complaint when it is not.
+for (const { file, required } of targets.filter((t) => t.file !== 'README.md')) {
+  const at = path.join(root, file);
+  let was;
+  try {
+    was = await fs.readFile(at, 'utf8');
+  } catch (e) {
+    if (e.code === 'ENOENT' && !required) continue;
+    throw e;
+  }
+  const now = was
+    .replace(/result hash `[0-9a-f]{64}`/g, `result hash \`${att.result_hash}\``)
+    .replace(/(?<=`, )ledger \d{5,}/g, `ledger ${att.ledger}`);
+  if (now !== was) {
+    await fs.writeFile(at, now);
+    console.log(`stamped the attested run into ${file}`);
+  } else {
+    console.log(`${file} already names the attested run`);
+  }
 }

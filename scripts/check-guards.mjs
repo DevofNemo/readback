@@ -105,6 +105,15 @@ const GUARDS = [
     catches: ['node', 'scripts/check-claims.mjs', '--require'],
   },
   {
+    // Real: submission.md, the document that goes to a judge, spent several
+    // revisions naming a result hash from two attestations earlier beside a
+    // ledger it never belonged to, and nothing was reading it.
+    name: 'claims: a stale attested hash on a published surface',
+    plant: { file: 'README.md',
+      replace: ['result hash `', 'result hash `0000000000000000000000000000000000000000000000000000000000000000` `'] },
+    catches: ['node', 'scripts/check-claims.mjs', '--require'],
+  },
+  {
     name: 'hardening: a citation to a shape that does not exist',
     plant: { file: 'docs/hardening.md', append: '\nSee `Z9` for the rest.\n' },
     catches: ['node', 'scripts/hardening-check.mjs'],

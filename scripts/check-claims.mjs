@@ -247,6 +247,52 @@ if (verbose) {
   for (const [word, n] of top) console.log(`  ${String(n).padStart(3)}  ${word}`);
 }
 
+// ---- the attested run, which is a string and not a count ------------------
+//
+// The facts above are counts, matched by a unit. The attestation's figures are
+// neither: a result hash is sixty-four characters that either are or are not
+// the ones on the ledger, and no amount of counting catches a stale one.
+// Nothing was checking them outside the README, and submission.md, which is
+// the document that goes to a judge, spent several revisions naming a result
+// hash from two attestations earlier beside a ledger it never belonged to.
+//
+// Only labelled occurrences count. The corpus digest, the evidence
+// transactions and the goldens are all sixty-four hex characters too, and a
+// pattern that matched any of them would report the wrong thing confidently,
+// which is this project's own definition of the worst kind of failure.
+let attestation = null;
+try {
+  attestation = JSON.parse(
+    await fs.readFile(path.join(root, 'corpus', 'attestation.json'), 'utf8'));
+} catch { /* a clone without an attestation has nothing to disagree with */ }
+
+if (attestation) {
+  const labelled = [
+    { what: 'result hash', find: /result hash\s*`?([0-9a-f]{64})`?/gi, is: attestation.result_hash },
+    { what: 'attested ledger', find: /(?:written at|,)\s*ledger\s+(\d{5,})/gi, is: String(attestation.ledger) },
+    { what: 'attesting transaction', find: /\| Transaction \|\s*`([0-9a-f]{64})`/gi, is: attestation.transaction },
+  ];
+  for (const file of SURFACES) {
+    const raw = await read(file);
+    if (raw === null) continue;
+    const text = strip(raw, file);
+    for (const { what, find, is } of labelled) {
+      for (const m of text.matchAll(find)) {
+        if (m[1] !== is) {
+          const at = text.indexOf(m[0]);
+          problems.push({
+            file,
+            fact: what,
+            says: m[1].length > 20 ? `${m[1].slice(0, 20)}…` : m[1],
+            should: is.length > 20 ? `${is.slice(0, 20)}…` : is,
+            context: text.slice(Math.max(0, at - 30), at + m[0].length + 20).trim(),
+          });
+        }
+      }
+    }
+  }
+}
+
 if (!problems.length) {
   if (GATED_ON_RESULTS > 0) {
     console.log(`\n${FACTS.length} of ${FACTS_DECLARED} published figures agree with the file `

@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { isMeasurement, measurementSplit, resultHash, tallyOf } from '../src/runner.mjs';
+import { SEVERITIES, VERDICTS } from '../src/verdict.mjs';
 
 /** One cell, with only the fields the counts look at. */
 const cell = (verdict, extra = {}) => ({
@@ -124,17 +125,24 @@ test('frozen and live split the measurements and only the measurements', () => {
     'the frozen and live measurements do not add up to the measured figure');
 });
 
-test('a cell with an unexpected verdict is counted in no bucket', () => {
+test('a cell with a verdict the vocabulary does not name is refused', () => {
   // Not a case the engine produces, and the point is what happens if it ever
-  // does: it must leave the sum short rather than land in the wrong bucket,
-  // because a cell quietly counted as handled is the worst outcome here.
-  const t = tallyOf([cell('handled'), cell('nonsense')]);
-  assert.equal(t.handled, 1);
-  assert.equal(t.cells, 2);
+  // does. This used to leave the sum one short of the cell count, which is
+  // better than counting it as handled and still wrong: a total that does not
+  // add up, published, with nothing saying where the difference went. The
+  // counts are derived from VERDICTS now, so a verdict outside it is this kit
+  // having broken its own contract and is refused rather than absorbed.
+  assert.throws(
+    () => tallyOf([cell('handled'), cell('nonsense')]),
+    /not in VERDICTS: nonsense/,
+  );
+
+  // And the five it does name still add up to every cell.
+  const t = tallyOf([cell('handled'), cell('wrong'), cell('undefined')]);
   assert.equal(
-    t.handled + t.wrong + t.crashed + t.undefined + t.unmeasured,
-    1,
-    'an unknown verdict was counted as one of the five',
+    VERDICTS.reduce((n, v) => n + t[v], 0),
+    t.cells,
+    'the vocabulary does not account for every cell',
   );
 });
 
@@ -231,4 +239,43 @@ test('the result hash pins what a cell claims, not only how it was graded', asyn
     unchanged,
     'the hash does not pin which corpus the run was measured against',
   );
+});
+
+test('the published run uses only the vocabulary this kit declares', async () => {
+  // VERDICTS and SEVERITIES were declared in src/verdict.mjs and read by
+  // nothing, not even by the file that declares them: a canonical list of the
+  // five verdicts that nothing was canonical about. The engine could have
+  // grown a sixth and the counts would quietly not have included it, leaving
+  // the five short of the cell count with nothing to say where the difference
+  // went. The tally is derived from VERDICTS now, and this holds the other
+  // end: what the run actually produced.
+  const fs = await import('node:fs/promises');
+  const path = await import('node:path');
+  const root = path.dirname(new URL(import.meta.url).pathname);
+
+  let result;
+  try {
+    result = JSON.parse(
+      await fs.readFile(path.join(root, '..', 'out', 'result.json'), 'utf8'));
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    if (process.env.READBACK_REQUIRE_BUILD === '1') {
+      throw new Error('out/result.json is missing while READBACK_REQUIRE_BUILD=1');
+    }
+    return;
+  }
+
+  const verdicts = [...new Set(result.cells.map((c) => c.verdict))];
+  assert.deepEqual(verdicts.filter((v) => !VERDICTS.includes(v)), [],
+    `verdicts outside the vocabulary: ${verdicts.join(', ')}`);
+
+  const severities = [...new Set(result.cells.map((c) => c.severity).filter(Boolean))];
+  assert.deepEqual(severities.filter((v) => !SEVERITIES.includes(v)), [],
+    `severities outside the vocabulary: ${severities.join(', ')}`);
+
+  // Not the other direction. crashed and unmeasured are absent from this run
+  // because nothing crashed and nothing failed to be measured, which is the
+  // result being good rather than the vocabulary being wrong. Requiring every
+  // verdict to appear would fail on exactly the run this kit is trying to
+  // produce.
 });
