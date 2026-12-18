@@ -15,7 +15,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { isMeasurement, measurementSplit, tallyOf } from '../src/runner.mjs';
+import { isMeasurement, measurementSplit, resultHash, tallyOf } from '../src/runner.mjs';
 
 /** One cell, with only the fields the counts look at. */
 const cell = (verdict, extra = {}) => ({
@@ -167,4 +167,68 @@ test('the published run satisfies the same invariants', async () => {
   );
   assert.equal(result.shape_count, new Set(result.cells.map((c) => c.shape)).size,
     'the shape count does not match the shapes in the cells');
+});
+
+test('the result hash pins what a cell claims, not only how it was graded', async () => {
+  // This is the hash written onto the ledger and printed in the README, and
+  // the whole attestation rests on it being what somebody checks the page
+  // against. It covered the shape, the subject, the verdict and the severity
+  // and nothing else, so a run could publish a different wrong figure under a
+  // different transaction link, with a different disclosure status, and still
+  // match the hash on the ledger.
+  const base = {
+    corpus_version: '1',
+    corpus_digest: 'digest',
+    cells: [{
+      shape: 'B1',
+      subject: 'horizon',
+      verdict: 'wrong',
+      severity: 'critical',
+      expected: { stroops: '9223372036854775807' },
+      actual: { stroops: '1' },
+      evidence: 'a'.repeat(64),
+      disclosure: 'none',
+      source: 'live',
+    }],
+  };
+  const vary = (patch) => ({ ...base, cells: [{ ...base.cells[0], ...patch }] });
+  const unchanged = await resultHash(base);
+
+  // The same answer twice is the same hash, or nothing can be checked at all.
+  assert.equal(await resultHash(base), unchanged);
+
+  for (const [what, patch] of [
+    ['the figure the reader got wrong', { actual: { stroops: '2' } }],
+    ['the ledger answer it is measured against', { expected: { stroops: '1' } }],
+    ['the transaction the finding points at', { evidence: 'b'.repeat(64) }],
+    ['whether the finding has been disclosed', { disclosure: 'reported' }],
+    ['whether the answer came from stored bytes', { source: 'frozen' }],
+    ['whether the crash was this kit own fault', { adapter_fault: true }],
+    ['the verdict', { verdict: 'handled' }],
+    ['the severity', { severity: 'low' }],
+  ]) {
+    assert.notEqual(await resultHash(vary(patch)), unchanged,
+      `the hash does not pin ${what}`);
+  }
+
+  // Two things that are not a different claim must not move it. Key order in
+  // an answer is not an answer, and the detail line is prose that quotes
+  // whatever a service happened to say.
+  assert.equal(
+    await resultHash(vary({ actual: { stroops: '1' } })),
+    unchanged,
+    'the same answer written again changed the hash',
+  );
+  assert.equal(
+    await resultHash(vary({ detail: 'an entirely different sentence' })),
+    unchanged,
+    'rewording a detail line changed the hash',
+  );
+
+  // And the corpus it was measured against is part of the claim.
+  assert.notEqual(
+    await resultHash({ ...base, corpus_digest: 'another' }),
+    unchanged,
+    'the hash does not pin which corpus the run was measured against',
+  );
 });

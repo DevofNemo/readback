@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { hexDigest } from '../src/validate.mjs';
+import { runIdFor } from '../src/runid.mjs';
 
 const run = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -147,15 +148,7 @@ async function adapterDigest() {
 
 const adapters = await adapterDigest();
 
-const runId = createHash('sha256')
-  .update([
-    `corpus:${result.corpus_version}`,
-    `digest:${result.corpus_digest}`,
-    `network:${result.network}`,
-    `adapters:${adapters}`,
-    ...result.subjects.map((s) => `subject:${s.id}@${s.version ?? 'unversioned'}`),
-  ].sort().join('\n'))
-  .digest('hex');
+const runId = runIdFor(result, adapters);
 
 hexDigest(runId, 'run id');
 console.log(`run id       ${runId}`);

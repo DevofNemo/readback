@@ -25,6 +25,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { runIdFor } from '../src/runid.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -59,15 +60,7 @@ for (const file of files) {
 }
 const adapters = h.digest('hex').slice(0, 16);
 
-const runId = createHash('sha256')
-  .update([
-    `corpus:${result.corpus_version}`,
-    `digest:${result.corpus_digest}`,
-    `network:${result.network}`,
-    `adapters:${adapters}`,
-    ...result.subjects.map((s) => `subject:${s.id}@${s.version ?? 'unversioned'}`),
-  ].sort().join('\n'))
-  .digest('hex');
+const runId = runIdFor(result, adapters);
 
 if (runId === attestation.run_id && adapters === attestation.adapters) {
   console.log(`the recorded attestation names this run (${runId.slice(0, 16)}…)`);

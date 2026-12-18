@@ -406,11 +406,57 @@ export function isMeasurement(cell) {
  */
 export async function resultHash(result) {
   const { createHash } = await import('node:crypto');
+
+  // What a cell claims, not just how it was graded.
+  //
+  // This covered the shape, the subject, the verdict and the severity, and
+  // nothing else. So the figure a reader got wrong, the transaction a finding
+  // points at, whether a finding has been disclosed, whether the answer came
+  // from stored bytes or a live service, and whether a crash was this kit's
+  // own fault were all outside the hash that this project asks people to
+  // check its page against. A run could publish a different wrong amount
+  // under a different transaction link and still match the hash written on
+  // the ledger, which is the one thing the attestation exists to prevent.
+  //
+  // detail stays out on purpose. It is prose, it quotes whatever a service
+  // happened to say, and holding it would make the hash change when a wording
+  // changes without any claim changing. Everything a reader could check
+  // against the ledger is in.
   const canonical = result.cells
-    .map((c) => `${c.shape}\t${c.subject}\t${c.verdict}\t${c.severity}`)
+    .map((c) => [
+      c.shape,
+      c.subject,
+      c.verdict,
+      c.severity,
+      c.adapter_fault ? 'kit-fault' : '-',
+      c.source ?? '-',
+      c.evidence ?? '-',
+      c.disclosure ?? '-',
+      stableJson(c.expected),
+      stableJson(c.actual),
+    ].join('\t'))
     .sort()
     .join('\n');
   return createHash('sha256')
-    .update(`readback/${result.corpus_version}/${result.corpus_digest}\n${canonical}\n`)
+    .update(`readback/2/${result.corpus_version}/${result.corpus_digest}\n${canonical}\n`)
     .digest('hex');
+}
+
+/**
+ * A value as one line, with object keys in a fixed order.
+ *
+ * Two readers can answer the same thing with the keys in a different order,
+ * and that is not a different answer, so the hash must not say it is.
+ */
+function stableJson(v) {
+  if (v === undefined) return '-';
+  const order = (x) => {
+    if (Array.isArray(x)) return x.map(order);
+    if (x && typeof x === 'object') {
+      return Object.fromEntries(Object.keys(x).sort().map((k) => [k, order(x[k])]));
+    }
+    if (typeof x === 'bigint') return String(x);
+    return x;
+  };
+  return JSON.stringify(order(v));
 }
