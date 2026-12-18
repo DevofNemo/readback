@@ -1,0 +1,404 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
+// Does each check in the release chain actually fire?
+//
+// Twenty-one checks run before anything is published, and until now the only
+// evidence that any of them works was that it had once said no to something.
+// A check that has quietly stopped checking looks exactly like a check that
+// has nothing to complain about: both print a reassuring line and exit 0. Two
+// of them had in fact stopped. The em-dash guard read the top level of six
+// directories and none of the files below them, and it tested for the literal
+// character and not the HTML entity, so five em dashes sat on the published
+// pages while it reported them clean. check-syntax had two identical branches
+// where it meant to parse browser modules under module rules, so it was
+// parsing the browser module as a script. Neither was found by reading the
+// check. Both were found by breaking what the check guards and noticing that
+// nothing happened.
+//
+// So that is what this does, for every check, on every release. It plants the
+// defect a check exists to catch, asserts the check fails, restores, and
+// asserts it passes again. A guard that does not fail on its own defect is
+// reported by name, and the release stops.
+//
+// It works in a copy of the repository. The checks write to out/ and read the
+// whole tree, and a planted defect must never be able to outlive the process
+// that planted it.
+//
+//   node scripts/check-guards.mjs             every guard
+//   node scripts/check-guards.mjs claims      guards whose name contains this
+//   node scripts/check-guards.mjs --list      what would run, without running
+
+import { execFile } from 'node:child_process';
+import { rmSync, statSync } from 'node:fs';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+
+const exec = promisify(execFile);
+const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const args = process.argv.slice(2);
+const listOnly = args.includes('--list');
+const filter = args.find((a) => !a.startsWith('--'));
+
+/**
+ * The guards, each as a defect and the check that must catch it.
+ *
+ * `plant` describes the smallest change that makes the thing the check cares
+ * about untrue. `catches` is the command that has to notice. Each defect is
+ * one this repository has actually had, or one its own documentation says is
+ * impossible, so none of them is a contrivance written to make a number.
+ */
+const GUARDS = [
+  {
+    name: 'syntax: a browser module parsed under script rules',
+    // Real: check-syntax had two identical branches here and docs/try.js was
+    // parsed as a script, where `with` is legal and a module rejects it.
+    plant: { file: 'docs/try.js', append: '\nvar _p = { a: 1 };\nwith (_p) { void a; }\n' },
+    catches: ['node', 'scripts/check-syntax.mjs'],
+  },
+  {
+    name: 'style: an em dash written as an HTML entity',
+    // Real: the guard tested the character and not the entity, and five of
+    // these were published.
+    plant: { file: 'src/report.mjs', replace: ['conformance run &middot;', 'conformance run &mdash;'] },
+    catches: ['npm', 'test'],
+  },
+  {
+    name: 'style: an em dash in a file below the top level',
+    // Real: the walk read the top level of six directories and nothing under
+    // them, so the six adapters and every shape builder went unchecked.
+    plant: { file: 'src/subjects/js-sdk.mjs', append: '\n// a line \u2014 with an em dash in it\n' },
+    catches: ['npm', 'test'],
+  },
+  {
+    name: 'truth: a ground-truth derivation that stops agreeing with the bytes',
+    // One operator, which is what a real mistake in a derivation looks like.
+    // The mutation measure covers this file exhaustively, 249 of them with
+    // none unnoticed; this holds the one check that makes that possible.
+    // A derivation, not a filter: the first `=== 0` in the file sits in a
+    // helper that drops empty arrays from an answer, and inverting it changes
+    // no answer the corpus holds. This one decides what B1 reports.
+    plant: { file: 'corpus/checks.mjs', replace: ['const soleOp = (env) =>', 'const soleOpXX = (env) =>'] },
+    catches: ['node', 'scripts/check-truth.mjs', '--require'],
+  },
+  {
+    name: 'corpus: a shape in the register with no fixture',
+    plant: { rename: ['corpus/fixtures/A1.json', 'corpus/fixtures/A1.json.hidden'] },
+    catches: ['node', 'scripts/check-corpus.mjs'],
+  },
+  {
+    name: 'roundtrip: a stored blob that is not what it says it is',
+    plant: { json: ['corpus/fixtures/B1.json', (f) => {
+      const tx = f.transactions[0];
+      tx.xdr.envelope = `${tx.xdr.envelope.slice(0, -8)}AAAAAAA=`;
+      return f;
+    }] },
+    catches: ['node', 'scripts/check-roundtrip.mjs'],
+  },
+  {
+    name: 'claims: a published figure that disagrees with what measures it',
+    plant: { file: 'README.md', replace: ['54 shapes', '55 shapes'] },
+    catches: ['node', 'scripts/check-claims.mjs', '--require'],
+  },
+  {
+    name: 'hardening: a citation to a shape that does not exist',
+    plant: { file: 'docs/hardening.md', append: '\nSee `Z9` for the rest.\n' },
+    catches: ['node', 'scripts/hardening-check.mjs'],
+  },
+  {
+    name: 'layout: a dead link on a published page',
+    // Planted in the built page, not the markdown: build-docs writes
+    // docs/corpus.md itself, so an append there is overwritten by the rebuild
+    // and the check was being asked about a link that no longer existed.
+    plant: { file: 'docs/manifest.html',
+      replace: ['</html>', '<p><a href="no-such-page.html">nowhere</a></p></html>'] },
+    catches: ['node', 'scripts/check-layout.mjs'],
+  },
+  {
+    name: 'preview: a link preview that names the wrong image',
+    // The literal path appears in a comment as well, and planting there proved
+    // nothing: the page builds its URL from a template. This is the template.
+    plant: { file: 'src/shell.mjs',
+      replace: ['content="${SITE}/social.png"', 'content="${SITE}/no-such-card.png"'] },
+    catches: ['node', 'scripts/check-preview.mjs'],
+    rebuild: true,
+  },
+  {
+    name: 'attestation: a record that no longer names this run',
+    plant: { json: ['corpus/attestation.json', (a) => ({ ...a, run_id: 'f'.repeat(64) })] },
+    catches: ['node', 'scripts/check-attestation.mjs'],
+  },
+  {
+    name: 'goldens: a comparison replaced with nothing',
+    plant: { remove: 'out/coverage.json' },
+    catches: ['node', 'scripts/check-goldens.mjs', '--require'],
+  },
+  {
+    name: 'protocol: a schema that changed under the recorded diff',
+    plant: { file: 'schema-xdr/Stellar-ledger-entries.x', replace: ['case ACCOUNT:', 'case ACCOUNT_XX:'] },
+    catches: ['node', 'scripts/protocol-diff.mjs', '--from', 'v28.0', '--to', 'v30.0', '--verify'],
+  },
+  {
+    name: 'docs: a page that stops building',
+    plant: { file: 'scripts/markdown.mjs', replace: ['export function renderMarkdown', 'export function renderMarkdownXX'] },
+    catches: ['node', 'scripts/build-docs.mjs'],
+  },
+  {
+    name: 'interactions: the keyboard route to the navigation',
+    // Real: on a phone the second tab stop was 43,322px down the document.
+    plant: { file: 'src/shell.mjs', replace: ['\n<a class="skip" href="#sitenav">Skip to the navigation</a>', ''] },
+    catches: ['node', 'scripts/check-interactions.mjs'],
+    rebuild: true,
+    needsBrowser: true,
+  },
+  {
+    name: 'browser: a linter in the browser that disagrees with the command line',
+    plant: { file: 'linter/checks.go', replace: ['func isDiscriminant', 'func isDiscriminantXX'] },
+    catches: ['node', 'scripts/check-browser.mjs'],
+    needsBrowser: true,
+    // The committed wasm is served when Go cannot rebuild, so this proves the
+    // check compares the two rather than trusting either.
+  },
+];
+
+const chosen = GUARDS.filter((g) => !filter || g.name.includes(filter));
+
+if (listOnly) {
+  for (const g of chosen) console.log(`  ${g.name}`);
+  console.log(`\n${chosen.length} guard${chosen.length === 1 ? '' : 's'}`);
+  process.exit(0);
+}
+
+const root = await fs.mkdtemp(path.join(os.tmpdir(), 'readback-guards-'));
+process.on('exit', () => {
+  try { rmSync(root, { recursive: true, force: true }); } catch { /* going anyway */ }
+});
+// .git comes along, and only node_modules is linked.
+//
+// Leaving .git out broke two things at once. The licence-header check asks git
+// which files are tracked, so it died on a raw "not a git repository" rather
+// than reporting anything about licences, and that took npm test down with it,
+// which is why both em-dash guards reported their check as already failing
+// before any defect was planted. And the integrity check at the end of this
+// file runs git status in the copy, so with no repository there it quietly
+// returned nothing and the assurance that no planted defect was left behind
+// was never actually made.
+await exec('bash', ['-c',
+  `shopt -s dotglob && for f in "${source}"/*; do `
+  + 'case "$(basename "$f")" in node_modules) ;; '
+  + `*) cp -a "$f" "${root}/" ;; esac; done; `
+  + `ln -s "${source}/node_modules" "${root}/node_modules"`,
+], { maxBuffer: 256 * 1024 * 1024 });
+console.log(`working in a copy at ${root}\n`);
+
+const TIMEOUT_MS = 300_000;
+
+async function run(cmd, cmdArgs, env = {}) {
+  let child;
+  try {
+    const p = exec(cmd, cmdArgs, {
+      cwd: root,
+      maxBuffer: 64 * 1024 * 1024,
+      detached: true,
+      env: { ...process.env, ...env },
+    });
+    child = p.child;
+    const timer = setTimeout(() => {
+      try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ }
+    }, TIMEOUT_MS);
+    try {
+      const { stdout } = await p;
+      return { ok: true, out: stdout };
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch (e) {
+    return { ok: false, out: String(e.stdout ?? '') + String(e.stderr ?? '') };
+  } finally {
+    if (child?.pid) {
+      try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ }
+    }
+  }
+}
+
+/**
+ * A restore that can say afterwards whether it worked.
+ *
+ * Writing the original back and assuming it took is the same shape of mistake
+ * this whole script exists to find, one level up: an action with no check on
+ * it. If a restore silently failed, every guard after it would be measured
+ * against a tree with a deliberate defect still in it.
+ */
+function withVerify(rel, file, original) {
+  const restore = async () => { await fs.writeFile(file, original); };
+  restore.file = rel;
+  restore.verify = async () => {
+    const now = await fs.readFile(file, 'utf8').catch(() => null);
+    return now === original;
+  };
+  return restore;
+}
+
+/** Plant a defect and return what restores it. */
+async function plant(spec) {
+  if (spec.file) {
+    const file = path.join(root, spec.file);
+    const original = await fs.readFile(file, 'utf8');
+    let next;
+    if (spec.append) next = original + spec.append;
+    else {
+      const [from, to] = spec.replace;
+      if (!original.includes(from)) {
+        throw new Error(`${spec.file} does not contain ${JSON.stringify(from)}`);
+      }
+      next = original.replace(from, to);
+    }
+    await fs.writeFile(file, next);
+    return withVerify(spec.file, file, original);
+  }
+  if (spec.json) {
+    const [rel, edit] = spec.json;
+    const file = path.join(root, rel);
+    const original = await fs.readFile(file, 'utf8');
+    await fs.writeFile(file, `${JSON.stringify(edit(JSON.parse(original)), null, 2)}\n`);
+    return withVerify(rel, file, original);
+  }
+  if (spec.rename) {
+    const [from, to] = spec.rename.map((p) => path.join(root, p));
+    await fs.rename(from, to);
+    const back = async () => { await fs.rename(to, from); };
+    back.file = spec.rename[0];
+    back.verify = async () => fs.access(from).then(() => true, () => false);
+    return back;
+  }
+  if (spec.remove) {
+    const file = path.join(root, spec.remove);
+    const original = await fs.readFile(file);
+    await fs.rm(file);
+    const back = async () => { await fs.writeFile(file, original); };
+    back.file = spec.remove;
+    back.verify = async () => fs.access(file).then(() => true, () => false);
+    return back;
+  }
+  throw new Error('a guard with nothing to plant');
+}
+
+const browserEnv = { READBACK_REQUIRE_BROWSER: '1', READBACK_REQUIRE_BUILD: '1' };
+
+// stellar-core's goldens are a clone outside this repository, so a copy cannot
+// reach them by a relative path and check-goldens --require reported them
+// missing before any defect was planted. Pointing it at wherever this run found
+// them keeps the guard about the check rather than about the copy.
+const goldensAt = process.env.READBACK_CORE_GOLDENS
+  ?? ['/tmp/verify/stellar-core/test-lcm-current', path.join(source, '..', 'stellar-core',
+    'test-lcm-current')].find((p) => {
+    try { return statSync(p).isDirectory(); } catch { return false; }
+  });
+
+// Build once, so the page checks have pages to read.
+const built = await run('node', ['src/cli.mjs', 'report']);
+if (!built.ok) {
+  console.error('the copy cannot build a report, so nothing below would mean anything');
+  console.error(built.out.split('\n').slice(-6).join('\n'));
+  process.exit(2);
+}
+await run('node', ['scripts/build-docs.mjs']);
+await run('node', ['scripts/coverage.mjs']);
+
+const asleep = [];
+const failures = [];
+// Any restore that did not put the file back, named with its guard.
+const unrestored = [];
+
+for (const guard of chosen) {
+  const env = {
+    ...(guard.needsBrowser ? browserEnv : { READBACK_REQUIRE_BUILD: '1' }),
+    ...(goldensAt ? { READBACK_CORE_GOLDENS: goldensAt } : {}),
+  };
+
+  // Clean first: a check that fails before anything is planted proves nothing
+  // about the defect, and would otherwise read as the guard working.
+  const before = await run(guard.catches[0], guard.catches.slice(1), env);
+  if (!before.ok) {
+    failures.push(`${guard.name}: the check already fails before the defect is planted`);
+    console.log(`  ?  ${guard.name}`);
+    continue;
+  }
+
+  let restore;
+  let caught;
+  try {
+    restore = await plant(guard.plant);
+    if (guard.rebuild) {
+      await run('node', ['src/cli.mjs', 'report'], env);
+      await run('node', ['scripts/build-docs.mjs'], env);
+    }
+    const after = await run(guard.catches[0], guard.catches.slice(1), env);
+    caught = !after.ok;
+  } catch (e) {
+    failures.push(`${guard.name}: could not plant the defect: ${e.message}`);
+    console.log(`  ?  ${guard.name}`);
+    continue;
+  } finally {
+    if (restore) {
+      await restore();
+      // Checked here and not at the end of the run. Some defects are planted
+      // in built pages, and a later guard that rebuilds the pages rewrites
+      // them, so a comparison made at the end reports a file as unrestored
+      // when what actually happened is that it was restored and then
+      // regenerated. The moment after the restore is the only moment at which
+      // the question has one answer.
+      const back = await restore.verify?.();
+      if (back === false) unrestored.push(`${guard.name}: ${restore.file}`);
+    }
+    if (guard.rebuild) {
+      await run('node', ['src/cli.mjs', 'report'], env);
+      await run('node', ['scripts/build-docs.mjs'], env);
+    }
+  }
+
+  if (caught) {
+    console.log(`  ok ${guard.name}`);
+  } else {
+    asleep.push(guard.name);
+    console.log(`  NO ${guard.name}`);
+  }
+}
+
+// Every file a defect was planted in must hold exactly what it held before.
+//
+// Asking git whether the whole copy is clean was the wrong question: the checks
+// write their own outputs, so goldens.json, roundtrip.json and thirteen built
+// pages come back modified on a run where every defect was restored perfectly.
+// What matters is narrower and can be stated exactly: the files that were
+// planted into, byte for byte.
+if (unrestored.length) {
+  console.error('\na restore did not put the file back, so a planted defect may have');
+  console.error('outlived the guard that planted it:');
+  for (const rel of unrestored) console.error(`  ${rel}`);
+  process.exit(2);
+}
+
+console.log(`\n${chosen.length} guards, ${chosen.length - asleep.length - failures.length} fired`);
+
+if (failures.length) {
+  console.error('\nGuards that could not be tested:');
+  for (const f of failures) console.error(`  ${f}`);
+}
+
+if (asleep.length) {
+  console.error('\nGuards that did not notice their own defect:');
+  for (const a of asleep) console.error(`  ${a}`);
+  console.error('\nEach of these is a check that passes whether or not the thing it checks is');
+  console.error('true, which is worse than not having it: it reports the opposite of what it');
+  console.error('knows. Fix the check, not this list.');
+  process.exit(1);
+}
+
+if (failures.length) process.exit(1);
+
+console.log('every check fails on the defect it exists to catch');

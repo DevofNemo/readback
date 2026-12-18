@@ -504,7 +504,21 @@ node scripts/check-preview.mjs    every page points at a link-preview card that 
 node scripts/check-layout.mjs      links, anchors, duplicate ids, nothing scrolls sideways
 node scripts/check-browser.mjs     the page's own run agrees with the recorded one
 node scripts/check-interactions.mjs every control on every page does what it says
+node scripts/check-guards.mjs       every check above fails on the defect it exists to catch
 ```
+
+The last step is there because a check that has quietly stopped checking looks exactly like a
+check with nothing to complain about: both print a reassuring line and exit 0. Two of these had
+in fact stopped. The guard against em dashes read the top level of six directories and none of
+the files below them, and tested for the literal character and not the HTML entity, so five of
+them sat on the published pages while it reported them clean. The syntax check had two
+identical branches where it meant to parse browser modules under module rules, so it was
+parsing the browser module as a script, where a construct that throws in a browser is legal.
+Neither was found by reading the check. Both were found by breaking what the check guards and
+noticing that nothing happened. So `check-guards.mjs` does that on every release: for each
+check above it plants the defect that check exists to catch, asserts the check fails, restores
+the file, and verifies the restore before going on. A guard that does not fail on its own
+defect is named, and the release stops.
 
 `npm run release` runs all of it in order. Five steps need something a fresh clone does not
 have and skip rather than fail, and these are all of them: the byte-level round trip needs the

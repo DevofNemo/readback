@@ -250,12 +250,13 @@ test('published text carries no em dash', async () => {
     // the status bar on the front page. An entity renders as the character it
     // names, so a check on the character has to know its spellings.
     const spellings = [/\u2014/, /&mdash;/i, /&#8212;/, /&#x2014;/i];
-    // This file has to name the spellings in order to look for them, and the
-    // linter's vendored document is somebody else's prose. Both are exempt by
-    // name rather than by a pattern, so a third exemption has to be argued for
-    // rather than acquired.
-    const EXEMPT = new Set(['test/counts.test.mjs', 'docs/readback-lint.VENDORED.md',
-      'docs/stellar-sdk.VENDORED.md']);
+    // This file has to name the spellings in order to look for them, and
+    // check-guards.mjs has to name the defect it plants, which is one of them.
+    // The linter's vendored document is somebody else's prose. Each is exempt
+    // by name rather than by a pattern, so another exemption has to be argued
+    // for rather than acquired.
+    const EXEMPT = new Set(['test/counts.test.mjs', 'scripts/check-guards.mjs',
+      'docs/readback-lint.VENDORED.md', 'docs/stellar-sdk.VENDORED.md']);
     if (!EXEMPT.has(f) && spellings.some((re) => re.test(text))) guilty.push(f);
   }
   // The floor guards the walk itself: a change that stops it descending drops
