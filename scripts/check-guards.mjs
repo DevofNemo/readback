@@ -114,6 +114,77 @@ const GUARDS = [
     catches: ['node', 'scripts/check-claims.mjs', '--require'],
   },
   {
+    // A second defect for the syntax check, of a different shape. One defect
+    // per check leaves a weakening that still catches that one defect
+    // invisible to this file, which is the gap the mutation page names. Each
+    // check now has defects that differ in kind, so a weakening has to survive
+    // all of them rather than one.
+    name: 'syntax: a file that does not parse at all',
+    plant: { file: 'src/verdict.mjs', append: '\nfunction broken( {\n' },
+    catches: ['node', 'scripts/check-syntax.mjs'],
+  },
+  {
+    name: 'corpus: a fixture whose shape the register does not name',
+    plant: { json: ['corpus/shapes.json', (c) => ({
+      ...c, shapes: c.shapes.map((s) => (s.id === 'A1' ? { ...s, id: 'A99' } : s)),
+    })] },
+    catches: ['node', 'scripts/check-corpus.mjs'],
+  },
+  {
+    name: 'roundtrip: a blob that is not valid base64',
+    plant: { json: ['corpus/fixtures/A1.json', (f) => {
+      const tx = f.transactions[0];
+      tx.xdr.envelope = `${tx.xdr.envelope.slice(0, -4)}!!!!`;
+      return f;
+    }] },
+    catches: ['node', 'scripts/check-roundtrip.mjs'],
+  },
+  {
+    // A different surface from the first claims guard and a different fact,
+    // so a weakening that still catches a wrong shape count in the README has
+    // to also catch a wrong one in a generated page.
+    name: 'claims: a figure that disagrees on a generated page',
+    plant: { file: 'docs/adapters.md', replace: ['54 shapes', '55 shapes'] },
+    catches: ['node', 'scripts/check-claims.mjs', '--require'],
+  },
+  {
+    name: 'truth: a stored answer edited away from its own bytes',
+    plant: { json: ['corpus/fixtures/B1.json', (f) => ({
+      ...f, truth: { ...f.truth, answer: { ...f.truth.answer, stroops: '1' } },
+    })] },
+    catches: ['node', 'scripts/check-truth.mjs', '--require'],
+  },
+  {
+    name: 'layout: an id used twice on one page',
+    plant: { file: 'docs/manifest.html',
+      replace: ['</html>', '<p id="content">twice</p></html>'] },
+    catches: ['node', 'scripts/check-layout.mjs'],
+  },
+  {
+    name: 'preview: a card that is not the size the page advertises',
+    plant: { file: 'src/shell.mjs',
+      replace: ['<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:width" content="1201">'] },
+    catches: ['node', 'scripts/check-preview.mjs'],
+    rebuild: true,
+  },
+  {
+    name: 'hardening: a shape in the corpus that the guide cites nowhere',
+    plant: { file: 'docs/hardening.md', replace: ['`A1`', '`A1x`'] },
+    catches: ['node', 'scripts/hardening-check.mjs'],
+  },
+  {
+    name: 'attestation: a record whose adapters no longer match',
+    plant: { json: ['corpus/attestation.json', (a) => ({ ...a, adapters: '0123456789abcdef' })] },
+    catches: ['node', 'scripts/check-attestation.mjs'],
+  },
+  {
+    name: 'style: a licence header missing from a source file',
+    plant: { file: 'src/runid.mjs',
+      replace: ['// SPDX-License-Identifier: Apache-2.0\n', ''] },
+    catches: ['npm', 'test'],
+  },
+  {
     name: 'hardening: a citation to a shape that does not exist',
     plant: { file: 'docs/hardening.md', append: '\nSee `Z9` for the rest.\n' },
     catches: ['node', 'scripts/hardening-check.mjs'],

@@ -92,6 +92,26 @@ const CORE = [
  * was meant to find. Each entry must leave the file parsing, which is checked
  * before the mutation is run.
  */
+// Go uses == and != where JavaScript uses === and !==, and nil where JS uses
+// null. A list written for one language mutates nothing in the other: run
+// against linter/checks.go the JS list found 41 sites, all of them in `true`,
+// `false` and `.length`, and none in a single comparison the checks make.
+const GO_SWAPS = [
+  [' == ', ' != '],
+  [' != ', ' == '],
+  [' >= ', ' > '],
+  [' <= ', ' < '],
+  [' > ', ' >= '],
+  [' < ', ' <= '],
+  [' && ', ' || '],
+  [' || ', ' && '],
+  ['true', 'false'],
+  ['false', 'true'],
+  ['!', ''],
+  [' += ', ' -= '],
+  ['break', 'continue'],
+];
+
 const SWAPS = [
   ['===', '!=='],
   ['!==', '==='],
@@ -117,9 +137,10 @@ async function sites(rel) {
   const text = await fs.readFile(path.join(root, rel), 'utf8');
   const lines = text.split('\n');
   const found = [];
+  const swaps = rel.endsWith('.go') ? GO_SWAPS : SWAPS;
   for (const [n, line] of lines.entries()) {
     if (!isCode(line)) continue;
-    for (const [from, to] of SWAPS) {
+    for (const [from, to] of swaps) {
       let at = line.indexOf(from);
       while (at !== -1) {
         found.push({ rel, line: n + 1, col: at, from, to });
@@ -244,7 +265,45 @@ const pagesDigest = async () => {
   return `pages ${h.digest('hex').slice(0, 24)}`;
 };
 
+/**
+ * The linter, as its own tests plus the findings it makes on real code.
+ *
+ * None of the three things in the fingerprint reads Go at all, so every
+ * mutation in linter/*.go would have reached the slow stage and been compared
+ * against a suite that does not run the linter either. Its own Go tests take
+ * four tenths of a second and a run against the pinned wallet-backend revision
+ * takes one tenth, and between them they are exactly the question: does it
+ * still behave, and does it still find the same eleven things in the same
+ * places.
+ *
+ * The findings are compared by file, line and check rather than by count. A
+ * mutation that drops one finding and invents another keeps the count and is
+ * not the same linter.
+ */
+const WALLET_BACKEND = '/tmp/wb';
+const linterFindings = async () => {
+  const built = await run('go', ['build', '-o', '/tmp/rbl-mut', '.'],
+    { cwd: path.join(root, 'linter') });
+  if (!built.ok) return 'the linter does not build';
+  const tested = await run('go', ['test', './...'], { cwd: path.join(root, 'linter') });
+  const ran = await run('/tmp/rbl-mut', ['--json', WALLET_BACKEND]);
+  if (ran.timedOut) return 'the linter timed out';
+  let shape;
+  try {
+    const out = JSON.parse(ran.out);
+    shape = (out.findings ?? []).map((f) => `${f.file}:${f.line}:${f.check}`).sort().join('|');
+  } catch {
+    shape = 'the linter did not produce findings';
+  }
+  const { createHash } = await import('node:crypto');
+  return `tests ${tested.ok ? 'pass' : 'fail'} findings `
+    + `${createHash('sha256').update(shape).digest('hex').slice(0, 20)}`;
+};
+
 const QUICK = {
+  'linter/checks.go': linterFindings,
+  'linter/main.go': linterFindings,
+  'linter/sarif.go': linterFindings,
   'src/report.mjs': pagesDigest,
   'src/shell.mjs': pagesDigest,
   'scripts/build-docs.mjs': pagesDigest,
@@ -340,7 +399,11 @@ for (const [i, site] of chosen.entries()) {
   try {
     // A mutation that does not parse tests nothing, so it is set aside rather
     // than counted as caught: counting it would flatter the result.
-    const parses = await run(process.execPath, ['--check', file]);
+    // gofmt -e parses and reports syntax errors, which is the Go equivalent of
+    // node --check: a mutation that does not parse tests nothing.
+    const parses = site.rel.endsWith('.go')
+      ? await run('gofmt', ['-e', file])
+      : await run(process.execPath, ['--check', file]);
     if (!parses.ok) {
       unparsed.push(site);
       continue;
