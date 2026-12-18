@@ -203,9 +203,11 @@ changes a cell.
 | `src/arms.mjs` | 46 | 9 |
 | `fetch`, `runid`, `serve` | 42 | 0 |
 | `src/runner.mjs` | 39 | 11 |
+| the Go linter | 189 | 0 |
+| nine check scripts | 196 | 0 |
 
-Every file in `src/` is in that list. One thousand two hundred and
-eighty-three mutations, twenty of them unnoticed. All twenty sit
+Every file in `src/` is in that list. One thousand six hundred and
+sixty-eight mutations, twenty of them unnoticed. All twenty sit
 in the two parts that walk something: boundary conditions in the brace walker
 and optional chains guarding values the real input never leaves empty. Each was
 looked at, and each is a change that cannot alter the result on any input this
@@ -213,9 +215,47 @@ kit has. They are left, and listed here, rather than killed with tests written
 to the mutation instead of to the schema, which would raise the number and
 measure nothing.
 
+## The Go linter
+
+The linter produces findings published against somebody else's software, and
+until it was measured it was covered only by its own Go tests. None of the
+three things in the fingerprint reads Go at all, and the operator list was
+written for JavaScript: run against `linter/checks.go` it found 41 sites, every
+one of them in `true`, `false` or `.length`, and not a single comparison the
+checks actually make. With Go's own operators it finds 178 in that file alone.
+
+The question to ask of it is its own Go tests plus the findings it makes on the
+pinned wallet-backend revision, compared by file, line and check rather than by
+count, because a mutation that drops one finding and invents another keeps the
+count and is not the same linter. Four tenths of a second and one tenth.
+
+| files | mutations run | not noticed |
+| --- | --- | --- |
+| `checks.go`, `main.go`, `sarif.go` | 189 | 0 |
+
+Seventy of those changed the linter without changing its own tests or its
+findings on real code, and were caught further out, by the check that compares
+the browser build against the command line. `go test` alone would not have
+seen them.
+
+## The checks themselves
+
+A check cannot be measured by running itself after mutating it: that is a
+question with no fixed point. It can be measured by running every defect it is
+supposed to catch. Each check has two or three planted defects of different
+kinds in `scripts/check-guards.mjs`, so a weakening has to leave all of them
+caught rather than one.
+
+| files | mutations run | not noticed |
+| --- | --- | --- |
+| nine check scripts | 196 | 0 |
+
+Seventy-nine of those were caught by a guard that stopped firing, which is the
+question nothing was asking before, and the rest by the suite.
+
 ## What is not measured this way
 
-Three groups of files are deliberately outside it, and saying which is part of
+Two groups of files are deliberately outside it, and saying which is part of
 the number meaning anything.
 
 The shape builders under `generate/` wrote the corpus once. The corpus is
@@ -225,11 +265,9 @@ figure: there is nothing for it to move. Re-running them would write a
 different corpus, which is a different question from whether this one is
 measured correctly.
 
-The checking scripts are measured by the guard suite instead, which is the
-right instrument for them and is described below.
-
-The Go linter has its own Go tests, run by `npm run test:lint`, and is measured
-the way Go code is measured rather than by this script.
+The sightings and crosscheck runners ask the public network whether findings
+still reproduce. Their answers depend on somebody else's live service, so a
+difference between two runs is not evidence about the code.
 
 ## What this does not answer
 
@@ -246,11 +284,22 @@ calls impossible. It exists because two checks had in fact stopped checking,
 and a check that has stopped looks exactly like a check with nothing to
 complain about: both print a reassuring line and exit 0.
 
-What remains unanswered after both is narrower and worth naming: a change that
-weakens a check without stopping it from firing on its canonical defect would
-pass the guard suite, and mutating the check cannot be measured against itself.
-The guard suite narrows this by planting defects of different kinds across
-sixteen checks rather than one defect each, and nothing here closes it.
+That was the standing gap for a while: a change that weakens a check without
+stopping it from firing on its canonical defect would pass both. It is now
+narrowed rather than merely named. Each check carries two or three defects of
+different kinds instead of one, the check scripts are mutated with "do all of
+this check's guards still fire" as the question, and 196 mutations across nine
+of them went unnoticed by nothing.
+
+The suite also has the one guard it can have for itself. A check is weakened
+until it passes whatever it is given, and the suite has to come back saying
+that check's guards are asleep. If it said they fired, every line it prints
+would be worthless.
+
+What is left after all of that is narrower again, and is a statement about the
+list rather than about the instrument: a weakening that leaves every planted
+defect caught and loses some defect nobody has planted. The only way to narrow
+it further is more defects.
 
 ## How to repeat it
 

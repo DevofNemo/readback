@@ -179,11 +179,15 @@ const TIMEOUT_MS = 120_000;
 // for two hours slowing down every later measurement, including the run that
 // was trying to find it. The orphan is why this was ever noticed; without it
 // the only symptom is that everything gets slower.
-const run = async (cmd, cmdArgs, opts = {}) => {
+const run = async (cmd, cmdArgs, extraEnv = null, opts = {}) => {
   let child;
   try {
     const p = exec(cmd, cmdArgs, {
-      cwd: root, maxBuffer: 64 * 1024 * 1024, detached: true, ...opts,
+      cwd: root,
+      maxBuffer: 64 * 1024 * 1024,
+      detached: true,
+      ...(extraEnv ? { env: { ...process.env, ...extraEnv } } : {}),
+      ...opts,
     });
     child = p.child;
     const timer = setTimeout(() => {
@@ -282,10 +286,10 @@ const pagesDigest = async () => {
  */
 const WALLET_BACKEND = '/tmp/wb';
 const linterFindings = async () => {
-  const built = await run('go', ['build', '-o', '/tmp/rbl-mut', '.'],
+  const built = await run('go', ['build', '-o', '/tmp/rbl-mut', '.'], null,
     { cwd: path.join(root, 'linter') });
   if (!built.ok) return 'the linter does not build';
-  const tested = await run('go', ['test', './...'], { cwd: path.join(root, 'linter') });
+  const tested = await run('go', ['test', './...'], null, { cwd: path.join(root, 'linter') });
   const ran = await run('/tmp/rbl-mut', ['--json', WALLET_BACKEND]);
   if (ran.timedOut) return 'the linter timed out';
   let shape;
@@ -300,7 +304,35 @@ const linterFindings = async () => {
     + `${createHash('sha256').update(shape).digest('hex').slice(0, 20)}`;
 };
 
+/**
+ * A check, measured by whether its own guards still fire.
+ *
+ * This is the question the mutation page says neither instrument answers: a
+ * change that weakens a check without stopping it from firing on its canonical
+ * defect. It cannot be answered by running the mutated check, which is a
+ * question with no fixed point, but it can be answered by running every defect
+ * that check is supposed to catch. Each check has two or three now, of
+ * different kinds, so a weakening has to leave all of them caught.
+ *
+ * What remains after this is narrower again: a weakening that leaves every
+ * planted defect caught and loses some defect nobody has planted. That is a
+ * statement about the defects in the list, not about the instrument, and the
+ * only way to narrow it further is more defects.
+ */
+const guardsFor = (script) => async () => {
+  const r = await run(process.execPath,
+    ['scripts/check-guards.mjs', '--for', script], { READBACK_GUARDS_NESTED: '1' });
+  if (r.timedOut) return `${script}: the guards timed out`;
+  return r.ok ? `${script}: every guard fired` : `${script}: a guard did not fire`;
+};
+
+const CHECKS = [
+  'check-syntax', 'check-corpus', 'check-truth', 'check-roundtrip', 'check-claims',
+  'check-preview', 'check-layout', 'check-attestation', 'check-goldens',
+];
+
 const QUICK = {
+  ...Object.fromEntries(CHECKS.map((c) => [`scripts/${c}.mjs`, guardsFor(`scripts/${c}.mjs`)])),
   'linter/checks.go': linterFindings,
   'linter/main.go': linterFindings,
   'linter/sarif.go': linterFindings,
