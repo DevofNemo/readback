@@ -152,9 +152,44 @@ all outside it, so a run could publish a different wrong amount under a
 different transaction link and still match the hash on chain. All of those are
 in it now.
 
+## corpus/checks.mjs
+
+This is where every fixture's answer comes from, so a mistake in it is a wrong
+ground truth, which is the one defect this project cannot survive: a wrong
+answer here becomes a finding against somebody else's software.
+
+| run | sites | caught by the fingerprint | caught by the suite | not noticed |
+| --- | --- | --- | --- | --- |
+| First | 249 | 134 | 115 | 0 |
+
+Nothing in it survived. Two mutations do not parse and are set aside. The
+reason this file does so much better than the three above it is not that it is
+better written; it is that `scripts/check-truth.mjs` re-derives all fifty-four
+answers from their own bytes on every release, so a check that stops agreeing
+with the bytes it reads is caught in a second and a half. The others above
+had no equivalent until their own tests were written, because the result hash
+answers a different question.
+
+## Where it stands
+
+| file | mutations run | not noticed |
+| --- | --- | --- |
+| `corpus/checks.mjs` | 249 | 0 |
+| `src/verdict.mjs` | 58 | 0 |
+| `src/runner.mjs` | 39 | 11 |
+| `src/arms.mjs` | 46 | 9 |
+
+The twenty that remain all sit in the parts that walk something: boundary
+conditions in the brace walker and optional chains guarding values the real
+input never leaves empty. Each was looked at, and each is a change that cannot
+alter the result on any input this kit has. They are left, and listed here,
+rather than killed with tests written to the mutation instead of to the
+schema, which would raise the number and measure nothing.
+
 ## How to repeat it
 
-    node scripts/mutate.mjs                      the measuring core
+    npm run mutate                               the measuring core
+    node scripts/mutate.mjs                      the same thing
     node scripts/mutate.mjs src/verdict.mjs      one file
     node scripts/mutate.mjs --quick              the hash stage only, no suite
     node scripts/mutate.mjs --limit 20           stop after twenty mutations

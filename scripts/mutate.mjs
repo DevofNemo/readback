@@ -361,11 +361,16 @@ for (const [i, site] of chosen.entries()) {
     survived.push({ ...site, stage: 'fingerprint and suite' });
   } finally {
     await fs.writeFile(file, original);
-  }
-
-  if ((i + 1) % 25 === 0) {
-    console.log(`  ${i + 1} of ${chosen.length}: ${killedByHash + killedBySuite} caught, `
-      + `${survived.length} not`);
+    // Inside the finally, because every branch above reaches the next mutation
+    // with a continue, and a continue inside a try skips whatever follows the
+    // block. So this printed only for a mutation that survived every stage,
+    // and a run where nothing survives prints nothing at all: forty-five
+    // minutes of silence on a run of 251, with no way to tell it apart from a
+    // run that had stopped.
+    if ((i + 1) % 10 === 0) {
+      console.log(`  ${i + 1} of ${chosen.length}: ${killedByHash + killedBySuite} caught, `
+        + `${survived.length} not, ${unparsed.length} set aside`);
+    }
   }
 }
 

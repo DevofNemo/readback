@@ -45,7 +45,8 @@
     "check:claims": "node scripts/check-claims.mjs",
     "check:attestation": "node scripts/check-attestation.mjs",
     "check:truth": "node scripts/check-truth.mjs --require",
-    "check:preview": "node scripts/check-preview.mjs"
+    "check:preview": "node scripts/check-preview.mjs",
+    "mutate": "node scripts/mutate.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"
