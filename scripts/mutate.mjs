@@ -216,7 +216,40 @@ const run = async (cmd, cmdArgs, opts = {}) => {
  * passes still goes on to the full fingerprint, so nothing is skipped: this
  * changes how long the run takes and not what it concludes.
  */
+/**
+ * The pages, as one line.
+ *
+ * src/report.mjs, src/shell.mjs and the build scripts produce HTML, and none
+ * of the three things in the fingerprint reads it: the run hash covers the
+ * cells, the truth check covers the derivations, the coverage counts cover the
+ * arms. A mutation that changed what a page says would reach the slow stage
+ * with nothing to compare against but the suite, and anything the suite does
+ * not assert about a page would be reported as unnoticed when the real
+ * situation is that nothing was asked.
+ */
+const pagesDigest = async () => {
+  const built = await run(process.execPath, ['src/cli.mjs', 'report']);
+  if (built.timedOut) return 'the report timed out';
+  const docs = await run(process.execPath, ['scripts/build-docs.mjs']);
+  if (docs.timedOut) return 'build-docs timed out';
+  if (!docs.ok) return 'the pages did not build';
+  const { createHash } = await import('node:crypto');
+  const h = createHash('sha256');
+  const dir = path.join(root, 'docs');
+  for (const name of (await fs.readdir(dir)).sort()) {
+    if (!name.endsWith('.html')) continue;
+    h.update(name);
+    h.update(await fs.readFile(path.join(dir, name)));
+  }
+  return `pages ${h.digest('hex').slice(0, 24)}`;
+};
+
 const QUICK = {
+  'src/report.mjs': pagesDigest,
+  'src/shell.mjs': pagesDigest,
+  'scripts/build-docs.mjs': pagesDigest,
+  'scripts/build-try.mjs': pagesDigest,
+  'scripts/markdown.mjs': pagesDigest,
   'corpus/checks.mjs': async () => {
     const t = await run(process.execPath, ['scripts/check-truth.mjs', '--require']);
     if (t.timedOut) return 'the truth check timed out';
