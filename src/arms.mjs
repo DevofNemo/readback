@@ -49,6 +49,14 @@ export async function declaredArms(dir) {
         else if (text[i] === '}') depth -= 1;
         i += 1;
       }
+      // Running off the end means the brace that opened this union is never
+      // closed, and the body below would be whatever was left of the file,
+      // parsed as if it were one union. That is a schema this parser cannot
+      // read, and reading it wrongly in silence is the failure mode this file
+      // was rewritten to avoid: every figure downstream rests on the arm set.
+      if (depth > 0) {
+        throw new Error(`${file}: a union opened at offset ${match.index} is never closed`);
+      }
       const body = text.slice(start, i - 1);
 
       // Naming an anonymous union after its discriminant type alone put every
@@ -71,9 +79,19 @@ export async function declaredArms(dir) {
         // skip it and take the nearest enclosing definition that has one.
         .matchAll(/\b(?:struct|union)\s+(?!switch\b)([A-Za-z0-9_]+)/g)].pop()?.[1];
       const within = open.length ? open[open.length - 1].name : enclosing;
+      // Both parts or neither. With only one of them the template below builds
+      // a name with the word undefined in it, which is not a name and which no
+      // figure would reveal, because the count of unions stays the same while
+      // one of them is called Parent.undefined. Writing it as a pair that is
+      // taken together or not at all makes that name unconstructable rather
+      // than merely unobserved.
+      const contextual = within && declaredAs ? `${within}.${declaredAs}` : null;
       const name = match[1]
-        || (within && declaredAs ? `${within}.${declaredAs}` : null)
+        || contextual
         || `anonymous(${match[2].trim().split(/\s+/)[0]})`;
+      if (name.includes('undefined')) {
+        throw new Error(`${file}: a union at offset ${match.index} could not be named`);
+      }
       open.push({ end: i, name });
 
       // Only cases at this union's own depth, not ones inside a nested union.

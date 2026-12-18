@@ -60,7 +60,11 @@ const args = process.argv.slice(2);
 const limitAt = args.indexOf('--limit');
 const limit = limitAt === -1 ? Infinity : Number(args[limitAt + 1]);
 const quick = args.includes('--quick');
-const targets = args.filter((a) => !a.startsWith('--') && a !== String(limit));
+const verbose = args.includes('--verbose');
+const lineAt = args.indexOf('--line');
+const onlyLine = lineAt === -1 ? null : Number(args[lineAt + 1]);
+const targets = args.filter((a) => !a.startsWith('--')
+  && a !== String(limit) && a !== String(onlyLine));
 
 // The code that decides what a run says. Pages and prose are checked by other
 // scripts; these four files are where a wrong answer would come from.
@@ -128,30 +132,64 @@ function mutate(text, site) {
   return lines.join('\n');
 }
 
+// A mutation can make the code hang rather than answer wrongly: invert a
+// comparison in the brace walker in src/arms.mjs and it never reaches the end
+// of the file. Without a timeout the whole run stops on the first one, which
+// is what happened, and a run that stops reports nothing about the mutations
+// it never reached. A hang is a behaviour change like any other, so it counts
+// as caught, and the limit is generous enough that a slow machine does not
+// turn a passing mutation into a caught one.
+const TIMEOUT_MS = 120_000;
+
 const run = async (cmd, cmdArgs, opts = {}) => {
   try {
-    const { stdout } = await exec(cmd, cmdArgs, { cwd: root, maxBuffer: 64 * 1024 * 1024, ...opts });
+    const { stdout } = await exec(cmd, cmdArgs, {
+      cwd: root, maxBuffer: 64 * 1024 * 1024, timeout: TIMEOUT_MS, killSignal: 'SIGKILL', ...opts,
+    });
     return { ok: true, out: stdout };
   } catch (e) {
-    return { ok: false, out: String(e.stdout ?? '') + String(e.stderr ?? '') };
+    return {
+      ok: false,
+      out: String(e.stdout ?? '') + String(e.stderr ?? ''),
+      timedOut: e.killed === true || e.signal === 'SIGKILL',
+    };
   }
 };
 
-/** The run's own answer, as the hash over every cell. */
-async function resultHash() {
+/**
+ * What this kit says, in one line, for comparing against itself.
+ *
+ * The result hash alone was the wrong oracle for half the measuring code. It
+ * covers what the readers answered, so a mutation in src/arms.mjs, which reads
+ * the XDR definitions and drives the coverage figures rather than the run,
+ * could not move it: every one of those mutations reached the slow stage and
+ * several were reported as unnoticed when the thing that would have noticed
+ * was simply never asked. The fingerprint is the run hash and the coverage
+ * counts together, so each file is measured against the output it produces.
+ */
+async function fingerprint() {
   const r = await run(process.execPath, ['src/cli.mjs', 'run', '--json']);
+  // A run that never finished did not produce an answer, and must not be read
+  // as having produced the baseline one.
+  if (r.timedOut) return 'the run timed out';
   // run exits 1 on a disagreement, which is the normal state, so the exit code
   // says nothing here. The hash does.
-  const m = /"result_hash":\s*"([0-9a-f]{64})"/.exec(r.out);
-  return m?.[1] ?? null;
+  const hash = /"result_hash":\s*"([0-9a-f]{64})"/.exec(r.out)?.[1] ?? 'no hash';
+
+  const c = await run(process.execPath, ['scripts/coverage.mjs']);
+  if (c.timedOut) return 'coverage timed out';
+  // The three lines coverage prints, which between them name every figure the
+  // arm reader decides: arms reached, arms declared, unions touched.
+  const counts = (c.out.match(/\b\d+ of \d+\b/g) ?? []).join(' ');
+  return `${hash} ${counts || 'no coverage'}`;
 }
 
-const baseline = await resultHash();
-if (!baseline) {
-  console.error('cannot establish a baseline result hash; fix the run before mutating');
+const baseline = await fingerprint();
+if (!baseline || /timed out|no hash|no coverage/.test(baseline)) {
+  console.error(`cannot establish a baseline (${baseline}); fix the run before mutating`);
   process.exit(2);
 }
-console.log(`baseline result hash ${baseline.slice(0, 16)}`);
+console.log(`baseline ${baseline}`);
 
 const files = targets.length ? targets : CORE;
 // Read from the repository before anything is mutated, so the comparison at
@@ -174,7 +212,8 @@ for (const rel of files) all = all.concat(await sites(rel));
 // A stable order, so two runs mutate the same things in the same sequence and
 // a survivor can be looked at again.
 all.sort((a, b) => a.rel.localeCompare(b.rel) || a.line - b.line || a.col - b.col);
-const chosen = all.slice(0, limit === Infinity ? all.length : limit);
+const picked = onlyLine === null ? all : all.filter((s) => s.line === onlyLine);
+const chosen = picked.slice(0, limit === Infinity ? picked.length : limit);
 
 console.log(`${all.length} mutation sites in ${files.length} file(s)`
   + `${chosen.length === all.length ? '' : `, running ${chosen.length}`}\n`);
@@ -200,14 +239,18 @@ for (const [i, site] of chosen.entries()) {
       continue;
     }
 
-    const hash = await resultHash();
-    if (hash !== baseline) {
+    const now = await fingerprint();
+    if (verbose) {
+      console.log(`  ${site.rel}:${site.line} ${site.from.trim()} -> ${site.to.trim()}`);
+      console.log(`    ${now === baseline ? 'same' : 'differs'}: ${now}`);
+    }
+    if (now !== baseline) {
       killedByHash += 1;
       continue;
     }
 
     if (quick) {
-      survived.push({ ...site, stage: 'hash only' });
+      survived.push({ ...site, stage: 'fingerprint only' });
       continue;
     }
 
@@ -230,7 +273,7 @@ for (const [i, site] of chosen.entries()) {
       killedBySuite += 1;
       continue;
     }
-    survived.push({ ...site, stage: 'hash and suite' });
+    survived.push({ ...site, stage: 'fingerprint and suite' });
   } finally {
     await fs.writeFile(file, original);
   }
@@ -254,7 +297,7 @@ for (const rel of new Set(chosen.map((s) => s.rel))) {
 
 const ran = killedByHash + killedBySuite + survived.length;
 console.log(`\n${ran} mutations run`);
-console.log(`  ${killedByHash} changed the result hash`);
+console.log(`  ${killedByHash} changed the run or the coverage`);
 if (!quick) console.log(`  ${killedBySuite} were caught by the suite`);
 console.log(`  ${survived.length} were not noticed`);
 if (unparsed.length) console.log(`  ${unparsed.length} did not parse and were set aside`);
