@@ -42,7 +42,7 @@ const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const args = process.argv.slice(2);
 const listOnly = args.includes('--list');
-const filter = args.find((a) => !a.startsWith('--'));
+const filter = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--for');
 
 /**
  * The guards, each as a defect and the check that must catch it.
@@ -236,6 +236,24 @@ const GUARDS = [
     needsBrowser: true,
   },
   {
+    // This file's own guard, as far as one can exist.
+    //
+    // Everything above asks whether a check notices its defect. Nothing can
+    // ask that of this file by running this file: mutating a check and then
+    // running that check is a question with no fixed point. What can be asked
+    // is the next thing out. Weaken a check until it passes whatever it is
+    // given, and this file has to report it as asleep. If it reports it as
+    // fired, every line it prints is worthless.
+    //
+    // The check weakened here is the preview check, because it is small, its
+    // guards are cheap, and it is not used by any other guard's plumbing.
+    name: 'guards: a check that has been weakened into passing anything',
+    plant: { file: 'scripts/check-preview.mjs',
+      replace: ['process.exit(1)', 'process.exit(0)'], all: true },
+    catches: ['node', 'scripts/check-guards.mjs', '--for', 'scripts/check-preview.mjs'],
+    env: { READBACK_GUARDS_NESTED: '1' },
+  },
+  {
     name: 'browser: a linter in the browser that disagrees with the command line',
     plant: { file: 'linter/checks.go', replace: ['func isDiscriminant', 'func isDiscriminantXX'] },
     catches: ['node', 'scripts/check-browser.mjs'],
@@ -245,7 +263,30 @@ const GUARDS = [
   },
 ];
 
-const chosen = GUARDS.filter((g) => !filter || g.name.includes(filter));
+// --for <script> selects by the check a guard runs rather than by its name, so
+// that something measuring one check can ask for exactly its guards. The
+// mutation measure uses it: a check script's oracle is whether all of its own
+// guards still fire, which is the only question that can be asked of a check
+// without asking it about itself.
+const forAt = args.indexOf('--for');
+const forScript = forAt === -1 ? null : args[forAt + 1];
+
+const chosen = GUARDS.filter((g) => {
+  // The script being run, which is the second word, and not any argument that
+  // happens to name it. Matching anywhere in the list made --for
+  // scripts/check-preview.mjs select the self-test guard below as well, whose
+  // own arguments name that script, so the guard ran this file with the same
+  // filter, which selected it again. It recursed until the machine filled with
+  // copies of this process.
+  if (forScript) return g.catches[1] === forScript;
+  return !filter || g.name.includes(filter);
+});
+
+if (forScript && !chosen.length) {
+  console.error(`no guard runs ${forScript}; a check with no defect of its own is `
+    + 'a check nothing is holding');
+  process.exit(2);
+}
 
 if (listOnly) {
   for (const g of chosen) console.log(`  ${g.name}`);
@@ -253,8 +294,18 @@ if (listOnly) {
   process.exit(0);
 }
 
-const root = await fs.mkdtemp(path.join(os.tmpdir(), 'readback-guards-'));
+// Already inside a disposable copy, so do not make another.
+//
+// The self-test guard below runs this file inside the copy this file made, and
+// the inner run was copying the whole tree again, .git included, before doing
+// anything. One nesting level, no recursion, and several minutes of it. When
+// the environment says the tree is already disposable, the inner run works in
+// place: the outer run restores whatever it plants, and the whole copy is
+// deleted afterwards either way.
+const nested = process.env.READBACK_GUARDS_NESTED === '1';
+const root = nested ? source : await fs.mkdtemp(path.join(os.tmpdir(), 'readback-guards-'));
 process.on('exit', () => {
+  if (nested) return;
   try { rmSync(root, { recursive: true, force: true }); } catch { /* going anyway */ }
 });
 // .git comes along, and only node_modules is linked.
@@ -267,13 +318,14 @@ process.on('exit', () => {
 // file runs git status in the copy, so with no repository there it quietly
 // returned nothing and the assurance that no planted defect was left behind
 // was never actually made.
-await exec('bash', ['-c',
+if (!nested) await exec('bash', ['-c',
   `shopt -s dotglob && for f in "${source}"/*; do `
   + 'case "$(basename "$f")" in node_modules) ;; '
   + `*) cp -a "$f" "${root}/" ;; esac; done; `
   + `ln -s "${source}/node_modules" "${root}/node_modules"`,
 ], { maxBuffer: 256 * 1024 * 1024 });
-console.log(`working in a copy at ${root}\n`);
+console.log(nested ? 'working in place, inside a copy made by the run above\n'
+  : `working in a copy at ${root}\n`);
 
 const TIMEOUT_MS = 300_000;
 
@@ -335,7 +387,12 @@ async function plant(spec) {
       if (!original.includes(from)) {
         throw new Error(`${spec.file} does not contain ${JSON.stringify(from)}`);
       }
-      next = original.replace(from, to);
+      // One occurrence by default, every one with `all`. Weakening a check
+      // means weakening all of its exits: check-preview has four, and
+      // replacing the first left three intact, so the check still failed and
+      // the guard that was meant to prove this file notices a sleeping check
+      // reported that it does not.
+      next = spec.all ? original.split(from).join(to) : original.replace(from, to);
     }
     await fs.writeFile(file, next);
     return withVerify(spec.file, file, original);
@@ -380,14 +437,21 @@ const goldensAt = process.env.READBACK_CORE_GOLDENS
   });
 
 // Build once, so the page checks have pages to read.
-const built = await run('node', ['src/cli.mjs', 'report']);
-if (!built.ok) {
-  console.error('the copy cannot build a report, so nothing below would mean anything');
-  console.error(built.out.split('\n').slice(-6).join('\n'));
-  process.exit(2);
+//
+// Skipped when nested: the run that made this copy has already built them, and
+// the report is a full measurement against a live service. Building it twice
+// took the self-test guard from seconds to six and a half minutes, all of it
+// spent producing pages that were already there.
+if (!nested) {
+  const built = await run('node', ['src/cli.mjs', 'report']);
+  if (!built.ok) {
+    console.error('the copy cannot build a report, so nothing below would mean anything');
+    console.error(built.out.split('\n').slice(-6).join('\n'));
+    process.exit(2);
+  }
+  await run('node', ['scripts/build-docs.mjs']);
+  await run('node', ['scripts/coverage.mjs']);
 }
-await run('node', ['scripts/build-docs.mjs']);
-await run('node', ['scripts/coverage.mjs']);
 
 const asleep = [];
 const failures = [];
@@ -398,6 +462,7 @@ for (const guard of chosen) {
   const env = {
     ...(guard.needsBrowser ? browserEnv : { READBACK_REQUIRE_BUILD: '1' }),
     ...(goldensAt ? { READBACK_CORE_GOLDENS: goldensAt } : {}),
+    ...(guard.env ?? {}),
   };
 
   // Clean first: a check that fails before anything is planted proves nothing
@@ -413,8 +478,11 @@ for (const guard of chosen) {
   let caught;
   try {
     restore = await plant(guard.plant);
-    if (guard.rebuild) {
+    if (guard.rebuild && !nested) {
       await run('node', ['src/cli.mjs', 'report'], env);
+      await run('node', ['scripts/build-docs.mjs'], env);
+    } else if (guard.rebuild) {
+      // Nested, so only the pages, from the report the outer run already made.
       await run('node', ['scripts/build-docs.mjs'], env);
     }
     const after = await run(guard.catches[0], guard.catches.slice(1), env);
@@ -435,8 +503,10 @@ for (const guard of chosen) {
       const back = await restore.verify?.();
       if (back === false) unrestored.push(`${guard.name}: ${restore.file}`);
     }
-    if (guard.rebuild) {
+    if (guard.rebuild && !nested) {
       await run('node', ['src/cli.mjs', 'report'], env);
+      await run('node', ['scripts/build-docs.mjs'], env);
+    } else if (guard.rebuild) {
       await run('node', ['scripts/build-docs.mjs'], env);
     }
   }
