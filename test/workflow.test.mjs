@@ -176,3 +176,25 @@ test('every job that runs a decoder-dependent script installs the decoder', asyn
   }
   assert.ok(checked > 0, 'no job was found running a decoder-dependent script');
 });
+
+test('CI runs every check the release chain runs', async () => {
+  // Five of them were missing, including the claim check, which reads every
+  // number on every page and compares it against the file that measures it. So
+  // this workflow could pass while the published figures disagreed with the
+  // measurement, which is the one failure this project cannot have. The gap
+  // was invisible because both lists are long and neither referred to the
+  // other. Now one refers to the other.
+  const pkg = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
+  const chain = [...pkg.scripts.release.matchAll(/(?:scripts|sightings|crosscheck)\/[a-z-]+\.mjs/g)]
+    .map((m) => m[0]);
+  assert.ok(chain.length > 15, `only ${chain.length} scripts found in the release chain`);
+
+  let ci = '';
+  for (const file of (await fs.readdir(WORKFLOWS)).filter((f) => /\.ya?ml$/.test(f))) {
+    ci += await fs.readFile(path.join(WORKFLOWS, file), 'utf8');
+  }
+
+  const missing = [...new Set(chain)].filter((script) => !ci.includes(script));
+  assert.deepEqual(missing, [],
+    `the release chain runs these and CI does not: ${missing.join(', ')}`);
+});
