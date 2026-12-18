@@ -197,4 +197,37 @@ test('CI runs every check the release chain runs', async () => {
   const missing = [...new Set(chain)].filter((script) => !ci.includes(script));
   assert.deepEqual(missing, [],
     `the release chain runs these and CI does not: ${missing.join(', ')}`);
+
+  // And in a job that runs on push. The first attempt at closing the gap above
+  // put all five steps in the crosscheck job, which is gated on schedule and
+  // workflow_dispatch, so they were present in the file, named in the diff,
+  // and never ran once. Naming a check is not running it.
+  const text = await fs.readFile(path.join(WORKFLOWS, 'check.yml'), 'utf8');
+  const lines = text.split('\n');
+  const jobs = new Map();
+  let current = null;
+  for (const [i, line] of lines.entries()) {
+    const head = /^  ([a-z][a-z0-9-]*):\s*$/.exec(line);
+    if (head && !/^\s+-/.test(lines[i - 1] ?? '')) {
+      current = head[1];
+      jobs.set(current, []);
+    } else if (current) {
+      jobs.get(current).push(line);
+    }
+  }
+  const gated = (body) => body.some((l) => /^\s+if:.*(schedule|workflow_dispatch)/.test(l));
+  const onPush = [...jobs].filter(([, body]) => !gated(body)).map(([, body]) => body.join('\n'));
+  assert.ok(onPush.length >= 3, `only ${onPush.length} jobs appear to run on push`);
+
+  // crosscheck/run.mjs asks the public network whether the published findings
+  // still reproduce, which is a question about somebody else's live service
+  // rather than about this commit. It runs on a schedule on purpose, and the
+  // release chain runs it locally. Named here with its reason, so that another
+  // step cannot acquire the same exemption by looking similar.
+  const BY_SCHEDULE = new Set(['crosscheck/run.mjs']);
+  const parked = [...new Set(chain)]
+    .filter((script) => !BY_SCHEDULE.has(script))
+    .filter((script) => !onPush.some((body) => body.includes(script)));
+  assert.deepEqual(parked, [],
+    `CI names these but only in a job that does not run on push: ${parked.join(', ')}`);
 });

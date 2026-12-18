@@ -132,6 +132,35 @@ jobs:
           set -o pipefail
           node scripts/check-interactions.mjs | tee /tmp/interactions.txt
           grep -q 'does what it says' /tmp/interactions.txt
+      # Five steps of the release chain were missing from this workflow, so it
+      # could pass while the published figures disagreed with the files that
+      # measure them. Added here, in the job that runs on push: the first
+      # attempt put them in the crosscheck job, which only runs on a schedule,
+      # so they were present and never ran. The claim check matters most: it
+      # reads every number on every page and compares it to the measurement.
+      - name: Every published figure agrees with what measures it
+        run: |
+          set -o pipefail
+          node scripts/check-claims.mjs --require | tee /tmp/claims.txt
+          grep -q 'agrees with the file that measures it' /tmp/claims.txt
+      - name: The schema has not changed under the recorded diff
+        run: node scripts/protocol-diff.mjs --from v28.0 --to v30.0 --verify
+      - name: Every page points at a card that exists and is the size it says
+        run: |
+          set -o pipefail
+          node scripts/check-preview.mjs | tee /tmp/preview.txt
+          grep -q 'points at a 1200x630 card' /tmp/preview.txt
+      - name: The recorded attestation still names this run
+        run: node scripts/check-attestation.mjs
+      # Last, because it plants a defect for each check above and needs them
+      # all working first. A check that has quietly stopped checking looks
+      # exactly like a check with nothing to complain about, and two of them
+      # had in fact stopped.
+      - name: Every check fails on the defect it exists to catch
+        run: |
+          set -o pipefail
+          node scripts/check-guards.mjs | tee /tmp/guards.txt
+          grep -q 'every check fails on the defect it exists to catch' /tmp/guards.txt
 
   linter:
     runs-on: ubuntu-latest
@@ -318,33 +347,6 @@ jobs:
             cargo install --locked stellar-cli --version '^30'
           fi
           stellar version
-      # Five steps of the release chain were missing from here, so this workflow
-      # could pass while the published figures disagreed with the files that
-      # measure them. The claim check is the one that matters most: it reads
-      # every number on every page and compares it against the measurement.
-      - name: Every published figure agrees with what measures it
-        run: |
-          set -o pipefail
-          node scripts/check-claims.mjs --require | tee /tmp/claims.txt
-          grep -q 'agrees with the file that measures it' /tmp/claims.txt
-      - name: The schema has not changed under the recorded diff
-        run: node scripts/protocol-diff.mjs --from v28.0 --to v30.0 --verify
-      - name: Every page points at a card that exists and is the size it says
-        run: |
-          set -o pipefail
-          node scripts/check-preview.mjs | tee /tmp/preview.txt
-          grep -q 'points at a 1200x630 card' /tmp/preview.txt
-      - name: The recorded attestation still names this run
-        run: node scripts/check-attestation.mjs
-      # Last, because it plants a defect for each check above and needs them
-      # all working first. A check that has quietly stopped checking looks
-      # exactly like a check with nothing to complain about, and two of them
-      # had in fact stopped.
-      - name: Every check fails on the defect it exists to catch
-        run: |
-          set -o pipefail
-          node scripts/check-guards.mjs | tee /tmp/guards.txt
-          grep -q 'every check fails on the defect it exists to catch' /tmp/guards.txt
       - name: Do the findings still hold on the public network
         run: node crosscheck/run.mjs
       - uses: actions/upload-artifact@v4
