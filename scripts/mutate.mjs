@@ -176,16 +176,27 @@ async function fingerprint() {
   // says nothing here. The hash does.
   const hash = /"result_hash":\s*"([0-9a-f]{64})"/.exec(r.out)?.[1] ?? 'no hash';
 
+  // The ground truth, re-derived from the stored bytes. corpus/checks.mjs is
+  // where every fixture's answer comes from, and neither the run nor the
+  // coverage figures re-derive it: the run compares readers against the stored
+  // answer, so a mutation in a check could change how the answer is derived
+  // while the stored answer, and therefore the whole run, stayed as it was.
+  // This is the script that asks whether the two still agree, and it takes a
+  // second and a half.
+  const t = await run(process.execPath, ['scripts/check-truth.mjs', '--require']);
+  if (t.timedOut) return 'the truth check timed out';
+  const truth = t.ok ? 'truth re-derives' : 'truth does not re-derive';
+
   const c = await run(process.execPath, ['scripts/coverage.mjs']);
   if (c.timedOut) return 'coverage timed out';
   // The three lines coverage prints, which between them name every figure the
   // arm reader decides: arms reached, arms declared, unions touched.
   const counts = (c.out.match(/\b\d+ of \d+\b/g) ?? []).join(' ');
-  return `${hash} ${counts || 'no coverage'}`;
+  return `${hash} ${truth} ${counts || 'no coverage'}`;
 }
 
 const baseline = await fingerprint();
-if (!baseline || /timed out|no hash|no coverage/.test(baseline)) {
+if (!baseline || /timed out|no hash|no coverage|does not re-derive/.test(baseline)) {
   console.error(`cannot establish a baseline (${baseline}); fix the run before mutating`);
   process.exit(2);
 }

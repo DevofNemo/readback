@@ -18,9 +18,27 @@ check runs first:
 
 | stage | what it is | cost |
 | --- | --- | --- |
-| the result hash | the whole corpus re-measured, hashed cell by cell | about eight seconds |
+| the fingerprint | the run hash, the re-derived ground truth and the coverage counts | about thirteen seconds |
 | the module's own test file | `test/<module>.test.mjs`, when there is one | about one second |
 | the full suite | everything in `test/` | about nineteen seconds |
+
+The fingerprint grew twice, and both times because it was asking the wrong
+question of a file. It began as the result hash alone, which covers what the
+readers answered: a mutation in `src/arms.mjs` could not move it, because that
+file reads the XDR definitions and drives the coverage figures rather than the
+run, so every one of its mutations reached the slow stage and several were
+reported as unnoticed when the thing that would have noticed was never asked.
+Then `corpus/checks.mjs`, where every fixture's answer is derived: the run
+compares readers against the stored answer, so a mutation there changes how an
+answer is derived while the stored answer, and therefore the whole run, stays
+as it was. `scripts/check-truth.mjs` re-derives all fifty-four from their own
+bytes in a second and a half, and that is the question to ask of that file.
+
+A mutation can also hang rather than answer wrongly. Inverting a comparison in
+the brace walker in `src/arms.mjs` leaves it reading past the end of the file,
+and with no timeout the whole run stopped on it, which is what happened once: a
+run that stops reports nothing about the mutations it never reached. A hang is
+a behaviour change like any other, so it counts as caught.
 
 A mutation that gets past all three is reported as a path and a line. It is not
 reported as a score, and the script exits 0 whatever it finds: a gate at zero
@@ -69,12 +87,79 @@ after two places that already walk that list, so it was unreachable for exactly
 the case it was written for, and such a shape threw instead of being reported.
 It runs first now.
 
+## src/arms.mjs
+
+Every coverage figure rests on the arm set this file derives, and it had only
+ever been run against the real schema: 583 arms across nine files, which nobody
+can check by reading.
+
+| run | sites | not noticed |
+| --- | --- | --- |
+| First | 46 | 10 |
+| After `test/arms.test.mjs` | 46 | 9 |
+
+Two of the survivors were defects rather than gaps, and both were invisible to
+every figure this project publishes, because a field is descriptive while an
+arm's identity is its union and its case. Leaving the inline-aggregate flag set
+swallows every plain declaration after one, and four arms in the real schema
+came out void with no count moving. And the contextual name was built from two
+parts tested separately, so one part alone produced a union called
+`Parent.undefined` while the number of unions stayed the same.
+
+Writing a test for a nested declaration then turned up a third, which is the
+one worth reading. `OperationResult` declares `opINNER` as an inline union
+whose closing brace and field name are on separate lines, and only the one-line
+form was recognised, so the `union switch (OperationType type)` line was read as
+the declaration and its last token became the field: that arm carried a field
+called `type)` through every published figure.
+
+The nine that remain are boundary conditions in the brace walker that the
+schema never reaches: reading one character past the end of a file, or popping
+a nesting stack on `<` where `<=` would do. Inverting them changes nothing
+because no input stands on that boundary. They are left, and said so here,
+rather than killed with a test written to the mutation instead of to the
+schema.
+
+## src/runner.mjs
+
+| run | sites | not noticed |
+| --- | --- | --- |
+| First | 37 | 27 |
+| After `test/runner.test.mjs` | 39 | 11 |
+
+Twenty-seven of thirty-seven is the worst result here, and it has one cause.
+The result hash covers the cells, so changing an answer moves it; it does not
+cover the counts taken over those cells. Every count the page prints, including
+`measured`, which is the figure that says how much of somebody else's software
+was actually read, was assembled inside `run()`, which needs subjects, a corpus
+and in one case a live network. Nothing could reach them without a full
+measurement, so nothing checked them, and a wrong total could have sat beside a
+right table.
+
+They are a pure function of the cells now, and the tests check the arithmetic
+on cells written out by hand: that the five verdicts account for every cell,
+that an adapter fault stays inside `crashed` while being excluded from
+`measured`, that frozen and live add up to `measured`, that an empty run is
+zeros and not `NaN`, and that an unknown verdict leaves the sum short rather
+than landing in the wrong bucket.
+
+It also found something larger than a missing test. The hash this project asks
+people to check its page against, and writes onto the ledger, covered only the
+shape, the subject, the verdict and the severity of each cell. The figure a
+reader got wrong, the transaction a finding points at, whether it has been
+disclosed and whether the answer came from stored bytes or a live service were
+all outside it, so a run could publish a different wrong amount under a
+different transaction link and still match the hash on chain. All of those are
+in it now.
+
 ## How to repeat it
 
     node scripts/mutate.mjs                      the measuring core
     node scripts/mutate.mjs src/verdict.mjs      one file
     node scripts/mutate.mjs --quick              the hash stage only, no suite
     node scripts/mutate.mjs --limit 20           stop after twenty mutations
+    node scripts/mutate.mjs --line 57            only the mutations on one line
+    node scripts/mutate.mjs --verbose            print each fingerprint as it goes
 
 The copy it works in is removed when it exits. The repository is compared
 against what it held at the start, and the script fails rather than reports if
