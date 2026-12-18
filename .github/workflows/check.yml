@@ -138,11 +138,6 @@ jobs:
       # attempt put them in the crosscheck job, which only runs on a schedule,
       # so they were present and never ran. The claim check matters most: it
       # reads every number on every page and compares it to the measurement.
-      - name: Every published figure agrees with what measures it
-        run: |
-          set -o pipefail
-          node scripts/check-claims.mjs --require | tee /tmp/claims.txt
-          grep -q 'agrees with the file that measures it' /tmp/claims.txt
       - name: The schema has not changed under the recorded diff
         run: node scripts/protocol-diff.mjs --from v28.0 --to v30.0 --verify
       - name: Every page points at a card that exists and is the size it says
@@ -152,15 +147,6 @@ jobs:
           grep -q 'points at a 1200x630 card' /tmp/preview.txt
       - name: The recorded attestation still names this run
         run: node scripts/check-attestation.mjs
-      # Last, because it plants a defect for each check above and needs them
-      # all working first. A check that has quietly stopped checking looks
-      # exactly like a check with nothing to complain about, and two of them
-      # had in fact stopped.
-      - name: Every check fails on the defect it exists to catch
-        run: |
-          set -o pipefail
-          node scripts/check-guards.mjs | tee /tmp/guards.txt
-          grep -q 'every check fails on the defect it exists to catch' /tmp/guards.txt
 
   linter:
     runs-on: ubuntu-latest
@@ -281,6 +267,33 @@ jobs:
         run: node scripts/coverage.mjs
       - name: Every golden decodes, and what they reach that this corpus does not
         run: node scripts/check-goldens.mjs --goldens /tmp/stellar-core/test-lcm-current --require
+      # These two need every reader built, which is what this job is for. Put
+      # in the node job first, they failed there and were right to: that job
+      # has two of the six readers, so a run in it measures 88 answers where
+      # the published figures say 126, and the claim check compared the pages
+      # against a measurement of a third of the corpus.
+      - name: A browser, for the guards that press a page
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: The full run and the pages it publishes
+        run: node src/cli.mjs report && node scripts/build-docs.mjs
+      - name: Every published figure agrees with what measures it
+        run: |
+          set -o pipefail
+          node scripts/check-claims.mjs --require | tee /tmp/claims.txt
+          grep -q 'agrees with the file that measures it' /tmp/claims.txt
+      # Last of all, because it plants a defect for every other check and needs
+      # them working first. A check that has quietly stopped checking looks
+      # exactly like a check with nothing to complain about, and two of them
+      # had in fact stopped.
+      - name: Every check fails on the defect it exists to catch
+        env:
+          READBACK_CORE_GOLDENS: /tmp/stellar-core/test-lcm-current
+        run: |
+          set -o pipefail
+          node scripts/check-guards.mjs | tee /tmp/guards.txt
+          grep -q 'every check fails on the defect it exists to catch' /tmp/guards.txt
 
   # Whether the findings still hold on the public network is a question with an
   # expiry date, so it is asked on a schedule rather than when someone
