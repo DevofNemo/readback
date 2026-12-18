@@ -205,9 +205,11 @@ changes a cell.
 | `src/runner.mjs` | 39 | 11 |
 | the Go linter | 189 | 0 |
 | nine check scripts | 196 | 0 |
+| the remaining scripts and tools | 122 | 0 |
+| the sightings and the attestation | 42 | 0 |
 
-Every file in `src/` is in that list. One thousand six hundred and
-sixty-eight mutations, twenty of them unnoticed. All twenty sit
+Every file in `src/` is in that list. One thousand eight hundred and
+thirty-two mutations, twenty of them unnoticed. All twenty sit
 in the two parts that walk something: boundary conditions in the brace walker
 and optional chains guarding values the real input never leaves empty. Each was
 looked at, and each is a change that cannot alter the result on any input this
@@ -255,19 +257,26 @@ question nothing was asking before, and the rest by the suite.
 
 ## What is not measured this way
 
-Two groups of files are deliberately outside it, and saying which is part of
-the number meaning anything.
+Thirteen files are outside it, and naming them is part of the number meaning
+anything.
 
-The shape builders under `generate/` wrote the corpus once. The corpus is
-frozen into this repository and every published figure is measured against the
-stored bytes, so a mutation in the code that produced them cannot change a
-figure: there is nothing for it to move. Re-running them would write a
+Eleven are the corpus builders under `generate/`. They wrote the corpus once.
+It is frozen into this repository and every published figure is measured
+against the stored bytes, so a mutation in the code that produced them cannot
+change a figure: there is nothing for it to move. Re-running them would write a
 different corpus, which is a different question from whether this one is
-measured correctly.
+measured correctly. `generate/attest.mjs` is the exception and is in the table
+above, because it is also what verifies the attestation, and that half can be
+measured without spending a ledger write. The half that writes a record cannot
+be, and is not claimed to be.
 
-The sightings and crosscheck runners ask the public network whether findings
-still reproduce. Their answers depend on somebody else's live service, so a
-difference between two runs is not evidence about the code.
+`crosscheck/run.mjs` asks the public network whether the findings still
+reproduce. Its answer depends on somebody else's live service, so a difference
+between two runs is not evidence about this code.
+
+The last two are the instruments: this script and the guard suite. A measuring
+tool cannot be measured by itself, and the guard suite carries the one guard it
+can have, described below.
 
 ## What this does not answer
 

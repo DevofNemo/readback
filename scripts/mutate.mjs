@@ -329,9 +329,47 @@ const guardsFor = (script) => async () => {
 const CHECKS = [
   'check-syntax', 'check-corpus', 'check-truth', 'check-roundtrip', 'check-claims',
   'check-preview', 'check-layout', 'check-attestation', 'check-goldens',
+  // These two drive a browser, so their guards are slower than the rest. They
+  // are here rather than left out, because a check that presses a page is
+  // exactly the kind that can quietly stop pressing it.
+  'check-browser', 'check-interactions',
 ];
 
+/**
+ * The sightings, as what they report.
+ *
+ * These are published defects turned into checks, and the catalogue they
+ * produce is on the site. Nothing in the fingerprint runs them, so a mutation
+ * that changed which of the three reproduce would have reached the slow stage
+ * with only the suite to notice. The run takes under a second.
+ */
+const sightingsReport = async () => {
+  const r = await run(process.execPath, ['sightings/run.mjs']);
+  if (r.timedOut) return 'the sightings timed out';
+  // The verdict lines, not the whole output: timestamps move on their own.
+  const lines = r.out.split('\n').filter((l) => /reproduce|hold|fixed|FIXED/i.test(l));
+  return `sightings ${r.ok ? 'pass' : 'fail'} ${lines.join(' / ').slice(0, 120)}`;
+};
+
+/**
+ * The attestation, as whether the chain still agrees with the report.
+ *
+ * A mutation in the verifying half shows here. The writing half is only
+ * exercised by an actual attestation, which costs a ledger write, so this
+ * measures what can be measured without spending one and the page says which
+ * half that is.
+ */
+const attestationAgrees = async () => {
+  const v = await run(process.execPath, ['generate/attest.mjs', '--verify']);
+  if (v.timedOut) return 'the verify timed out';
+  const c = await run(process.execPath, ['scripts/check-attestation.mjs']);
+  return `verify ${v.ok ? 'agrees' : 'disagrees'} record ${c.ok ? 'names this run' : 'does not'}`;
+};
+
 const QUICK = {
+  'sightings/index.mjs': sightingsReport,
+  'sightings/run.mjs': sightingsReport,
+  'generate/attest.mjs': attestationAgrees,
   ...Object.fromEntries(CHECKS.map((c) => [`scripts/${c}.mjs`, guardsFor(`scripts/${c}.mjs`)])),
   'linter/checks.go': linterFindings,
   'linter/main.go': linterFindings,
