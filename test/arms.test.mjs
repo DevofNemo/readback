@@ -245,3 +245,124 @@ test('no arm in the real schema is void where the schema declares a field', asyn
   const odd = arms.filter((a) => ['struct', 'union', 'undefined', 'void'].includes(a.field));
   assert.deepEqual(odd, [], `arms whose field is not a field: ${odd.map(armId).join(', ')}`);
 });
+
+test('a default arm ends the cases stacked above it without a field', async () => {
+  // XDR allows `default:` and the real schema uses it nowhere, so this branch
+  // had never been entered by anything. A union that acquires one later would
+  // have been read silently and wrongly, and there would be no figure to
+  // notice it by: the arm count stays the same whichever way the declaration
+  // below a default is attributed.
+  const arms = await armsOf(`
+union Thing switch (ThingType type)
+{
+case A:
+    AOp aOp;
+case B:
+default:
+    void;
+};
+`);
+  assert.deepEqual(shape(arms), ['Thing::A=aOp', 'Thing::B=void']);
+});
+
+test('a default carrying a declaration does not give it to the case above', async () => {
+  const arms = await armsOf(`
+union Thing switch (ThingType type)
+{
+case A:
+default:
+    Fallback fallback;
+};
+`);
+  // A is settled by the default that follows it and takes no field from the
+  // declaration below, because that declaration belongs to the default arm,
+  // which this parser does not record as an arm.
+  assert.deepEqual(shape(arms), ['Thing::A=void']);
+});
+
+test('a declaration inside a nested block is not taken for the outer case', async () => {
+  // The condition that holds this requires both a pending case and a nesting
+  // depth of zero. With either alone, a line from inside a nested aggregate
+  // can be attributed to a case waiting outside it.
+  const arms = await armsOf(`
+union Outer switch (Type type)
+{
+case A:
+    union switch (int v)
+    {
+    case 1:
+        Inner inner;
+    } wrapped;
+case B:
+    BOp bOp;
+};
+`);
+  assert.deepEqual(shape(arms), [
+    'Outer.wrapped::1=inner', 'Outer::A=wrapped', 'Outer::B=bOp',
+  ]);
+});
+
+test('an inline union that closes without a field name leaves the arm fieldless', async () => {
+  // OperationResult's opINNER is declared this way in the real schema: an
+  // inline union with no name after its closing brace. Only the named form was
+  // recognised, so the switch line itself was read as the declaration and its
+  // last token became the field, which is how that arm carried a field called
+  // "type)" through every published figure.
+  const arms = await armsOf(`
+union Result switch (Code code)
+{
+case INNER:
+    union switch (Type type)
+    {
+    case ONE:
+        OneResult oneResult;
+    }
+case FAILED:
+    void;
+};
+`);
+  // With no field to be named after, the union falls back to its discriminant
+  // type, which is the honest answer: it has no other name anywhere.
+  assert.deepEqual(shape(arms), [
+    'Result::FAILED=void', 'Result::INNER=void', 'anonymous(Type)::ONE=oneResult',
+  ]);
+});
+
+test('a field on the line below the closing brace belongs to the case above', async () => {
+  // This is exactly how OperationResult declares opINNER:
+  //
+  //     }
+  //     tr;
+  //
+  // The closing line carries no name and the name is alone on the next line.
+  // Settling at the brace gave that arm no field; reading the switch line gave
+  // it a field called "type)". It is tr.
+  const arms = await armsOf(`
+union Result switch (Code code)
+{
+case INNER:
+    union switch (Type type)
+    {
+    case ONE:
+        OneResult oneResult;
+    }
+    tr;
+case FAILED:
+    void;
+};
+`);
+  assert.deepEqual(shape(arms), [
+    'Result.tr::ONE=oneResult', 'Result::FAILED=void', 'Result::INNER=tr',
+  ]);
+});
+
+test('the real schema has no arm whose field came from a switch line', async () => {
+  // The published symptom of the above: a field containing a bracket is not a
+  // field, it is a fragment of the declaration the parser was standing on.
+  const arms = await declaredArms(path.join(
+    path.dirname(new URL(import.meta.url).pathname), '..', 'schema-xdr'));
+  const fragments = arms.filter((a) => a.field && /[()[\]{}<>]/.test(a.field));
+  assert.deepEqual(fragments, [],
+    `fields that are not fields: ${fragments.map((a) => `${armId(a)}=${a.field}`).join(', ')}`);
+  assert.equal(arms.filter((a) => a.case === 'opINNER')[0]?.field, 'tr');
+});

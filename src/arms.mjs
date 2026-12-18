@@ -73,7 +73,11 @@ export async function declaredArms(dir) {
       // shifts, and the diff reports arms added and removed that nobody
       // touched.
       while (open.length && open[open.length - 1].end <= match.index) open.pop();
-      const declaredAs = text.slice(i).match(/^\s*([A-Za-z_][A-Za-z0-9_]*)/)?.[1];
+      // An identifier AND a semicolon, which is what a field declaration is.
+      // Taking any identifier that followed the closing brace meant a union
+      // declared with no field at all was named after the next keyword in the
+      // file: OperationResult's inline union came out as OperationResult.case.
+      const declaredAs = text.slice(i).match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*;/)?.[1];
       const enclosing = [...text.slice(0, match.index)
         // `union switch` is an anonymous union's own opener, not a name, so
         // skip it and take the nearest enclosing definition that has one.
@@ -123,6 +127,9 @@ export async function declaredArms(dir) {
       // printed "(struct)" where the field is `account`. When the declaration
       // opens an aggregate, the name is taken from the line that closes it.
       let awaitingClose = false;
+      // Set when the aggregate has closed and its field name, if it has one,
+      // is expected on a line of its own below the brace.
+      let awaitingName = false;
       const settle = (decl) => {
         const field = !decl || decl === 'void'
           ? null
@@ -149,25 +156,53 @@ export async function declaredArms(dir) {
             pending.push(caseAt[1]);
           }
         } else if (awaitingClose) {
-          const closed = nested + opens - closes === 0
-            ? line.match(/\}\s*([A-Za-z_][A-Za-z0-9_]*)\s*;/)
-            : null;
-          if (closed) {
+          // The aggregate closes either with a field name, as a struct under a
+          // case does, or bare, as the inline union under OperationResult's
+          // opINNER does. Only the named form was handled, so the bare one
+          // fell through to the branch below and took its field from the
+          // `union switch (OperationType type)` line, which is how that arm
+          // came to carry a field called "type)".
+          if (nested + opens - closes === 0 && /\}/.test(line)) {
+            const named = line.match(/\}\s*([A-Za-z_][A-Za-z0-9_]*)\s*;/)?.[1];
             awaitingClose = false;
-            settle(closed[1]);
+            if (named) settle(named);
+            // OperationResult puts the brace and the field on separate lines:
+            //
+            //     }
+            //     tr;
+            //
+            // so a closing line with no name is not necessarily a field with
+            // no name, and settling here gave opINNER no field at all.
+            else awaitingName = true;
+          }
+        } else if (awaitingName) {
+          const alone = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*;/);
+          if (alone) {
+            awaitingName = false;
+            settle(alone[1]);
+          } else if (line.trim()) {
+            // Anything else means the aggregate really had no field.
+            awaitingName = false;
+            settle('');
           }
         } else if (pending.length && nested === 0) {
           const decl = line.replace(/;.*$/, '').trim();
           // Blank lines sit between a case and its declaration; a default
           // ends the run without giving the cases above it a field.
           if (defaultAt) settle('');
-          else if (/^(?:struct|union)$/.test(decl) || /^(?:struct|union)\s*\{/.test(decl)) {
+          // An inline aggregate opens with the keyword alone, with the brace
+          // on the same line, or, for a union, with its switch clause. The
+          // third was not recognised, so the switch line was read as a
+          // declaration and its last token taken for a field name.
+          else if (/^(?:struct|union)\b(?!\s*[A-Za-z_])/.test(decl)
+            || /^union\s+switch\b/.test(decl)) {
             awaitingClose = true;
           } else if (decl) settle(decl);
         }
         nested += opens - closes;
       }
       if (pending.length) settle('');
+      awaitingName = false;
     }
   }
   attachRenderedNames(arms);
