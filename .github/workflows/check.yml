@@ -123,11 +123,15 @@ jobs:
       # laptop and wrong here: a check that silently skips in CI is a check
       # nobody is running. The greps are what make the skip a failure.
       - name: Every link resolves, and nothing scrolls sideways
+        env:
+          READBACK_REQUIRE_BROWSER: '1'
         run: |
           set -o pipefail
           node scripts/check-layout.mjs | tee /tmp/layout.txt
           grep -q 'no published page scrolls sideways' /tmp/layout.txt
       - name: The browser runs the same subject and gets the same answers
+        env:
+          READBACK_REQUIRE_BROWSER: '1'
         run: |
           set -o pipefail
           node scripts/check-browser.mjs | tee /tmp/browser.txt
@@ -135,6 +139,8 @@ jobs:
       # Every test for the try page once passed while two of its buttons did
       # nothing. This presses them.
       - name: Every control on the published pages does something
+        env:
+          READBACK_REQUIRE_BROWSER: '1'
         run: |
           set -o pipefail
           node scripts/check-interactions.mjs | tee /tmp/interactions.txt

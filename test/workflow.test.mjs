@@ -231,3 +231,47 @@ test('CI runs every check the release chain runs', async () => {
   assert.deepEqual(parked, [],
     `CI names these but only in a job that does not run on push: ${parked.join(', ')}`);
 });
+
+test('every gate in the release chain is set for the step it gates', async () => {
+  // A variable written at the head of the chain reaches the first command and
+  // nothing after it. READBACK_REQUIRE_BROWSER sat there, so the three steps
+  // that read it ran ungated for the length of the project: with playwright
+  // absent they printed that the browser run was skipped and passed. Two of
+  // those files carry a comment saying the gate exists because CI had one and
+  // the chain did not, which is the intent the wiring defeated.
+  // READBACK_REQUIRE_BUILT was never set at all, so the check that the
+  // published pages match their sources reported instead of failing in every
+  // run of the chain.
+  const pkg = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
+  const chain = pkg.scripts.release;
+
+  // Which files read which gate, read from the files rather than listed here.
+  const readers = {};
+  for (const dir of ['scripts', 'test']) {
+    for (const name of await fs.readdir(path.join(root, dir))) {
+      if (!name.endsWith('.mjs')) continue;
+      const text = await fs.readFile(path.join(root, dir, name), 'utf8');
+      for (const [, gate] of text.matchAll(/process\.env\.(READBACK_REQUIRE_[A-Z_]+)/g)) {
+        (readers[gate] ??= new Set()).add(`${dir}/${name}`);
+      }
+    }
+  }
+  assert.ok(Object.keys(readers).length >= 3, 'found no gates to check');
+
+  for (const [gate, files] of Object.entries(readers)) {
+    for (const file of files) {
+      // check-guards plants each gate deliberately; it is not a step they gate.
+      if (file === 'scripts/check-guards.mjs') continue;
+
+      const step = file.startsWith('test/') ? 'npm test' : `node ${file}`;
+      if (!chain.includes(step)) continue;
+
+      const at = chain.indexOf(step);
+      const before = chain.slice(0, at);
+      const set = before.slice(before.lastIndexOf('&&') + 2).trim();
+      assert.ok(set.startsWith(`${gate}=1`),
+        `the chain runs ${step}, which reads ${gate}, without setting it`
+        + ` (the step is preceded by "${set}")`);
+    }
+  }
+});
