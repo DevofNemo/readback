@@ -629,13 +629,31 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &middot; What the last protocol added</span>
-    <span class="wmeta"></span>
+    <span class="wmeta">corpus 0.1.0 · e5aad8fd</span>
   </div>
   <div class="shell">
 <aside class="side" id="sitenav" tabindex="-1">
   <div class="sgroup">
     <div class="slabel">node</div>
-    <div class="srow"><i class="dot"></i> no run loaded</div>
+    <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
+    <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · e5aad8fd</div>
+  </div>
+  <div class="sgroup">
+    <div class="slabel">readers</div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>go-sdk</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot hi" aria-hidden="true"></i><b>horizon</b><span class="shint">asked live</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>ingest-sdk</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>js-sdk</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>rust-xdr</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>wallet-backend</b><span class="shint">from frozen bytes</span></div>
+  </div>
+  <div class="sgroup">
+    <div class="slabel">coverage</div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">127/324</b></div>
+    <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/127</b></div>
+    <div class="meter"><i class="ok" data-meter="agreed" style="width:99%"></i></div>
   </div>
   <div class="sgroup">
     <div class="slabel">pages</div>
@@ -666,6 +684,11 @@
     </div>
     </nav>
   </div>
+  <div class="sgroup">
+    <div class="slabel">run</div>
+    <div class="srow"><i class="dot"></i>2026-12-19 22:10:15Z</div>
+    <div class="srow"><i class="dot"></i>1080da5fb42f772c&hellip;</div>
+  </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
 
@@ -681,7 +704,12 @@
     </main>
   </div>
   <div class="statusbar">
-    <span class="chip">readback</span>
+    
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
+    <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
+    <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
+    <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
+    <span class="chip grow">result 1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d</span>
   </div>
 </div>
 </div>

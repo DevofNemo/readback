@@ -629,13 +629,31 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &middot; Whether the checks would notice</span>
-    <span class="wmeta"></span>
+    <span class="wmeta">corpus 0.1.0 · e5aad8fd</span>
   </div>
   <div class="shell">
 <aside class="side" id="sitenav" tabindex="-1">
   <div class="sgroup">
     <div class="slabel">node</div>
-    <div class="srow"><i class="dot"></i> no run loaded</div>
+    <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
+    <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · e5aad8fd</div>
+  </div>
+  <div class="sgroup">
+    <div class="slabel">readers</div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>go-sdk</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot hi" aria-hidden="true"></i><b>horizon</b><span class="shint">asked live</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>ingest-sdk</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>js-sdk</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>rust-xdr</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>wallet-backend</b><span class="shint">from frozen bytes</span></div>
+  </div>
+  <div class="sgroup">
+    <div class="slabel">coverage</div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">127/324</b></div>
+    <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/127</b></div>
+    <div class="meter"><i class="ok" data-meter="agreed" style="width:99%"></i></div>
   </div>
   <div class="sgroup">
     <div class="slabel">pages</div>
@@ -665,6 +683,11 @@
       <a href="result.json"><i class="dot" aria-hidden="true"></i><span class="pl">result.json<em class="pn">the run, unformatted</em></span></a>
     </div>
     </nav>
+  </div>
+  <div class="sgroup">
+    <div class="slabel">run</div>
+    <div class="srow"><i class="dot"></i>2026-12-19 22:10:15Z</div>
+    <div class="srow"><i class="dot"></i>1080da5fb42f772c&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -705,14 +728,14 @@
 <p>These are the code that puts the corpus to each reader, so a mistake in one is an accusation against software this project does not own. The run hash is the right question for all six: a mutation changes what that reader answers, which changes a cell.</p>
 <div class="twrap"><table><thead><tr><th>files</th><th>mutations run</th><th>not noticed</th></tr></thead><tbody><tr><td><code>js-sdk</code>, <code>rust-xdr</code>, <code>go-sdk</code></td><td>6</td><td>0</td></tr><tr><td><code>horizon</code>, <code>ingest-sdk</code>, <code>wallet-backend</code></td><td>9</td><td>0</td></tr></tbody></table></div>
 <h2>The report and the pages</h2>
-<div class="twrap"><table><thead><tr><th>files</th><th>mutations run</th><th>not noticed</th></tr></thead><tbody><tr><td>the report, the shell and the command line</td><td>335, before a change to src/report.mjs</td><td>0, then</td></tr><tr><td><code>corpus/checks.mjs</code>, where every expected answer is derived</td><td>249</td><td>0</td></tr><tr><td>the six subject adapters</td><td>15, before a change to src/subjects/horizon.mjs</td><td>0, then</td></tr><tr><td>the four figure-producing scripts</td><td>16, before a change to scripts/coverage.mjs</td><td>0, then</td></tr><tr><td><code>strkey</code>, <code>canonical</code>, <code>compare</code>, <code>validate</code>, <code>xdrpath</code>, <code>external</code></td><td>23 sampled, of 153</td><td>0</td></tr><tr><td><code>src/verdict.mjs</code>, which decides what a verdict is</td><td>4 sampled, of 67</td><td>0</td></tr><tr><td>the three page builders</td><td>11 sampled, of 85</td><td>0</td></tr><tr><td><code>src/arms.mjs</code>, which derives the coverage denominator</td><td>3 sampled, of 53</td><td>0</td></tr><tr><td><code>fetch</code>, <code>runid</code>, <code>serve</code></td><td>8 sampled, of 66</td><td>0</td></tr><tr><td><code>src/runner.mjs</code>, which puts the corpus to each reader</td><td>3 sampled, of 49</td><td>0</td></tr><tr><td>the Go linter</td><td>10 sampled, of 221</td><td>0</td></tr><tr><td>the check scripts the release chain runs</td><td>not measured yet</td><td>not taken</td></tr><tr><td>the remaining scripts and tools</td><td>not measured yet</td><td>not taken</td></tr><tr><td>the sightings and the attestation</td><td>not measured yet</td><td>not taken</td></tr><tr><td><code>generate/lib/drift.mjs</code>, which reads what a re-capture changed</td><td>12</td><td>0</td></tr><tr><td><code>linter/wasm.go</code>, the linter&#39;s browser entry point</td><td>not measured yet</td><td>not taken</td></tr></tbody></table></div>
-<p>Every file in <code>src/</code> is in that list. 323 mutations across what has been measured so far, 0 of them unnoticed, with 4 rows of the table not yet taken. 7 of the rows that have been taken are samples: mutations spread across the files the row names rather than one at every site in them. 3 further rows were measured before a file in them changed, and their figures are left out of the total above until the measurement is taken again.</p>
+<div class="twrap"><table><thead><tr><th>files</th><th>mutations run</th><th>not noticed</th></tr></thead><tbody><tr><td>the report, the shell and the command line</td><td>99 sampled, of 336</td><td>0</td></tr><tr><td><code>corpus/checks.mjs</code>, where every expected answer is derived</td><td>249</td><td>0</td></tr><tr><td>the six subject adapters</td><td>15 sampled, of 227</td><td>0</td></tr><tr><td>the four figure-producing scripts</td><td>16 sampled, of 133</td><td>0</td></tr><tr><td><code>strkey</code>, <code>canonical</code>, <code>compare</code>, <code>validate</code>, <code>xdrpath</code>, <code>external</code></td><td>23 sampled, of 153</td><td>0</td></tr><tr><td><code>src/verdict.mjs</code>, which decides what a verdict is</td><td>4 sampled, of 67</td><td>0</td></tr><tr><td>the three page builders</td><td>11 sampled, of 85</td><td>0</td></tr><tr><td><code>src/arms.mjs</code>, which derives the coverage denominator</td><td>3 sampled, of 53</td><td>0</td></tr><tr><td><code>fetch</code>, <code>runid</code>, <code>serve</code></td><td>8 sampled, of 66</td><td>0</td></tr><tr><td><code>src/runner.mjs</code>, which puts the corpus to each reader</td><td>3 sampled, of 49</td><td>0</td></tr><tr><td>the Go linter</td><td>10 sampled, of 221</td><td>0</td></tr><tr><td>the check scripts the release chain runs</td><td>51 sampled, of 363</td><td>0</td></tr><tr><td>the remaining scripts and tools</td><td>19 sampled, of 80</td><td>0</td></tr><tr><td>the sightings and the attestation</td><td>12 sampled, of 59</td><td>0</td></tr><tr><td><code>generate/lib/drift.mjs</code>, which reads what a re-capture changed</td><td>12</td><td>0</td></tr><tr><td><code>linter/wasm.go</code>, the linter&#39;s browser entry point</td><td>3 sampled, of 8</td><td>0</td></tr></tbody></table></div>
+<p>Every file in <code>src/</code> is in that list. 538 mutations, none of them unnoticed. 14 of the rows that have been taken are samples: mutations spread across the files the row names rather than one at every site in them.</p>
 <p>For most of this page&#39;s history the last two rows read nine and eleven, and the twenty were described here as boundary conditions in the two parts that walk something: reading one character past the end of a file, popping a nesting stack on <code>&lt;</code> where <code>&lt;=</code> would do, optional chains guarding values the real input never leaves empty. The argument was that each was a change that could not alter the result on any input this kit has, and that killing them with tests written to the mutation rather than to the schema would raise the number and measure nothing.</p>
 <p>They are gone, and not because the argument was acted on. Nothing was written for them. What happened is that the instruments grew for other reasons: the fingerprint gained the re-derived ground truth and the coverage counts, those two files got test files of their own, and the suite roughly doubled. Measured again against all of that, every one of the twenty is caught. The argument that they could not matter was wrong, or at least unprovable, and the honest conclusion is that a survivor is a question that has not been asked yet rather than a line that does not matter.</p>
 <h2>The Go linter</h2>
 <p>The linter produces findings published against somebody else&#39;s software, and until it was measured it was covered only by its own Go tests. None of the three things in the fingerprint reads Go at all, and the operator list was written for JavaScript: run against <code>linter/checks.go</code> it found 41 sites, every one of them in <code>true</code>, <code>false</code> or <code>.length</code>, and not a single comparison the checks actually make. With Go&#39;s own operators it finds 178 in that file alone.</p>
 <p>The question to ask of it is its own Go tests plus the findings it makes on the pinned wallet-backend revision, compared by file, line and check rather than by count, because a mutation that drops one finding and invents another keeps the count and is not the same linter. Four tenths of a second and one tenth.</p>
-<div class="twrap"><table><thead><tr><th>files</th><th>mutations run</th><th>not noticed</th></tr></thead><tbody><tr><td><code>checks.go</code>, <code>main.go</code>, <code>sarif.go</code></td><td>10</td><td>0</td></tr><tr><td><code>wasm.go</code>, the browser entry point</td><td>not measured yet</td><td>not taken</td></tr></tbody></table></div>
+<div class="twrap"><table><thead><tr><th>files</th><th>mutations run</th><th>not noticed</th></tr></thead><tbody><tr><td><code>checks.go</code>, <code>main.go</code>, <code>sarif.go</code></td><td>10</td><td>0</td></tr><tr><td><code>wasm.go</code>, the browser entry point</td><td>3</td><td>0</td></tr></tbody></table></div>
 <p>Seventy of those changed the linter without changing its own tests or its findings on real code, and were caught further out, by the check that compares the browser build against the command line. <code>go test</code> alone would not have seen them.</p>
 <h2>The checks themselves</h2>
 <p>A check cannot be measured by running itself after mutating it: that is a question with no fixed point. It can be measured by running every defect it is supposed to catch. Each check has two or three planted defects of different kinds in <code>scripts/check-guards.mjs</code>, so a weakening has to leave all of them caught rather than one.</p>
@@ -741,7 +764,12 @@ node scripts/mutate.mjs --verbose            print each fingerprint as it goes</
     </main>
   </div>
   <div class="statusbar">
-    <span class="chip">readback</span>
+    
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
+    <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
+    <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
+    <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
+    <span class="chip grow">result 1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d</span>
   </div>
 </div>
 </div>
