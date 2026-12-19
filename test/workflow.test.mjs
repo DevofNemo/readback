@@ -275,3 +275,33 @@ test('every gate in the release chain is set for the step it gates', async () =>
     }
   }
 });
+
+test('every check that can be required is required by the release chain', async () => {
+  // The same shape as the gate above, in a different spelling. check-roundtrip
+  // takes --require, which turns a decoder that was never built from a skip
+  // into a failure. CI passed it and the chain did not, and the chain is the
+  // run a maintainer makes before publishing. So the strictest run of the
+  // project was the lenient one, and a clone with no readers built could reach
+  // a green chain with the round-trip never measured.
+  const pkg = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
+  const chain = pkg.scripts.release;
+
+  const takesRequire = [];
+  for (const name of await fs.readdir(path.join(root, 'scripts'))) {
+    if (!name.endsWith('.mjs')) continue;
+    const text = await fs.readFile(path.join(root, 'scripts', name), 'utf8');
+    // Two spellings in the tree: process.argv directly, and a parsed args
+    // list. The first version of this test looked for one of them and missed
+    // check-goldens, which happened to be required already.
+    if (/\b(?:process\.argv|argv|args)\.includes\('--require'\)/.test(text)) {
+      takesRequire.push(`scripts/${name}`);
+    }
+  }
+  assert.ok(takesRequire.length >= 5, `found ${takesRequire.length} scripts taking --require`);
+
+  for (const file of takesRequire) {
+    if (!chain.includes(`node ${file}`)) continue;
+    assert.ok(chain.includes(`node ${file} --require`),
+      `the chain runs ${file} without --require, so what it checks is optional there`);
+  }
+});
