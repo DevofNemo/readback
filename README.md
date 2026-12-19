@@ -259,10 +259,16 @@ Each fixture records the decoder version that produced its answer.
 | `crashed` | the subject raised an error, which at least its operator sees |
 | `wrong` | the subject answered, the answer disagrees, and nothing says so |
 | `not covered` | the subject has no surface for the question, so there is nothing to grade |
+| `unmeasured` | the measurement could not be taken, so nothing about the subject follows |
 
 A field a service simply does not carry counts as `wrong`, because the omission is silent. A
 service that has no endpoint for the question at all counts as `not covered`, because grading
 it would be unfair.
+
+`unmeasured` is the one that says nothing about the software at all: the live reader reports it
+for every shape when the network is gone, and the runner reports it for an adapter that does not
+answer within its two minutes. Counting either as wrong would be this kit inventing a defect out
+of its own circumstances, which is the one thing it must never do.
 
 ## The corpus
 

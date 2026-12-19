@@ -1059,3 +1059,41 @@ test('the number of guards the submission claims is the number there are', async
     }
   }
 });
+
+test('the README describes every verdict the kit can reach, and the groups it has', async () => {
+  // The verdict table listed four of the five. The one it left out is the one
+  // a reader meets first if they run offline, where the live reader reports
+  // every shape as not measured: a verdict they would have found on screen
+  // and not in the document that explains the verdicts.
+  const readme = await fs.readFile(path.join(root, 'README.md'), 'utf8');
+  const { VERDICTS } = await import('../src/verdict.mjs');
+  // The table, not the page: the prose under it names the verdicts too, so a
+  // row deleted from the table would still have been found in the sentence
+  // explaining it.
+  const table = readme.slice(readme.indexOf('| verdict | meaning |'));
+  const listed = [...table.matchAll(/^\| `([a-z ]+)` \| /gm)].map((m) => m[1]);
+  assert.ok(listed.length >= 4, `read ${listed.length} rows out of the verdict table`);
+
+  const spelled = { undefined: 'not covered' };
+  for (const verdict of VERDICTS) {
+    const shown = spelled[verdict] ?? verdict;
+    assert.ok(listed.includes(shown),
+      `the README's verdict table has no row for ${shown}; it lists ${listed.join(', ')}`);
+  }
+
+  // And the group table, which is nine hand-typed counts of something the
+  // corpus knows exactly.
+  const corpus = JSON.parse(await fs.readFile(path.join(root, 'corpus/shapes.json'), 'utf8'));
+  const sizes = {};
+  for (const shape of corpus.shapes) sizes[shape.group] = (sizes[shape.group] ?? 0) + 1;
+
+  const rows = [...readme.matchAll(/^\| ([A-Z]) \| ([^|]+?) \| (\d+) \|$/gm)];
+  assert.equal(rows.length, Object.keys(sizes).length,
+    `the README lists ${rows.length} groups and the corpus has ${Object.keys(sizes).length}`);
+  for (const [, group, , said] of rows) {
+    assert.equal(Number(said), sizes[group],
+      `the README says group ${group} holds ${said} shapes and it holds ${sizes[group]}`);
+  }
+  assert.equal(rows.reduce((a, r) => a + Number(r[3]), 0), corpus.shapes.length,
+    'the group table does not add up to the corpus');
+});
