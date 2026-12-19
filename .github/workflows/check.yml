@@ -289,7 +289,10 @@ jobs:
           npm install --no-save playwright@1.49.1
           npx playwright install --with-deps chromium
       - name: The full run and the pages it publishes
-        run: node src/cli.mjs report && node scripts/build-docs.mjs
+        run: |
+          node sightings/run.mjs
+          node src/cli.mjs report
+          node scripts/build-docs.mjs
       - name: Every published figure agrees with what measures it
         run: |
           set -o pipefail
