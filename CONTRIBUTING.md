@@ -67,6 +67,15 @@ That is expected and the capture script says so. A pull request that adds a shap
 not need to re-attest; say in the description that the attestation is stale and it will
 be re-recorded.
 
+Three other things make the record stale, for the same reason and with the same answer.
+Changing which keys a shape is compared on, or the severity a disagreement is graded at,
+changes the corpus digest, because both decide what is being asked rather than describe
+it. Changing an adapter in `src/subjects/` changes the adapters digest. Either way the
+run id moves and `node scripts/check-attestation.mjs` says the record no longer names
+this run, which is the check doing its job and not something to work around. Rewording a
+question or renaming a shape changes nothing, so prose can be fixed without touching a
+record on a public ledger.
+
 ## Adding a check
 
 A check that cannot fail is worse than no check, because it reads as coverage. So every

@@ -139,7 +139,61 @@
       "unnoticed": 0,
       "of_file": "5be42148a277a3ea",
       "measured_at": "2026-12-19T20:27:46Z"
+    },
+    "src/strkey.mjs": {
+      "sites": 41,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "30026122a81b048b",
+      "measured_at": "2026-12-19T20:36:20Z"
+    },
+    "src/canonical.mjs": {
+      "sites": 12,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "08d5d72cc9c3f4e6",
+      "measured_at": "2026-12-19T20:36:20Z"
+    },
+    "src/compare.mjs": {
+      "sites": 25,
+      "sampled": 4,
+      "run": 3,
+      "set_aside": 1,
+      "unnoticed": 0,
+      "of_file": "505a3955c34e57aa",
+      "measured_at": "2026-12-19T20:36:20Z"
+    },
+    "src/validate.mjs": {
+      "sites": 14,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "9e4dcded973c3f18",
+      "measured_at": "2026-12-19T20:36:20Z"
+    },
+    "src/xdrpath.mjs": {
+      "sites": 48,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "53f4d82c83b85f55",
+      "measured_at": "2026-12-19T20:36:20Z"
+    },
+    "src/external.mjs": {
+      "sites": 13,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "409e601e761e62d2",
+      "measured_at": "2026-12-19T20:36:20Z"
     }
   },
-  "measured_at": "2026-12-19T20:27:46Z"
+  "measured_at": "2026-12-19T20:36:20Z"
 }
