@@ -237,7 +237,8 @@ ${summary}
 back. Each line says <code>ok</code> or <code>WRONG</code>; the colour repeats that and is not the only way to read it. The matrix below fills in as the replay
 reaches each cell. There is also
 <a href="https://www.youtube.com/watch?v=MAmKS79Iu5A">ninety seconds of this page working</a>,
-filmed from the site itself rather than mocked up.</p>
+filmed from the site itself rather than mocked up. It was filmed on an earlier corpus, so the
+digest on screen is not the one above: the film shows the page working and not this run.</p>
 
 <div class="ways">
   <div class="way">

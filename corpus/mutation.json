@@ -103,7 +103,43 @@
       "unnoticed": 0,
       "of_file": "a11317d683674b59",
       "measured_at": "2026-12-19T20:18:42Z"
+    },
+    "scripts/coverage.mjs": {
+      "sites": 14,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "a645c250d10b6a0a",
+      "measured_at": "2026-12-19T20:27:46Z"
+    },
+    "scripts/manifest.mjs": {
+      "sites": 32,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "34bd02f805df51b5",
+      "measured_at": "2026-12-19T20:27:46Z"
+    },
+    "scripts/protocol-diff.mjs": {
+      "sites": 68,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "b0e8a3c960e1eb47",
+      "measured_at": "2026-12-19T20:27:46Z"
+    },
+    "scripts/hardening-check.mjs": {
+      "sites": 17,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "5be42148a277a3ea",
+      "measured_at": "2026-12-19T20:27:46Z"
     }
   },
-  "measured_at": "2026-12-19T20:18:42Z"
+  "measured_at": "2026-12-19T20:27:46Z"
 }

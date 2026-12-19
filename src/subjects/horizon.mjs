@@ -116,7 +116,27 @@ async function getJson(url) {
     }
     throw new Error(`GET ${url} -> ${res.status}`);
   }
-  return res.json();
+  // A 200 whose body will not parse is the same kind of answer as a 502: a
+  // middlebox between here and the service, an error page served with the
+  // wrong status, a truncated response. It tells us nothing about how the
+  // software under test reads XDR, and it reached the grader as that software
+  // crashing, which is a finding against somebody else for a failure on the
+  // wire. The status and the first of the body travel with it, so a real
+  // service serving real nonsense is still visible on the page.
+  // Read as text first and parse from that: res.json() consumes the body, so
+  // reaching for it afterwards to say what arrived gives an empty string, and
+  // the message then names the parser's complaint instead of the thing that
+  // caused it.
+  const body = await res.text().catch(() => '');
+  try {
+    return JSON.parse(body);
+  } catch {
+    const seen = body.slice(0, 80).replace(/\s+/g, ' ').trim();
+    throw new Unmeasurable(
+      `the service answered ${res.status} with a body this kit could not read as JSON`
+      + `${res.headers.get('content-type') ? ` (${res.headers.get('content-type')})` : ''}`
+      + `: ${seen || 'an empty body'}`);
+  }
 }
 
 function cacheKey(hash, kind) { return `${kind}:${hash}`; }
