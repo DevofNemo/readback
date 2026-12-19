@@ -60,12 +60,21 @@ func main() {
 	}
 
 	var files []string
+	// Paths that turned out to hold nothing this tool reads. A directory named
+	// on the command line and found empty of Go files is not an error: a glob
+	// that legitimately matches nothing is ordinary, and exiting non-zero for
+	// it would make this tool useless in a loop. But it was silent, and the
+	// report's own "scanned 0 files" is easy to read past, so a gate pointed at
+	// a directory that has since been renamed or emptied passed with nothing
+	// examined. Each such path is named now, on stderr, where a human reads it.
+	var barren []string
 	for _, p := range paths {
 		info, err := os.Stat(p)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "readback-lint: %v\n", err)
 			os.Exit(2)
 		}
+		before := len(files)
 		if !info.IsDir() {
 			files = append(files, p)
 			continue
@@ -93,6 +102,16 @@ func main() {
 			fmt.Fprintf(os.Stderr, "readback-lint: %v\n", err)
 			os.Exit(2)
 		}
+		if len(files) == before {
+			barren = append(barren, p)
+		}
+	}
+	for _, p := range barren {
+		fmt.Fprintf(os.Stderr, "readback-lint: %s holds no Go files this tool reads\n", p)
+	}
+	if len(barren) == len(paths) {
+		fmt.Fprintln(os.Stderr,
+			"readback-lint: nothing was scanned, so nothing below is evidence about any code")
 	}
 	sort.Strings(files)
 

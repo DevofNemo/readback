@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -245,5 +246,66 @@ func TestNothingScannedIsNotACleanScan(t *testing.T) {
 	// One file parsed out of three is a scan that happened.
 	if got := code(dir); got != 0 {
 		t.Errorf("a directory with one parsable file exited %d, want 0", got)
+	}
+}
+
+// A directory named on the command line and found to hold no Go files exits 0,
+// which is right: a glob that legitimately matches nothing is ordinary, and
+// failing on it would make this tool useless in a loop. It was also silent,
+// and the report's own "scanned 0 files" is easy to read past, so a gate
+// pointed at a directory since renamed or emptied passed with nothing
+// examined. That is the failure this tool looks for in other people's code.
+func TestAnEmptyDirectoryIsNamedRatherThanPassedOver(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "readback-lint")
+	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("building the linter: %v\n%s", err, out)
+	}
+
+	empty := t.TempDir()
+	full := t.TempDir()
+	if err := os.WriteFile(filepath.Join(full, "a.go"), []byte("package p\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	run := func(args ...string) (int, string) {
+		cmd := exec.Command(bin, args...)
+		out, err := cmd.CombinedOutput()
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			return exit.ExitCode(), string(out)
+		}
+		if err != nil {
+			t.Fatalf("running the linter: %v\n%s", err, out)
+		}
+		return 0, string(out)
+	}
+
+	code, out := run(empty)
+	if code != 0 {
+		t.Errorf("an empty directory exited %d; a glob matching nothing is ordinary", code)
+	}
+	if !strings.Contains(out, "holds no Go files") {
+		t.Errorf("an empty directory was passed over in silence:\n%s", out)
+	}
+	if !strings.Contains(out, "nothing was scanned") {
+		t.Errorf("a run that scanned nothing did not say so:\n%s", out)
+	}
+
+	// One barren path beside one that held code is named, and the stronger
+	// line is not printed, because something was scanned.
+	code, out = run(empty, full)
+	if code != 0 {
+		t.Errorf("a mixed run exited %d", code)
+	}
+	if !strings.Contains(out, "holds no Go files") {
+		t.Errorf("the barren path was not named in a mixed run:\n%s", out)
+	}
+	if strings.Contains(out, "nothing was scanned") {
+		t.Errorf("a run that scanned a file claimed it scanned nothing:\n%s", out)
+	}
+
+	// And a directory that holds code says neither.
+	if _, out := run(full); strings.Contains(out, "holds no Go files") {
+		t.Errorf("a directory holding Go files was called barren:\n%s", out)
 	}
 }
