@@ -85,3 +85,42 @@ test('the register covers every finding the latest run published', async () => {
   assert.deepEqual(unregistered, [],
     `the published run reports findings with no registered identifier: ${unregistered.join(', ')}`);
 });
+
+test('SECURITY.md counts the findings that still stand', async () => {
+  // The section said "every one of them reads none", written when five
+  // findings stood. Four were withdrawn, and a withdrawn finding leaves the
+  // disclosure register, so the sentence described a page that no longer
+  // existed. The count comes from the register here.
+  const fs = await import('node:fs/promises');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+  const register = JSON.parse(
+    await fs.readFile(path.join(root, 'corpus/findings.json'), 'utf8'));
+  const standing = Object.values(register.assigned).filter((f) => f.status !== 'withdrawn');
+  const withdrawn = Object.values(register.assigned).filter((f) => f.status === 'withdrawn');
+
+  const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+  const security = await fs.readFile(path.join(root, 'SECURITY.md'), 'utf8');
+
+  assert.ok(
+    security.includes(`${words[standing.length]} finding stands on the report`)
+    || security.includes(`${words[standing.length]} findings stand on the report`),
+    `${standing.length} findings stand and SECURITY.md does not say so`);
+  assert.ok(
+    security.includes(`The other ${words[withdrawn.length].toLowerCase()} were withdrawn`),
+    `${withdrawn.length} findings were withdrawn and SECURITY.md does not say so`);
+
+  // And the one that stands is in the disclosure register, which is where the
+  // promise is kept or visibly not kept.
+  const disclosures = JSON.parse(
+    await fs.readFile(path.join(root, 'corpus/disclosures.json'), 'utf8'));
+  for (const [key, finding] of Object.entries(register.assigned)) {
+    const listed = disclosures.disclosures[key] !== undefined;
+    assert.equal(listed, finding.status !== 'withdrawn',
+      finding.status === 'withdrawn'
+        ? `${key} was withdrawn and is still in the disclosure register`
+        : `${key} stands and is not in the disclosure register`);
+  }
+});

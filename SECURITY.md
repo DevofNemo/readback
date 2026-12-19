@@ -48,9 +48,10 @@ should not. Holding them back would have protected nobody and would have made th
 unverifiable, which is the one thing this kit cannot afford. Anything that did look exploitable
 would be held, under the rule above, and would not appear on the page at all.
 
-Each finding prints its own disclosure status beside it. Until that report is sent, every one of
-them reads none, and the limits section on the report says so rather than leaving it to be
-noticed.
+Each finding prints its own disclosure status beside it. One finding stands on the report, and
+until that report is sent its status reads none; the limits section says so rather than leaving
+it to be noticed. The other four were withdrawn, and a withdrawn finding leaves the disclosure
+register entirely, because it was never a defect and there is nothing about it to disclose.
 
 ## Credentials
 
