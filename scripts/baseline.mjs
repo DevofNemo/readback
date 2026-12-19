@@ -138,6 +138,7 @@ const then = baseline.verdicts ?? {};
 const diff = compare(then, now);
 const {
   regressions, coverageLost, coverageGained, fixed, changed, added, missing, unmeasurable,
+  kitFaults,
 } = diff;
 
 const differentCorpus = baseline.corpus_digest && baseline.corpus_digest !== result.corpus_digest;
@@ -155,6 +156,7 @@ if (args.json) {
     added,
     missing,
     unmeasurable,
+    kit_faults: kitFaults,
   }, null, 2)}\n`);
 } else {
   const when = baseline.recorded ? baseline.recorded.replace('T', ' ').replace(/\..*/, 'Z') : 'an earlier run';
@@ -180,6 +182,8 @@ if (args.json) {
     coverageGained, (r) => `${r.shape.padEnd(5)} ${r.subject.padEnd(12)} now ${r.now}`);
   list('not measured this time, which says nothing about the subject',
     unmeasurable, (r) => `${r.shape.padEnd(5)} ${r.subject.padEnd(12)} was ${r.was}`);
+  list("this kit's own fault this time, which says nothing about the subject",
+    kitFaults, (r) => `${r.shape.padEnd(5)} ${r.subject.padEnd(12)} was ${r.was}`);
   list('changed, neither better nor worse on its own terms', changed,
     (r) => `${r.shape.padEnd(5)} ${r.subject.padEnd(12)} ${r.was} -> ${r.now}`);
   list('new since the baseline', added,

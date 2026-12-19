@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-19T17:47:52.603Z",
+  "checked_at": "2026-12-19T18:00:22.555Z",
   "decoders": [
     "stellar-xdr (Rust)",
     "go-stellar-sdk (Go)"

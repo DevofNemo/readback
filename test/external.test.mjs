@@ -37,12 +37,12 @@ test('one enormous chunk does not defeat the cap', async () => {
   // A single write far past the cap, which the previous length-before-append
   // test let through whole.
   const p = await mk(`process.stdin.resume();process.stdout.write('x'.repeat(9*1024*1024));process.stdout.write('\\n');`);
-  await assert.rejects(() => ask(p, {}, { timeoutMs: 20000 }), /not a reply/);
+  await assert.rejects(() => ask(p, {}, { timeoutMs: 20000 }), /no reply this side can read/);
 });
 
 test('a reply of null is refused rather than thrown over', async () => {
   const p = await mk(`process.stdin.resume();console.log('null');`);
-  await assert.rejects(() => ask(p, {}), /names none of value/);
+  await assert.rejects(() => ask(p, {}), /no reply this side can read/);
 });
 
 test('a reply the bridge cannot read is marked as the bridge\'s fault', async () => {
@@ -71,4 +71,40 @@ test('a reader that genuinely fails is still the subject\'s crash', async () => 
     assert.equal(crashed(e).adapter_fault, undefined);
     return true;
   });
+});
+
+
+test('a log line after the reply is accepted too', async () => {
+  // A prelude was accepted and a postscript was not, because the fallback read
+  // only the last line. A reader that prints its answer and then anything at
+  // all, a blank line included, had the answer thrown away and reached the
+  // grader as the subject crashing: this kit publishing a crash in software
+  // that exited cleanly with the right answer on its stdout.
+  const p = await mk(`process.stdin.resume();console.log(JSON.stringify({value:{a:1}}));console.log('done');`);
+  assert.deepEqual(await ask(p, {}), { value: { a: 1 } });
+
+  const both = await mk(`process.stdin.resume();console.log('start');console.log(JSON.stringify({value:{a:2}}));console.log('end');`);
+  assert.deepEqual(await ask(both, {}), { value: { a: 2 } });
+});
+
+test('a reader that prints nothing at all says so, as the bridge\'s fault', async () => {
+  // It exited zero, so nothing it did says how it reads XDR, and the message
+  // used to trail off after a colon with nothing behind it.
+  const p = await mk(`process.stdin.resume();process.exit(0);`);
+  await assert.rejects(() => ask(p, {}), (e) => {
+    assert.match(e.message, /exited cleanly without printing anything/);
+    assert.equal(e.adapter_fault, true, 'an empty answer was blamed on the decoder');
+    return true;
+  });
+});
+
+test('a reader cut off for taking too long is not measured, not crashed', async () => {
+  // The runner's own per-cell limit reports this as unmeasured. This bridge
+  // rejected, which the grader records as a crash, so the same event was two
+  // different findings depending on which limit ran out first. A reader this
+  // side cut off has not been measured: its operator saw no error.
+  const p = await mk(`process.stdin.resume();setTimeout(() => {}, 60000);`);
+  const reply = await ask(p, {}, { timeoutMs: 700 });
+  assert.deepEqual(Object.keys(reply), ['unmeasured']);
+  assert.match(reply.unmeasured, /did not answer within 700ms/);
 });

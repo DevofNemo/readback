@@ -15,10 +15,20 @@
 // loss. A cell that could not be measured fails nothing at all: the
 // measurement did not happen, and a missed measurement is not evidence about
 // anybody's software.
+//
+// A cell this kit's own adapter broke on is the same thing wearing a worse
+// disguise. The run records it as a crash, because a crash is what happened,
+// and marks it as our fault. Compared against a baseline where the subject
+// agreed, an unmarked crash reads as a regression in the subject: this kit
+// publishing a defect in someone else's library that belongs to the adapter in
+// front of it. So the fault travels with the verdict here, and lands in a list
+// of its own that stops nothing.
 
 const AGREED = 'handled';
 const NOT_COVERED = 'undefined';
 const NOT_MEASURED = 'unmeasured';
+/** Not a verdict: a cell this kit's own adapter broke on. */
+export const KIT_FAULT = 'kit-fault';
 const BROKEN = new Set(['wrong', 'crashed']);
 
 /** Verdicts of a run, as shape -> subject -> verdict. */
@@ -26,7 +36,7 @@ export function verdictsOf(result) {
   const out = {};
   for (const cell of result.cells) {
     out[cell.shape] ??= {};
-    out[cell.shape][cell.subject] = cell.verdict;
+    out[cell.shape][cell.subject] = cell.adapter_fault ? KIT_FAULT : cell.verdict;
   }
   return out;
 }
@@ -46,6 +56,7 @@ export function compare(before, after) {
   const added = [];
   const missing = [];
   const unmeasurable = [];
+  const kitFaults = [];
 
   for (const shape of Object.keys(after)) {
     for (const subject of Object.keys(after[shape])) {
@@ -58,6 +69,7 @@ export function compare(before, after) {
       }
       if (was === now) continue;
 
+      if (now === KIT_FAULT) { kitFaults.push({ shape, subject, was }); continue; }
       if (now === NOT_MEASURED) { unmeasurable.push({ shape, subject, was }); continue; }
       if (was === AGREED && BROKEN.has(now)) { regressions.push({ shape, subject, was, now }); continue; }
       if (was === AGREED && now === NOT_COVERED) { coverageLost.push({ shape, subject }); continue; }
@@ -73,7 +85,10 @@ export function compare(before, after) {
     }
   }
 
-  return { regressions, coverageLost, coverageGained, fixed, changed, added, missing, unmeasurable };
+  return {
+    regressions, coverageLost, coverageGained, fixed, changed, added, missing,
+    unmeasurable, kitFaults,
+  };
 }
 
 /** Whether a comparison should stop a build. */

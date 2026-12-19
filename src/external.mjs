@@ -66,9 +66,13 @@ export function ask(binaryPath, request, { timeoutMs = 20000 } = {}) {
     const child = spawn(binaryPath, [], { stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '';
     let err = '';
+    // Answered, not crashed: a reader this side cut off has not been measured,
+    // and recording a crash would claim its operator saw an error that never
+    // happened. The runner's own per-cell limit reaches the same verdict, and
+    // the two said different things about the same event until now.
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
-      reject(new Error(`the reader did not answer within ${timeoutMs}ms`));
+      resolve({ unmeasured: `the reader did not answer within ${timeoutMs}ms` });
     }, timeoutMs);
 
     // A reader that never stops talking should not take the process down with
@@ -81,12 +85,20 @@ export function ask(binaryPath, request, { timeoutMs = 20000 } = {}) {
       : (current + chunk).slice(0, CAP));
     child.stdout.on('data', (d) => { out = append(out, d); });
     child.stderr.on('data', (d) => { err = append(err, d); });
-    child.on('error', (e) => { clearTimeout(timer); reject(e); });
+    child.on('error', (e) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(e);
+    });
     // A reader that exits before reading its input makes this pipe break. That
     // is the child's problem and is reported by its exit code, not by an
     // unhandled error event here.
     child.stdin.on('error', () => {});
+    let settled = false;
     child.on('close', (code) => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
       if (code !== 0) {
         reject(new Error(`the reader exited ${code}: ${err.trim().split('\n').pop() ?? ''}`));
@@ -95,19 +107,35 @@ export function ask(binaryPath, request, { timeoutMs = 20000 } = {}) {
       const text = out.trim();
       let reply;
       let parsed = false;
-      for (const candidate of [text, text.split('\n').pop() ?? '']) {
+      // The whole of stdout first, for a reader that prints the reply and
+      // nothing else. Then each line, last to first: readers print log lines
+      // around their answer, and the answer is as often above the noise as
+      // below it. Reading only the last line accepted a prelude and threw away
+      // a reply with anything printed after it, which then reached the grader
+      // as the subject crashing.
+      const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+      for (const candidate of [text, ...lines.reverse()]) {
         try {
           reply = JSON.parse(candidate);
-          parsed = true;
-          break;
-        } catch { /* try the next reading */ }
+        } catch { continue; }
+        if (isReply(reply)) { parsed = true; break; }
       }
       if (!parsed) {
-        reject(new Error(`the reader printed something that is not a reply: ${text.slice(0, 160)}`));
+        // Not the decoder's error. It exited cleanly, so nothing it did tells
+        // us how it reads XDR, and `crashed` would say its operator saw an
+        // error that never happened. Whatever went wrong is between this
+        // bridge and the reader's glue, which is this kit's side of the line.
+        const fault = new Error(text
+          ? `the reader printed no reply this side can read: ${text.slice(0, 160)}`
+          : 'the reader exited cleanly without printing anything');
+        fault.adapter_fault = true;
+        reject(fault);
         return;
       }
       // Written this way because `'value' in null` is a TypeError, and a reader
-      // printing `null` is exactly the kind of thing this guard is for.
+      // printing `null` is exactly the kind of thing this guard is for. The
+      // scan above already requires a reply, so this catches only the case
+      // where the whole of stdout parses to something that is not one.
       if (!isReply(reply)) {
         // Marked as a fault of the bridge rather than of the decoder. A reader
         // whose reply this side cannot read has told us nothing about how it

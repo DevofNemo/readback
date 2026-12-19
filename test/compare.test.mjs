@@ -98,3 +98,39 @@ test('one subject regressing while another improves still fails', () => {
   assert.equal(diff.fixed.length, 1);
   assert.equal(failed(diff), true);
 });
+
+test('a cell this kit broke on is not a regression in the subject', async () => {
+  // The run records an adapter fault as a crash, because a crash is what
+  // happened, and marks whose fault it was. The mark used to stop at the
+  // verdict map: compared against a baseline where the subject agreed, the
+  // crash read as a regression, and this kit would have published a defect in
+  // someone else's library that belonged to the adapter in front of it.
+  const faulted = verdictsOf({
+    cells: [{ shape: 'A1', subject: 'go-sdk', verdict: 'crashed', adapter_fault: true }],
+  });
+  const diff = compare({ A1: { 'go-sdk': 'handled' } }, faulted);
+
+  assert.deepEqual(diff.regressions, [], 'the kit blamed the subject for its own adapter');
+  assert.deepEqual(diff.kitFaults, [{ shape: 'A1', subject: 'go-sdk', was: 'handled' }]);
+  assert.equal(failed(diff), false, "the kit's own fault stopped the build");
+  assert.equal(failed(diff, { strict: true }), false);
+
+  // And a crash that is the subject's own is still a regression, which is the
+  // half of this that has to keep working.
+  const real = verdictsOf({ cells: [{ shape: 'A1', subject: 'go-sdk', verdict: 'crashed' }] });
+  const honest = compare({ A1: { 'go-sdk': 'handled' } }, real);
+  assert.equal(honest.regressions.length, 1, 'a real crash stopped counting as a regression');
+  assert.deepEqual(honest.kitFaults, []);
+  assert.equal(failed(honest), true);
+});
+
+test('a fault in the baseline is not credited to the subject as a fix', async () => {
+  // The other direction: the baseline cell was never a measurement of the
+  // subject, so the subject did not repair anything by answering this time.
+  const diff = compare(
+    verdictsOf({ cells: [{ shape: 'A1', subject: 'go-sdk', verdict: 'crashed', adapter_fault: true }] }),
+    verdictsOf({ cells: [{ shape: 'A1', subject: 'go-sdk', verdict: 'handled' }] }),
+  );
+  assert.deepEqual(diff.fixed, [], 'the subject was credited with fixing this kit');
+  assert.equal(diff.changed.length, 1);
+});
