@@ -29,7 +29,7 @@
 //   node scripts/check-guards.mjs claims      guards whose name contains this
 //   node scripts/check-guards.mjs --list      what would run, without running
 
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { rmSync, statSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -329,32 +329,49 @@ console.log(nested ? 'working in place, inside a copy made by the run above\n'
 
 const TIMEOUT_MS = 300_000;
 
-async function run(cmd, cmdArgs, env = {}) {
-  let child;
-  try {
-    const p = exec(cmd, cmdArgs, {
+/**
+ * Run a command, and make sure nothing it started outlives it.
+ *
+ * Through execFile with `detached: true`, which execFile does not forward:
+ * detached is a spawn option, so the child stayed in this process's own group
+ * and every kill was aimed at a group id that did not exist. The same flaw in
+ * the mutation script let a looping child run for thirty-four minutes at a
+ * full core. Here it would mean a planted defect's process surviving the guard
+ * that planted it, which is the one thing this file must never leave behind.
+ */
+function run(cmd, cmdArgs, env = {}) {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, cmdArgs, {
       cwd: root,
-      maxBuffer: 64 * 1024 * 1024,
       detached: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, ...env },
     });
-    child = p.child;
-    const timer = setTimeout(() => {
-      try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ }
-    }, TIMEOUT_MS);
-    try {
-      const { stdout } = await p;
-      return { ok: true, out: stdout };
-    } finally {
+
+    let out = '';
+    let size = 0;
+    const take = (chunk) => {
+      size += chunk.length;
+      if (size < 64 * 1024 * 1024) out += chunk;
+    };
+    child.stdout.on('data', take);
+    child.stderr.on('data', take);
+
+    let timedOut = false;
+    const stop = () => {
+      try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ }
+      try { child.kill('SIGKILL'); } catch { /* already gone */ }
+    };
+    const timer = setTimeout(() => { timedOut = true; stop(); }, TIMEOUT_MS);
+
+    const settle = (code) => {
       clearTimeout(timer);
-    }
-  } catch (e) {
-    return { ok: false, out: String(e.stdout ?? '') + String(e.stderr ?? '') };
-  } finally {
-    if (child?.pid) {
-      try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ }
-    }
-  }
+      stop();
+      resolve({ ok: code === 0 && !timedOut, out, timedOut });
+    };
+    child.on('close', settle);
+    child.on('error', () => settle(-1));
+  });
 }
 
 /**

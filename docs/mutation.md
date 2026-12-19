@@ -200,22 +200,34 @@ changes a cell.
 | `strkey`, `canonical`, `compare`, `validate`, `xdrpath`, `external` | 137 | 0 |
 | `src/verdict.mjs` | 58 | 0 |
 | the three page builders | 50 | 0 |
-| `src/arms.mjs` | 46 | 9 |
+| `src/arms.mjs` | 50 | 0 |
 | `fetch`, `runid`, `serve` | 42 | 0 |
-| `src/runner.mjs` | 39 | 11 |
+| `src/runner.mjs` | 44 | 0 |
 | the Go linter | 189 | 0 |
 | nine check scripts | 196 | 0 |
 | the remaining scripts and tools | 122 | 0 |
 | the sightings and the attestation | 42 | 0 |
 
 Every file in `src/` is in that list. One thousand eight hundred and
-thirty-two mutations, twenty of them unnoticed. All twenty sit
-in the two parts that walk something: boundary conditions in the brace walker
-and optional chains guarding values the real input never leaves empty. Each was
-looked at, and each is a change that cannot alter the result on any input this
-kit has. They are left, and listed here, rather than killed with tests written
-to the mutation instead of to the schema, which would raise the number and
-measure nothing.
+forty-one mutations, none of them unnoticed.
+
+For most of this page's history the last two rows read nine and eleven, and the
+twenty were described here as boundary conditions in the two parts that walk
+something: reading one character past the end of a file, popping a nesting
+stack on `<` where `<=` would do, optional chains guarding values the real
+input never leaves empty. The argument was that each was a change that could
+not alter the result on any input this kit has, and that killing them with
+tests written to the mutation rather than to the schema would raise the number
+and measure nothing.
+
+They are gone, and not because the argument was acted on. Nothing was written
+for them. What happened is that the instruments grew for other reasons: the
+fingerprint gained the re-derived ground truth and the coverage counts, those
+two files got test files of their own, and the suite roughly doubled. Measured
+again against all of that, every one of the twenty is caught. The argument that
+they could not matter was wrong, or at least unprovable, and the honest
+conclusion is that a survivor is a question that has not been asked yet rather
+than a line that does not matter.
 
 ## The Go linter
 

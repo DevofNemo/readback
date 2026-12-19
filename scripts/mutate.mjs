@@ -26,15 +26,17 @@
 //   node scripts/mutate.mjs src/verdict.mjs one file
 //   node scripts/mutate.mjs --limit 40      stop after forty mutations
 
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
 import { rmSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
-const exec = promisify(execFile);
+// Only for the one-off copy at startup, which has no timeout to enforce.
+const copyTree = promisify(execFile);
+
 const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // Everything below runs in a copy, not in the repository.
@@ -56,7 +58,7 @@ process.on('exit', () => {
 // node_modules is linked rather than copied: it is the largest thing in the
 // tree by far, nothing mutates it, and copying it for every run made starting
 // up cost more than the first twenty mutations.
-await exec('bash', ['-c',
+await copyTree('bash', ['-c',
   `shopt -s dotglob && for f in "${source}"/*; do `
   + 'case "$(basename "$f")" in node_modules|.git) ;; '
   + `*) cp -a "$f" "${root}/" ;; esac; done; `
@@ -179,42 +181,56 @@ const TIMEOUT_MS = 120_000;
 // for two hours slowing down every later measurement, including the run that
 // was trying to find it. The orphan is why this was ever noticed; without it
 // the only symptom is that everything gets slower.
-const run = async (cmd, cmdArgs, extraEnv = null, opts = {}) => {
-  let child;
-  try {
-    const p = exec(cmd, cmdArgs, {
-      cwd: root,
-      maxBuffer: 64 * 1024 * 1024,
-      detached: true,
-      ...(extraEnv ? { env: { ...process.env, ...extraEnv } } : {}),
-      ...opts,
-    });
-    child = p.child;
-    const timer = setTimeout(() => {
-      // Negative pid is the group. The child is its own leader because of
-      // detached, so this reaches npm, the shell it starts and the node under
-      // that.
-      try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ }
-    }, TIMEOUT_MS);
-    try {
-      const { stdout } = await p;
-      return { ok: true, out: stdout };
-    } finally {
-      clearTimeout(timer);
-    }
-  } catch (e) {
-    return {
-      ok: false,
-      out: String(e.stdout ?? '') + String(e.stderr ?? ''),
-      timedOut: e.killed === true || e.signal === 'SIGKILL',
-    };
-  } finally {
-    // Whatever happened, nothing from this command may outlive it.
-    if (child?.pid) {
-      try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ }
-    }
-  }
-};
+/**
+ * Run a command, and make sure nothing it started outlives it.
+ *
+ * This went through execFile with `detached: true`, which does nothing:
+ * detached is a spawn option and execFile does not forward it, so the child
+ * stayed in this process's own group. Every kill was therefore aimed at a
+ * group id that did not exist, threw, and was swallowed by the catch that was
+ * there to ignore an already-dead child. A mutation that put coverage.mjs into
+ * an endless loop ran for thirty-four minutes at a full core while the
+ * measurement sat waiting for it, and the only reason it was noticed is that
+ * the run stopped making progress.
+ *
+ * spawn does honour detached, so the child leads its own group and killing the
+ * negative pid reaches npm, the shell it starts and the node under that.
+ */
+const run = (cmd, cmdArgs, extraEnv = null, opts = {}) => new Promise((resolve) => {
+  const child = spawn(cmd, cmdArgs, {
+    cwd: root,
+    detached: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    ...(extraEnv ? { env: { ...process.env, ...extraEnv } } : {}),
+    ...opts,
+  });
+
+  let out = '';
+  let size = 0;
+  const take = (chunk) => {
+    size += chunk.length;
+    if (size < 64 * 1024 * 1024) out += chunk;
+  };
+  child.stdout.on('data', take);
+  child.stderr.on('data', take);
+
+  let timedOut = false;
+  const stop = () => {
+    // Negative pid is the group, which detached made the child the leader of.
+    try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ }
+    // And the child itself, in case the group kill was refused.
+    try { child.kill('SIGKILL'); } catch { /* already gone */ }
+  };
+  const timer = setTimeout(() => { timedOut = true; stop(); }, TIMEOUT_MS);
+
+  const settle = (code) => {
+    clearTimeout(timer);
+    stop();
+    resolve({ ok: code === 0 && !timedOut, out, timedOut });
+  };
+  child.on('close', settle);
+  child.on('error', () => settle(-1));
+});
 
 /**
  * What this kit says, in one line, for comparing against itself.

@@ -281,7 +281,8 @@ quietly changing an answer.</p>
   </div>
   <div class="cbody">
     <div class="drop" id="drop">
-      <input type="file" id="gofile" accept=".go" multiple hidden>
+      <input type="file" id="gofile" accept=".go" multiple hidden
+    aria-label="Go source files to lint in this browser">
       <button class="btn" type="button" id="pick">choose .go files</button>
       <span class="dhint">or drag them here, or paste below</span>
     </div>
