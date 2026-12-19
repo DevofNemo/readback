@@ -65,7 +65,7 @@ typed in, and dated, because that is the one measurement here the release chain 
 | What | Where |
 | --- | --- |
 | Attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
-| The run it holds | result hash `1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d`, ledger 6336561 |
+| The run it holds | result hash `1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d`, ledger 6337762 |
 | The code at that address | `1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6`, which `contract/` rebuilds to |
 | A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer behind shape D7 |
 | Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the SAC `trust()` call behind shape G6 |

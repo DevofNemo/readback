@@ -3,12 +3,12 @@
   "tool_version": "0.1.0",
   "corpus_version": "0.1.0",
   "corpus_digest": "e5aad8fd0e8bf0b9",
-  "adapters": "088000b2af68f6ab",
+  "adapters": "5fa5d19ba438252f",
   "shape_count": 54,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-19T19:54:21.736Z",
-  "finished": "2026-12-19T19:54:29.820Z",
+  "started": "2026-12-19T20:34:40.144Z",
+  "finished": "2026-12-19T20:34:48.403Z",
   "subjects": [
     {
       "id": "go-sdk",
