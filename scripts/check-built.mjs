@@ -61,7 +61,14 @@ const TIMES = /\d{4}-\d\d-\d\d[ T]\d\d:\d\d(?::\d\d(?:\.\d+)?)?Z?/g;
 // pages state as a measurement is a count, written as a whole number, so a
 // decimal with a unit of seconds is always an elapsed time.
 const ELAPSED = /\b\d+\.\d+\s?s\b/g;
-const blank = (line) => line.slice(1).replace(TIMES, '<time>').replace(ELAPSED, '<elapsed>');
+// Which Go built the WebAssembly is recorded as provenance and is a property
+// of the machine that built it. A different runner has a different toolchain,
+// and that is not a page nobody rebuilt.
+const TOOLCHAIN = /go version go\d+(?:\.\d+)+ \w+\/\w+/g;
+const blank = (line) => line.slice(1)
+  .replace(TIMES, '<time>')
+  .replace(ELAPSED, '<elapsed>')
+  .replace(TOOLCHAIN, '<toolchain>');
 
 const stale = [];
 for (const file of changed) {
@@ -93,7 +100,7 @@ for (const file of changed) {
   substantive.push(...left.map((l) => `+ ${l.trim()}`));
   if (substantive.length) {
     stale.push(`${file}: ${substantive.length} lines differ from the commit`
-      + `\n      ${substantive.slice(0, 2).map((l) => l.slice(0, 90)).join('\n      ')}`);
+      + `\n      ${substantive.slice(0, 4).map((l) => l.slice(0, 120)).join('\n      ')}`);
   }
 }
 

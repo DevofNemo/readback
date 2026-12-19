@@ -105,7 +105,14 @@ jobs:
           node scripts/hardening-check.mjs
           git diff --exit-code -- docs/hardening.md
       - name: The published pages
-        run: node src/cli.mjs report && node scripts/build-docs.mjs
+        # The sightings run has to come first, as it does in the release chain.
+        # Its output is not committed, so without it the build writes a report
+        # with the sightings section missing, and the comparison below reads
+        # that as seventy-one lines of a page nobody rebuilt.
+        run: |
+          node sightings/run.mjs
+          node src/cli.mjs report
+          node scripts/build-docs.mjs
       # Installed without saving, so that a browser automation library does
       # not become a dependency of a kit whose point is having almost none.
       - name: A browser, for the two checks that need one
