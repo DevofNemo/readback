@@ -61,12 +61,22 @@ const TIMES = /\d{4}-\d\d-\d\d[ T]\d\d:\d\d(?::\d\d(?:\.\d+)?)?Z?/g;
 // pages state as a measurement is a count, written as a whole number, so a
 // decimal with a unit of seconds is always an elapsed time.
 const ELAPSED = /\b\d+\.\d+\s?s\b/g;
+// The same timestamps again, rendered as how long ago they were. The report
+// prints "within the hour", "N hours ago" and "N days ago" beside each
+// measurement, and those move with the clock exactly as the timestamps do: a
+// page rebuilt at 22:11 said "within the hour" where the commit from 22:10
+// said "2 hours ago", so this check could not pass twice in a row even with
+// nothing changed. Blanking the absolute form and not the relative one left
+// the check failing on its own clock, which is how a check ends up switched
+// off.
+const SINCE = /(?:within the hour|\d+ hours? ago|\d+ days? ago|not measured in this checkout)/g;
 // Which Go built the WebAssembly is recorded as provenance and is a property
 // of the machine that built it. A different runner has a different toolchain,
 // and that is not a page nobody rebuilt.
 const TOOLCHAIN = /go version go\d+(?:\.\d+)+ \w+\/\w+/g;
 const blank = (line) => line.slice(1)
   .replace(TIMES, '<time>')
+  .replace(SINCE, '<since>')
   .replace(ELAPSED, '<elapsed>')
   .replace(TOOLCHAIN, '<toolchain>');
 
@@ -147,7 +157,7 @@ if (stale.length) {
 
 if (!stale.length) {
   console.log(`every published page is what its sources produce `
-    + `(${changed.length} rebuilt, differing only in the run's timestamp)`);
+    + `(${changed.length} rebuilt, differing only in when the run happened)`);
   process.exit(0);
 }
 
