@@ -30,6 +30,10 @@ if (doc.shapes.length !== doc.shape_count) {
 }
 
 const ids = new Set();
+// The severities the verdict model knows. A shape graded with anything else
+// reaches the report as a severity nothing defines.
+const GRADED_SEVERITIES = ['critical', 'high', 'medium', 'low'];
+
 const CITATION = /^(CAP-\d+( \+ CAP-\d+)*|SEP-\d+|SAC|Soroban|core)$/;
 
 for (const shape of doc.shapes) {
@@ -41,6 +45,14 @@ for (const shape of doc.shapes) {
   }
   if (!Array.isArray(shape.primary) || shape.primary.length === 0) {
     note(`${shape.id} names no compared keys`);
+  }
+  // A severity outside the set the verdict model knows is carried through to
+  // the report and rendered as whatever it says, so a typo becomes a severity
+  // on the page that nothing anywhere defines. Presence was checked and the
+  // value was not.
+  if (shape.severity_if_wrong && !GRADED_SEVERITIES.includes(shape.severity_if_wrong)) {
+    note(`${shape.id} is graded "${shape.severity_if_wrong}", `
+      + `which is not one of ${GRADED_SEVERITIES.join(', ')}`);
   }
   if (!CITATION.test(shape.basis)) {
     note(`${shape.id} cites "${shape.basis}", which is not a CAP, a SEP, SAC, Soroban or core`);
@@ -74,6 +86,13 @@ for (const shape of doc.shapes) {
   }
   for (const tx of txs) {
     if (!tx.hash) note(`${shape.id} has a transaction with no hash`);
+    // The hash is what a reader checks this fixture against on a block
+    // explorer, so a truncated or mistyped one is a provenance claim that
+    // leads nowhere. Presence was checked and the shape of it was not.
+    else if (!/^[0-9a-f]{64}$/.test(tx.hash)) {
+      note(`${shape.id} names transaction "${String(tx.hash).slice(0, 20)}", `
+        + 'which is not 64 hex characters');
+    }
     if (!tx.xdr?.envelope) note(`${shape.id} transaction ${tx.hash} carries no envelope XDR`);
     if (!tx.xdr?.result) note(`${shape.id} transaction ${tx.hash} carries no result XDR`);
   }
@@ -167,6 +186,33 @@ for (const shape of doc.shapes) {
 
 console.log(`shapes      ${doc.shapes.length}`);
 console.log(`groups      ${Object.keys(doc.groups).length}`);
+// The findings this project published and then took back. Four of five were
+// withdrawn, and the submission says the record keeps the disproving
+// transaction hash for each, which is the single thing that makes a
+// withdrawal checkable rather than a change of mind. Nothing was holding it:
+// a withdrawal added with no evidence would have left that claim false and
+// every check passing.
+try {
+  const raw = await fs.readFile(path.join(root, 'corpus', 'withdrawn.json'), 'utf8');
+  const withdrawn = JSON.parse(raw).withdrawn ?? [];
+  for (const w of withdrawn) {
+    const where = `withdrawn finding ${w.id ?? '(no id)'}`;
+    for (const field of ['id', 'shape', 'subject', 'claimed', 'measured', 'why_it_was_wrong']) {
+      if (!String(w[field] ?? '').trim()) problems.push(`${where} has no ${field}`);
+    }
+    const hashes = [...String(w.evidence ?? '').matchAll(/\b[0-9a-f]{64}\b/g)];
+    if (!hashes.length) {
+      problems.push(`${where} cites no transaction, so the withdrawal cannot be checked`);
+    }
+    if (w.shape && !doc.shapes.some((x) => x.id === w.shape)) {
+      problems.push(`${where} names shape ${w.shape}, which the register does not hold`);
+    }
+  }
+  console.log(`withdrawn   ${withdrawn.length}, each citing a transaction`);
+} catch (e) {
+  if (e.code !== 'ENOENT') problems.push(`corpus/withdrawn.json could not be read: ${e.message}`);
+}
+
 console.log(`fixtures    ${doc.shapes.length - problems.filter((p) => p.includes('has no fixture')).length}`);
 console.log(`partial     ${partial.length ? partial.join(', ') : 'none'}`);
 
