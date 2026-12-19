@@ -849,37 +849,67 @@ function fromWords(text) {
   return total + part;
 }
 
-test('the mutation total in words is the table it sits under', async () => {
-  const page = await fs.readFile(path.join(root, 'docs/mutation.md'), 'utf8');
-  const lines = page.split('\n');
+test('the mutation page is a rendering of what the instrument measured', () => {
+  // The table used to be typed into the page by hand, which is how a row came
+  // to say nine check scripts while there were fourteen. It is generated now
+  // from corpus/mutation.json against the groups in corpus/mutation-groups.json,
+  // so this holds the page to the record rather than to itself.
+  return (async () => {
+    const page = await fs.readFile(path.join(root, 'docs/mutation.md'), 'utf8');
+    assert.ok(page.includes('<!--mutation-table-->'),
+      'the page no longer has a place for the measured table');
+    assert.ok(page.includes('<!--mutation-total-->'),
+      'the page no longer has a place for the measured total');
 
-  // The figure is prose, so it wraps: the sentence starts mid-line and the
-  // number itself can carry a line break inside it. Anchor on the phrase after
-  // it and read the words backwards from there.
-  const stated = page.match(/([A-Z][a-z]+(?:[\s-]+[a-z]+)*)\s+mutations, none of them unnoticed\./);
-  assert.ok(stated, 'the mutation page no longer states a total in this shape');
-  const claimed = fromWords(stated[1]);
+    const groups = JSON.parse(await fs.readFile(
+      path.join(root, 'corpus/mutation-groups.json'), 'utf8'));
+    const record = JSON.parse(await fs.readFile(
+      path.join(root, 'corpus/mutation.json'), 'utf8'));
 
-  // The table the sentence sits under, read upwards from it.
-  const at = lines.findIndex((l) => l.includes('mutations, none of them unnoticed'));
-  let i = at - 1;
-  while (i >= 0 && !lines[i].startsWith('|')) i -= 1;
-  let sum = 0;
-  let unnoticed = 0;
-  let rows = 0;
-  for (; i >= 0 && lines[i].startsWith('|'); i -= 1) {
-    const cells = lines[i].split('|').map((c) => c.trim());
-    if (!/^\d+$/.test(cells[2])) continue;
-    sum += Number(cells[2]);
-    unnoticed += Number(cells[3]);
-    rows += 1;
-  }
+    // Every source file belongs to exactly one group, measured or named as
+    // deliberately not measured. A file in neither is a file nobody decided
+    // about.
+    const placed = [...groups.groups.flatMap((g) => g.files), ...groups.unmeasured.files];
+    assert.equal(new Set(placed).size, placed.length,
+      'a file is named in more than one mutation group');
 
-  assert.ok(rows > 10, `expected the per-group table above the total, found ${rows} rows`);
-  assert.equal(claimed, sum,
-    `the page says ${stated[1]} (${claimed}) and its table adds up to ${sum}`);
-  assert.equal(unnoticed, 0,
-    `the sentence says none went unnoticed and the table counts ${unnoticed}`);
+    const walk = async (dir) => {
+      const out = [];
+      for (const e of await fs.readdir(dir, { withFileTypes: true })) {
+        // Anything beginning with a dot is not this project's code: the
+        // pinned wallet-backend clone lives in .wallet-backend, and the
+        // linter is measured against it rather than measuring it.
+        if (e.name.startsWith('.')) continue;
+        if (/^(node_modules|target|frames|out|docs|test|contract|readers|adapters|schema-xdr|film|testdata)$/.test(e.name)) continue;
+        const f = path.join(dir, e.name);
+        if (e.isDirectory()) out.push(...await walk(f));
+        else if (/\.(mjs|go)$/.test(f) && !/\.test\.mjs$|_test\.go$/.test(f)) out.push(path.relative(root, f));
+      }
+      return out;
+    };
+    const sources = await walk(root);
+    const unplaced = sources.filter((f) => !placed.includes(f));
+    assert.deepEqual(unplaced, [],
+      `these source files are in no mutation group:\n  ${unplaced.join('\n  ')}`);
+
+    // Nothing the record covers may have gone unnoticed while the page says
+    // none did.
+    const loose = Object.entries(record.files ?? {})
+      .filter(([, f]) => f.unnoticed > 0)
+      .map(([name, f]) => `${name}: ${f.unnoticed}`);
+    assert.deepEqual(loose, [],
+      `the record counts mutations nothing noticed:\n  ${loose.join('\n  ')}`);
+
+    // And the rendered page agrees with the record, group by group.
+    const html = await fs.readFile(path.join(root, 'docs/mutation.html'), 'utf8');
+    for (const group of groups.groups) {
+      const taken = group.files.map((f) => record.files?.[f]).filter(Boolean);
+      if (taken.length !== group.files.length) continue;
+      const ran = taken.reduce((a, f) => a + f.run, 0);
+      assert.ok(html.includes(`<td>${ran}</td>`),
+        `the page does not show ${ran} for ${group.label}`);
+    }
+  })();
 });
 
 test('the words-to-number reading is right where it has to be', () => {

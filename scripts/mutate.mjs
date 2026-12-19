@@ -387,6 +387,20 @@ const QUICK = {
   'sightings/run.mjs': sightingsReport,
   'generate/attest.mjs': attestationAgrees,
   ...Object.fromEntries(CHECKS.map((c) => [`scripts/${c}.mjs`, guardsFor(`scripts/${c}.mjs`)])),
+  // The WebAssembly entry point compiles only under GOOS=js GOARCH=wasm, so
+  // `go build` and `go test` never see it and a mutation in it is invisible to
+  // the oracle the rest of the linter uses. The only thing that reads it is
+  // the browser check, which builds the WebAssembly and makes it agree with
+  // the command line over the same files. Slow, and the alternative is a file
+  // nothing measures at all.
+  'linter/wasm.go': async () => {
+    const built = await run(process.execPath, ['scripts/build-try.mjs']);
+    if (built.timedOut) return 'the browser build timed out';
+    if (built.code !== 0) return 'the browser build failed';
+    const agreed = await run(process.execPath, ['scripts/check-browser.mjs']);
+    if (agreed.timedOut) return 'the browser check timed out';
+    return agreed.code === 0 ? null : 'the browser and the command line disagree';
+  },
   'linter/checks.go': linterFindings,
   'linter/main.go': linterFindings,
   'linter/sarif.go': linterFindings,

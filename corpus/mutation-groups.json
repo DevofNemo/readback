@@ -1,0 +1,162 @@
+{
+  "note": "The rows of the mutation table on docs/mutation.md, as file lists. The page used to carry the figures as prose typed in by hand, so a row could say nine check scripts while there were fourteen, and a file could be changed without its row moving. The table is generated from corpus/mutation.json against these groups now, so a row is the measurement or it is absent.",
+  "unmeasured": {
+    "note": "Named on the page with the reason for each. The corpus builders wrote a corpus that is frozen; the crosscheck asks somebody else's live service; the two instruments cannot measure themselves.",
+    "files": [
+      "generate/build.mjs",
+      "generate/capture.mjs",
+      "generate/lib/chain.mjs",
+      "generate/lib/soroban.mjs",
+      "generate/shapes/a.mjs",
+      "generate/shapes/b.mjs",
+      "generate/shapes/c.mjs",
+      "generate/shapes/d.mjs",
+      "generate/shapes/e.mjs",
+      "generate/shapes/f.mjs",
+      "generate/shapes/g.mjs",
+      "generate/shapes/h.mjs",
+      "generate/shapes/x.mjs",
+      "crosscheck/run.mjs",
+      "scripts/mutate.mjs",
+      "scripts/check-guards.mjs"
+    ]
+  },
+  "groups": [
+    {
+      "label": "the report, the shell and the command line",
+      "files": [
+        "src/report.mjs",
+        "src/shell.mjs",
+        "src/cli.mjs"
+      ]
+    },
+    {
+      "label": "`corpus/checks.mjs`, where every expected answer is derived",
+      "files": [
+        "corpus/checks.mjs"
+      ]
+    },
+    {
+      "label": "the six subject adapters",
+      "files": [
+        "src/subjects/go-sdk.mjs",
+        "src/subjects/horizon.mjs",
+        "src/subjects/ingest-sdk.mjs",
+        "src/subjects/js-sdk.mjs",
+        "src/subjects/rust-xdr.mjs",
+        "src/subjects/wallet-backend.mjs"
+      ]
+    },
+    {
+      "label": "the four figure-producing scripts",
+      "files": [
+        "scripts/coverage.mjs",
+        "scripts/manifest.mjs",
+        "scripts/protocol-diff.mjs",
+        "scripts/hardening-check.mjs"
+      ]
+    },
+    {
+      "label": "`strkey`, `canonical`, `compare`, `validate`, `xdrpath`, `external`",
+      "files": [
+        "src/strkey.mjs",
+        "src/canonical.mjs",
+        "src/compare.mjs",
+        "src/validate.mjs",
+        "src/xdrpath.mjs",
+        "src/external.mjs"
+      ]
+    },
+    {
+      "label": "`src/verdict.mjs`, which decides what a verdict is",
+      "files": [
+        "src/verdict.mjs"
+      ]
+    },
+    {
+      "label": "the three page builders",
+      "files": [
+        "scripts/build-docs.mjs",
+        "scripts/build-try.mjs",
+        "scripts/markdown.mjs"
+      ]
+    },
+    {
+      "label": "`src/arms.mjs`, which derives the coverage denominator",
+      "files": [
+        "src/arms.mjs"
+      ]
+    },
+    {
+      "label": "`fetch`, `runid`, `serve`",
+      "files": [
+        "src/fetch.mjs",
+        "src/runid.mjs",
+        "src/serve.mjs"
+      ]
+    },
+    {
+      "label": "`src/runner.mjs`, which puts the corpus to each reader",
+      "files": [
+        "src/runner.mjs"
+      ]
+    },
+    {
+      "label": "the Go linter",
+      "files": [
+        "linter/checks.go",
+        "linter/main.go",
+        "linter/sarif.go"
+      ]
+    },
+    {
+      "label": "the check scripts the release chain runs",
+      "files": [
+        "scripts/check-attestation.mjs",
+        "scripts/check-browser.mjs",
+        "scripts/check-built.mjs",
+        "scripts/check-claims.mjs",
+        "scripts/check-contract.mjs",
+        "scripts/check-corpus.mjs",
+        "scripts/check-goldens.mjs",
+        "scripts/check-interactions.mjs",
+        "scripts/check-layout.mjs",
+        "scripts/check-preview.mjs",
+        "scripts/check-roundtrip.mjs",
+        "scripts/check-syntax.mjs",
+        "scripts/check-truth.mjs"
+      ]
+    },
+    {
+      "label": "the remaining scripts and tools",
+      "files": [
+        "scripts/baseline.mjs",
+        "scripts/build-readers.mjs",
+        "scripts/regression.mjs",
+        "scripts/run-tests.mjs",
+        "scripts/stamp-attestation.mjs",
+        "scripts/wallet-backend.mjs"
+      ]
+    },
+    {
+      "label": "the sightings and the attestation",
+      "files": [
+        "sightings/index.mjs",
+        "sightings/run.mjs",
+        "generate/attest.mjs"
+      ]
+    },
+    {
+      "label": "`generate/lib/drift.mjs`, which reads what a re-capture changed",
+      "files": [
+        "generate/lib/drift.mjs"
+      ]
+    },
+    {
+      "label": "`linter/wasm.go`, the linter's browser entry point",
+      "files": [
+        "linter/wasm.go"
+      ]
+    }
+  ]
+}

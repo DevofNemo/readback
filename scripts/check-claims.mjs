@@ -165,8 +165,13 @@ const FACTS = [
     unit: /^\s*are not covered\b/i, always: true,
   },
   shapesDoc && {
+    // The corpus is divided into groups and so is the mutation table, and a
+    // unit of "groups" alone matched both: a sentence about fifteen table
+    // rows was read as a claim about the nine the corpus has. Pinned to the
+    // phrasing the corpus uses, which is always "in N groups".
     name: 'groups', value: new Set((shapesDoc.shapes ?? shapesDoc).map((x) => x.group)).size,
-    unit: /^\s*groups\b/i, always: true,
+    definiteOverride: /\bin\s*$/i,
+    unit: /^\s*groups\b/i,
   },
   measured?.findings && {
     // What the linter reports at the revision this project pins. The number of

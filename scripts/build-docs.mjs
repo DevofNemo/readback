@@ -149,9 +149,64 @@ const PAGES = [
   ['manifest.md', 'Manifest'],
   ['security.md', 'Reporting what this kit finds'],
 ];
+/**
+ * The mutation table, rendered from what the instrument wrote.
+ *
+ * It used to be typed into the page by hand, which is how a row came to say
+ * nine check scripts while there were fourteen of them, and how a file could
+ * be changed without the figure beside it moving. The groups are file lists in
+ * corpus/mutation-groups.json and the figures come from corpus/mutation.json,
+ * so a row is a measurement or it says plainly that it has not been taken.
+ */
+async function mutationTable() {
+  const groups = JSON.parse(await fs.readFile(
+    path.join(root, 'corpus', 'mutation-groups.json'), 'utf8'));
+  const record = JSON.parse(await fs.readFile(
+    path.join(root, 'corpus', 'mutation.json'), 'utf8'));
+
+  const rows = ['| files | mutations run | not noticed |', '| --- | --- | --- |'];
+  let run = 0;
+  let unnoticed = 0;
+  let unmeasured = 0;
+  for (const group of groups.groups) {
+    const taken = group.files.map((f) => record.files?.[f]).filter(Boolean);
+    if (taken.length !== group.files.length) {
+      unmeasured += 1;
+      rows.push(`| ${group.label} | not measured yet | not taken |`);
+      continue;
+    }
+    const ran = taken.reduce((a, f) => a + f.run, 0);
+    const loose = taken.reduce((a, f) => a + f.unnoticed, 0);
+    run += ran;
+    unnoticed += loose;
+    rows.push(`| ${group.label} | ${ran} | ${loose} |`);
+  }
+  return { table: rows.join('\n'), run, unnoticed, unmeasured };
+}
+
+let mutation = null;
+try {
+  mutation = await mutationTable();
+} catch (e) {
+  failures.push(`the mutation table could not be built: ${e.message}`);
+}
+
 for (const [file, title] of PAGES) {
   try {
-    const md = await fs.readFile(path.join(docs, file), 'utf8');
+    let md = await fs.readFile(path.join(docs, file), 'utf8');
+    if (file === 'mutation.md' && mutation) {
+      if (!md.includes('<!--mutation-table-->')) {
+        failures.push('docs/mutation.md has no place to put the measured table');
+      }
+      md = md.replace('<!--mutation-table-->', mutation.table)
+        .replace('<!--mutation-total-->', mutation.unmeasured
+          ? `${mutation.run} mutations across what has been measured so far, `
+            + `${mutation.unnoticed} of them unnoticed, with `
+            + `${mutation.unmeasured} row${mutation.unmeasured === 1 ? '' : 's'} of the table `
+            + 'not yet taken'
+          : `${mutation.run} mutations, ${mutation.unnoticed === 0 ? 'none of them unnoticed'
+            : `${mutation.unnoticed} of them unnoticed`}`);
+    }
     const html = page(`${title} - Readback`, renderMarkdown(md), {
       current: file.replace(/\.md$/, '.html'),
       state: runState,

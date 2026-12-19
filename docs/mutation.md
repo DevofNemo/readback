@@ -193,33 +193,9 @@ changes a cell.
 
 ## The report and the pages
 
-| files | mutations run | not noticed |
-| --- | --- | --- |
-| `src/report.mjs`, `src/shell.mjs`, `src/cli.mjs` | 309 | 0 |
-| `coverage`, `manifest`, `protocol-diff`, `hardening-check` | 128 | 0 |
+<!--mutation-table-->
 
-## Where it stands
-
-| file | mutations run | not noticed |
-| --- | --- | --- |
-| `src/report.mjs`, `src/shell.mjs`, `src/cli.mjs` | 309 | 0 |
-| `corpus/checks.mjs` | 249 | 0 |
-| the six subject adapters | 225 | 0 |
-| the four figure-producing scripts | 128 | 0 |
-| `strkey`, `canonical`, `compare`, `validate`, `xdrpath`, `external` | 137 | 0 |
-| `src/verdict.mjs` | 58 | 0 |
-| the three page builders | 50 | 0 |
-| `src/arms.mjs` | 50 | 0 |
-| `fetch`, `runid`, `serve` | 51 | 0 |
-| `src/runner.mjs` | 44 | 0 |
-| the Go linter | 189 | 0 |
-| nine check scripts | 196 | 0 |
-| the remaining scripts and tools | 122 | 0 |
-| the sightings and the attestation | 42 | 0 |
-| `generate/lib/drift.mjs` | 12 | 0 |
-
-Every file in `src/` is in that list. One thousand eight hundred and
-sixty-two mutations, none of them unnoticed.
+Every file in `src/` is in that list. <!--mutation-total-->.
 
 For most of this page's history the last two rows read nine and eleven, and the
 twenty were described here as boundary conditions in the two parts that walk

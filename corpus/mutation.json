@@ -7,7 +7,28 @@
       "set_aside": 0,
       "unnoticed": 0,
       "measured_at": "2026-12-19T15:57:03Z"
+    },
+    "src/report.mjs": {
+      "sites": 241,
+      "run": 240,
+      "set_aside": 1,
+      "unnoticed": 0,
+      "measured_at": "2026-12-19T17:28:09Z"
+    },
+    "src/shell.mjs": {
+      "sites": 12,
+      "run": 12,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "measured_at": "2026-12-19T17:28:09Z"
+    },
+    "src/cli.mjs": {
+      "sites": 83,
+      "run": 83,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "measured_at": "2026-12-19T17:28:09Z"
     }
   },
-  "measured_at": "2026-12-19T15:57:03Z"
+  "measured_at": "2026-12-19T17:28:09Z"
 }
