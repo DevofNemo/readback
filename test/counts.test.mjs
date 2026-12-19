@@ -893,3 +893,30 @@ test('the words-to-number reading is right where it has to be', () => {
   assert.equal(fromWords('one thousand'), 1000);
   assert.throws(() => fromWords('one million'), /not a number word/);
 });
+
+test('a page with controls says what happens when scripts are off', async () => {
+  // Everything the published pages do runs in the browser. On the report that
+  // is an effect and the page reads fine without it; on the try page it is the
+  // page's whole purpose, and with scripts off a visitor got three panels of
+  // controls that silently did nothing and no word about why.
+  const dir = path.join(root, 'docs');
+  const pages = (await fs.readdir(dir)).filter((f) => f.endsWith('.html'));
+  assert.ok(pages.length > 10, `expected the published pages, found ${pages.length}`);
+
+  const silent = [];
+  for (const page of pages) {
+    const html = await fs.readFile(path.join(dir, page), 'utf8');
+    // Controls that do nothing without script. A link is not one of them, and
+    // neither is a button inside the noscript block itself.
+    const outside = html.replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
+    const controls = (outside.match(/<(?:button|select|textarea)\b/g) ?? []).length;
+    if (!controls) continue;
+    // Two honest answers. Say what is inert, or do not draw a control that
+    // cannot act. A page that does neither leaves a dead button on screen.
+    const explains = html.includes('<noscript');
+    const hides = /html:not\(\.js\)[^{]*\{[^}]*display:\s*none/.test(html);
+    if (!explains && !hides) silent.push(`${page}: ${controls} controls`);
+  }
+  assert.deepEqual(silent, [],
+    `pages with controls and nothing to say when scripts are off:\n  ${silent.join('\n  ')}`);
+});

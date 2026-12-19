@@ -345,6 +345,11 @@ export const STYLE = `<style>
        margin: 0 0 .5rem; text-wrap: balance; color: #eef1f6; }
   .pitch { color: var(--dim); max-width: 44rem; margin: 0 0 1.4rem; font-size: .95rem; }
   .pitch b { color: var(--fg); font-weight: 600; }
+  /* Shown only inside noscript, where the page's own tools cannot run. */
+  .pitch.nojs {
+    border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border-radius: 4px; padding: .8rem 1rem; margin-bottom: 2rem;
+  }
   h2 {
     font-size: 1.02rem; font-weight: 600; letter-spacing: -0.005em; color: #e6eaf1;
     margin: 2.6rem 0 .7rem; padding-top: 1.1rem; border-top: 1px solid var(--line);
@@ -476,6 +481,10 @@ export const STYLE = `<style>
      not-covered dashes invisible, which reads as missing data rather than as
      an animation that never started. The table is now readable by default and
      the animation is what asks for the dimming, not the other way round. */
+  /* The replay controls drive an effect and nothing else. Without script they
+     would sit there doing nothing, so they are not shown at all: a control
+     that cannot act is worse than no control. */
+  html:not(.js) [data-act] { display: none; }
   html.js .m.replaying .v { opacity: .14; transition: opacity .18s linear; }
   html.js .m.replaying .v.lit { opacity: 1; }
   html.js .m .v.hit { background: rgba(169, 150, 245, .22); border-radius: 3px; }

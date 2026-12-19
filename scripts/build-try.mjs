@@ -206,6 +206,16 @@ ${shellOpen({
   answers are published alongside it.
 </p>
 
+<noscript>
+  <p class="pitch nojs">
+    Everything on this page runs in the browser, so with scripts off the three tools below
+    are inert. The report, the corpus shape by shape, and every figure behind them are
+    plain pages and need nothing: <a href="index.html">the report</a> and
+    <a href="corpus.html">the corpus</a>. To run the kit instead of this page,
+    <code>npm ci</code> then <code>npm start</code>.
+  </p>
+</noscript>
+
 <h2 id="grade-an-answer">Grade an answer your software gave</h2>
 <p>
   Pick a shape, read what it asks, and paste what your indexer answered. You get the verdict
