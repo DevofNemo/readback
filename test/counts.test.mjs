@@ -14,6 +14,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -907,8 +908,32 @@ test('the mutation page is a rendering of what the instrument measured', () => {
       const taken = group.files.map((f) => record.files?.[f]).filter(Boolean);
       if (taken.length !== group.files.length) continue;
       const ran = taken.reduce((a, f) => a + f.run, 0);
-      assert.ok(html.includes(`<td>${ran}</td>`),
-        `the page does not show ${ran} for ${group.label}`);
+
+      // A figure whose file has changed since it was measured no longer
+      // describes that file, and the record carries a digest so this can be
+      // told. The page has to say so on the row rather than print the number
+      // as though it still held.
+      const moved = [];
+      for (const rel of group.files) {
+        const was = record.files[rel].of_file;
+        if (!was) continue;
+        const now = createHash('sha256')
+          .update(await fs.readFile(path.join(root, rel))).digest('hex').slice(0, 16);
+        if (now !== was) moved.push(rel);
+      }
+
+      if (moved.length) {
+        assert.ok(html.includes(`${ran}, before`),
+          `${group.label} was measured before ${moved.join(', ')} changed`
+          + ', and the page prints its figure as though it still applied');
+        for (const rel of moved) {
+          assert.ok(html.includes(rel),
+            `the page does not name ${rel} as the file that changed under its figure`);
+        }
+      } else {
+        assert.ok(html.includes(`<td>${ran}</td>`),
+          `the page does not show ${ran} for ${group.label}`);
+      }
     }
   })();
 });

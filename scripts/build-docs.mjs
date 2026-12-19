@@ -164,10 +164,24 @@ async function mutationTable() {
   const record = JSON.parse(await fs.readFile(
     path.join(root, 'corpus', 'mutation.json'), 'utf8'));
 
+  // Whether each figure still describes the file it was taken from. The record
+  // carries a digest of that file, because a date says when a measurement
+  // happened and not what it measured: a figure taken before a rewrite went on
+  // being published beside the rewritten file as though it still applied.
+  const { createHash } = await import('node:crypto');
+  const moved = async (rel) => {
+    const taken = record.files?.[rel]?.of_file;
+    if (!taken) return false;
+    const now = createHash('sha256')
+      .update(await fs.readFile(path.join(root, rel))).digest('hex').slice(0, 16);
+    return now !== taken;
+  };
+
   const rows = ['| files | mutations run | not noticed |', '| --- | --- | --- |'];
   let run = 0;
   let unnoticed = 0;
   let unmeasured = 0;
+  let stale = 0;
   for (const group of groups.groups) {
     const taken = group.files.map((f) => record.files?.[f]).filter(Boolean);
     if (taken.length !== group.files.length) {
@@ -175,8 +189,16 @@ async function mutationTable() {
       rows.push(`| ${group.label} | not measured yet | not taken |`);
       continue;
     }
+    const since = [];
+    for (const f of group.files) if (await moved(f)) since.push(f);
     const ran = taken.reduce((a, f) => a + f.run, 0);
     const loose = taken.reduce((a, f) => a + f.unnoticed, 0);
+    if (since.length) {
+      stale += 1;
+      rows.push(`| ${group.label} | ${ran}, before ${since.length === 1 ? 'a change' : 'changes'}`
+        + ` to ${since.join(', ')} | ${loose}, then |`);
+      continue;
+    }
     run += ran;
     unnoticed += loose;
     rows.push(`| ${group.label} | ${ran} | ${loose} |`);
@@ -204,6 +226,7 @@ async function mutationTable() {
     run,
     unnoticed,
     unmeasured,
+    stale,
     sections,
     // Spelled out, because the page reads as prose there.
     outside: `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
@@ -231,13 +254,19 @@ for (const [file, title] of PAGES) {
       }
       md = md.replace('<!--mutation-unmeasured-->', mutation.outside)
         .replace('<!--mutation-table-->', mutation.table)
-        .replace('<!--mutation-total-->', mutation.unmeasured
+        .replace('<!--mutation-total-->', `${mutation.unmeasured
           ? `${mutation.run} mutations across what has been measured so far, `
             + `${mutation.unnoticed} of them unnoticed, with `
             + `${mutation.unmeasured} row${mutation.unmeasured === 1 ? '' : 's'} of the table `
             + 'not yet taken'
           : `${mutation.run} mutations, ${mutation.unnoticed === 0 ? 'none of them unnoticed'
-            : `${mutation.unnoticed} of them unnoticed`}`);
+            : `${mutation.unnoticed} of them unnoticed`}`}${mutation.stale
+          ? `. ${mutation.stale} further row${mutation.stale === 1 ? '' : 's'} `
+            + `${mutation.stale === 1 ? 'was' : 'were'} measured before a file in `
+            + `${mutation.stale === 1 ? 'it' : 'them'} changed, and ${mutation.stale === 1
+              ? 'its figure is' : 'their figures are'} left out of the total above `
+            + 'until the measurement is taken again'
+          : ''}`);
     }
     const html = page(`${title} - Readback`, renderMarkdown(md), {
       current: file.replace(/\.md$/, '.html'),

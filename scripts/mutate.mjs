@@ -625,21 +625,33 @@ const ran = killedByHash + killedBySuite + survived.length;
     const at = path.join(source, 'corpus', 'mutation.json');
     let record = {
       note: 'Written by scripts/mutate.mjs. One entry per file, as it stood when that '
-        + 'file was last measured. The page quotes these by group.',
+        + 'file was last measured, with a digest of the file it measured so a '
+        + 'figure cannot outlive the code it describes. The page quotes these by group.',
       files: {},
     };
     try {
       record = { ...record, ...JSON.parse(await fs.readFile(at, 'utf8')) };
     } catch { /* the first run writes it */ }
     const when = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    const { createHash } = await import('node:crypto');
     for (const rel of files) {
       const mine = all.filter((x) => x.rel === rel);
       const out = unparsed.filter((x) => x.rel === rel).length;
+      // A digest of the file this figure was taken from. The date alone says
+      // when the measurement happened and not what it measured, so a figure
+      // taken before a rewrite went on being published beside the rewritten
+      // file as though it still described it. With the digest here, anything
+      // reading this record can tell whether the file has moved since, which
+      // is the difference between a measurement and a souvenir.
       record.files[rel] = {
         sites: mine.length,
         run: mine.length - out,
         set_aside: out,
         unnoticed: survived.filter((x) => x.rel === rel).length,
+        of_file: createHash('sha256')
+          .update(await fs.readFile(path.join(source, rel)))
+          .digest('hex')
+          .slice(0, 16),
         measured_at: when,
       };
     }

@@ -1,40 +1,45 @@
 {
-  "note": "Written by scripts/mutate.mjs. One entry per file, as it stood when that file was last measured. The page quotes these by group.",
+  "note": "Written by scripts/mutate.mjs. One entry per file, as it stood when that file was last measured, with a digest of the file it measured so a figure cannot outlive the code it describes. The page quotes these by group.",
   "files": {
     "generate/lib/drift.mjs": {
       "sites": 12,
       "run": 12,
       "set_aside": 0,
       "unnoticed": 0,
-      "measured_at": "2026-12-19T15:57:03Z"
+      "measured_at": "2026-12-19T15:57:03Z",
+      "of_file": "2cec18c9ac3018c8"
     },
     "src/report.mjs": {
       "sites": 241,
       "run": 240,
       "set_aside": 1,
       "unnoticed": 0,
-      "measured_at": "2026-12-19T17:28:09Z"
+      "measured_at": "2026-12-19T17:28:09Z",
+      "of_file": "7502da2fd3e5f8f1"
     },
     "src/shell.mjs": {
       "sites": 12,
       "run": 12,
       "set_aside": 0,
       "unnoticed": 0,
-      "measured_at": "2026-12-19T17:28:09Z"
+      "measured_at": "2026-12-19T17:28:09Z",
+      "of_file": "0023230682aa54a9"
     },
     "src/cli.mjs": {
       "sites": 83,
       "run": 83,
       "set_aside": 0,
       "unnoticed": 0,
-      "measured_at": "2026-12-19T17:28:09Z"
+      "measured_at": "2026-12-19T17:28:09Z",
+      "of_file": "b85de433179ce91b"
     },
     "corpus/checks.mjs": {
       "sites": 251,
       "run": 249,
       "set_aside": 2,
       "unnoticed": 0,
-      "measured_at": "2026-12-19T18:52:11Z"
+      "measured_at": "2026-12-19T18:52:11Z",
+      "of_file": "0b829107709b5901"
     }
   },
   "measured_at": "2026-12-19T18:52:11Z"
