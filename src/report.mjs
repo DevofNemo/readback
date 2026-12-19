@@ -473,6 +473,7 @@ ${(() => {
 </div>
 <div class="tally">
   <div><b class="${sightings.reproduced === sightings.total ? '' : 'bad'}">${sightings.reproduced} of ${sightings.total}</b><small>reproduced as published</small></div>
+  ${sightings.unverified ? `<div><b class="bad">${sightings.unverified}</b><small>not checked, because a pinned build would not load</small></div>` : ''}
 </div>
 ${sightings.sightings.map((s) => `<div class="finding">
   <div class="top">

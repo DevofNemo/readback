@@ -45,17 +45,44 @@ for (const sighting of sightings) {
   // The claim being tested: present where the changelog says it was present,
   // gone from the release that fixed it onwards.
   const fixedFrom = builds.findIndex((b) => b.id === sighting.fixed_in);
+  if (fixedFrom < 0) {
+    throw new Error(
+      `${sighting.id} is fixed in ${sighting.fixed_in}, which is not one of the pinned builds `
+      + `(${builds.map((b) => b.id).join(', ')})`);
+  }
   const expectations = builds.map((b, i) => ({
     build: b.id,
     expected: i < fixedFrom ? 'mishandled' : 'not mishandled',
     actual: results[b.id]?.verdict ?? 'unavailable',
   }));
-  const asClaimed = expectations.every((e) => (
-    e.actual === 'unavailable'
-      ? true
-      : (e.expected === 'mishandled' ? e.actual === 'mishandled' : e.actual !== 'mishandled')));
 
-  rows.push({ ...sighting, check: undefined, results, expectations, as_claimed: asClaimed });
+  // A build that would not load was not a measurement, so it neither confirms
+  // the claim nor contradicts it. Skipping it was right; counting it as
+  // agreement was not. With no SDK installed at all, every cell read
+  // unavailable, every one of them counted as agreement, and this kit reported
+  // that it reproduced every published defect exactly as published while
+  // having run nothing whatsoever. The claim now needs the two observations it
+  // is made of: the defect seen on a release before the fix, and gone on the
+  // release that fixed it or a later one.
+  const measured = expectations.filter((e) => e.actual !== 'unavailable');
+  const seenBroken = measured.some((e) => e.expected === 'mishandled' && e.actual === 'mishandled');
+  const seenWhole = measured.some((e) => e.expected !== 'mishandled' && e.actual !== 'mishandled');
+  const contradicted = measured.some((e) => (e.expected === 'mishandled'
+    ? e.actual !== 'mishandled'
+    : e.actual === 'mishandled'));
+
+  rows.push({
+    ...sighting,
+    check: undefined,
+    results,
+    expectations,
+    as_claimed: seenBroken && seenWhole && !contradicted,
+    // Kept apart so the page can say which of the two it is: a claim this kit
+    // tested and lost, or one it could not test.
+    measured: measured.length,
+    of: expectations.length,
+    contradicted,
+  });
 }
 
 const document = {
@@ -69,6 +96,9 @@ const document = {
   sightings: rows,
   reproduced: rows.filter((r) => r.as_claimed).length,
   total: rows.length,
+  // How much of the matrix was a measurement at all. A run with nothing
+  // installed reports zero here, and the figure above is then zero too.
+  unverified: rows.filter((r) => !r.as_claimed && !r.contradicted).length,
 };
 
 if (asJson) {
@@ -89,7 +119,10 @@ if (asJson) {
       const r = row.results[b.id];
       console.log(`    ${b.id.padEnd(8)} ${(MARK[r.verdict] ?? r.verdict).padEnd(11)} ${r.detail ?? ''}`);
     }
-    console.log(`  reproduced as published: ${row.as_claimed ? 'yes' : 'NO'}`);
+    console.log(`  reproduced as published: ${
+      row.as_claimed ? 'yes'
+        : row.contradicted ? 'NO'
+          : `not checked, ${row.measured} of ${row.of} builds loaded`}`);
     console.log();
   }
   console.log(`${document.reproduced} of ${document.total} reproduced exactly as published`);
