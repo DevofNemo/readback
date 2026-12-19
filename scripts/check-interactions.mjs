@@ -207,6 +207,39 @@ sections.push(['the try page', async () => {
     check(await page.evaluate(() => window.readbackLintCount) > 0,
       'the example produced no findings');
 
+    // Several files at once, which the control invites: its input is multiple
+    // and its button says files. Choosing more than one leaves the textarea
+    // empty, because several files do not fit in one box, and the button read
+    // that empty box and answered "paste some Go first, or choose a file" to
+    // somebody who had just chosen two, wiping the findings it had shown a
+    // moment before.
+    const two = [
+      { name: 'one.go', body: 'package a\n\nfunc ReadOne(e LedgerEntry) int64 { return e.Data.MustAccount().Balance }\n' },
+      { name: 'two.go', body: 'package b\n\nfunc ReadTwo(e LedgerEntry) string { return e.Data.MustTrustLine().AssetCode }\n' },
+    ];
+    await page.setInputFiles('#gofile', two.map((f) => ({
+      name: f.name, mimeType: 'text/plain', buffer: Buffer.from(f.body),
+    })));
+    await page.waitForFunction(() => document.documentElement.dataset.lintRun === 'done',
+      null, { timeout: 120000 });
+    const chosen = await page.locator('#out-lint').textContent();
+    for (const f of two) {
+      check(chosen.includes(f.name), `choosing two files did not name ${f.name}`);
+    }
+
+    // And pressing the button again lints the same files rather than throwing
+    // them away.
+    await page.evaluate(() => { document.documentElement.dataset.lintRun = ''; });
+    await page.locator('button#lint').click();
+    await page.waitForFunction(() => document.documentElement.dataset.lintRun === 'done',
+      null, { timeout: 120000 });
+    const again = await page.locator('#out-lint').textContent();
+    check(!again.includes('paste some Go'),
+      'pressing lint after choosing files said there was nothing to lint');
+    for (const f of two) {
+      check(again.includes(f.name), `linting again lost ${f.name}`);
+    }
+
     // The live run.
     await page.locator('#live').click();
     await page.waitForFunction(() => document.documentElement.dataset.liveRun === 'done',

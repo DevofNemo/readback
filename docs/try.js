@@ -478,12 +478,20 @@ function setUpLinting() {
   const input = $('gofile');
   if (!drop || !input) return;
 
+  // What was last chosen, so pressing the button again lints the same thing.
+  // Several files do not fit in one textarea, so choosing them left it empty,
+  // and the button read an empty textarea and answered "paste some Go first,
+  // or choose a file" to somebody who had just chosen two: it wiped the
+  // findings it had shown a moment earlier and told them nothing was there.
+  let chosen = [];
+
   const readFiles = async (list) => {
     const files = [];
     for (const file of list) {
       files.push({ name: file.name, source: await file.text() });
     }
     if (files.length) {
+      chosen = files;
       $('gosrc').value = files.length === 1 ? files[0].source : '';
       lintSources(files);
     }
@@ -513,6 +521,7 @@ function setUpLinting() {
   $('lint').addEventListener('click', () => {
     const source = $('gosrc').value;
     if (!source.trim()) {
+      if (chosen.length) { lintSources(chosen); return; }
       const out = $('out-lint');
       out.replaceChildren();
       out.hidden = false;
@@ -521,6 +530,9 @@ function setUpLinting() {
     }
     lintSources([{ name: 'pasted.go', source }]);
   });
+
+  // Typing into the box means the box is what they want linted now.
+  $('gosrc').addEventListener('input', () => { chosen = []; });
 
   $('lintdemo').addEventListener('click', () => {
     $('gosrc').value = EXAMPLE;
