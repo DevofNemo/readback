@@ -101,6 +101,8 @@ const cells = result?.cells ?? [];
 const verdicts = {};
 for (const c of cells) verdicts[c.verdict] = (verdicts[c.verdict] ?? 0) + 1;
 
+const limits = await readJSON('corpus/limits.json');
+const shapesDoc = await readJSON('corpus/shapes.json');
 const goldens = await readJSON('corpus/goldens.json');
 const roundtrip = await readJSON('corpus/roundtrip.json');
 const coverage = (await readJSON('out/coverage.json'))?.union_arms;
@@ -154,6 +156,21 @@ const FACTS = [
     // before "cells" is always the whole matrix; a part is written before the
     // "of", where this unit does not look.
     definiteOverride: /\b(?:the|all|every one of the|each of the|this corpus of|these|its|of)\s*$/i,
+  },
+  verdicts.undefined && {
+    // The other side of the matrix. The agreed figure was checked and the not
+    // covered figure beside it was not, though the two are written in the same
+    // sentence and go stale together.
+    name: 'not covered', value: verdicts.undefined,
+    unit: /^\s*are not covered\b/i, always: true,
+  },
+  shapesDoc && {
+    name: 'groups', value: new Set((shapesDoc.shapes ?? shapesDoc).map((x) => x.group)).size,
+    unit: /^\s*groups\b/i, always: true,
+  },
+  limits?.limits?.length && {
+    name: 'recorded limits', value: limits.limits.length,
+    unit: /^\s*recorded limits\b/i, always: true,
   },
   verdicts.handled && {
     name: 'handled', value: verdicts.handled,
@@ -260,7 +277,7 @@ const FACTS = [
 // them this printed "every published figure agrees with the file that measures
 // it (4 facts, 28 surfaces)" and exited 0, having checked less than half of
 // what that sentence claims. The wording did not distinguish the two cases.
-const FACTS_DECLARED = 19;
+const FACTS_DECLARED = 22;
 const GATED_ON_RESULTS = FACTS_DECLARED - FACTS.length;
 
 
