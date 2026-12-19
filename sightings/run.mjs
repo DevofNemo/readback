@@ -9,7 +9,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sightings, builds } from './index.mjs';
+// The set of sightings and pinned builds to run. Normally this file's
+// neighbour; READBACK_SIGHTINGS names another module so a test can put a
+// deliberately broken set in front of this script without editing the one the
+// project ships. Editing that one meant a test rewriting a file in the
+// repository while the rest of the suite was reading it in parallel, which is
+// a flake waiting to be blamed on something else.
+const { sightings, builds } = await import(process.env.READBACK_SIGHTINGS ?? './index.mjs');
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const asJson = process.argv.includes('--json');
