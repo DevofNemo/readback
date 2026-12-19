@@ -10,6 +10,7 @@ A conformance test kit for software that reads the Stellar ledger.
 [Next version candidates](docs/candidates.md) &middot;
 [The eighteen sightings](docs/sightings-catalogue.md) &middot;
 [Reporting what this kit finds](SECURITY.md) &middot;
+[Adding a subject, a shape or a check](CONTRIBUTING.md) &middot;
 [What this does not do](corpus/limits.json)
 
 ## On the ledger
@@ -96,7 +97,7 @@ reader costs a read from disk.
 Regenerating the corpus does need the network, and that is a separate step:
 
 ```
-node generate/capture.mjs      # re-fetch, re-derive and re-verify every fixture
+node generate/capture.mjs      # re-fetch, re-derive, re-verify and report what moved
 ```
 
 ## Does it catch anything anyone has confirmed

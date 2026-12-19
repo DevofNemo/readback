@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Readback
+name: Propose a shape
+description: A question about the ledger the corpus does not ask yet
+labels: ["shape"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A shape earns its place by being a question where a reasonable assumption about
+        the ledger turns out to be false. A variation on a shape already in the corpus
+        makes it longer without making it say more.
+  - type: textarea
+    id: question
+    attributes:
+      label: The question
+      description: Stated so that a wrong answer is identifiable.
+    validations:
+      required: true
+  - type: textarea
+    id: assumption
+    attributes:
+      label: The assumption it breaks
+      description: What a competent reader would expect, and why the ledger does not do that.
+    validations:
+      required: true
+  - type: textarea
+    id: truth
+    attributes:
+      label: Where the answer lives
+      description: The path into the canonical decoder's output that holds it.
+    validations:
+      required: true
+  - type: input
+    id: hash
+    attributes:
+      label: An existing transaction, if you have one
+      description: Not required. A shape can be proposed before it is constructed.

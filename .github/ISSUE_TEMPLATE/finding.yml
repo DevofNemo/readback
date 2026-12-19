@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Readback
+name: Report a defect in a reader
+description: A piece of software reads the ledger and gets an answer wrong
+labels: ["finding"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is a claim about software other people maintain, so it asks for the
+        four things that separate a defect from a shape nobody implemented.
+
+        If it looks exploitable, do not open an issue. `SECURITY.md` says where it goes.
+  - type: input
+    id: subject
+    attributes:
+      label: Which software
+      description: Name and version, as precisely as you can give it.
+      placeholder: js-stellar-sdk 17.5.0
+    validations:
+      required: true
+  - type: input
+    id: hash
+    attributes:
+      label: Transaction hash
+      description: One hash, and the network it is on.
+      placeholder: 3a8f... on testnet
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: As small as you can make it. Paste what you ran and what came back.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: The expected answer, and where it comes from
+      description: >
+        Derived from the canonical decoder, not from another library. Give the path
+        into the decoded output, so a reader can derive it again.
+    validations:
+      required: true
+  - type: textarea
+    id: elsewhere
+    attributes:
+      label: What the software's other surfaces say
+      description: >
+        Which endpoints, fields or calls you tried that could have answered this
+        correctly, and what each returned. If the software gets it right somewhere
+        else, the finding is about which surface was asked.
+    validations:
+      required: true
+  - type: dropdown
+    id: reported
+    attributes:
+      label: Has it been reported upstream
+      options:
+        - Yes, with a link below
+        - Not yet
+        - Not applicable, the software is in this repository
+    validations:
+      required: true
+  - type: input
+    id: upstream
+    attributes:
+      label: Upstream report
+      placeholder: https://github.com/.../issues/...

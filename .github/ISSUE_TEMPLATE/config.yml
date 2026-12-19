@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Readback
+blank_issues_enabled: true
+contact_links:
+  - name: Something that looks exploitable
+    url: https://github.com/DevofNemo/readback/blob/main/SECURITY.md
+    about: Do not open an issue. SECURITY.md says where it goes.
