@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { decodeStdin, decoderVersion } from '../src/canonical.mjs';
 import { transactionXdr, ledgerHeaderXdr, endpoints } from '../src/fetch.mjs';
 import { checks } from '../corpus/checks.mjs';
+import { describeDrift } from './lib/drift.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -34,6 +35,9 @@ await fs.mkdir(FIXTURES, { recursive: true });
 
 const shapes = shapesDoc.shapes.filter((s) => only.length === 0 || only.includes(s.id));
 const captured = [];
+// Fixtures whose bytes came back different, with what differed.
+const drifted = [];
+
 const failed = [];
 
 for (const shape of shapes) {
@@ -111,9 +115,34 @@ for (const shape of shapes) {
       ledger_header: ledger ? { sequence: ledger.sequence, xdr: ledger.raw } : null,
     };
 
-    await fs.writeFile(
-      path.join(FIXTURES, `${shape.id}.json`),
-      `${JSON.stringify(fixture, null, 2)}\n`);
+    // What changed, before overwriting it.
+    //
+    // A closed transaction's bytes do not change, so re-capturing should be a
+    // no-op, and it is not: a handful of fixtures come back with different
+    // meta, and not the same handful each time. What is known about it is
+    // exactly this: the difference is inside the meta, the answer the
+    // canonical decoder derives from those bytes in this same pass is
+    // unchanged, and the corpus digest therefore moves while no graded answer
+    // does. Reading further into the meta here would mean decoding it with a
+    // subject's decoder, which is the one thing a corpus builder must not do.
+    //
+    // It was happening silently. A maintainer who re-captured got a corpus the
+    // ledger record no longer names, and nothing said why. So the difference
+    // is reported, and a difference anywhere outside the meta is reported
+    // loudly, because that one would mean an answer had moved.
+    const written = `${JSON.stringify(fixture, null, 2)}\n`;
+    const at = path.join(FIXTURES, `${shape.id}.json`);
+    const before = await fs.readFile(at, 'utf8').catch(() => null);
+    if (before && before !== written) {
+      const was = JSON.parse(before);
+      const only = describeDrift(was, fixture);
+      // Every capture writes a new timestamp, so that difference is the
+      // expected one and saying so on 54 fixtures would bury the five that
+      // matter.
+      if (only !== 'the capture timestamp') drifted.push({ id: shape.id, only });
+    }
+
+    await fs.writeFile(at, written);
     captured.push(shape.id);
     if (!quiet) console.log(`  ok    ${shape.id.padEnd(3)} ${shape.name}`);
   } catch (e) {
@@ -123,6 +152,28 @@ for (const shape of shapes) {
 }
 
 console.log(`\ncaptured ${captured.length} of ${shapes.length}`);
+
+if (drifted.length) {
+  const inMeta = drifted.filter((d) => d.only === 'the meta bytes');
+  const elsewhere = drifted.filter((d) => d.only !== 'the meta bytes');
+  if (inMeta.length) {
+    console.log(`\n${inMeta.length} fixture${inMeta.length === 1 ? '' : 's'} came back with `
+      + `different meta bytes: ${inMeta.map((d) => d.id).join(', ')}.`);
+    console.log('The answer the canonical decoder derived from those bytes in this same pass is');
+    console.log('unchanged, so nothing this kit grades has moved. The corpus digest has, and');
+    console.log('with it the result hash, so the attestation no longer names this corpus until');
+    console.log('you run `npm run attest` again. Which bytes moved is not read here: that would');
+    console.log('take a decoder, and the corpus does not get its readings from a subject.');
+  }
+  if (elsewhere.length) {
+    console.log(`\n${elsewhere.length} fixture${elsewhere.length === 1 ? '' : 's'} changed `
+      + 'outside the meta:');
+    for (const d of elsewhere) console.log(`  ${d.id}: ${d.only}`);
+    console.log('A closed transaction does not change and an answer does not re-derive');
+    console.log('differently, so this is either a different transaction or a different');
+    console.log('question. Read the diff before committing it.');
+  }
+}
 if (failed.length) {
   console.log(`failed ${failed.length}:`);
   for (const f of failed) console.log(`  ${f.id}: ${f.reason}`);

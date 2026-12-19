@@ -390,6 +390,12 @@ const QUICK = {
   'linter/checks.go': linterFindings,
   'linter/main.go': linterFindings,
   'linter/sarif.go': linterFindings,
+  // Pure, and its own test file is far quicker than the whole suite.
+  'generate/lib/drift.mjs': async () => {
+    const t = await run(process.execPath, ['--test', 'test/drift.test.mjs']);
+    if (t.timedOut) return 'the drift test timed out';
+    return t.code === 0 ? null : 'the drift test failed';
+  },
   'src/report.mjs': pagesDigest,
   'src/shell.mjs': pagesDigest,
   'scripts/build-docs.mjs': pagesDigest,

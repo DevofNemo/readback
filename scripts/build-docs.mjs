@@ -57,6 +57,16 @@ lines.push(`| shapes | ${doc.shapes.length} |`);
 lines.push(`| network | ${sources.network} |`);
 lines.push(`| decoder | ${fixtures[doc.shapes[0].id].derived_by} |`);
 lines.push('');
+lines.push('These bytes are what the network served when the corpus was captured, and that');
+lines.push('is not quite the same as what it serves now. Re-running the capture returns');
+lines.push('different meta for a handful of transactions, and not the same handful each');
+lines.push('time, even though every one of them closed years of ledgers ago. The answer the');
+lines.push('canonical decoder derives from those bytes does not change, which is why the');
+lines.push('corpus is pinned to the stored bytes rather than re-fetched: a re-capture would');
+lines.push('move the corpus digest, and with it the result hash the attestation names,');
+lines.push('without moving a single answer. The capture script reports this when it');
+lines.push('happens rather than writing it in quietly.');
+lines.push('');
 
 const SEVERITY_NOTE = {
   critical: 'a wrong answer here moves money to the wrong place or reports the wrong balance',

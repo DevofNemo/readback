@@ -207,9 +207,10 @@ changes a cell.
 | nine check scripts | 196 | 0 |
 | the remaining scripts and tools | 122 | 0 |
 | the sightings and the attestation | 42 | 0 |
+| `generate/lib/drift.mjs` | 12 | 0 |
 
 Every file in `src/` is in that list. One thousand eight hundred and
-forty-one mutations, none of them unnoticed.
+fifty-three mutations, none of them unnoticed.
 
 For most of this page's history the last two rows read nine and eleven, and the
 twenty were described here as boundary conditions in the two parts that walk
@@ -272,7 +273,12 @@ question nothing was asking before, and the rest by the suite.
 Thirteen files are outside it, and naming them is part of the number meaning
 anything.
 
-Eleven are the corpus builders under `generate/`. They wrote the corpus once.
+Eleven are the corpus builders under `generate/`. Not everything under that
+directory is exempt: `generate/lib/drift.mjs` decides what a re-capture reports
+about a difference, it is a function of two fixtures and nothing else, and it
+is in the table above.
+
+The eleven wrote the corpus once.
 It is frozen into this repository and every published figure is measured
 against the stored bytes, so a mutation in the code that produced them cannot
 change a figure: there is nothing for it to move. Re-running them would write a

@@ -677,7 +677,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-19 08:50:54Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-19 09:17:20Z</div>
     <div class="srow"><i class="dot"></i>f7bd0cd4592c046d&hellip;</div>
   </div>
 </aside>
@@ -687,6 +687,7 @@
 <p>54 transaction shapes in 9 groups. Every one is valid, every one has been constructed on a live network, and every one is a place where a reasonable assumption about the ledger turns out to be false.</p>
 <p>This page is generated from <code>corpus/shapes.json</code> and the captured fixtures. Each entry gives the question a reader is asked, where the canonical answer lives, and the transaction it was captured from.</p>
 <div class="twrap"><table><thead><tr><th>what</th><th>value</th></tr></thead><tbody><tr><td>shapes</td><td>54</td></tr><tr><td>network</td><td>testnet</td></tr><tr><td>decoder</td><td>stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)</td></tr></tbody></table></div>
+<p>These bytes are what the network served when the corpus was captured, and that is not quite the same as what it serves now. Re-running the capture returns different meta for a handful of transactions, and not the same handful each time, even though every one of them closed years of ledgers ago. The answer the canonical decoder derives from those bytes does not change, which is why the corpus is pinned to the stored bytes rather than re-fetched: a re-capture would move the corpus digest, and with it the result hash the attestation names, without moving a single answer. The capture script reports this when it happens rather than writing it in quietly.</p>
 <h2>A. Identity and address</h2>
 <h3>A1. Payment to a muxed account</h3>
 <p><em>CAP-27</em></p>

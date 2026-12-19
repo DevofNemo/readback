@@ -14,6 +14,16 @@ transaction it was captured from.
 | network | testnet |
 | decoder | stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390) |
 
+These bytes are what the network served when the corpus was captured, and that
+is not quite the same as what it serves now. Re-running the capture returns
+different meta for a handful of transactions, and not the same handful each
+time, even though every one of them closed years of ledgers ago. The answer the
+canonical decoder derives from those bytes does not change, which is why the
+corpus is pinned to the stored bytes rather than re-fetched: a re-capture would
+move the corpus digest, and with it the result hash the attestation names,
+without moving a single answer. The capture script reports this when it
+happens rather than writing it in quietly.
+
 ## A. Identity and address
 
 ### A1. Payment to a muxed account
