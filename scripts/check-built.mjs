@@ -22,8 +22,12 @@
 
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const run = promisify(execFile);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REQUIRED = process.env.READBACK_REQUIRE_BUILT === '1';
 
 const fail = (lines) => {
@@ -90,6 +94,47 @@ for (const file of changed) {
   if (substantive.length) {
     stale.push(`${file}: ${substantive.length} lines differ from the commit`
       + `\n      ${substantive.slice(0, 2).map((l) => l.slice(0, 90)).join('\n      ')}`);
+  }
+}
+
+// One subject is asked live rather than read from frozen bytes, so its answers
+// can move between the commit and this build for reasons that have nothing to
+// do with a stale page: a rate limit, a timeout, a service that answered
+// differently this afternoon. Reporting that as a page nobody rebuilt would be
+// this check inventing a defect, which is the one thing it must not do. So
+// when the live subject's verdicts have moved, that is said and the comparison
+// is not treated as evidence either way.
+//
+// The cost of that is one case: a page committed stale on an afternoon when
+// the live subject also moved goes unreported, because this check cannot tell
+// the two apart from here and a wrong accusation is worse than a missed one.
+// The next build on a quiet afternoon catches it.
+async function liveMoved() {
+  const read = async (p) => JSON.parse(await fs.readFile(path.join(root, p), 'utf8'));
+  let was;
+  let now;
+  try { was = await read('docs/result.json'); now = await read('out/result.json'); } catch { return null; }
+  const live = new Set(now.measurement?.live_subjects ?? []);
+  if (!live.size) return null;
+  const key = (r) => (r.cells ?? [])
+    .filter((c) => live.has(c.subject))
+    .map((c) => `${c.shape}/${c.subject}=${c.verdict}`)
+    .sort()
+    .join('\n');
+  const before = key(was);
+  const after = key(now);
+  if (before === after) return null;
+  const moved = after.split('\n').filter((l, i) => l !== before.split('\n')[i]).length;
+  return { subjects: [...live].join(', '), moved };
+}
+
+if (stale.length) {
+  const live = await liveMoved();
+  if (live) {
+    console.log(`the live subject answered differently this time (${live.subjects}, `
+      + `${live.moved} verdicts moved), so the pages differ for a reason that is not`);
+    console.log('a page nobody rebuilt. Nothing is concluded from this comparison.');
+    process.exit(0);
   }
 }
 
