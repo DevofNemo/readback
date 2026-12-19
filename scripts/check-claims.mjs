@@ -183,6 +183,38 @@ const FACTS = [
     definiteOverride: /\bof\s*$/i,
     unit: /^\s*(?:ledger-reachable )?(?:union )?arms\b/i,
   },
+  goldens?.arms?.goldens_names && {
+    // Real: the arm walker was fixed, every arm-derived figure moved, and the
+    // goldens comparison was left reading 213, 172, 156, 57 and 16 on both the
+    // README and the document a judge reads. Five figures, two surfaces, no
+    // check. They are facts now, each pinned to the phrasing that means it.
+    name: 'goldens names', value: goldens.arms.goldens_names,
+    // Pinned to the phrase in front of it rather than the word after it. A
+    // first attempt matched on the following word alone and read "one of the
+    // seven names a repository that could not be reached" as a claim about
+    // this figure, which is the check inventing a defect.
+    definiteOverride: /\bgoldens reach\s*$/i,
+    unit: /^\s*(?:names\b|[,.])/i,
+    // The same phrase carries the other figure: "the goldens reach 66 arm
+    // names nothing here reaches" is the list of what only they reach.
+    skip: /^\s*arm names\b/i,
+  },
+  goldens?.arms?.corpus_names && {
+    name: 'corpus names', value: goldens.arms.corpus_names,
+    unit: /^\s*,? and \d+ are reached by both\b/i, always: true,
+  },
+  goldens?.arms?.both_names && {
+    name: 'names reached by both', value: goldens.arms.both_names,
+    unit: /^\s*are reached by both\b/i, always: true,
+  },
+  goldens?.arms?.only_goldens?.length && {
+    name: 'names only the goldens reach', value: goldens.arms.only_goldens.length,
+    unit: /^\s*arm names\b/i, always: true,
+  },
+  goldens?.arms?.only_corpus?.length && {
+    name: 'names only this corpus reaches', value: goldens.arms.only_corpus.length,
+    unit: /^\s*this corpus reaches\b/i, always: true,
+  },
   tests?.tests && {
     // Real: the submission document said the chain runs 112 tests while the
     // suite was running 163, because that figure was typed once from a
@@ -228,7 +260,7 @@ const FACTS = [
 // them this printed "every published figure agrees with the file that measures
 // it (4 facts, 28 surfaces)" and exited 0, having checked less than half of
 // what that sentence claims. The wording did not distinguish the two cases.
-const FACTS_DECLARED = 14;
+const FACTS_DECLARED = 19;
 const GATED_ON_RESULTS = FACTS_DECLARED - FACTS.length;
 
 
@@ -282,7 +314,12 @@ for (const file of SURFACES) {
     const big = [thousands, hundreds];
     const pattern = new RegExp(
       `(?<![\\w-])(${[...big, ...compound].join('|')}|${WORDS.join('|')}|` +
-      `${Object.keys(TENS).join('|')}|\\d[\\d,]*)(?![\\w-])`,
+      // A digit run may carry thousands separators and may not end on one:
+      // "15,306" is a figure, and the comma after "230," in a sentence belongs
+      // to the sentence. Without the second half of this, a number at the end
+      // of a clause was read as "230," which matches no spelling of 230, and
+      // the check reported a figure as disagreeing with itself.
+      `${Object.keys(TENS).join('|')}|\\d(?:[\\d,]*\\d)?)(?![\\w-])`,
       'gi',
     );
     for (const m of text.matchAll(pattern)) {

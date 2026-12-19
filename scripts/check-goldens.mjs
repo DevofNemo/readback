@@ -267,9 +267,11 @@ const report = {
     // duplication is visible, compared against nothing.
     goldens_records: goldenIds.length,
     corpus_records: compared ? reachedByCorpus.length : null,
-    note: 'Arms are compared by name, because one name can stand for more than '
-      + 'one arm record and the record counts are not comparable between the two '
-      + 'sides. both_names + only_goldens equals goldens_names, and '
+    note: 'Arms are compared by name. Until every arm was given an id of its '
+      + 'own, one name could stand for more than one arm record, the two sides '
+      + 'collapsed differently, and the record counts were not comparable at '
+      + 'all; they now match the name counts on both sides. '
+      + 'both_names + only_goldens equals goldens_names, and '
       + 'both_names + only_corpus equals corpus_names; the script refuses to '
       + 'write this file if either sum is wrong.',
   },

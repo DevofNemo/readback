@@ -176,17 +176,21 @@ implementation.
 All 866 decode cleanly under this kit's canonical decoder, 15,306 LedgerCloseMeta records in
 total, none failing. That is the agreement half of the check, and it is the half that can fail.
 
-The useful half is the comparison, and it is made by arm name. One name can stand for more
-than one arm record, and the two sides do not duplicate alike, so the record counts are not
-comparable: the goldens carry 275 arm records and this corpus 226. Both sides have the same
-files removed first, the ones no transaction corpus reaches: overlay, SCP, internal, exporter,
-contract spec and the meta envelopes. By name the goldens reach 213, this corpus reaches 172,
-and 156 are reached by both, which adds up in both directions.
-57 arm names stellar-core's own tests reach and this corpus does
+The useful half is the comparison, and it is made by arm name. Both sides have the same files
+removed first, the ones no transaction corpus reaches: overlay, SCP, internal, exporter,
+contract spec and the meta envelopes. By name the goldens reach 277, this corpus reaches 230,
+and 211 are reached by both, which adds up in both directions.
+66 arm names stellar-core's own tests reach and this corpus does
 not, which is a list of what a reader could meet that nothing here tests, produced by somebody
-with no interest in making this kit look finished. 16 this corpus reaches and their goldens do
+with no interest in making this kit look finished. 19 this corpus reaches and their goldens do
 not, mostly the composed shapes in group X, so this corpus is not a
 subset of stellar-core's test data.
+
+The record counts match the name counts on both sides, 277 and 230. They did not always:
+until every arm was given an id of its own, arms that differed only by the field they carry
+collapsed onto one name, the two sides collapsed differently, and the record counts could not
+be compared at all. The comparison is still made by name, because a name is what the schema
+calls the thing and what the lists in `corpus/goldens.json` are written in.
 
 The whole list is in `corpus/goldens.json`. It needs no stellar-core binary and no
 `--check-lcm` run: the goldens are in the repository and are read with an ordinary clone.

@@ -109,6 +109,7 @@ const GUARDS = [
       replace: ['<h1>', '<h1>Not what the source says, '] },
     catches: ['node', 'scripts/check-built.mjs'],
     env: { READBACK_REQUIRE_BUILT: '1' },
+    commitFirst: true,
   },
   {
     name: 'claims: a published figure that disagrees with what measures it',
@@ -492,6 +493,23 @@ for (const guard of chosen) {
     ...(goldensAt ? { READBACK_CORE_GOLDENS: goldensAt } : {}),
     ...(guard.env ?? {}),
   };
+
+  // Some checks ask what has changed since the last commit, and a maintainer
+  // part way through a change has plenty changed on purpose, so the check
+  // fails here before any defect is planted and the guard cannot be tested at
+  // all. That is most of the time, which makes the guard useless exactly when
+  // the suite is being run. The copy is a throwaway, so it is given a commit
+  // of its own current state first: the question the guard asks is then about
+  // the defect it plants and nothing else.
+  if (guard.commitFirst) {
+    await run('git', ['add', '-A'], env);
+    await run('git', [
+      '-c', 'user.email=guards@readback.invalid',
+      '-c', 'user.name=readback guards',
+      'commit', '-q', '-m', 'guard suite: the tree as it stood',
+      '--no-verify', '--allow-empty',
+    ], env);
+  }
 
   // Clean first: a check that fails before anything is planted proves nothing
   // about the defect, and would otherwise read as the guard working.
