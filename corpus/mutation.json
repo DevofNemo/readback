@@ -229,7 +229,70 @@
       "unnoticed": 0,
       "of_file": "771c24879fbd8470",
       "measured_at": "2026-12-19T20:40:01Z"
+    },
+    "src/fetch.mjs": {
+      "sites": 10,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "4636e9325600b5f3",
+      "measured_at": "2026-12-19T20:43:52Z"
+    },
+    "src/runid.mjs": {
+      "sites": 0,
+      "sampled": 0,
+      "run": 0,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "f999c9ed0af35e07",
+      "measured_at": "2026-12-19T20:43:52Z"
+    },
+    "src/serve.mjs": {
+      "sites": 56,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "d301a2931b205a41",
+      "measured_at": "2026-12-19T20:43:52Z"
+    },
+    "src/runner.mjs": {
+      "sites": 49,
+      "sampled": 4,
+      "run": 3,
+      "set_aside": 1,
+      "unnoticed": 0,
+      "of_file": "f651ab9f237ec02d",
+      "measured_at": "2026-12-19T20:45:07Z"
+    },
+    "linter/checks.go": {
+      "sites": 178,
+      "sampled": 4,
+      "run": 3,
+      "set_aside": 1,
+      "unnoticed": 0,
+      "of_file": "5213fa9f3d2ead29",
+      "measured_at": "2026-12-19T20:48:17Z"
+    },
+    "linter/main.go": {
+      "sites": 39,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "b9704f56e454d55b",
+      "measured_at": "2026-12-19T20:48:17Z"
+    },
+    "linter/sarif.go": {
+      "sites": 4,
+      "sampled": 4,
+      "run": 3,
+      "set_aside": 1,
+      "unnoticed": 0,
+      "of_file": "c7a47c45e022d29a",
+      "measured_at": "2026-12-19T20:48:17Z"
     }
   },
-  "measured_at": "2026-12-19T20:40:01Z"
+  "measured_at": "2026-12-19T20:48:17Z"
 }
