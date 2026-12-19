@@ -33,9 +33,31 @@ export function hexDigest(value, where = 'digest') {
 }
 
 /** A ledger sequence, before it is put into a request. */
+/**
+ * The text of a value, where the value is plain enough to have one.
+ *
+ * String(value) makes text out of anything: String([7]) is "7", and so is
+ * String({ toString: () => '7' }). Both passed a digits-only pattern and were
+ * read as the number seven. A value arriving from JSON, a URL or a reply is a
+ * string or a number or it is not an identifier at all.
+ */
+function plainText(value) {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return null;
+}
+
 export function ledgerSequence(value, where = 'ledger sequence') {
-  const n = Number(value);
-  if (!Number.isInteger(n) || n <= 0) {
+  // Number() coerces rather than checks, and this used it alone: true became
+  // ledger 1, "1e3" became 1000, and " 7 " became 7. A validator that coerces
+  // cannot refuse anything, which is the only job it has.
+  //
+  // What a ledger sequence may arrive as: a number, or the digits of one, as
+  // JSON carries it. Nothing else.
+  const text = plainText(value);
+  const n = text !== null && /^\d+$/.test(text) ? Number(text) : NaN;
+  const ok = Number.isInteger(n) && n > 0 && Number.isSafeInteger(n);
+  if (!ok) {
     throw new Error(`${where} must be a positive integer, got ${JSON.stringify(String(value)).slice(0, 40)}`);
   }
   return n;
@@ -43,7 +65,8 @@ export function ledgerSequence(value, where = 'ledger sequence') {
 
 /** An identifier that goes into a URL path segment: digits only. */
 export function numericId(value, where = 'id') {
-  if (!/^\d+$/.test(String(value))) {
+  const text = plainText(value);
+  if (text === null || !/^\d+$/.test(text)) {
     throw new Error(`${where} must be digits, got ${JSON.stringify(String(value)).slice(0, 40)}`);
   }
   return String(value);

@@ -77,13 +77,13 @@ npm run run       # every subject over every shape
 npm run report    # run, then write the page
 ```
 
-Running the corpus needs no network and no testnet account. The fixtures are frozen, so testing a reader costs a read from disk.
+Running the corpus needs no testnet account, and no network for five of the six readers. `horizon` is the exception: it asks a live Horizon, which is what makes it the one reader whose answers can change under you. Offline it reports every shape as not measured rather than guessing, so a clone with no network measures `js-sdk` alone and produces a different result hash. The fixtures are frozen, so testing a reader costs a read from disk.
 
 `npm run run` exits 1 when a reader answers wrongly, because it is the test command and a disagreement is what it exists to report. On a fresh clone it exits 1 for a real finding, not a broken install. A fresh clone measures `horizon` and `js-sdk`, which need nothing built; the other four name the one command that builds each.
 
 ## Honesty, as a feature
 
-Everything above is computed and republished by a release chain that runs 179 tests, both decoders, the goldens, the regressions, coverage, the manifest, the layout at three widths, every internal link, and every control on every published page.
+Everything above is computed and republished by a release chain that runs 182 tests, both decoders, the goldens, the regressions, coverage, the manifest, the layout at three widths, every internal link, and every control on every published page.
 
 The page carries what the kit does not do, as data rather than prose: shapes no subject answers, shapes captured only in part, findings not yet reported, and 11 recorded limits. Measurements carry the time they were taken, so they age visibly.
 

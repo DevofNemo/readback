@@ -975,3 +975,31 @@ test('the mutation page says when its figures were measured, and is right', asyn
   assert.deepEqual(loose, [],
     `the page says none went unnoticed and the record counts some:\n  ${loose.join('\n  ')}`);
 });
+
+test('the linter page agrees with its own table about how often it was corrected', async () => {
+  // The page said "corrected six times" in its opening and "after seven
+  // corrections" at the end, which cannot both be true and were not. The
+  // table is the measurement: its first row is the tool as first written and
+  // every row after it is one correction.
+  const page = await fs.readFile(path.join(root, 'linter/MEASURED.md'), 'utf8');
+  const rows = [...page.matchAll(/^\|\s*(First|Second|Third|Fourth|Fifth|Sixth|Seventh|Eighth|Ninth|Tenth)\s*\|\s*(\d+)\s*\|/gm)];
+  assert.ok(rows.length >= 2, `read ${rows.length} rounds out of the linter table`);
+  const corrections = rows.length - 1;
+
+  const timesSaid = page.match(/corrected ([a-z]+) times/);
+  assert.ok(timesSaid, 'the linter page no longer says how often it was corrected');
+  assert.equal(fromWords(timesSaid[1]), corrections,
+    `the page says corrected ${timesSaid[1]} times and the table shows ${corrections}`);
+
+  const afterSaid = page.match(/after ([a-z]+) corrections/);
+  assert.ok(afterSaid, 'the linter page no longer says what the remaining findings are left after');
+  assert.equal(fromWords(afterSaid[1]), corrections,
+    `the page says after ${afterSaid[1]} corrections and the table shows ${corrections}`);
+
+  // And the count of what is left matches the table's last row.
+  const last = Number(rows[rows.length - 1][2]);
+  const leftSaid = page.match(/These ([a-z]+) are what is left/);
+  assert.ok(leftSaid, 'the linter page no longer says how many findings are left');
+  assert.equal(fromWords(leftSaid[1]), last,
+    `the page says ${leftSaid[1]} are left and its table ends at ${last}`);
+});

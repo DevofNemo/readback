@@ -11,6 +11,7 @@ A conformance test kit for software that reads the Stellar ledger.
 [The eighteen sightings](docs/sightings-catalogue.md) &middot;
 [Reporting what this kit finds](SECURITY.md) &middot;
 [Adding a subject, a shape or a check](CONTRIBUTING.md) &middot;
+[The attestation contract](contract/src/lib.rs) &middot;
 [What this does not do](corpus/limits.json)
 
 ## On the ledger
@@ -22,6 +23,7 @@ key, which is the point: a conformance claim nobody can check is a claim nobody 
 | --- | --- |
 | The attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
 | The run it holds | result hash `f7bd0cd4592c046df7300c13a902f70c0a4ebc06e6d845f1e3b82f1e600a66cd`, written at ledger 6306847, 2026-12-18T01:38:10Z |
+| The code at that address | `1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6`, which the source in [`contract/`](contract/src/lib.rs) rebuilds to, byte for byte |
 | A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer that shape D7 is built from |
 | Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the Stellar Asset Contract `trust()` call behind shape G6 |
 
@@ -29,6 +31,9 @@ Every one of the 54 shapes carries the hash of the transaction it was captured f
 [the corpus page](docs/corpus.md), and each of those is a real transaction on testnet rather
 than a constructed example. The contract refuses to overwrite a run id it already holds, so the
 figures on the report page either match what the ledger recorded or the page says they do not.
+That refusal is a single storage check in `contract/`, which `npm run check:contract` builds
+and compares with the code the network serves for that address, so it is something to read
+rather than something to take on trust.
 
 To check the record yourself:
 

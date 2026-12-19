@@ -177,7 +177,7 @@ asserts a union and a discriminant that do not exist in the code it points at.
 ## What the 11 are
 
 Most of what this check used to report was correct code it could not see the guard for.
-These eleven are what is left after seven corrections, at `b6676f8f`:
+These eleven are what is left after six corrections, at `b6676f8f`:
 
 | where | what is read |
 | --- | --- |

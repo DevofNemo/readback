@@ -18,6 +18,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -124,6 +125,20 @@ test('the CLI uses the exit codes the README documents', async () => {
     p.on('exit', (c) => resolve(c));
   });
 
+  /** A run, with what it reported as well as what it exited with. */
+  const ran = (argv) => new Promise((resolve) => {
+    const p = spawn(process.execPath, [cli, ...argv, '--json'], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    let out = '';
+    p.stdout.on('data', (c) => { out += c; });
+    p.on('exit', (c) => {
+      let doc = null;
+      try { doc = JSON.parse(out); } catch { /* not a document */ }
+      resolve({ code: c, doc });
+    });
+  });
+
   assert.equal(await code(['help']), 0, 'help must exit 0');
   assert.equal(await code(['nosuchcommand']), 2, 'an unknown command must exit 2');
 
@@ -134,8 +149,19 @@ test('the CLI uses the exit codes the README documents', async () => {
   // were right. The subjects below are fixed by the corpus: horizon answers D5
   // wrongly and js-sdk answers everything it covers correctly, so one of each
   // case is available without building anything.
-  assert.equal(await code(['run', '--subject', 'horizon']), 1,
-    'a wrong answer must make `run` exit 1');
+  // The rule, not one of its outcomes. This asserted that horizon exits 1,
+  // which holds only while horizon can be reached: offline its shapes come
+  // back as not measured, there is no wrong answer to report, and `run`
+  // exits 0, which is the documented behaviour and was failing this test. A
+  // network outage would have stopped the release chain over something that
+  // has nothing to do with the code.
+  const horizon = await ran(['run', '--subject', 'horizon']);
+  const wrong = (horizon.doc?.cells ?? []).filter((c) => c.verdict === 'wrong').length;
+  assert.ok(horizon.doc, '`run --json` did not produce a document');
+  assert.equal(horizon.code, wrong ? 1 : 0,
+    wrong
+      ? `horizon answered ${wrong} shape(s) wrongly and \`run\` exited ${horizon.code}`
+      : 'horizon answered nothing wrongly, so `run` must exit 0');
   assert.equal(await code(['run', '--subject', 'js-sdk']), 0,
     'a clean run must exit 0');
   assert.equal(await code(['run', '--subject', 'nosuchreader']), 2,
@@ -154,8 +180,21 @@ test('the CLI uses the exit codes the README documents', async () => {
   // `report` exited 1. So it runs it. The corpus guarantees the interesting
   // case: horizon answers D5 wrongly, so a report built over it is a report
   // with a finding in it.
-  assert.equal(await code(['report']), 0,
-    '`report` must exit 0 even with a finding in the matrix; the release chain depends on it');
+  // Into a directory of its own. Without --out this wrote over out/result.json,
+  // which other tests read, so running the suite replaced the published run
+  // with whatever this one measured: offline that is a different result hash,
+  // and a test comparing the attested hash with the latest run then failed
+  // for a reason that was this test's doing.
+  const where = await fs.mkdtemp(path.join(os.tmpdir(), 'readback-report-'));
+  try {
+    assert.equal(await code(['report', '--out', where]), 0,
+      '`report` must exit 0 even with a finding in the matrix; the release chain depends on it');
+    for (const wrote of ['result.json', 'index.html']) {
+      await fs.access(path.join(where, wrote));
+    }
+  } finally {
+    await fs.rm(where, { recursive: true, force: true });
+  }
 });
 
 test('the README promises no release step the chain stopped running', () => {

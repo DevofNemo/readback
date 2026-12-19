@@ -69,3 +69,46 @@ test('the markdown renderer escapes HTML in the source', () => {
   assert.ok(!html.includes('<script>'));
   assert.ok(html.includes('&lt;script&gt;'));
 });
+
+test('a ledger sequence is checked rather than coerced into one', () => {
+  // Number() converts where it should refuse. With it alone, true arrived as
+  // ledger 1, "1e3" as 1000 and " 7 " as 7: a validator that coerces cannot
+  // turn anything away, which is the only thing it is there to do.
+  for (const good of [1, 7, 6251757, '7', '6251757']) {
+    assert.equal(ledgerSequence(good), Number(good), `${JSON.stringify(good)} should be a ledger`);
+  }
+
+  for (const bad of [
+    true, false,          // a boolean is not a sequence, and Number made it one
+    ' 7 ', '1e3', '0x10', '7abc', '+7', '7.0',
+    0, -1, 1.5, '', null, undefined, NaN, Infinity, -Infinity,
+    [], {}, [7],          // Number([7]) is 7, which is the same coercion again
+    2 ** 53,              // past the point where integers stay exact
+    '9007199254740993',
+  ]) {
+    assert.throws(() => ledgerSequence(bad), /positive integer/,
+      `${JSON.stringify(bad) ?? String(bad)} was accepted as a ledger sequence`);
+  }
+
+  // The message carries what arrived, or whoever is reading the failure has
+  // to guess what they passed.
+  assert.throws(() => ledgerSequence('nope', 'startLedger'), /startLedger .*nope/);
+});
+
+test('an identifier has to arrive as text or a number, not as something shaped like one', () => {
+  // String() makes text out of anything, so a digits-only pattern applied to
+  // String(value) read [7] and { toString: () => '7' } as the number seven.
+  // Nothing in this kit ever passes those on purpose, which is the point: a
+  // validator that accepts them is not checking what it claims to check.
+  for (const bad of [[7], ['7'], [[7]], { toString: () => '7' }, new String('7')]) {
+    assert.throws(() => numericId(bad), /digits/,
+      `${Object.prototype.toString.call(bad)} was accepted as an id`);
+    assert.throws(() => ledgerSequence(bad), /positive integer/,
+      `${Object.prototype.toString.call(bad)} was accepted as a ledger sequence`);
+  }
+
+  // And the two that do arrive still work.
+  assert.equal(numericId('1234567890123456789'), '1234567890123456789',
+    'a uint64 id must come back as text, or it loses digits as a number');
+  assert.equal(numericId(7), '7');
+});
