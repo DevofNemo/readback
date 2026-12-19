@@ -686,7 +686,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-19 13:07:42Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-19 13:52:36Z</div>
     <div class="srow"><i class="dot"></i>f7bd0cd4592c046d&hellip;</div>
   </div>
 </aside>
@@ -758,6 +758,13 @@ node scripts/baseline.mjs check --subject my-indexer     # run again, compare</c
 <p>Everything above measures what your reader answers when asked. The deeper question is what your pipeline wrote while ingesting, and nobody can answer that from outside.</p>
 <p>So the corpus can be served to it instead:</p>
 <pre><code>npm run serve            # http://127.0.0.1:8899</code></pre>
+<p>It answers these, and the root lists them too:</p>
+<pre><code>/                        what it is, and what it serves
+/transactions            every transaction, in ledger order, paged
+/transactions/{hash}     one transaction, as Horizon serves it
+/ledgers/{sequence}      the transactions that closed in one ledger
+/shapes                  all 54 shapes, with the transaction behind each
+/shapes/{id}             one shape, with every transaction that belongs to it</code></pre>
 <p>That is the fifty-four shapes over HTTP, in the shape Horizon serves a transaction, in ledger order, with no network and no accounts. Point your ingestion pipeline at it, let it run, then look at what your tables hold and compare it with what the ledger recorded, which is on the <a href="corpus.html">corpus page</a> beside every shape.</p>
 <p>It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core rather than from the REST API cannot use it. And it does not look at your database; that comparison is still yours to make.</p>
 <h2>What this does not measure</h2>

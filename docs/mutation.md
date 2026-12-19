@@ -201,7 +201,7 @@ changes a cell.
 | `src/verdict.mjs` | 58 | 0 |
 | the three page builders | 50 | 0 |
 | `src/arms.mjs` | 50 | 0 |
-| `fetch`, `runid`, `serve` | 42 | 0 |
+| `fetch`, `runid`, `serve` | 51 | 0 |
 | `src/runner.mjs` | 44 | 0 |
 | the Go linter | 189 | 0 |
 | nine check scripts | 196 | 0 |
@@ -210,7 +210,7 @@ changes a cell.
 | `generate/lib/drift.mjs` | 12 | 0 |
 
 Every file in `src/` is in that list. One thousand eight hundred and
-fifty-three mutations, none of them unnoticed.
+sixty-two mutations, none of them unnoticed.
 
 For most of this page's history the last two rows read nine and eleven, and the
 twenty were described here as boundary conditions in the two parts that walk

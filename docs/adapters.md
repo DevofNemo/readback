@@ -174,6 +174,17 @@ So the corpus can be served to it instead:
 npm run serve            # http://127.0.0.1:8899
 ```
 
+It answers these, and the root lists them too:
+
+```
+/                        what it is, and what it serves
+/transactions            every transaction, in ledger order, paged
+/transactions/{hash}     one transaction, as Horizon serves it
+/ledgers/{sequence}      the transactions that closed in one ledger
+/shapes                  all 54 shapes, with the transaction behind each
+/shapes/{id}             one shape, with every transaction that belongs to it
+```
+
 That is the fifty-four shapes over HTTP, in the shape Horizon serves a transaction, in ledger
 order, with no network and no accounts. Point your ingestion pipeline at it, let it run, then
 look at what your tables hold and compare it with what the ledger recorded, which is on the

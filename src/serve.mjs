@@ -150,18 +150,34 @@ function route(req, res) {
       transactions: transactions.length,
       shapes: new Set(transactions.map((t) => t.shape)).size,
       ledgers: [transactions[0].ledger, transactions.at(-1).ledger],
-      serves: ['/transactions', '/transactions/{hash}', '/ledgers/{sequence}', '/shapes'],
+      serves: ['/transactions', '/transactions/{hash}', '/ledgers/{sequence}', '/shapes', '/shapes/{id}'],
       does_not_serve: ['accounts', 'operations', 'effects', 'streaming', 'anything not in the corpus'],
     });
   }
 
-  if (parts[0] === 'shapes') {
+  const asShape = (t) => ({
+    shape: t.shape, name: t.shape_name, hash: t.hash, ledger: t.ledger,
+  });
+
+  // The whole list. Every other route here checks how many path segments it
+  // was given and this one did not, so /shapes/A1 answered with all 54 and a
+  // 200: a client asking about one shape was handed a confident answer to a
+  // different question, which is the failure this kit exists to measure in
+  // other people's software.
+  if (parts[0] === 'shapes' && parts.length === 1) {
+    return json(res, 200, { _embedded: { records: transactions.map(asShape) } });
+  }
+
+  // One shape, by id. A shape can carry more than one transaction, so this
+  // answers with every transaction that belongs to it rather than the first.
+  if (parts[0] === 'shapes' && parts.length === 2) {
+    const id = parts[1].toUpperCase();
+    const mine = transactions.filter((t) => String(t.shape).toUpperCase() === id);
+    if (!mine.length) return notFound(res, `shape ${parts[1]}`);
     return json(res, 200, {
-      _embedded: {
-        records: transactions.map((t) => ({
-          shape: t.shape, name: t.shape_name, hash: t.hash, ledger: t.ledger,
-        })),
-      },
+      shape: mine[0].shape,
+      name: mine[0].shape_name,
+      _embedded: { records: mine.map(asShape) },
     });
   }
 

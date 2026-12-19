@@ -126,3 +126,79 @@ test('it does not pretend to be Horizon', async () => {
     assert.equal(accounts.status, 404);
   });
 });
+
+// Every route here checks how many path segments it was handed, and /shapes
+// did not. So /shapes/A1 answered with all 54 of them and a 200: a client
+// asking about one shape got a confident, complete, well-formed answer to a
+// different question, which is the exact failure this kit was built to measure
+// in other people's software.
+test('one shape is one shape, and an unknown one is a 404', async () => {
+  await withServer(async () => {
+    const all = await fetch(`${base}/shapes`);
+    assert.equal(all.status, 200);
+    const list = await all.json();
+    assert.ok(list._embedded.records.length > 50,
+      `expected the whole corpus, got ${list._embedded.records.length}`);
+
+    const one = await fetch(`${base}/shapes/A1`);
+    assert.equal(one.status, 200);
+    const body = await one.json();
+    assert.equal(body.shape, 'A1');
+    assert.ok(body.name, 'a shape served on its own carries its name');
+    assert.ok(body._embedded.records.length >= 1);
+    assert.ok(body._embedded.records.every((r) => r.shape === 'A1'),
+      'a shape served on its own carries only its own transactions');
+    assert.ok(body._embedded.records.length < list._embedded.records.length,
+      'asking for one shape returned the whole corpus');
+
+    // A shape id is written in upper case everywhere this corpus is published,
+    // and a client that lower-cases its path should not be told the shape does
+    // not exist.
+    const lower = await fetch(`${base}/shapes/a1`);
+    assert.equal(lower.status, 200);
+    assert.equal((await lower.json()).shape, 'A1');
+
+    for (const bad of ['/shapes/ZZ', '/shapes/A1/x', '/shapes/']) {
+      const res = await fetch(`${base}${bad}`);
+      assert.ok(res.status === 404 || (bad === '/shapes/' && res.status === 200),
+        `${bad} answered ${res.status}`);
+    }
+  });
+});
+
+test('the root advertises every route it actually serves', async () => {
+  // The root lists what the server answers, and that list is what a pipeline
+  // author reads before writing any code against it. A route missing from it
+  // is a route nobody finds.
+  await withServer(async () => {
+    const root = await (await fetch(`${base}/`)).json();
+    assert.ok(Array.isArray(root.serves), 'the root no longer lists what it serves');
+    for (const route of ['/shapes', '/shapes/{id}', '/transactions', '/transactions/{hash}',
+      '/ledgers/{sequence}']) {
+      assert.ok(root.serves.includes(route), `the root does not advertise ${route}`);
+    }
+    for (const route of root.serves) {
+      const probe = route.replace('{hash}', '0'.repeat(64)).replace('{sequence}', '1')
+        .replace('{id}', 'A1');
+      const res = await fetch(`${base}${probe}`);
+      assert.notEqual(res.status, 400, `${route} is advertised and answers 400`);
+      assert.ok(res.status === 200 || res.status === 404,
+        `${route} is advertised and answers ${res.status}`);
+    }
+  });
+});
+
+test('the page that tells a pipeline author about the server lists its routes', async () => {
+  // The routes are published in two places: the root, which a client sees, and
+  // the adapters page, which a person reads before writing any client at all.
+  // A route added to one and not the other leaves one of those two readers
+  // with a wrong picture, and neither of them has any way to tell.
+  const page = await fs.readFile(path.join(root, 'docs/adapters.md'), 'utf8');
+  await withServer(async () => {
+    const serves = (await (await fetch(`${base}/`)).json()).serves ?? [];
+    assert.ok(serves.length, 'the root no longer lists what it serves');
+    const missing = serves.filter((r) => !page.includes(r));
+    assert.deepEqual(missing, [],
+      `the server answers these and the adapters page does not mention them:\n  ${missing.join('\n  ')}`);
+  });
+});
