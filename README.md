@@ -162,7 +162,7 @@ established. It is not a defect, and every finding carries what it would take to
 Two of the checks are structural and one rests on naming, which each finding says of
 itself.
 
-It was corrected six times by being pointed at a real indexer: 136 findings on the first
+It was corrected seven times, in six rounds, by being pointed at a real indexer: 136 findings on the first
 run against stellar/wallet-backend, 11 on the seventh. The tool turned out not to know that a
 discriminant is not always called `Type`, that a package constructor is not a union read,
 that a guard written on an ancestor counts, and that the one finding which looked like a

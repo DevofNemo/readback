@@ -3,7 +3,7 @@
 A linter is worth exactly its false-positive rate. One that reports a hundred things
 teaches its operator to ignore all of them, and a check nobody reads finds nothing. So
 this was not written and shipped. It was written, pointed at a real indexer, and then
-corrected six times because the real indexer showed it was wrong.
+corrected seven times, in six rounds, because the real indexer showed it was wrong.
 
 Everything below is reproducible:
 
@@ -31,7 +31,7 @@ number nobody can reach twice is not a measurement.
 | Sixth | 10 | a guard clause establishes it as firmly as a switch case, and the arm match has to ignore case |
 | Seventh | 11 | three rules stopped going silent: the pointer half, which had never run; recursion, which any comparison turned off; and participants, which a parameter's type name suppressed |
 
-219 Go files scanned at `b6676f8f`, none unparseable.
+219 Go files scanned at `b6676f8f`, none unparseable. Seven corrections over six rows: the second and third were made in the same round, which is why the prose numbers one more than the table has rows after the first.
 
 **The first correction.** Stellar's XDR does not spell its discriminant one way. Most
 unions carry `Type`, the versioned transaction metas carry `V`. The check knew only
@@ -177,7 +177,7 @@ asserts a union and a discriminant that do not exist in the code it points at.
 ## What the 11 are
 
 Most of what this check used to report was correct code it could not see the guard for.
-These eleven are what is left after six corrections, at `b6676f8f`:
+These eleven are what is left after seven corrections, at `b6676f8f`:
 
 | where | what is read |
 | --- | --- |

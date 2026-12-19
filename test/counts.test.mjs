@@ -1040,17 +1040,35 @@ test('the linter page agrees with its own table about how often it was corrected
   const page = await fs.readFile(path.join(root, 'linter/MEASURED.md'), 'utf8');
   const rows = [...page.matchAll(/^\|\s*(First|Second|Third|Fourth|Fifth|Sixth|Seventh|Eighth|Ninth|Tenth)\s*\|\s*(\d+)\s*\|/gm)];
   assert.ok(rows.length >= 2, `read ${rows.length} rounds out of the linter table`);
-  const corrections = rows.length - 1;
+  const rounds = rows.length - 1;
+
+  // Rounds and corrections are not the same number here, and reading one off
+  // the other is how this sentence came to contradict a heading four screens
+  // above it: the second and third corrections were made in the same round,
+  // so the prose numbers seven where the table has six rows after the first.
+  // Each count is held to its own source, and the document states the pair.
+  const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh',
+    'eighth', 'ninth', 'tenth'];
+  const corrections = new Set([...page.matchAll(/The (\w+) correction/g)]
+    .map((m) => m[1].toLowerCase())
+    .filter((w) => ORDINALS.includes(w))).size;
+  assert.ok(corrections >= rounds,
+    `${corrections} corrections are described and the table shows ${rounds} rounds after the first`);
 
   const timesSaid = page.match(/corrected ([a-z]+) times/);
   assert.ok(timesSaid, 'the linter page no longer says how often it was corrected');
   assert.equal(fromWords(timesSaid[1]), corrections,
-    `the page says corrected ${timesSaid[1]} times and the table shows ${corrections}`);
+    `the page says corrected ${timesSaid[1]} times and describes ${corrections}`);
+
+  const roundsSaid = page.match(/in ([a-z]+) rounds/);
+  assert.ok(roundsSaid, 'the linter page no longer says how many rounds the corrections took');
+  assert.equal(fromWords(roundsSaid[1]), rounds,
+    `the page says ${roundsSaid[1]} rounds and the table shows ${rounds}`);
 
   const afterSaid = page.match(/after ([a-z]+) corrections/);
   assert.ok(afterSaid, 'the linter page no longer says what the remaining findings are left after');
   assert.equal(fromWords(afterSaid[1]), corrections,
-    `the page says after ${afterSaid[1]} corrections and the table shows ${corrections}`);
+    `the page says after ${afterSaid[1]} corrections and describes ${corrections}`);
 
   // And the count of what is left matches the table's last row.
   const last = Number(rows[rows.length - 1][2]);
@@ -1121,4 +1139,42 @@ test('the README describes every verdict the kit can reach, and the groups it ha
   }
   assert.equal(rows.reduce((a, r) => a + Number(r[3]), 0), corpus.shapes.length,
     'the group table does not add up to the corpus');
+});
+
+test('the linter page counts its corrections the way it numbers them', () => {
+  // The document numbers its corrections first through seventh in prose and
+  // lists seven runs in a table whose first row is the check as first written,
+  // so six of the corrections produced a run of their own and two shared one.
+  // Counting the table's rows instead of the prose's sections gave six, which
+  // is how this sentence came to disagree with the heading four screens above
+  // it that calls the last one the seventh.
+  return (async () => {
+    const measured = await fs.readFile(path.join(root, 'linter/MEASURED.md'), 'utf8');
+
+    const named = [...measured.matchAll(/The (\w+) correction/g)].map((m) => m[1]);
+    const words = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh',
+      'eighth', 'ninth', 'tenth'];
+    const cardinals = ['one', 'two', 'three', 'four', 'five', 'six', 'seven',
+      'eight', 'nine', 'ten'];
+    const numbered = named.filter((w) => words.includes(w.toLowerCase()));
+    assert.ok(numbered.length >= 5, `found ${numbered.length} numbered corrections`);
+
+    // They run in order with none missing, which is the fault the document
+    // records fixing once already: the prose ran first, second, third, fifth.
+    const seen = [...new Set(numbered.map((w) => words.indexOf(w.toLowerCase())))].sort((a, b) => a - b);
+    assert.deepEqual(seen, seen.map((_, i) => i),
+      `the corrections are numbered ${numbered.join(', ')}, which skips one`);
+
+    const corrections = seen.length;
+    const spelled = cardinals[corrections - 1];
+    assert.ok(measured.includes(`after ${spelled} corrections`),
+      `the document numbers ${corrections} corrections and says "after ${
+        measured.match(/after (\w+) corrections/)?.[1]} corrections"`);
+
+    // And the page built from it carries the same sentence, because it is a
+    // copy and a stale copy is how the two came to disagree before.
+    const page = await fs.readFile(path.join(root, 'docs/linter.md'), 'utf8');
+    assert.ok(page.includes(`after ${spelled} corrections`),
+      'the published linter page and linter/MEASURED.md disagree on the count');
+  })();
 });
