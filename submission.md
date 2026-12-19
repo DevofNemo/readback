@@ -36,7 +36,7 @@ Withdrawing four of five findings is the result, not an embarrassment hidden beh
 
 **A static linter.** A Go source checker for the pattern behind most of these defects: reading a union arm without testing its discriminant. It follows call sites and guard clauses, because most of what it first reported was correct code whose guard it could not see. 136 findings on its first run, then 130, 29, 27, 18, 10, and 11 across wallet-backend's 219 Go files at the revision this project pins. Every correction is documented with what it got wrong, including the seventh, where three of the rules turned out to be going silent on the cases they were written for.
 
-**Coverage against the schema.** 226 of 493 ledger-reachable union arms, 70 of 87 unions, computed from the schema rather than asserted.
+**Coverage against the schema.** 230 of 493 ledger-reachable union arms, 101 of 115 unions, computed from the schema rather than asserted.
 
 **A hardening guide.** Per protocol change, what the corpus covers and what it misses, generated from the manifest so the prose cannot drift from the measurement.
 
@@ -80,7 +80,7 @@ Running the corpus needs no network and no testnet account. The fixtures are fro
 
 ## Honesty, as a feature
 
-Everything above is computed and republished by a release chain that runs 112 tests, both decoders, the goldens, the regressions, coverage, the manifest, the layout at three widths, every internal link, and every control on every published page.
+Everything above is computed and republished by a release chain that runs 163 tests, both decoders, the goldens, the regressions, coverage, the manifest, the layout at three widths, every internal link, and every control on every published page.
 
 The page carries what the kit does not do, as data rather than prose: shapes no subject answers, shapes captured only in part, findings not yet reported, and 11 recorded limits. Measurements carry the time they were taken, so they age visibly.
 

@@ -104,6 +104,7 @@ for (const c of cells) verdicts[c.verdict] = (verdicts[c.verdict] ?? 0) + 1;
 const goldens = await readJSON('corpus/goldens.json');
 const roundtrip = await readJSON('corpus/roundtrip.json');
 const coverage = (await readJSON('out/coverage.json'))?.union_arms;
+const tests = await readJSON('out/tests.json');
 const measured = await readJSON('linter/measured.json');
 const findings = (await readJSON('corpus/findings.json'))?.assigned ?? {};
 const findingStates = {};
@@ -182,6 +183,32 @@ const FACTS = [
     definiteOverride: /\bof\s*$/i,
     unit: /^\s*(?:ledger-reachable )?(?:union )?arms\b/i,
   },
+  tests?.tests && {
+    // Real: the submission document said the chain runs 112 tests while the
+    // suite was running 163, because that figure was typed once from a
+    // terminal and never read again. The suite records its own count now.
+    name: 'tests', value: tests.tests,
+    unit: /^\s*tests\b/i,
+    scope: /^\s*tests(?:,| that| and)/i,
+  },
+  coverage?.ledger_reached && {
+    // Real: the submission document said 226 of 493 arms and 70 of 87 unions
+    // long after the arm walker was fixed and the figures became 230 of 493
+    // and 101 of 115. The denominator was checked, because it is written
+    // after the word of, and the number in front of it was not, so the
+    // document a judge reads carried two stale figures and every check passed.
+    name: 'reached arms', value: coverage.ledger_reached,
+    unit: /^\s*of \d+ ledger-reachable union arms\b/i, always: true,
+  },
+  coverage?.unions_touched && {
+    name: 'unions reached', value: coverage.unions_touched,
+    unit: /^\s*of \d+ unions\b/i, always: true,
+  },
+  coverage?.unions_declared && {
+    name: 'declared unions', value: coverage.unions_declared,
+    definiteOverride: /\bof\s*$/i,
+    unit: /^\s*unions\b/i,
+  },
   coverage?.declared && {
     // The wider arm set, which the ledger-reachable figure above is a part of.
     // Both are written as a number and the word arms, so this one is pinned to
@@ -201,7 +228,7 @@ const FACTS = [
 // them this printed "every published figure agrees with the file that measures
 // it (4 facts, 28 surfaces)" and exited 0, having checked less than half of
 // what that sentence claims. The wording did not distinguish the two cases.
-const FACTS_DECLARED = 10;
+const FACTS_DECLARED = 14;
 const GATED_ON_RESULTS = FACTS_DECLARED - FACTS.length;
 
 

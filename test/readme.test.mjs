@@ -88,7 +88,11 @@ test('the release chain runs the tests and the corpus check', async () => {
   // Named explicitly because these are the two that were missing, and because
   // a release that publishes pages without having run the tests is not a
   // release, whatever else the chain does.
-  assert.match(chain, /--test/, 'the release chain does not run the kit\'s own tests');
+  // Either spelling: the suite is now started through a wrapper that records
+  // how many tests it ran, so the chain no longer says --test in so many
+  // words. What has to stay true is that it runs them.
+  assert.match(chain, /--test|run-tests\.mjs/,
+    'the release chain does not run the kit\'s own tests');
   assert.match(chain, /check-corpus\.mjs/, 'the release chain does not check the corpus');
 });
 

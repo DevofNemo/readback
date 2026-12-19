@@ -485,7 +485,7 @@ consecutive runs. A verdict that changes shows up as a changed hash.
 
 ```
 node scripts/check-syntax.mjs      every JavaScript file parses
-npm test                           the kit's own tests
+npm test                           the kit's own tests, through scripts/run-tests.mjs
 npm run test:lint                  the Go linter's own tests
 node scripts/check-corpus.mjs      the corpus is complete and self-consistent
 node scripts/check-truth.mjs       every stored answer re-derives from its own stored bytes

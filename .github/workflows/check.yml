@@ -293,6 +293,15 @@ jobs:
           node sightings/run.mjs
           node src/cli.mjs report
           node scripts/build-docs.mjs
+      # The claim check reads the suite's own record of how many tests it ran,
+      # and this job did not have one, so with --require it reported a figure
+      # it could not check rather than a figure that disagreed. The suite runs
+      # here too, against the readers this job builds.
+      - name: Tests, for the count the claim check reads
+        env:
+          READBACK_REQUIRE_BUILD: '1'
+        run: npm test
+
       - name: Every published figure agrees with what measures it
         run: |
           set -o pipefail
