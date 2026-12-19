@@ -50,11 +50,49 @@ function spell(n) {
   return unit === 0 ? [tenWord] : [`${tenWord}-${WORDS[unit]}`, `${tenWord} ${WORDS[unit]}`];
 }
 
+/**
+ * The hundreds forms of a figure: "five hundred", "two hundred and twenty-five".
+ *
+ * Without these the pattern read "five hundred arms" as the word five, found
+ * "hundred arms" after it where it wanted "arms", and passed over the figure
+ * without a word. A form this check cannot read is worse than a figure it has
+ * no fact for, because the second is listed under --verbose and the first
+ * looks like agreement.
+ */
+function spellHundreds(n) {
+  if (n < 100 || n > 9999) return [];
+  const out = [];
+  const hundreds = Math.floor((n % 1000) / 100);
+  const rest = n % 100;
+  if (n < 1000 && hundreds) {
+    const head = `${WORDS[hundreds]} hundred`;
+    if (rest === 0) out.push(head);
+    else for (const tail of spell(rest)) out.push(`${head} and ${tail}`, `${head} ${tail}`);
+  }
+  if (n >= 1000) {
+    const thousands = Math.floor(n / 1000);
+    if (thousands < WORDS.length) {
+      const head = `${WORDS[thousands]} thousand`;
+      const mid = hundreds ? `${head} ${WORDS[hundreds]} hundred` : head;
+      if (rest === 0) out.push(mid);
+      else for (const tail of spell(rest)) out.push(`${mid} and ${tail}`, `${mid} ${tail}`);
+    }
+  }
+  return out;
+}
+
 const forms = (n) => [
   String(n),
   n >= 1000 ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : null,
   ...spell(n),
+  ...spellHundreds(n),
 ].filter(Boolean);
+
+// A figure the text itself calls approximate. "roughly five hundred arms"
+// states an order of magnitude on purpose, and reading it as a claim about the
+// exact figure would make the check report a defect where the page is being
+// careful. Comparing it to the measurement is the error, not the sentence.
+const HEDGED = /\b(?:roughly|about|around|approximately|some|nearly|almost|over|under|more than|fewer than|at least|at most|upwards of|close to)\s*$/i;
 
 // ---- the facts, each from the file that measures it -------------------------
 
@@ -144,6 +182,17 @@ const FACTS = [
     definiteOverride: /\bof\s*$/i,
     unit: /^\s*(?:ledger-reachable )?(?:union )?arms\b/i,
   },
+  coverage?.declared && {
+    // The wider arm set, which the ledger-reachable figure above is a part of.
+    // Both are written as a number and the word arms, so this one is pinned to
+    // the only phrasing that means the whole schema. The pages also record
+    // what this figure used to be, in quoted notes, and a looser unit would
+    // have read those as the current claim and reported a defect that is not
+    // one.
+    name: 'schema arms', value: coverage.declared,
+    scope: /^\s*arms across \w+ files\b/i,
+    unit: /^\s*arms\b/i,
+  },
 ].filter(Boolean);
 
 // How many facts exist, and how many could be read. Five of the nine are gated
@@ -152,7 +201,7 @@ const FACTS = [
 // them this printed "every published figure agrees with the file that measures
 // it (4 facts, 28 surfaces)" and exited 0, having checked less than half of
 // what that sentence claims. The wording did not distinguish the two cases.
-const FACTS_DECLARED = 9;
+const FACTS_DECLARED = 10;
 const GATED_ON_RESULTS = FACTS_DECLARED - FACTS.length;
 
 
@@ -192,8 +241,20 @@ for (const file of SURFACES) {
     // the check inventing a defect.
     const compound = Object.keys(TENS)
       .flatMap((t) => WORDS.slice(1, 10).map((u) => `${t}[- ]${u}`));
+    // Any hundreds or thousands form, not only the correct ones. Built from
+    // the fact values it would recognise a wrong figure nowhere, which is the
+    // failure this is here to stop: "five hundred arms" would be read as the
+    // word five, fail the unit test on "hundred arms", and pass as agreement.
+    // Longest first, so "one thousand eight hundred and fifty-three" is read
+    // whole rather than as "one".
+    const unit = WORDS.slice(1, 10).join('|');
+    const small = `(?:${compound.join('|')}|${WORDS.join('|')}|${Object.keys(TENS).join('|')})`;
+    const hundreds = `(?:${unit})[- ]hundred(?:[- ]and)?(?:[- ]${small})?`;
+    const thousands = `(?:${unit})[- ]thousand`
+      + `(?:(?:[- ](?:${unit})[- ]hundred)?(?:[- ]and)?(?:[- ]${small})?)?`;
+    const big = [thousands, hundreds];
     const pattern = new RegExp(
-      `(?<![\\w-])(${compound.join('|')}|${WORDS.join('|')}|` +
+      `(?<![\\w-])(${[...big, ...compound].join('|')}|${WORDS.join('|')}|` +
       `${Object.keys(TENS).join('|')}|\\d[\\d,]*)(?![\\w-])`,
       'gi',
     );
@@ -202,6 +263,7 @@ for (const file of SURFACES) {
       const before = text.slice(Math.max(0, m.index - 40), m.index);
       if (!fact.unit.test(after)) continue;
       // The claim has to be about the whole set, not about a part of it.
+      if (HEDGED.test(before)) continue;
       const definite = (fact.definiteOverride ?? DEFINITE).test(before);
       const scoped = fact.scope?.test(after) ?? false;
       if (fact.skip?.test(after)) continue;

@@ -820,3 +820,76 @@ test('every source file says what it is and under what terms', async () => {
   }
   assert.deepEqual(missing, [], `source files without a licence header:\n  ${missing.join('\n  ')}`);
 });
+
+// A total spelled out in prose under a table of the numbers it adds up.
+//
+// The mutation page states its total in words, which reads better than a digit
+// and drifts just as quietly: the table gained a row and the sentence under it
+// kept the old figure, and nothing anywhere disagreed, because the figure that
+// measures it is the table on the same page. Spelling it out is also what
+// hides it from the claim check, which reads digits.
+const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
+  'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen',
+  'eighteen', 'nineteen'];
+const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+
+/** The number a written-out English figure up to 9,999 names. */
+function fromWords(text) {
+  let total = 0;
+  let part = 0;
+  for (const word of text.toLowerCase().replace(/-/g, ' ').split(/[\s,]+/)) {
+    if (word === 'and' || word === '') continue;
+    const one = ONES.indexOf(word);
+    if (one >= 0) { part += one; continue; }
+    if (word in TENS) { part += TENS[word]; continue; }
+    if (word === 'hundred') { part *= 100; continue; }
+    if (word === 'thousand') { total += part * 1000; part = 0; continue; }
+    throw new Error(`not a number word: ${word}`);
+  }
+  return total + part;
+}
+
+test('the mutation total in words is the table it sits under', async () => {
+  const page = await fs.readFile(path.join(root, 'docs/mutation.md'), 'utf8');
+  const lines = page.split('\n');
+
+  // The figure is prose, so it wraps: the sentence starts mid-line and the
+  // number itself can carry a line break inside it. Anchor on the phrase after
+  // it and read the words backwards from there.
+  const stated = page.match(/([A-Z][a-z]+(?:[\s-]+[a-z]+)*)\s+mutations, none of them unnoticed\./);
+  assert.ok(stated, 'the mutation page no longer states a total in this shape');
+  const claimed = fromWords(stated[1]);
+
+  // The table the sentence sits under, read upwards from it.
+  const at = lines.findIndex((l) => l.includes('mutations, none of them unnoticed'));
+  let i = at - 1;
+  while (i >= 0 && !lines[i].startsWith('|')) i -= 1;
+  let sum = 0;
+  let unnoticed = 0;
+  let rows = 0;
+  for (; i >= 0 && lines[i].startsWith('|'); i -= 1) {
+    const cells = lines[i].split('|').map((c) => c.trim());
+    if (!/^\d+$/.test(cells[2])) continue;
+    sum += Number(cells[2]);
+    unnoticed += Number(cells[3]);
+    rows += 1;
+  }
+
+  assert.ok(rows > 10, `expected the per-group table above the total, found ${rows} rows`);
+  assert.equal(claimed, sum,
+    `the page says ${stated[1]} (${claimed}) and its table adds up to ${sum}`);
+  assert.equal(unnoticed, 0,
+    `the sentence says none went unnoticed and the table counts ${unnoticed}`);
+});
+
+test('the words-to-number reading is right where it has to be', () => {
+  // The assertion above is only as good as this, and a parser that read every
+  // figure as zero would have agreed with an empty table.
+  assert.equal(fromWords('One thousand eight hundred and fifty-three'), 1853);
+  assert.equal(fromWords('one thousand eight hundred and forty-one'), 1841);
+  assert.equal(fromWords('Two hundred and twenty-five'), 225);
+  assert.equal(fromWords('nineteen'), 19);
+  assert.equal(fromWords('Twenty'), 20);
+  assert.equal(fromWords('one thousand'), 1000);
+  assert.throws(() => fromWords('one million'), /not a number word/);
+});
