@@ -930,6 +930,12 @@ test('the mutation page is a rendering of what the instrument measured', () => {
           assert.ok(html.includes(rel),
             `the page does not name ${rel} as the file that changed under its figure`);
         }
+      } else if (taken.some((f) => f.sampled !== undefined)) {
+        // A sampled row prints what was run and what there was, because a
+        // sample is a measurement only while the page says it was one.
+        const of = taken.reduce((a, f) => a + f.sites, 0);
+        assert.ok(html.includes(`${ran} sampled, of ${of}`),
+          `${group.label} was sampled and the page does not say so`);
       } else {
         assert.ok(html.includes(`<td>${ran}</td>`),
           `the page does not show ${ran} for ${group.label}`);

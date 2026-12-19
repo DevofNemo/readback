@@ -40,7 +40,70 @@
       "unnoticed": 0,
       "measured_at": "2026-12-19T18:52:11Z",
       "of_file": "0b829107709b5901"
+    },
+    "src/verdict.mjs": {
+      "sites": 67,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "77262eabfdad7e0e",
+      "measured_at": "2026-12-19T20:13:23Z"
+    },
+    "src/subjects/go-sdk.mjs": {
+      "sites": 1,
+      "sampled": 1,
+      "run": 1,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "873aee1269bb69da",
+      "measured_at": "2026-12-19T20:18:42Z"
+    },
+    "src/subjects/horizon.mjs": {
+      "sites": 109,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "7b6969e3a13fda15",
+      "measured_at": "2026-12-19T20:18:42Z"
+    },
+    "src/subjects/ingest-sdk.mjs": {
+      "sites": 1,
+      "sampled": 1,
+      "run": 1,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "4496e2e7f2bf8640",
+      "measured_at": "2026-12-19T20:18:42Z"
+    },
+    "src/subjects/js-sdk.mjs": {
+      "sites": 110,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "39e501127beda17b",
+      "measured_at": "2026-12-19T20:18:42Z"
+    },
+    "src/subjects/rust-xdr.mjs": {
+      "sites": 1,
+      "sampled": 1,
+      "run": 1,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "422773a14a1df5d9",
+      "measured_at": "2026-12-19T20:18:42Z"
+    },
+    "src/subjects/wallet-backend.mjs": {
+      "sites": 4,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "a11317d683674b59",
+      "measured_at": "2026-12-19T20:18:42Z"
     }
   },
-  "measured_at": "2026-12-19T18:52:11Z"
+  "measured_at": "2026-12-19T20:18:42Z"
 }

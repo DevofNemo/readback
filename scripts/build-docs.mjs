@@ -182,6 +182,7 @@ async function mutationTable() {
   let unnoticed = 0;
   let unmeasured = 0;
   let stale = 0;
+  let sampled = 0;
   for (const group of groups.groups) {
     const taken = group.files.map((f) => record.files?.[f]).filter(Boolean);
     if (taken.length !== group.files.length) {
@@ -201,6 +202,17 @@ async function mutationTable() {
     }
     run += ran;
     unnoticed += loose;
+
+    // A row where some file was sampled rather than run whole says so with
+    // both numbers. A sample is a measurement as long as the page says it was
+    // one; printing 4 where the file holds 83 sites, with nothing to mark it,
+    // would be the worse of the two things available here.
+    if (taken.some((f) => f.sampled !== undefined)) {
+      sampled += 1;
+      const of = taken.reduce((a, f) => a + f.sites, 0);
+      rows.push(`| ${group.label} | ${ran} sampled, of ${of} | ${loose} |`);
+      continue;
+    }
     rows.push(`| ${group.label} | ${ran} | ${loose} |`);
   }
   // The breakdowns the page shows inside its sections: the same record, cut
@@ -227,6 +239,7 @@ async function mutationTable() {
     unnoticed,
     unmeasured,
     stale,
+    sampled,
     sections,
     // Spelled out, because the page reads as prose there.
     outside: `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
@@ -260,7 +273,11 @@ for (const [file, title] of PAGES) {
             + `${mutation.unmeasured} row${mutation.unmeasured === 1 ? '' : 's'} of the table `
             + 'not yet taken'
           : `${mutation.run} mutations, ${mutation.unnoticed === 0 ? 'none of them unnoticed'
-            : `${mutation.unnoticed} of them unnoticed`}`}${mutation.stale
+            : `${mutation.unnoticed} of them unnoticed`}`}${mutation.sampled
+          ? `. ${mutation.sampled} of the rows that have been taken `
+            + `${mutation.sampled === 1 ? 'is a sample' : 'are samples'}: mutations spread `
+            + 'across the files the row names rather than one at every site in them'
+          : ''}${mutation.stale
           ? `. ${mutation.stale} further row${mutation.stale === 1 ? '' : 's'} `
             + `${mutation.stale === 1 ? 'was' : 'were'} measured before a file in `
             + `${mutation.stale === 1 ? 'it' : 'them'} changed, and ${mutation.stale === 1

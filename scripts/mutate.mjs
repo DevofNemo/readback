@@ -25,6 +25,7 @@
 //   node scripts/mutate.mjs                 the measuring core
 //   node scripts/mutate.mjs src/verdict.mjs one file
 //   node scripts/mutate.mjs --limit 40      stop after forty mutations
+//   node scripts/mutate.mjs --sample 40     forty spread across the file, as a sample
 
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -71,10 +72,18 @@ const limitAt = args.indexOf('--limit');
 const limit = limitAt === -1 ? Infinity : Number(args[limitAt + 1]);
 const quick = args.includes('--quick');
 const verbose = args.includes('--verbose');
+// A sample spread across the file, rather than --limit's first N, which only
+// ever reaches the top of a file and says nothing about the rest of it. A
+// sample is recorded, because a measurement of part of a file is still a
+// measurement as long as the record says it was part: the alternative, for a
+// file too long to run whole in the time there is, is a row that says nothing.
+const sampleAt = args.indexOf('--sample');
+const sample = sampleAt === -1 ? null : Number(args[sampleAt + 1]);
+
 const lineAt = args.indexOf('--line');
 const onlyLine = lineAt === -1 ? null : Number(args[lineAt + 1]);
 const targets = args.filter((a) => !a.startsWith('--')
-  && a !== String(limit) && a !== String(onlyLine));
+  && a !== String(limit) && a !== String(onlyLine) && a !== String(sample));
 
 // The code that decides what a run says. Pages and prose are checked by other
 // scripts; these four files are where a wrong answer would come from.
@@ -497,7 +506,21 @@ for (const rel of files) all = all.concat(await sites(rel));
 // a survivor can be looked at again.
 all.sort((a, b) => a.rel.localeCompare(b.rel) || a.line - b.line || a.col - b.col);
 const picked = onlyLine === null ? all : all.filter((s) => s.line === onlyLine);
-const chosen = picked.slice(0, limit === Infinity ? picked.length : limit);
+let chosen = picked.slice(0, limit === Infinity ? picked.length : limit);
+if (sample !== null && sample > 0) {
+  // N from each file, evenly spaced across that file, so every file named gets
+  // a measurement of its own and the sample reaches the end of each as well as
+  // the beginning. --limit takes the first N of everything, which on a run of
+  // several files never reaches past the first of them.
+  const spread = [];
+  for (const rel of files) {
+    const mine = chosen.filter((x) => x.rel === rel);
+    if (mine.length <= sample) { spread.push(...mine); continue; }
+    const step = mine.length / sample;
+    for (let i = 0; i < sample; i += 1) spread.push(mine[Math.floor(i * step)]);
+  }
+  chosen = spread;
+}
 
 console.log(`${all.length} mutation sites in ${files.length} file(s)`
   + `${chosen.length === all.length ? '' : `, running ${chosen.length}`}\n`);
@@ -616,7 +639,8 @@ const ran = killedByHash + killedBySuite + survived.length;
   // writing its totals here would date the file with a number that is not its
   // count.
   const whole = chosen.length === all.length;
-  if (!whole) {
+  const sampled = !whole && sample !== null && onlyLine === null && limit === Infinity;
+  if (!whole && !sampled) {
     console.log('\nnot recorded: this run was narrowed, so it does not date these files');
   } else {
     // Into the repository, not the copy. Everything else this script touches
@@ -635,7 +659,7 @@ const ran = killedByHash + killedBySuite + survived.length;
     const when = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
     const { createHash } = await import('node:crypto');
     for (const rel of files) {
-      const mine = all.filter((x) => x.rel === rel);
+      const mine = (sampled ? chosen : all).filter((x) => x.rel === rel);
       const out = unparsed.filter((x) => x.rel === rel).length;
       // A digest of the file this figure was taken from. The date alone says
       // when the measurement happened and not what it measured, so a figure
@@ -644,7 +668,8 @@ const ran = killedByHash + killedBySuite + survived.length;
       // reading this record can tell whether the file has moved since, which
       // is the difference between a measurement and a souvenir.
       record.files[rel] = {
-        sites: mine.length,
+        sites: all.filter((x) => x.rel === rel).length,
+        ...(sampled ? { sampled: mine.length } : {}),
         run: mine.length - out,
         set_aside: out,
         unnoticed: survived.filter((x) => x.rel === rel).length,
