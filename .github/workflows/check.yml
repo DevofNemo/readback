@@ -19,8 +19,8 @@ jobs:
   node:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
@@ -34,7 +34,7 @@ jobs:
         uses: cargo-bins/cargo-binstall@v1.15.11
       - name: Cache the canonical decoder
         id: decoder-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cargo/bin/stellar
           key: stellar-cli-30-${{ runner.os }}
@@ -164,7 +164,7 @@ jobs:
       run:
         working-directory: linter
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-go@v5
         with:
           go-version: '1.23'
@@ -195,8 +195,8 @@ jobs:
   decoders:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - uses: dtolnay/rust-toolchain@stable
@@ -242,7 +242,7 @@ jobs:
         uses: cargo-bins/cargo-binstall@v1.15.11
       - name: Cache the canonical decoder
         id: decoder-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cargo/bin/stellar
           key: stellar-cli-30-${{ runner.os }}
@@ -375,7 +375,7 @@ jobs:
   action:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: The action, against this commit
         uses: ./
         with:
@@ -389,8 +389,8 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -399,7 +399,7 @@ jobs:
         uses: cargo-bins/cargo-binstall@v1.15.11
       - name: Cache the canonical decoder
         id: decoder-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cargo/bin/stellar
           key: stellar-cli-30-${{ runner.os }}
@@ -423,7 +423,7 @@ jobs:
           stellar version
       - name: Do the findings still hold on the public network
         run: node crosscheck/run.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: crosscheck-result
