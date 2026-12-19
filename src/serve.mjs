@@ -187,9 +187,35 @@ function route(req, res) {
   }
 
   if (parts[0] === 'transactions' && parts.length === 1) {
-    const limit = Math.min(Number(url.searchParams.get('limit') ?? 200) || 200, 200);
-    const cursor = Number(url.searchParams.get('cursor') ?? 0) || 0;
-    const order = url.searchParams.get('order') === 'desc' ? 'desc' : 'asc';
+    // Horizon's three, read the way Horizon reads them. These were taken with
+    // `Number(...) || 200` and `=== 'desc' ? ... : 'asc'`, which turns every
+    // value it does not understand into the default: limit=abc answered with
+    // all sixty, order=sideways answered ascending, and both came back 200. A
+    // pipeline with a typo in its query got a complete, well-formed answer to
+    // a question it did not ask, which is the failure this whole kit is about.
+    const asked = (name) => url.searchParams.get(name);
+    const refuse = (detail) => json(res, 400, { title: 'Bad Request', status: 400, detail });
+
+    const limitText = asked('limit');
+    if (limitText !== null && !/^\d+$/.test(limitText)) {
+      return refuse(`limit must be a number between 1 and 200, got ${JSON.stringify(limitText).slice(0, 30)}`);
+    }
+    const limit = limitText === null ? 200 : Number(limitText);
+    if (limitText !== null && (limit < 1 || limit > 200)) {
+      return refuse(`limit must be between 1 and 200, got ${limit}`);
+    }
+
+    const cursorText = asked('cursor');
+    if (cursorText !== null && !/^\d+$/.test(cursorText)) {
+      return refuse(`cursor must be a paging token, got ${JSON.stringify(cursorText).slice(0, 30)}`);
+    }
+    const cursor = cursorText === null ? 0 : Number(cursorText);
+
+    const orderText = asked('order');
+    if (orderText !== null && orderText !== 'asc' && orderText !== 'desc') {
+      return refuse(`order must be asc or desc, got ${JSON.stringify(orderText).slice(0, 30)}`);
+    }
+    const order = orderText === 'desc' ? 'desc' : 'asc';
     const all = order === 'desc' ? [...transactions].reverse() : transactions;
     const page = all
       .filter((t) => (order === 'desc'

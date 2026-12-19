@@ -202,3 +202,74 @@ test('the page that tells a pipeline author about the server lists its routes', 
       `the server answers these and the adapters page does not mention them:\n  ${missing.join('\n  ')}`);
   });
 });
+
+test('a query it cannot honour is refused rather than quietly ignored', async () => {
+  // limit, cursor and order were read with Number(...) || 200 and a ternary on
+  // 'desc', so every value they did not understand became the default:
+  // limit=abc answered with all sixty, order=sideways answered ascending, and
+  // both came back 200. A pipeline with a typo got a complete, well-formed
+  // answer to a question it had not asked.
+  await withServer(async () => {
+    for (const [query, why] of [
+      ['?limit=abc', 'a limit that is not a number'],
+      ['?limit=0', 'a limit below the range'],
+      ['?limit=201', 'a limit above the range'],
+      ['?limit=-1', 'a negative limit'],
+      ['?order=sideways', 'an order that is neither'],
+      ['?order=ASC', 'an order in the wrong case, which Horizon also refuses'],
+      ['?cursor=zzz', 'a cursor that is not a paging token'],
+    ]) {
+      const res = await fetch(`${base}/transactions${query}`);
+      assert.equal(res.status, 400, `${why} answered ${res.status}`);
+      const body = await res.json();
+      assert.ok(body.detail, `${why} was refused with no reason`);
+      // The reason names what arrived, or the caller is left guessing which of
+      // their parameters it was.
+      assert.match(body.detail, /limit|cursor|order/, `${why}: ${body.detail}`);
+    }
+
+    // And the ones it can honour still work, including together.
+    const five = await (await fetch(`${base}/transactions?limit=5`)).json();
+    assert.equal(five._embedded.records.length, 5);
+
+    const desc = await (await fetch(`${base}/transactions?limit=5&order=desc`)).json();
+    assert.equal(desc._embedded.records.length, 5);
+    const ledgers = desc._embedded.records.map((r) => r.ledger);
+    assert.deepEqual([...ledgers].sort((a, b) => b - a), ledgers,
+      'order=desc did not come back in descending ledger order');
+
+    const all = await (await fetch(`${base}/transactions`)).json();
+    assert.ok(all._embedded.records.length > 5, 'no limit should mean the whole page');
+  });
+});
+
+test('paging reaches every transaction exactly once, in ledger order', async () => {
+  // What an ingestion pipeline actually does with this server. A cursor that
+  // repeated or skipped would leave somebody's database quietly short, and
+  // nothing in the kit would say so.
+  await withServer(async () => {
+    const seen = [];
+    const ledgers = [];
+    let url = `${base}/transactions?limit=7`;
+    for (let page = 0; page < 50 && url; page += 1) {
+      const res = await fetch(url);
+      assert.equal(res.status, 200);
+      const doc = await res.json();
+      const records = doc._embedded?.records ?? [];
+      if (!records.length) break;
+      for (const r of records) { seen.push(r.hash); ledgers.push(r.ledger); }
+      const next = doc._links?.next?.href;
+      assert.ok(next, 'a page with records offers no next link');
+      url = next.startsWith('http') ? next : base + next;
+    }
+    assert.ok(seen.length >= 60, `paging reached ${seen.length} transactions`);
+    assert.equal(new Set(seen).size, seen.length, 'paging returned the same transaction twice');
+    assert.deepEqual([...ledgers].sort((a, b) => a - b), ledgers,
+      'paging did not come back in ledger order');
+
+    // The unpaged list and the paged walk agree on the whole set.
+    const whole = await (await fetch(`${base}/transactions`)).json();
+    assert.deepEqual(new Set(whole._embedded.records.map((r) => r.hash)), new Set(seen),
+      'paging and the unpaged list disagree about what the corpus holds');
+  });
+});
