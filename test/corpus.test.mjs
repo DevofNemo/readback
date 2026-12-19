@@ -190,3 +190,66 @@ test('the corpus identity covers every byte a verdict can rest on', async () => 
   assert.equal(again.digest('hex'), base.copy().digest('hex'),
     'an unchanged corpus hashed differently the second time');
 });
+
+test('the corpus digest moves when what is measured moves', async () => {
+  // The digest covered the transactions, the expected answers and the evidence,
+  // and nothing from the shape but its id. Narrowing a shape from two compared
+  // keys to one asks a different question of every subject and left the digest
+  // exactly where it was, so two runs that measured different things could each
+  // claim this corpus. The attestation on the ledger binds a result hash to
+  // that digest, and the baseline comparison reads it to say whether the corpus
+  // moved; both would have been describing a corpus they could not distinguish.
+  const { corpusDigest } = await import('../src/runner.mjs');
+
+  const doc = JSON.parse(await fs.readFile(path.join(root, 'corpus/shapes.json'), 'utf8'));
+  const fixtures = {};
+  for (const shape of doc.shapes) {
+    fixtures[shape.id] = JSON.parse(
+      await fs.readFile(path.join(root, 'corpus/fixtures', `${shape.id}.json`), 'utf8'));
+  }
+  const digestOf = async (shapes) => (await corpusDigest(shapes, fixtures)).digest('hex').slice(0, 16);
+
+  const base = await digestOf(doc.shapes);
+
+  const narrowed = doc.shapes.map((s) => (s.id === 'A4' ? { ...s, primary: [s.primary[0]] } : s));
+  assert.notEqual(await digestOf(narrowed), base,
+    'a shape compared on fewer keys left the digest unchanged');
+
+  const regraded = doc.shapes.map((s) => (
+    s.id === 'A4' ? { ...s, severity_if_wrong: s.severity_if_wrong === 'low' ? 'high' : 'low' } : s));
+  assert.notEqual(await digestOf(regraded), base,
+    'a shape graded at another severity left the digest unchanged');
+
+  // And the things that do not change what was measured leave it alone, so a
+  // typo fixed in a question does not invalidate an attestation.
+  const reworded = doc.shapes.map((s) => (
+    s.id === 'A4' ? { ...s, question: `${s.question} (reworded)`, name: 'another name' } : s));
+  assert.equal(await digestOf(reworded), base,
+    'rewording a question moved the digest, which would force a re-attestation for prose');
+
+  // The shapes themselves are unchanged by all of that.
+  assert.equal(await digestOf(doc.shapes), base);
+});
+
+test('re-attesting keeps what the record says about the contract', async () => {
+  // The code hash, its byte count and the toolchain describe the deployment,
+  // not the run, and nothing in the project writes them: they were put in by
+  // hand when the contract was first deployed. Rewriting the record for a new
+  // run dropped them, and the check that holds the deployed code to this
+  // repository then had nothing to hold it to. It said so and the chain
+  // stopped, which is the system working, but the fix was manual every time.
+  const source = await fs.readFile(path.join(root, 'generate/attest.mjs'), 'utf8');
+  for (const key of ['code_hash', 'code_bytes', 'built_with']) {
+    assert.ok(source.includes(`'${key}'`),
+      `the attester does not carry ${key} forward, so re-attesting drops it`);
+  }
+  assert.match(source, /was\.contract === CONTRACT/,
+    'the attester carries the contract fields forward without checking it is the same contract');
+
+  // And the record holds them now, which is what check-contract reads.
+  const record = JSON.parse(
+    await fs.readFile(path.join(root, 'corpus/attestation.json'), 'utf8'));
+  assert.match(record.code_hash ?? '', /^[0-9a-f]{64}$/, 'the record names no code hash');
+  assert.equal(typeof record.code_bytes, 'number');
+  assert.equal(typeof record.built_with?.source, 'string');
+});

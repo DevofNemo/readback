@@ -50,6 +50,16 @@ export async function corpusDigest(shapes, fixtures) {
     const fx = fixtures[shape.id];
     if (!fx) continue;
     digest.update(`${shape.id}\n`);
+    // What the run compares, and how hard it grades a disagreement. These
+    // decide what is being asked, and they were outside the digest: narrowing
+    // a shape from two compared keys to one changed the question and left the
+    // digest where it was, so two runs that measured different things could
+    // each claim this corpus, and the attestation on the ledger would bind a
+    // result to a corpus description that did not distinguish them. The
+    // baseline comparison reads the same digest to say whether the corpus
+    // moved, and would have said it had not.
+    digest.update(`primary:${shape.primary.join(',')}\n`);
+    digest.update(`severity:${shape.severity_if_wrong}\n`);
     digest.update(`${fx.network}\n`);
     digest.update(`${fx.derived_by}\n`);
     for (const tx of fx.transactions) {

@@ -65,7 +65,7 @@ typed in, and dated, because that is the one measurement here the release chain 
 | What | Where |
 | --- | --- |
 | Attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
-| The run it holds | result hash `f7bd0cd4592c046df7300c13a902f70c0a4ebc06e6d845f1e3b82f1e600a66cd`, ledger 6306847 |
+| The run it holds | result hash `1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d`, ledger 6336561 |
 | The code at that address | `1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6`, which `contract/` rebuilds to |
 | A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer behind shape D7 |
 | Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the SAC `trust()` call behind shape G6 |
@@ -99,7 +99,7 @@ Running the corpus needs no testnet account, and no network for five of the six 
 
 ## Honesty, as a feature
 
-Everything above is computed and republished by a release chain that runs 197 tests, both decoders, the goldens, the regressions, coverage, the manifest, the layout at three widths, every internal link, and every control on every published page.
+Everything above is computed and republished by a release chain that runs 199 tests, both decoders, the goldens, the regressions, coverage, the manifest, the layout at three widths, every internal link, and every control on every published page.
 
 The page carries what the kit does not do, as data rather than prose: shapes no subject answers, shapes captured only in part, findings not yet reported, and 11 recorded limits. Measurements carry the time they were taken, so they age visibly.
 

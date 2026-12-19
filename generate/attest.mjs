@@ -221,6 +221,24 @@ async function stellar(argv) {
  */
 async function writeRecordFile(runId, resultHash) {
   const located = await locate();
+  // What the previous record said about the contract itself, as opposed to the
+  // run. The code hash, its byte count and the toolchain that produced it
+  // describe the deployment, which a new run does not change, and nothing in
+  // the project writes them: they were put in by hand when the contract was
+  // first deployed. Rewriting this file dropped them, and the check that holds
+  // the deployed code to this repository then had nothing to hold it to. They
+  // are carried forward while the contract is the same one, and dropped when
+  // it is not, which is when that check should be demanding them again.
+  let carried = {};
+  try {
+    const was = JSON.parse(
+      await fs.readFile(path.join(root, 'corpus', 'attestation.json'), 'utf8'));
+    if (was.contract === CONTRACT) {
+      for (const key of ['code_hash', 'code_bytes', 'built_with']) {
+        if (was[key] !== undefined) carried[key] = was[key];
+      }
+    }
+  } catch { /* no record yet, so there is nothing to carry */ }
   // The public address the write was signed from, if this run did the writing.
   let readWith = null;
   try {
@@ -243,6 +261,7 @@ async function writeRecordFile(runId, resultHash) {
       // certain to exist because it paid for that transaction. No key is
       // involved: the read is simulated, never submitted.
       read_with: readWith,
+      ...carried,
     }, null, 2)}\n`,
   );
   console.log(located.transaction

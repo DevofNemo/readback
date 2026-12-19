@@ -28,7 +28,14 @@
       "set_aside": 0,
       "unnoticed": 0,
       "measured_at": "2026-12-19T17:28:09Z"
+    },
+    "corpus/checks.mjs": {
+      "sites": 251,
+      "run": 249,
+      "set_aside": 2,
+      "unnoticed": 0,
+      "measured_at": "2026-12-19T18:52:11Z"
     }
   },
-  "measured_at": "2026-12-19T17:28:09Z"
+  "measured_at": "2026-12-19T18:52:11Z"
 }

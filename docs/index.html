@@ -637,7 +637,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · c6e60c04</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · e5aad8fd</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -686,8 +686,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-19 18:43:33Z</div>
-    <div class="srow"><i class="dot"></i>f7bd0cd4592c046d&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-19 18:59:29Z</div>
+    <div class="srow"><i class="dot"></i>1080da5fb42f772c&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -743,7 +743,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &middot; replaying the run of 2026-12-19 18:43:33Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &middot; replaying the run of 2026-12-19 18:59:29Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -875,7 +875,7 @@
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">127</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 7.878s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result f7bd0cd4592c046df7300c13a902f70c0a4ebc06e6d845f1e3b82f1e600a66cd</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 8.051s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result 1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -927,7 +927,7 @@ filmed from the site itself rather than mocked up.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">126 agreed, 0 crashed, 197 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-19 18:43:41Z</span></div>
+       <span class="s">2026-12-19 18:59:37Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1352,7 +1352,7 @@ filmed from the site itself rather than mocked up.</p>
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-four exist because somebody built them on purpose.
-  Measured 2026-12-19T18:43:31Z against the public network with
+  Measured 2026-12-19T18:59:26Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1690,8 +1690,8 @@ filmed from the site itself rather than mocked up.</p>
 
 <div class="attest">
   corpus_version &nbsp;&nbsp; <b>0.1.0</b><br>
-  corpus_digest &nbsp;&nbsp;&nbsp; <b>c6e60c0414272c12</b><br>
-  result_hash &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>f7bd0cd4592c046df7300c13a902f70c0a4ebc06e6d845f1e3b82f1e600a66cd</b><br>
+  corpus_digest &nbsp;&nbsp;&nbsp; <b>e5aad8fd0e8bf0b9</b><br>
+  result_hash &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d</b><br>
   derived_by &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)<br>
   <br>
   The result hash covers the verdicts alone, sorted, with no timestamps, so two runs of the same
@@ -1731,12 +1731,12 @@ filmed from the site itself rather than mocked up.</p>
   <br><br>
   <div class="sect"><h2>When each of these was measured</h2>
   <p>
-  the findings against the public network &nbsp; <b>2026-12-19 18:43Z, within the hour</b><br>
-  the published defects reproduced &nbsp; <b>2026-12-19 18:43Z, within the hour</b><br>
-  coverage of the schema &nbsp; <b>2026-12-19 18:43Z, within the hour</b><br>
-  the stored bytes, through both decoders &nbsp; <b>2026-12-19 18:43Z, within the hour</b><br>
+  the findings against the public network &nbsp; <b>2026-12-19 18:59Z, within the hour</b><br>
+  the published defects reproduced &nbsp; <b>2026-12-19 18:59Z, within the hour</b><br>
+  coverage of the schema &nbsp; <b>2026-12-19 18:59Z, within the hour</b><br>
+  the stored bytes, through both decoders &nbsp; <b>2026-12-19 18:59Z, within the hour</b><br>
   defects reproduced before and after their fix &nbsp; <b>2026-12-15, 4 days ago</b><br>
-  stellar-core&#39;s own goldens &nbsp; <b>2026-12-19 18:43Z, within the hour</b>
+  stellar-core&#39;s own goldens &nbsp; <b>2026-12-19 18:59Z, within the hour</b>
   </p>
   <p>Every date above is read from the file that measurement writes, not written here. A kit
   that reports on other people's software has to say how old its own reading is, because a
@@ -1744,11 +1744,11 @@ filmed from the site itself rather than mocked up.</p>
   </div>
 
   recorded on testnet, in contract <b>CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN</b><br>
-  run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>2681da35c477afda220102c9c2045e77c3632665fd73b9e832f3836d8f3db495</b><br>
-  transaction &nbsp;&nbsp;&nbsp; <a class="hash tx" href="https://horizon-testnet.stellar.org/transactions/61ed8267dd681a0b148d1022d2057e3ef105a93b31326125854c92ea8bc7a824"
+  run_id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>9f57f1c32a25140096d74712123c1de22ab2bd07ea99c54bdc12104cf8ae0a22</b><br>
+  transaction &nbsp;&nbsp;&nbsp; <a class="hash tx" href="https://horizon-testnet.stellar.org/transactions/59fe3ed4ebfb80844af9f95e4e0c76ed7f445024cc930b80607016c51d67666d"
     rel="noreferrer noopener" target="_blank"
-    title="open this transaction's record on testnet Horizon">61ed8267dd681a0b148d1022d2057e3ef105a93b31326125854c92ea8bc7a824</a><br>
-  ledger &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 6306847, 2026-12-18T01:38:10Z<br>
+    title="open this transaction's record on testnet Horizon">59fe3ed4ebfb80844af9f95e4e0c76ed7f445024cc930b80607016c51d67666d</a><br>
+  ledger &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 6336561, 2026-12-19T18:54:21Z<br>
   <br>
   The contract refuses to overwrite a run id it already holds, so this result hash existed at
   that ledger close and has not been edited since. Reading it back needs no key and no
@@ -1768,7 +1768,7 @@ filmed from the site itself rather than mocked up.</p>
   Written in the open on <a href="https://github.com/DevofNemo/readback">github.com/DevofNemo/readback</a>,
   where the commit history and the workflow runs are the record of when each figure here
   arrived. The run on this page is also recorded on the Stellar testnet, at ledger
-  6306847, which is a timestamp the network issued and nobody
+  6336561, which is a timestamp the network issued and nobody
   here can move. That is what tells an original from a copy.
 </footer>
 
@@ -1780,7 +1780,7 @@ filmed from the site itself rather than mocked up.</p>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
     <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
-    <span class="chip grow">result f7bd0cd4592c046df7300c13a902f70c0a4ebc06e6d845f1e3b82f1e600a66cd</span>
+    <span class="chip grow">result 1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d</span>
   </div>
 </div>
 </div>
