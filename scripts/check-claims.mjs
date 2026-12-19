@@ -106,6 +106,14 @@ const shapesDoc = await readJSON('corpus/shapes.json');
 const goldens = await readJSON('corpus/goldens.json');
 const roundtrip = await readJSON('corpus/roundtrip.json');
 const coverage = (await readJSON('out/coverage.json'))?.union_arms;
+
+// Two figures that live in source rather than in a measurement file: the
+// widths the layout sweep opens each page at, read from that script, and the
+// count of recorded limits. Both appear in sentences nothing was reading.
+const layoutWidths = (await fs.readFile(path.join(root, 'scripts/check-layout.mjs'), 'utf8'))
+  .match(/const WIDTHS = \[([^\]]*)\]/)?.[1]?.split(',').filter((x) => x.trim()).length ?? 0;
+const limitCount = Array.isArray(limits?.limits) ? limits.limits.length
+  : Object.keys(limits ?? {}).length;
 const tests = await readJSON('out/tests.json');
 const measured = await readJSON('linter/measured.json');
 const findings = (await readJSON('corpus/findings.json'))?.assigned ?? {};
@@ -299,6 +307,22 @@ const FACTS = [
     scope: /^\s*arms across \w+ files\b/i,
     unit: /^\s*arms\b/i,
   },
+  {
+    // The widths the layout sweep opens each page at. Three of them, in a
+    // sentence in the submission that nothing was reading.
+    name: 'layout widths', value: layoutWidths,
+    // "screen widths" rather than "widths": shape C2's description says asset
+    // codes come in two widths, and a looser unit read that as a claim about
+    // this one and reported a defect that is not one.
+    unit: /^\s*screen widths\b/i,
+    // The sentence puts no determiner before the figure.
+    always: true,
+  },
+  {
+    // The limits the page carries as data. Eleven, likewise in a sentence.
+    name: 'recorded limits', value: limitCount,
+    unit: /^\s*recorded limits\b/i,
+  },
 ].filter(Boolean);
 
 // How many facts exist, and how many could be read. Five of the nine are gated
@@ -307,7 +331,7 @@ const FACTS = [
 // them this printed "every published figure agrees with the file that measures
 // it (4 facts, 28 surfaces)" and exited 0, having checked less than half of
 // what that sentence claims. The wording did not distinguish the two cases.
-const FACTS_DECLARED = 24;
+const FACTS_DECLARED = 26;
 const GATED_ON_RESULTS = FACTS_DECLARED - FACTS.length;
 
 
