@@ -95,6 +95,7 @@ if (!subjects.length) {
 const result = await run({ subjects, corpus, skipped });
 result.result_hash = await resultHash(result);
 
+const given = args.file;
 const file = path.resolve(process.cwd(), args.file);
 
 if (args.command === 'write') {
@@ -124,7 +125,10 @@ let baseline;
 try {
   baseline = JSON.parse(await fs.readFile(file, 'utf8'));
 } catch (e) {
-  console.error(`baseline: cannot read ${path.relative(process.cwd(), file)}: ${e.message}`);
+  // As it was given, not as a path relative to here: somebody who typed
+  // --file /tmp/x.json was told about ../../../tmp/x.json and had to work out
+  // that the two were the same place.
+  console.error(`baseline: cannot read ${given ?? file}: ${e.message}`);
   console.error('record one first:  node scripts/baseline.mjs write');
   process.exit(2);
 }

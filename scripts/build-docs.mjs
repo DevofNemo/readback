@@ -181,7 +181,35 @@ async function mutationTable() {
     unnoticed += loose;
     rows.push(`| ${group.label} | ${ran} | ${loose} |`);
   }
-  return { table: rows.join('\n'), run, unnoticed, unmeasured };
+  // The breakdowns the page shows inside its sections: the same record, cut
+  // differently, so that a reader of one section does not have to go back to
+  // the summary table to find the figure it is talking about.
+  const sections = {};
+  for (const [name, rows_] of Object.entries(groups.sections ?? {})) {
+    if (!Array.isArray(rows_)) continue;
+    const lines = ['| files | mutations run | not noticed |', '| --- | --- | --- |'];
+    for (const row of rows_) {
+      const taken = row.files.map((f) => record.files?.[f]).filter(Boolean);
+      lines.push(taken.length === row.files.length
+        ? `| ${row.label} | ${taken.reduce((a, f) => a + f.run, 0)} `
+          + `| ${taken.reduce((a, f) => a + f.unnoticed, 0)} |`
+        : `| ${row.label} | not measured yet | not taken |`);
+    }
+    sections[name] = lines.join('\n');
+  }
+
+  const left = groups.unmeasured.files.length;
+  return {
+    table: rows.join('\n'),
+    run,
+    unnoticed,
+    unmeasured,
+    sections,
+    // Spelled out, because the page reads as prose there.
+    outside: `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+      'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen',
+      'Eighteen', 'Nineteen', 'Twenty'][left] ?? String(left)} files`,
+  };
 }
 
 let mutation = null;
@@ -198,7 +226,11 @@ for (const [file, title] of PAGES) {
       if (!md.includes('<!--mutation-table-->')) {
         failures.push('docs/mutation.md has no place to put the measured table');
       }
-      md = md.replace('<!--mutation-table-->', mutation.table)
+      for (const [name, table] of Object.entries(mutation.sections)) {
+        md = md.replace(`<!--mutation-section:${name}-->`, table);
+      }
+      md = md.replace('<!--mutation-unmeasured-->', mutation.outside)
+        .replace('<!--mutation-table-->', mutation.table)
         .replace('<!--mutation-total-->', mutation.unmeasured
           ? `${mutation.run} mutations across what has been measured so far, `
             + `${mutation.unnoticed} of them unnoticed, with `

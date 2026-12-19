@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 
 /**
  * Read a file from out/, which is a build directory and is not committed.
@@ -1032,4 +1033,29 @@ test('the linter page agrees with its own table about how often it was corrected
   assert.ok(leftSaid, 'the linter page no longer says how many findings are left');
   assert.equal(fromWords(leftSaid[1]), last,
     `the page says ${leftSaid[1]} are left and its table ends at ${last}`);
+});
+
+test('the number of guards the submission claims is the number there are', async () => {
+  // The guard suite is the strongest thing this project has to say about its
+  // own checks, so the submission says how many guards there are. That figure
+  // came from reading the output once, which is what every other hand-typed
+  // figure here did before it went stale.
+  const listed = await new Promise((resolve, reject) => {
+    const p = spawn(process.execPath, [path.join(root, 'scripts/check-guards.mjs'), '--list'],
+      { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = '';
+    p.stdout.on('data', (c) => { out += c; });
+    p.on('error', reject);
+    p.on('exit', () => resolve(out));
+  });
+  const counted = listed.match(/(\d+)\s+guards\b/);
+  assert.ok(counted, 'the guard suite no longer says how many guards it has');
+
+  for (const file of ['submission.md', 'README.md']) {
+    const text = await fs.readFile(path.join(root, file), 'utf8');
+    for (const said of text.matchAll(/(\d+)\s+guards\b/g)) {
+      assert.equal(said[1], counted[1],
+        `${file} says ${said[1]} guards and the suite has ${counted[1]}`);
+    }
+  }
 });

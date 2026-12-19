@@ -158,5 +158,42 @@
         "linter/wasm.go"
       ]
     }
-  ]
+  ],
+  "sections": {
+    "note": "Breakdowns rendered inside the page's prose sections, at their markers. Same record, different cut.",
+    "adapters": [
+      {
+        "label": "`js-sdk`, `rust-xdr`, `go-sdk`",
+        "files": [
+          "src/subjects/js-sdk.mjs",
+          "src/subjects/rust-xdr.mjs",
+          "src/subjects/go-sdk.mjs"
+        ]
+      },
+      {
+        "label": "`horizon`, `ingest-sdk`, `wallet-backend`",
+        "files": [
+          "src/subjects/horizon.mjs",
+          "src/subjects/ingest-sdk.mjs",
+          "src/subjects/wallet-backend.mjs"
+        ]
+      }
+    ],
+    "linter": [
+      {
+        "label": "`checks.go`, `main.go`, `sarif.go`",
+        "files": [
+          "linter/checks.go",
+          "linter/main.go",
+          "linter/sarif.go"
+        ]
+      },
+      {
+        "label": "`wasm.go`, the browser entry point",
+        "files": [
+          "linter/wasm.go"
+        ]
+      }
+    ]
+  }
 }

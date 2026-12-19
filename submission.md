@@ -42,6 +42,22 @@ Withdrawing four of five findings is the result, not an embarrassment hidden beh
 
 **On-chain attestation.** The result hash of a run is written to a contract on testnet, keyed by a run id derived from the corpus digest and the subject versions. The contract refuses to overwrite a run id it already holds, so a published figure either matches what the ledger recorded or the page says it does not. Its source is in `contract/`, it rebuilds byte for byte to the code the network serves for that address, and `npm run check:contract` checks that in one command, so the refusal is something a reader can read rather than something this page asserts.
 
+**Every check is shown to be able to fail.** A check that has quietly stopped checking looks
+exactly like a check with nothing to complain about, and two of these had in fact stopped. So
+the release chain ends by planting, one at a time, the defect each of its checks exists to
+catch, asserting that the check fails, putting the file back and verifying the restore. 31
+guards, including one against the suite itself: it weakens a check into passing anything and
+requires the suite to report its own guards asleep.
+
+**And the checks are measured against the code they watch.** `scripts/mutate.mjs` changes one
+operator or one literal in the measuring code, re-measures, and reports what nothing noticed.
+Every source file in the project is either in that measurement or named on the page as
+deliberately left out, with the reason: the corpus builders, because the corpus is frozen; the
+public-network crosscheck, because its answer depends on somebody else's service; and the two
+instruments, because a measuring tool cannot measure itself. The figures are on
+[the mutation page](docs/mutation.md), generated from what the instrument wrote rather than
+typed in, and dated, because that is the one measurement here the release chain does not run.
+
 **Run it in your browser.** The live site replays the corpus in WebAssembly, grades an answer you type, and runs the linter on a Go file you drop in. Nothing is uploaded.
 
 ## Verify it without running anything
@@ -83,7 +99,7 @@ Running the corpus needs no testnet account, and no network for five of the six 
 
 ## Honesty, as a feature
 
-Everything above is computed and republished by a release chain that runs 186 tests, both decoders, the goldens, the regressions, coverage, the manifest, the layout at three widths, every internal link, and every control on every published page.
+Everything above is computed and republished by a release chain that runs 187 tests, both decoders, the goldens, the regressions, coverage, the manifest, the layout at three widths, every internal link, and every control on every published page.
 
 The page carries what the kit does not do, as data rather than prose: shapes no subject answers, shapes captured only in part, findings not yet reported, and 11 recorded limits. Measurements carry the time they were taken, so they age visibly.
 

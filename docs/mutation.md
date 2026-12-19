@@ -186,10 +186,7 @@ an accusation against software this project does not own. The run hash is the
 right question for all six: a mutation changes what that reader answers, which
 changes a cell.
 
-| files | mutations run | not noticed |
-| --- | --- | --- |
-| `js-sdk`, `rust-xdr`, `go-sdk` | 111 | 0 |
-| `horizon`, `ingest-sdk`, `wallet-backend` | 114 | 0 |
+<!--mutation-section:adapters-->
 
 ## The report and the pages
 
@@ -229,9 +226,7 @@ pinned wallet-backend revision, compared by file, line and check rather than by
 count, because a mutation that drops one finding and invents another keeps the
 count and is not the same linter. Four tenths of a second and one tenth.
 
-| files | mutations run | not noticed |
-| --- | --- | --- |
-| `checks.go`, `main.go`, `sarif.go` | 189 | 0 |
+<!--mutation-section:linter-->
 
 Seventy of those changed the linter without changing its own tests or its
 findings on real code, and were caught further out, by the check that compares
@@ -246,24 +241,21 @@ supposed to catch. Each check has two or three planted defects of different
 kinds in `scripts/check-guards.mjs`, so a weakening has to leave all of them
 caught rather than one.
 
-| files | mutations run | not noticed |
-| --- | --- | --- |
-| nine check scripts | 196 | 0 |
-
-Seventy-nine of those were caught by a guard that stopped firing, which is the
-question nothing was asking before, and the rest by the suite.
+The figure for them is in the table above. Of the mutations measured when this
+was first run, seventy-nine were caught by a guard that stopped firing, which
+is the question nothing was asking before, and the rest by the suite.
 
 ## What is not measured this way
 
-Thirteen files are outside it, and naming them is part of the number meaning
-anything.
+<!--mutation-unmeasured--> are outside it, and naming them is part of the
+number meaning anything.
 
-Eleven are the corpus builders under `generate/`. Not everything under that
+Most are the corpus builders under `generate/`. Not everything under that
 directory is exempt: `generate/lib/drift.mjs` decides what a re-capture reports
 about a difference, it is a function of two fixtures and nothing else, and it
 is in the table above.
 
-The eleven wrote the corpus once.
+Those builders wrote the corpus once.
 It is frozen into this repository and every published figure is measured
 against the stored bytes, so a mutation in the code that produced them cannot
 change a figure: there is nothing for it to move. Re-running them would write a
