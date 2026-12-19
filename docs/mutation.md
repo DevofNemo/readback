@@ -6,6 +6,15 @@ on a hundred and forty assertions and be blind to the line that decides a
 verdict, and the only way to find out is to break that line on purpose and see
 whether anything says so.
 
+This is the one measurement here that the release chain does not run, because
+a full sweep takes hours. So it is the likeliest of them to be stale, and it
+was the only one carrying no date at all while this project's front page
+promises that its measurements age visibly. Every run now writes what it
+measured and when into `corpus/mutation.json`. The most recent run was on
+2026-12-19; that file says, per file, when each of the figures it covers was
+taken, and a figure it does not cover was measured before it started keeping
+the record.
+
 `node scripts/mutate.mjs` changes one operator or one literal in the measuring
 code, re-runs the measurement, and reports what nothing noticed. It works in a
 copy of the repository rather than in the repository itself, because the first

@@ -83,7 +83,7 @@ Running the corpus needs no network and no testnet account. The fixtures are fro
 
 ## Honesty, as a feature
 
-Everything above is computed and republished by a release chain that runs 166 tests, both decoders, the goldens, the regressions, coverage, the manifest, the layout at three widths, every internal link, and every control on every published page.
+Everything above is computed and republished by a release chain that runs 179 tests, both decoders, the goldens, the regressions, coverage, the manifest, the layout at three widths, every internal link, and every control on every published page.
 
 The page carries what the kit does not do, as data rather than prose: shapes no subject answers, shapes captured only in part, findings not yet reported, and 11 recorded limits. Measurements carry the time they were taken, so they age visibly.
 

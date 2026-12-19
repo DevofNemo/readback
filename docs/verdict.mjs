@@ -122,6 +122,30 @@ export function grade(shape, truth, reply) {
         adapter_fault: true,
       };
     }
+    // An answer is a document keyed by the names in the shape's primary list.
+    // A value that is not one cannot carry those keys, so every key read off
+    // it is missing and the subject was graded wrong on all of them: a reader
+    // that answered perfectly well appeared on the report as a defect because
+    // its adapter handed the grader a number, a string, a list or a null.
+    //
+    // The kit promises that a broken harness is never reported against the
+    // software under test, and this was the hole in it.
+    if ('value' in reply
+      && (reply.value === null
+        || typeof reply.value !== 'object'
+        || Array.isArray(reply.value))) {
+      const was = reply.value === null ? 'null'
+        : Array.isArray(reply.value) ? 'a list'
+          : `a ${typeof reply.value}`;
+      return {
+        verdict: 'crashed',
+        severity: 'none',
+        detail: `the adapter answered with ${was} rather than an object keyed by `
+          + `${shape.primary.join(', ')}, so there was nothing to compare and the subject `
+          + 'would have been graded wrong on every key',
+        adapter_fault: true,
+      };
+    }
   }
 
   // Checked before everything else on purpose. A measurement that could not be

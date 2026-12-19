@@ -272,3 +272,47 @@ test('sameValue normalises a BigInt inside a structure, not only on its own', ()
   assert.equal(sameValue({ a: { b: 7n } }, { a: { b: 7 } }), true);
   assert.equal(sameValue({ x: 1n }, { x: 2n }), false);
 });
+
+test('an answer that is not a document is the adapter\'s fault, not the subject\'s', () => {
+  // An answer is a document keyed by the names in the shape's primary list.
+  // A value that cannot carry keys is not a wrong answer, it is an adapter
+  // handing the grader the wrong kind of thing. It used to be graded: every
+  // key read off a number or a null came back missing, the subject was marked
+  // wrong on all of them, and a reader that answers perfectly well appeared on
+  // the report as a defect with a severity beside it.
+  //
+  // This kit's whole claim is that it is wrong about other people's software
+  // less often than they are, so a false finding it produces itself is worse
+  // than a finding it misses.
+  const shape = { primary: ['x', 'y'], severity_if_wrong: 'critical' };
+  const truth = { x: 1, y: 2 };
+
+  for (const [what, value] of [
+    ['null', null],
+    ['a list', [1, 2]],
+    ['an empty list', []],
+    ['a number', 42],
+    ['zero', 0],
+    ['a string', 'hello'],
+    ['an empty string', ''],
+    ['a boolean', true],
+  ]) {
+    const r = grade(shape, truth, { value });
+    assert.equal(r.verdict, 'crashed', `${what} was graded against the subject`);
+    assert.equal(r.adapter_fault, true, `${what} was not counted as an adapter fault`);
+    assert.equal(r.severity, 'none', `${what} carried a severity`);
+    // The message has to name both what arrived and what was wanted, or
+    // whoever wrote the adapter has nothing to go on.
+    assert.match(r.detail, /x, y/, `${what} does not say which keys were expected`);
+  }
+
+  // An object that is missing the keys is a different thing and stays graded:
+  // a reader that serves this record and leaves the field out is answering,
+  // and answering wrongly.
+  const empty = grade(shape, truth, { value: {} });
+  assert.equal(empty.verdict, 'wrong');
+  assert.ok(!empty.adapter_fault);
+
+  // And an object that carries them is still graded as before.
+  assert.equal(grade(shape, truth, { value: { x: 1, y: 2 } }).verdict, 'handled');
+});

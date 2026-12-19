@@ -1,0 +1,13 @@
+{
+  "note": "Written by scripts/mutate.mjs. One entry per file, as it stood when that file was last measured. The page quotes these by group.",
+  "files": {
+    "generate/lib/drift.mjs": {
+      "sites": 12,
+      "run": 12,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "measured_at": "2026-12-19T15:57:03Z"
+    }
+  },
+  "measured_at": "2026-12-19T15:57:03Z"
+}

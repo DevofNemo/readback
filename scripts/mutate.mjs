@@ -396,6 +396,18 @@ const QUICK = {
     if (t.timedOut) return 'the drift test timed out';
     return t.code === 0 ? null : 'the drift test failed';
   },
+  // The command line had no quick oracle, so every mutation in it was measured
+  // by running the whole test suite: hundreds of tests, most of them about
+  // something else, for each of a hundred-odd sites. The run took hours and
+  // looked stalled. Its own tests plus the pages it builds cover both halves
+  // of what this file does, argument handling and the report, and cost
+  // seconds rather than minutes.
+  'src/cli.mjs': async () => {
+    const t = await run(process.execPath, ['--test', 'test/cli.test.mjs', 'test/readme.test.mjs']);
+    if (t.timedOut) return 'the command-line tests timed out';
+    if (t.code !== 0) return 'the command-line tests failed';
+    return pagesDigest();
+  },
   'src/report.mjs': pagesDigest,
   'src/shell.mjs': pagesDigest,
   'scripts/build-docs.mjs': pagesDigest,
@@ -574,6 +586,55 @@ for (const rel of new Set(chosen.map((s) => s.rel))) {
 }
 
 const ran = killedByHash + killedBySuite + survived.length;
+
+// What was measured, and when. The page that publishes these numbers carried
+// no date at all, while this project promises on its front page that its
+// measurements carry the time they were taken so they age visibly. The one
+// measurement that is run on demand rather than by the release chain, and so
+// is the likeliest of all of them to be stale, was the one with nothing to
+// age against.
+//
+// Written per file and merged, so a run over one file dates that file and
+// leaves the rest alone. The record is what the page is checked against.
+{
+  // Only a run that measured every site in its files says anything about
+  // those files. A run narrowed by --line or --limit is a spot check, and
+  // writing its totals here would date the file with a number that is not its
+  // count.
+  const whole = chosen.length === all.length;
+  if (!whole) {
+    console.log('\nnot recorded: this run was narrowed, so it does not date these files');
+  } else {
+    // Into the repository, not the copy. Everything else this script touches
+    // lives in the throwaway tree and goes with it; the record is the one
+    // thing that has to outlive the run.
+    const at = path.join(source, 'corpus', 'mutation.json');
+    let record = {
+      note: 'Written by scripts/mutate.mjs. One entry per file, as it stood when that '
+        + 'file was last measured. The page quotes these by group.',
+      files: {},
+    };
+    try {
+      record = { ...record, ...JSON.parse(await fs.readFile(at, 'utf8')) };
+    } catch { /* the first run writes it */ }
+    const when = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    for (const rel of files) {
+      const mine = all.filter((x) => x.rel === rel);
+      const out = unparsed.filter((x) => x.rel === rel).length;
+      record.files[rel] = {
+        sites: mine.length,
+        run: mine.length - out,
+        set_aside: out,
+        unnoticed: survived.filter((x) => x.rel === rel).length,
+        measured_at: when,
+      };
+    }
+    record.measured_at = when;
+    await fs.writeFile(at, `${JSON.stringify(record, null, 2)}\n`);
+    console.log(`\nrecorded in corpus/mutation.json (${when})`);
+  }
+}
+
 console.log(`\n${ran} mutations run`);
 console.log(`  ${killedByHash} changed the run or the coverage`);
 if (!quick) console.log(`  ${killedBySuite} were caught by the suite`);

@@ -920,3 +920,58 @@ test('a page with controls says what happens when scripts are off', async () => 
   assert.deepEqual(silent, [],
     `pages with controls and nothing to say when scripts are off:\n  ${silent.join('\n  ')}`);
 });
+
+test('the ceiling sentence on the candidates page still does its own arithmetic', async () => {
+  // "Current ceiling: 57 shapes, which from 54 leaves room for three." Three
+  // numbers, one of them the measured size of the corpus and one of them the
+  // difference. A fifty-fifth shape makes two of the three wrong at once, and
+  // the figure in the middle is written in front of a verb rather than its
+  // noun, which is where the claim check cannot see it.
+  const page = await fs.readFile(path.join(root, 'docs/candidates.md'), 'utf8');
+  const said = page.match(
+    /ceiling:\s*(\d+)\s+shapes?,\s*which from\s+(\d+)\s+leaves room for\s+([a-z]+|\d+)\b/i);
+  assert.ok(said, 'the candidates page no longer states its ceiling in this shape');
+
+  const [, ceilingText, nowText, roomText] = said;
+  const ceiling = Number(ceilingText);
+  const now = Number(nowText);
+  const room = /^\d+$/.test(roomText) ? Number(roomText) : fromWords(roomText);
+
+  const corpus = JSON.parse(await fs.readFile(path.join(root, 'corpus/shapes.json'), 'utf8'));
+  const shapes = (corpus.shapes ?? corpus).length;
+
+  assert.equal(now, shapes,
+    `the page says the corpus holds ${now} shapes and it holds ${shapes}`);
+  assert.equal(ceiling - now, room,
+    `the page says ${ceiling} minus ${now} leaves room for ${room}`);
+  assert.ok(ceiling >= now,
+    `the corpus holds ${now} shapes and the stated ceiling is ${ceiling}`);
+});
+
+test('the mutation page says when its figures were measured, and is right', async () => {
+  // Every other measurement here records its own time. This one is run on
+  // demand rather than by the release chain, which makes it the likeliest of
+  // all of them to be stale, and it was the only one with no date on it.
+  //
+  // The date is checked against what the instrument wrote rather than taken on
+  // trust, or it becomes one more hand-typed figure of the kind this page
+  // exists to be suspicious of.
+  const page = await fs.readFile(path.join(root, 'docs/mutation.md'), 'utf8');
+  const said = page.match(/most recent run was on\s+(\d{4}-\d\d-\d\d)/);
+  assert.ok(said, 'the mutation page no longer says when its figures were measured');
+
+  const record = JSON.parse(await fs.readFile(path.join(root, 'corpus/mutation.json'), 'utf8'));
+  assert.ok(record.measured_at, 'corpus/mutation.json records no time');
+  assert.ok(Object.keys(record.files ?? {}).length, 'corpus/mutation.json records no file');
+
+  assert.equal(said[1], record.measured_at.slice(0, 10),
+    `the page says ${said[1]} and the instrument last wrote ${record.measured_at}`);
+
+  // Nothing recorded may claim a mutation went unnoticed while the page says
+  // none did.
+  const loose = Object.entries(record.files)
+    .filter(([, f]) => f.unnoticed > 0)
+    .map(([name, f]) => `${name}: ${f.unnoticed}`);
+  assert.deepEqual(loose, [],
+    `the page says none went unnoticed and the record counts some:\n  ${loose.join('\n  ')}`);
+});

@@ -7,9 +7,11 @@
 package main
 
 import (
+	"errors"
 	"go/parser"
 	"go/token"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 )
@@ -178,5 +180,70 @@ func TestEveryCheckIsDescribedIncludingWhatItMisses(t *testing.T) {
 		if c.Named == "" || c.Detects == "" || c.Misses == "" {
 			t.Errorf("%s is incompletely described", c.ID)
 		}
+	}
+}
+
+// A scan where nothing could be parsed is not a clean scan.
+//
+// The exit code was 0 whenever there were no findings, including the case
+// where every file named had failed to parse. A gate in somebody's CI would
+// pass while nothing had been examined, which is the failure this tool looks
+// for in other people's code, sitting in this tool's own exit code.
+//
+// Run as a subprocess, because the behaviour under test is an exit code and
+// os.Exit would take the test binary with it.
+func TestNothingScannedIsNotACleanScan(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "readback-lint")
+	build := exec.Command("go", "build", "-o", bin, ".")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("building the linter: %v\n%s", err, out)
+	}
+
+	dir := t.TempDir()
+	notGo := filepath.Join(dir, "notes.txt")
+	if err := os.WriteFile(notGo, []byte("this is not Go\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	broken := filepath.Join(dir, "broken.go")
+	if err := os.WriteFile(broken, []byte("package ???\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	good := filepath.Join(dir, "good.go")
+	if err := os.WriteFile(good, []byte("package p\n\nfunc F() {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	empty := t.TempDir()
+
+	code := func(args ...string) int {
+		cmd := exec.Command(bin, args...)
+		out, err := cmd.CombinedOutput()
+		if err == nil {
+			return 0
+		}
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
+			return ee.ExitCode()
+		}
+		t.Fatalf("running the linter: %v\n%s", err, out)
+		return -1
+	}
+
+	// A file that cannot be parsed, named on its own: nothing was checked.
+	if got := code(notGo); got != 2 {
+		t.Errorf("a named file that will not parse exited %d, want 2", got)
+	}
+	if got := code(broken); got != 2 {
+		t.Errorf("a Go file that will not parse exited %d, want 2", got)
+	}
+
+	// A directory with no Go files in it: there was nothing to scan, which is
+	// a different thing and stays clean.
+	if got := code(empty); got != 0 {
+		t.Errorf("an empty directory exited %d, want 0", got)
+	}
+
+	// One file parsed out of three is a scan that happened.
+	if got := code(dir); got != 0 {
+		t.Errorf("a directory with one parsable file exited %d, want 0", got)
 	}
 }

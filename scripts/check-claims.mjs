@@ -251,6 +251,20 @@ const FACTS = [
     unit: /^\s*tests\b/i,
     scope: /^\s*tests(?:,| that| and)/i,
   },
+  coverage?.ledger_declared && {
+    // The same figure again, written as the end of a sentence rather than in
+    // front of its noun: "XDRProof publishes 499 ... This one counts 493." The
+    // unit above looks for the word arms after the number and there is a full
+    // stop there instead, so that one was published unchecked on the coverage
+    // page while the identical figure two paragraphs away was checked.
+    //
+    // Pinned to the phrase that carries it. If that sentence is reworded this
+    // fact matches nothing, and a fact that matches nothing fails this check
+    // by name rather than passing quietly, which is the behaviour wanted.
+    name: 'declared arms, counted in prose', value: coverage.ledger_declared,
+    definiteOverride: /\bthis one counts\s*$/i,
+    unit: /^\s*[.,]/,
+  },
   coverage?.ledger_reached && {
     // Real: the submission document said 226 of 493 arms and 70 of 87 unions
     // long after the arm walker was fixed and the figures became 230 of 493
@@ -288,7 +302,7 @@ const FACTS = [
 // them this printed "every published figure agrees with the file that measures
 // it (4 facts, 28 surfaces)" and exited 0, having checked less than half of
 // what that sentence claims. The wording did not distinguish the two cases.
-const FACTS_DECLARED = 23;
+const FACTS_DECLARED = 24;
 const GATED_ON_RESULTS = FACTS_DECLARED - FACTS.length;
 
 

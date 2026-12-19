@@ -55,6 +55,36 @@ const RECORDED_READER = await (async () => {
 const READER = process.env.READBACK_ATTEST_READER ?? SOURCE ?? RECORDED_READER ?? null;
 
 const args = process.argv.slice(2);
+
+// What this tool takes, and nothing else. An unknown flag used to be accepted
+// and dropped, so `--verify --dry-run` read as a plain verify and said nothing
+// about the flag it ignored: the same silence that makes a wrong answer read
+// like the right one.
+const USAGE = `generate/attest.mjs - record a run's result hash on the ledger, or read it back
+
+  node generate/attest.mjs                 record this run (needs READBACK_ATTEST_SOURCE)
+  node generate/attest.mjs --verify        read the record back and compare, no key needed
+  node generate/attest.mjs --holdings      what the contract holds, with no account at all
+  node generate/attest.mjs <run id>        work from a run id rather than this run
+
+  --help                                   this text
+
+READBACK_ATTEST_READER sets the address a read is simulated from; the one the
+record was written with is used when it is unset.
+`;
+
+const KNOWN = ['--verify', '--holdings', '--help', '-h'];
+const unknown = args.filter((a) => a.startsWith('-') && !KNOWN.includes(a));
+if (unknown.length) {
+  console.error(`attest: unknown option ${unknown.join(', ')}\n`);
+  process.stderr.write(USAGE);
+  process.exit(2);
+}
+if (args.includes('--help') || args.includes('-h')) {
+  process.stdout.write(USAGE);
+  process.exit(0);
+}
+
 const given = args.find((a) => !a.startsWith('-')) ?? null;
 const verifyOnly = args.includes('--verify');
 

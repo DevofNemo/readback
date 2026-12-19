@@ -112,10 +112,14 @@ async function main() {
   }
 
   const id = arg('shape');
-  if (!id) {
-    console.log('usage: node scripts/regression.mjs --shape <id> [--fix <commit>]');
-    console.log(`shapes with a known fix: ${Object.keys(KNOWN).join(', ')}`);
-    process.exit(2);
+  // Asking for the usage is not a mistake, so it is not an error. Being given
+  // no shape is, and both printed the same text and exited 2.
+  const asked = process.argv.includes('--help') || process.argv.includes('-h');
+  if (!id || asked) {
+    const say = asked ? console.log : console.error;
+    say('usage: node scripts/regression.mjs --shape <id> [--fix <commit>]');
+    say(`shapes with a known fix: ${Object.keys(KNOWN).join(', ')}`);
+    process.exit(asked ? 0 : 2);
   }
 
   await one(id, arg('fix', KNOWN[id]?.fix));

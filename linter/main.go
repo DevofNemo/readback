@@ -146,6 +146,18 @@ func main() {
 		writeText(rep)
 	}
 
+	// Files were named and not one of them could be read. Exiting 0 there says
+	// the scan was clean, and a gate in somebody's CI passes while nothing was
+	// examined at all: the failure this tool exists to find in other people's
+	// code, in this tool's own exit code. An empty directory is different and
+	// stays 0, because there was nothing to scan rather than nothing scanned.
+	if len(files) > 0 && rep.Scanned == 0 {
+		fmt.Fprintf(os.Stderr,
+			"\nreadback-lint: %d file%s named and none could be parsed, so nothing was checked\n",
+			len(files), plural(len(files)))
+		os.Exit(2)
+	}
+
 	if len(rep.Findings) > 0 {
 		os.Exit(1)
 	}

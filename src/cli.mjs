@@ -71,12 +71,16 @@ const HELP = `readback - a conformance test kit for software that reads the Stel
   readback run [options]            run subjects against the corpus
   readback report [options]         run, then write an HTML and JSON report
 
-Options
-  -s, --shape A1,H1       only these shapes
-      --subject js-sdk    only these subjects
-  -g, --group H           only this group
-  -o, --out DIR           where the report is written (default: ./out)
-      --json              print the result document instead of a table
+Options                                                 where it applies
+  -s, --shape A1,H1       only these shapes             list, run, report
+      --subject js-sdk    only these subjects           subjects, run, report
+  -g, --group H           only this group               list, run, report
+  -o, --out DIR           where the report is written   report
+      --json              print a document, not a table list, subjects, run, report
+
+An option given to a command that cannot act on it is refused rather than
+ignored, because an option quietly dropped answers a different question and
+says nothing about it.
 
 The corpus is static. Running it needs no network and no testnet account.
 Regenerating it does, and that is what generate/capture.mjs is for.
@@ -114,16 +118,69 @@ if (args.group) {
 }
 
 if (args.command === 'list') {
-  const shown = corpus.shapes.filter((s) => !args.group || s.group === args.group);
+  // Listing shapes has nothing to do with the readers, and it writes nothing,
+  // so neither of these is a question this command can answer. Both used to be
+  // accepted and ignored, which answers a different question with a success
+  // code.
+  const misplaced = [args.subjects && '--subject', args.out && '--out'].filter(Boolean);
+  if (misplaced.length) {
+    console.error(`readback: ${misplaced.join(' and ')} `
+      + `${misplaced.length === 1 ? 'does' : 'do'} not apply to \`list\`, `
+      + 'which lists the corpus');
+    console.error('run `readback run --subject <id>` to put the corpus to a reader, '
+      + 'or `readback report --out <dir>` to write a report.');
+    process.exit(2);
+  }
+
+  // Both filters, not just the group. --shape was accepted and ignored too, so
+  // `list --shape A1` printed all fifty-four and said so, which reads as a
+  // complete answer to the question that was asked.
+  const shown = corpus.shapes.filter((s) => (!args.group || s.group === args.group)
+    && (!args.shapes || args.shapes.includes(s.id)));
+
+  if (args.json) {
+    // The same list the table shows, in the shape a script can read. The flag
+    // was accepted here and printed the table, so `readback list --json | jq`
+    // failed to parse with nothing to say why.
+    console.log(JSON.stringify({
+      corpus_version: corpus.version ?? null,
+      // The digest, because a list of shapes means nothing without saying
+      // which corpus it came from: it is what ties a run to its attestation.
+      corpus_digest: corpus.corpus_digest ?? null,
+      count: shown.length,
+      of: corpus.shapes.length,
+      shapes: shown.map((s) => ({
+        id: s.id,
+        group: s.group,
+        group_name: s.group_name,
+        name: s.name,
+        basis: s.basis,
+        question: s.question,
+        truth: s.truth,
+        severity_if_wrong: s.severity_if_wrong,
+        primary: s.primary,
+        partial: Boolean(corpus.fixtures[s.id].truth.gap),
+        gap: corpus.fixtures[s.id].truth.gap ?? null,
+        transactions: corpus.fixtures[s.id].transactions.map((t) => ({
+          hash: t.hash, ledger: t.ledger,
+        })),
+      })),
+    }, null, 2));
+    process.exit(0);
+  }
+
   for (const s of shown) {
     const gap = corpus.fixtures[s.id].truth.gap ? '  [partial]' : '';
     console.log(`${s.id.padEnd(4)} ${s.basis.padEnd(16)} ${s.name}${gap}`);
   }
   // The footer counts what was printed. It used to report the whole corpus
   // whatever the filter, so `list -g B` showed five shapes and then said 54.
-  console.log(args.group
-    ? `\n${shown.length} shapes in group ${args.group}, of ${corpus.shapes.length}`
-    : `\n${shown.length} shapes in ${Object.keys(corpus.groups).length} groups`);
+  const whole = shown.length === corpus.shapes.length;
+  const noun = shown.length === 1 ? 'shape' : 'shapes';
+  console.log(whole
+    ? `\n${shown.length} ${noun} in ${Object.keys(corpus.groups).length} groups`
+    : `\n${shown.length} ${noun} of ${corpus.shapes.length}`
+      + `${args.group ? ` in group ${args.group}` : ''}`);
   process.exit(0);
 }
 
@@ -146,6 +203,50 @@ if (args.subjects) {
 }
 
 if (args.command === 'subjects') {
+  // Which shapes exist has nothing to do with which readers exist, and these
+  // were accepted and dropped: `subjects --shape A1` listed all six and said
+  // nothing about the shape it was handed.
+  const misplaced = [
+    args.shapes && '--shape',
+    args.group && '--group',
+    args.out && '--out',
+  ].filter(Boolean);
+  if (misplaced.length) {
+    console.error(`readback: ${misplaced.join(' and ')} `
+      + `${misplaced.length === 1 ? 'does' : 'do'} not apply to \`subjects\`, `
+      + 'which lists the readers');
+    console.error('run `readback run` to put the corpus to them.');
+    process.exit(2);
+  }
+
+  if (args.json) {
+    // Accepted and ignored before this, so `readback subjects --json` printed
+    // a table and a script reading it got a parse error with no explanation.
+    console.log(JSON.stringify({
+      count: subjects.length + skipped.length,
+      subjects: [
+        ...subjects.map((s) => ({
+          id: s.id,
+          subject_class: s.subject_class ?? null,
+          describe: s.describe ?? null,
+          version: s.version ?? null,
+          available: true,
+        })),
+        ...skipped.map((s) => ({
+          id: s.id,
+          subject_class: null,
+          describe: null,
+          version: null,
+          available: false,
+          // Why it cannot run, and the command that would fix it: a document
+          // that says only "skipped" leaves a script no way to report it.
+          reason: s.reason ?? null,
+        })),
+      ],
+    }, null, 2));
+    process.exit(0);
+  }
+
   for (const s of subjects) {
     console.log(`${s.id.padEnd(12)} ${String(s.subject_class).padEnd(9)} ${s.describe}`);
   }
@@ -158,6 +259,15 @@ if (args.command === 'subjects') {
 if (args.command !== 'run' && args.command !== 'report') {
   console.error(`unknown command: ${args.command}\n`);
   process.stdout.write(HELP);
+  process.exit(2);
+}
+
+// `run` writes nothing to disk, so a directory to write it to was accepted
+// and dropped: `run --out somewhere` left somewhere empty and exited 0, which
+// reads as a report written there.
+if (args.command === 'run' && args.out) {
+  console.error('readback: --out does not apply to `run`, which writes nothing');
+  console.error('run `readback report --out <dir>` to write the report there.');
   process.exit(2);
 }
 

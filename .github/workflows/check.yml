@@ -178,7 +178,10 @@ jobs:
       - name: Every Go file is gofmt clean
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - name: Tests
-        run: go test ./...
+        # -count=1 so the answer is a measurement rather than a cache lookup.
+        # A cached pass was observed locally for a package whose source had
+        # changed, which is the one thing a test result must never be.
+        run: go test -count=1 ./...
         working-directory: linter
       # Reading its own source is a smoke test of the whole path, and the
       # SARIF it writes has to be JSON or code scanning rejects the file whole.

@@ -686,7 +686,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-19 13:54:05Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-19 15:59:50Z</div>
     <div class="srow"><i class="dot"></i>f7bd0cd4592c046d&hellip;</div>
   </div>
 </aside>
@@ -694,6 +694,7 @@
 
 <h1>Whether the checks would notice</h1>
 <p>Every other document here answers whether this kit measures correctly. None of them answers whether the checks would catch it if it stopped. A suite can pass on a hundred and forty assertions and be blind to the line that decides a verdict, and the only way to find out is to break that line on purpose and see whether anything says so.</p>
+<p>This is the one measurement here that the release chain does not run, because a full sweep takes hours. So it is the likeliest of them to be stale, and it was the only one carrying no date at all while this project&#39;s front page promises that its measurements age visibly. Every run now writes what it measured and when into <code>corpus/mutation.json</code>. The most recent run was on 2026-12-19; that file says, per file, when each of the figures it covers was taken, and a figure it does not cover was measured before it started keeping the record.</p>
 <p><code>node scripts/mutate.mjs</code> changes one operator or one literal in the measuring code, re-runs the measurement, and reports what nothing noticed. It works in a copy of the repository rather than in the repository itself, because the first version mutated the tree in place, and a test being written at the time reported a function throwing on every input, which was the mutation and not the function.</p>
 <p>A mutation is caught in one of three ways, tried in order so that the cheap check runs first:</p>
 <div class="twrap"><table><thead><tr><th>stage</th><th>what it is</th><th>cost</th></tr></thead><tbody><tr><td>the fingerprint</td><td>the run hash, the re-derived ground truth and the coverage counts</td><td>about thirteen seconds</td></tr><tr><td>the module&#39;s own test file</td><td><code>test/&lt;module&gt;.test.mjs</code>, when there is one</td><td>about one second</td></tr><tr><td>the full suite</td><td>everything in <code>test/</code></td><td>about nineteen seconds</td></tr></tbody></table></div>

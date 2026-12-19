@@ -28,7 +28,7 @@
     "crosscheck": "node crosscheck/run.mjs",
     "build:lint": "cd linter && go build -o readback-lint .",
     "lint:checks": "cd linter && go run . --checks",
-    "test:lint": "cd linter && go test ./...",
+    "test:lint": "cd linter && go test -count=1 ./...",
     "build:try": "node scripts/build-try.mjs",
     "check:browser": "node scripts/check-browser.mjs",
     "baseline": "node scripts/baseline.mjs",
