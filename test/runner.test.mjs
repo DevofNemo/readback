@@ -15,7 +15,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { isMeasurement, measurementSplit, resultHash, tallyOf } from '../src/runner.mjs';
+import { isMeasurement, loadCorpus, measurementSplit, resultHash, run, tallyOf } from '../src/runner.mjs';
 import { SEVERITIES, VERDICTS } from '../src/verdict.mjs';
 
 /** One cell, with only the fields the counts look at. */
@@ -278,4 +278,69 @@ test('the published run uses only the vocabulary this kit declares', async () =>
   // result being good rather than the vocabulary being wrong. Requiring every
   // verdict to appear would fail on exactly the run this kit is trying to
   // produce.
+});
+
+test('an adapter that never answers is given up on rather than waited for', async () => {
+  // This kit runs other people's code. One that throws is recorded as crashed;
+  // one that never returns was recorded as nothing, because await waits
+  // forever. The run stopped with no output and nothing to say which of the
+  // 324 cells it was stuck on.
+  //
+  // What it must not do is call the silence a wrong answer: the subject may be
+  // perfectly correct and the adapter simply hung, and the whole argument of
+  // this kit is that it does not invent defects.
+  const corpus = await loadCorpus();
+  const shape = corpus.shapes[0];
+
+  const hung = {
+    id: 'never-answers',
+    subject_class: 'test',
+    describe: 'an adapter that does not come back',
+    answer: () => new Promise(() => {}),
+  };
+
+  // A short limit for the test. The default is two minutes, which is right for
+  // a slow adapter and wrong for a test suite.
+  const was = process.env.READBACK_ANSWER_TIMEOUT_MS;
+  process.env.READBACK_ANSWER_TIMEOUT_MS = '1200';
+  const before = Date.now();
+  let result;
+  try {
+    result = await run({ corpus, subjects: [hung], shapeIds: [shape.id] });
+  } finally {
+    if (was === undefined) delete process.env.READBACK_ANSWER_TIMEOUT_MS;
+    else process.env.READBACK_ANSWER_TIMEOUT_MS = was;
+  }
+  const took = Date.now() - before;
+
+  assert.equal(result.cells.length, 1, 'the run produced no cell for the shape it was stuck on');
+  const [cell] = result.cells;
+  assert.equal(cell.verdict, 'unmeasured',
+    `an adapter that never answered was graded ${cell.verdict}`);
+  assert.match(cell.detail ?? '', /did not answer/);
+  assert.match(cell.detail ?? '', new RegExp(shape.id),
+    'the reason does not say which shape it hung on');
+  assert.match(cell.detail ?? '', /never-answers/,
+    'the reason does not say which adapter hung');
+  assert.ok(took < 15000, `the run waited ${took}ms for an adapter that never answers`);
+});
+
+test('a slow adapter that does answer is not cut off', async () => {
+  const corpus = await loadCorpus();
+  const shape = corpus.shapes[0];
+  const truth = corpus.fixtures[shape.id].truth.answer;
+
+  const slow = {
+    id: 'slow-but-right',
+    subject_class: 'test',
+    describe: 'an adapter that takes its time',
+    answer: async () => {
+      await new Promise((r) => { setTimeout(r, 150); });
+      return { value: Object.fromEntries(shape.primary.map((k) => [k, truth[k]])) };
+    },
+  };
+
+  const result = await run({ corpus, subjects: [slow], shapeIds: [shape.id] });
+  assert.equal(result.cells[0].verdict, 'handled',
+    'an adapter that answered correctly, slowly, was not graded as answering');
 });

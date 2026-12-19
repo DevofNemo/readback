@@ -408,6 +408,13 @@ crash.
 
 Answer with the keys listed in the shape's `primary` field; those are the ones compared.
 
+An adapter has two minutes to answer one shape before the run gives up on that cell and
+records it as not measured, with the adapter and the shape named. It is not graded against
+the software under test: an adapter that never returns says nothing about whether the reader
+behind it is right. `READBACK_ANSWER_TIMEOUT_MS` moves the limit, and `0` removes it. A reply
+that is not an object keyed by those names is counted as an adapter fault for the same
+reason, rather than as a wrong answer.
+
 ## Keeping a reader from regressing
 
 A report is read once. A baseline is the same measurement turned into something that

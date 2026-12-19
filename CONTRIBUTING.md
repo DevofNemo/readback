@@ -46,6 +46,10 @@ consults a second library is measuring agreement between two libraries.
 An adapter that needs a build step says so when it is unbuilt, with the command, rather
 than throwing. Four of the six here do that; copy one.
 
+Two minutes per shape, after which the run gives up on that cell and records it as not
+measured rather than as a wrong answer: an adapter that never returns says nothing about
+the software behind it. `READBACK_ANSWER_TIMEOUT_MS` moves that, and `0` removes it.
+
 ## Adding a shape
 
 A shape earns its place by being a question where a reasonable assumption about the

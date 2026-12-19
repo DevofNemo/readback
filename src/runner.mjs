@@ -265,6 +265,53 @@ async function adapterDigest() {
   return h.digest('hex').slice(0, 16);
 }
 
+// How long one adapter may take over one shape before the run gives up on it.
+//
+// This kit runs other people's code: that is the whole point of an adapter,
+// and the contributing guide invites it. An adapter that throws is recorded as
+// crashed, and an adapter that never returns was recorded as nothing at all,
+// because `await` waits forever. The run stopped with no output, no cell, and
+// nothing to say which of 324 it was stuck on, which is the worst failure a
+// measuring tool can have.
+//
+// Generous, because a slow adapter is not a broken one, and overridable for a
+// slower one still. The live reader has its own, shorter, inside fetch.mjs.
+// Read when it is used rather than when this file loads, so setting it takes
+// effect for the next run instead of for the next process.
+const answerTimeoutMs = () => Number(process.env.READBACK_ANSWER_TIMEOUT_MS ?? 120000);
+
+/**
+ * A subject's answer, or a reply saying it did not give one in time.
+ *
+ * Not graded against the subject: a measurement that could not be taken is
+ * exactly what `unmeasured` is for, and the same thing the live reader reports
+ * when the network is gone. Calling it wrong would be this kit inventing a
+ * defect out of its own patience running out.
+ */
+async function answerWithin(subject, shape, fixture) {
+  const limit = answerTimeoutMs();
+  if (!Number.isFinite(limit) || limit <= 0) {
+    return subject.answer(shape, fixture);
+  }
+  let timer;
+  const seconds = Math.max(1, Math.round(limit / 1000));
+  try {
+    return await Promise.race([
+      subject.answer(shape, fixture),
+      new Promise((resolve) => {
+        timer = setTimeout(
+          () => resolve({
+            unmeasured: `${subject.id} did not answer ${shape.id} within ${seconds} seconds`,
+          }),
+          limit,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function run({ subjects, corpus, shapeIds = null, skipped = [], onResult = null }) {
   const started = new Date().toISOString();
   const cells = [];
@@ -277,7 +324,7 @@ export async function run({ subjects, corpus, shapeIds = null, skipped = [], onR
     for (const subject of subjects) {
       let outcome;
       try {
-        const reply = await subject.answer(shape, fixture);
+        const reply = await answerWithin(subject, shape, fixture);
         outcome = grade(shape, fixture.truth.answer, reply);
       } catch (e) {
         outcome = crashed(e);
