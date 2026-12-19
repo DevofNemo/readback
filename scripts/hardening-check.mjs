@@ -23,6 +23,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadCorpus } from '../src/runner.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GUIDE = path.join(root, 'docs', 'hardening.md');
@@ -75,6 +76,23 @@ async function main() {
   } catch {
     console.log('cannot run: corpus/manifest.json is missing. Run `npm run manifest` first.');
     process.exit(2);
+  }
+
+  // The manifest carries the digest of the corpus it was generated from, and
+  // this printed that digest into the guide without ever comparing it with the
+  // corpus on disk. The chain regenerates the manifest first, so inside a
+  // release the two always agreed; run on its own against a stale manifest,
+  // this would have published a guide describing a corpus that is not here and
+  // stamped it with the old corpus's digest as though it were current.
+  const corpus = await loadCorpus();
+  if (manifest.corpus_digest && corpus.corpus_digest
+    && manifest.corpus_digest !== corpus.corpus_digest) {
+    console.error('the manifest was generated from a different corpus:');
+    console.error(`  manifest  ${manifest.corpus_digest}`);
+    console.error(`  corpus    ${corpus.corpus_digest}`);
+    console.error('Run `npm run manifest` before this, or the guide describes a corpus');
+    console.error('that is not the one in this repository.');
+    process.exit(1);
   }
 
   const review = JSON.parse(await fs.readFile(REVIEW, 'utf8'));

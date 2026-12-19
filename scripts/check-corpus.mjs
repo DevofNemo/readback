@@ -213,6 +213,47 @@ try {
   if (e.code !== 'ENOENT') problems.push(`corpus/withdrawn.json could not be read: ${e.message}`);
 }
 
+// The defects reproduced on the commit before their fix. The page says the
+// defect is shown rather than described, and what makes that true is that the
+// fixed answer is the corpus answer: if those two drift apart, the harness is
+// demonstrating agreement with something other than the ledger. Read by the
+// report and checked by nothing.
+try {
+  const raw = await fs.readFile(path.join(root, 'corpus', 'regressions.json'), 'utf8');
+  const results = JSON.parse(raw).results ?? [];
+  for (const r of results) {
+    const where = `regression ${r.shape ?? '(no shape)'}`;
+    const shape = doc.shapes.find((x) => x.id === r.shape);
+    if (!shape) { problems.push(`${where} names a shape the register does not hold`); continue; }
+    if (!String(r.issue ?? '').trim()) problems.push(`${where} names no issue`);
+    if (!String(r.fix_commit ?? '').trim()) problems.push(`${where} names no fixing commit`);
+
+    let fixture = null;
+    try {
+      fixture = JSON.parse(await fs.readFile(
+        path.join(root, 'corpus', 'fixtures', `${r.shape}.json`), 'utf8'));
+    } catch { /* the missing fixture is already a problem above */ }
+    if (fixture && !fixture.transactions.some((t) => t.hash === r.transaction)) {
+      problems.push(`${where} was run against a transaction that is not in its fixture`);
+    }
+    // The answer after the fix has to be the corpus answer, on the keys the
+    // shape compares. A harness that agrees with itself proves nothing.
+    const after = r.after ?? r.fixed;
+    if (after && typeof after === 'object' && fixture) {
+      for (const key of shape.primary ?? []) {
+        if (!(key in after)) { problems.push(`${where} does not answer ${key} after the fix`); continue; }
+        if (JSON.stringify(after[key]) !== JSON.stringify(fixture.truth.answer[key])) {
+          problems.push(`${where} answers ${key} after the fix with something `
+            + 'other than what the ledger recorded');
+        }
+      }
+    }
+  }
+  console.log(`regressions ${results.length}, each agreeing with the ledger after its fix`);
+} catch (e) {
+  if (e.code !== 'ENOENT') problems.push(`corpus/regressions.json could not be read: ${e.message}`);
+}
+
 console.log(`fixtures    ${doc.shapes.length - problems.filter((p) => p.includes('has no fixture')).length}`);
 console.log(`partial     ${partial.length ? partial.join(', ') : 'none'}`);
 
