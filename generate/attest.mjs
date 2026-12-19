@@ -351,7 +351,11 @@ if (verifyOnly) {
     const stored = answer.record;
     const matches = String(stored.result_hash) === result.result_hash;
     console.log(`\nstored hash  ${stored.result_hash}`);
-    console.log(`recorded at  ${stored.recorded_at}`);
+    // The contract stores a Unix timestamp, which is what the ledger gave it.
+    // Printed on its own it tells a reader checking this nothing they can act
+    // on, so the date it stands for is printed beside it.
+    const when = new Date(Number(stored.recorded_at) * 1000).toISOString().replace(/\.\d+Z$/, 'Z');
+    console.log(`recorded at  ${stored.recorded_at}  (${when})`);
     console.log(matches
       ? 'the report matches what the ledger recorded'
       : 'MISMATCH: the report does not match what the ledger recorded');

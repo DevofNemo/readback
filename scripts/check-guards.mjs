@@ -100,6 +100,15 @@ const GUARDS = [
     catches: ['node', 'scripts/check-roundtrip.mjs'],
   },
   {
+    // The chain asked whether the record in the repository names this run and
+    // never whether the ledger holds what the record says. That half was left
+    // to a reader running `npm run verify`, so the project was checking the
+    // easier of the two questions about its own strongest claim.
+    name: 'attestation: a result hash the ledger does not hold',
+    plant: { json: ['out/result.json', (r) => ({ ...r, result_hash: '0'.repeat(64) })] },
+    catches: ['node', 'generate/attest.mjs', '--verify'],
+  },
+  {
     // Real: the attestation rested on a promise about a contract whose source
     // was not published, so neither the promise nor the identity of the code
     // making it could be checked from the repository.

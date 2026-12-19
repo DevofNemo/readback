@@ -40,7 +40,7 @@ Withdrawing four of five findings is the result, not an embarrassment hidden beh
 
 **A hardening guide.** Per protocol change, what the corpus covers and what it misses, generated from the manifest so the prose cannot drift from the measurement.
 
-**On-chain attestation.** The result hash of a run is written to a contract on testnet, keyed by a run id derived from the corpus digest and the subject versions. The contract refuses to overwrite a run id it already holds, so a published figure either matches what the ledger recorded or the page says it does not. Its source is in `contract/`, it rebuilds byte for byte to the code the network serves for that address, and `npm run check-contract` checks that in one command, so the refusal is something a reader can read rather than something this page asserts.
+**On-chain attestation.** The result hash of a run is written to a contract on testnet, keyed by a run id derived from the corpus digest and the subject versions. The contract refuses to overwrite a run id it already holds, so a published figure either matches what the ledger recorded or the page says it does not. Its source is in `contract/`, it rebuilds byte for byte to the code the network serves for that address, and `npm run check:contract` checks that in one command, so the refusal is something a reader can read rather than something this page asserts.
 
 **Run it in your browser.** The live site replays the corpus in WebAssembly, grades an answer you type, and runs the linter on a Go file you drop in. Nothing is uploaded.
 
@@ -54,13 +54,15 @@ Withdrawing four of five findings is the result, not an embarrassment hidden beh
 | A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer behind shape D7 |
 | Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the SAC `trust()` call behind shape G6 |
 
-Reading the record back needs a public address and no key:
+Reading the record back needs no key and no account:
 
 ```
-READBACK_ATTEST_READER=<any G... address> npm run verify
+npm run verify
 ```
 
-The read is simulated rather than submitted. Nothing is spent and nothing is signed.
+It falls back to the public address the record was read with, so there is nothing to set
+up; `READBACK_ATTEST_READER=<any G... address>` overrides it. The read is simulated rather
+than submitted. Nothing is spent and nothing is signed.
 
 ## Tech stack
 

@@ -498,6 +498,7 @@ node scripts/check-roundtrip.mjs   all 240 stored transaction blobs survive both
 node scripts/check-goldens.mjs     stellar-core's own goldens decode, and what they reach
 node scripts/check-claims.mjs      every published figure against the file that measures it
 node scripts/check-attestation.mjs the ledger record still names this run
+node generate/attest.mjs --verify  the ledger still holds the hash this run produces
 node scripts/check-contract.mjs    the contract on the ledger is the source published here
 node sightings/run.mjs             the published defects still reproduce
 node crosscheck/run.mjs            the findings still hold on the public network
@@ -606,7 +607,7 @@ on the Stellar testnet, in a contract nobody here controls the clock of:
 The contract's source is in `contract/`, and the record above rests on one thing it does:
 a run id can be recorded once and never overwritten. That was published for a while as a
 promise about code nobody could read, which is not a claim anyone can check. Three links hold
-it together now, and `npm run check-contract` walks all three. The code the network serves
+it together now, and `npm run check:contract` walks all three. The code the network serves
 for that address hashes to the figure in the table. The source in `contract/` rebuilds to
 those same bytes, so the code on the ledger is the code you can read. And the contract's own
 tests, `npm run test:contract`, record a run id and then try to record it again, which fails.

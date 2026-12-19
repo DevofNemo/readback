@@ -5,7 +5,7 @@
 //! The code at CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN on
 //! testnet. Published here because the kit makes a claim about what it does,
 //! that a run id cannot be recorded twice, and a claim about code nobody can
-//! read is not a claim anyone can check. `npm run check-contract` fetches the
+//! read is not a claim anyone can check. `npm run check:contract` fetches the
 //! deployed code and compares its hash with the one this repository records,
 //! so the source and the deployment are held together rather than asserted to
 //! match.

@@ -316,6 +316,13 @@ jobs:
       # The attestation rests on the contract refusing to record a run id
       # twice. Its source is in the repository, its own tests show the refusal,
       # and this holds the published source to the code the ledger serves.
+      # The other half of the same question. The step above asks whether the
+      # record in the repository names this run; this asks whether the ledger
+      # holds what the record says. Exit 2 means the contract could not be
+      # asked, which says nothing either way and is not a failure.
+      - name: The ledger still holds the hash this run produces
+        run: node generate/attest.mjs --verify || [ "$?" = "2" ]
+
       - name: The attestation contract's own tests
         run: npm run test:contract
 
