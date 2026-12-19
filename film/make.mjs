@@ -50,6 +50,13 @@ const OVERLAY = `
       background:linear-gradient(to top,#08090b 0%,rgba(8,9,11,.985) 58%,rgba(8,9,11,.93) 78%,rgba(8,9,11,0) 100%);
       font:500 34px/1.34 ui-monospace,SFMono-Regular,Menlo,monospace;
       color:#e6e8ea;letter-spacing:-.01em;opacity:0;transition:none}
+    /* The caption normally sits at the bottom. When the beat points at
+       something low on the page, it goes to the top instead: a ring drawn
+       around a panel the caption is covering points at nothing. The sidebar
+       grew taller when the readers gained their from-frozen-bytes labels, and
+       the coverage meters moved down behind the band. */
+    #film-cap.top{top:0;bottom:auto;padding:46px 64px 120px;
+      background:linear-gradient(to bottom,#08090b 0%,rgba(8,9,11,.985) 58%,rgba(8,9,11,.93) 78%,rgba(8,9,11,0) 100%)}
     #film-cap b{color:#f08c33;font-weight:600}
     #film-cap i{color:#5ac86b;font-style:normal}
     #film-cap small{display:block;font-size:23px;color:#9aa0a6;margin-top:10px;font-weight:400}
@@ -136,7 +143,14 @@ const caption = (page, html, opacity = 1) => page.evaluate(
 );
 
 /** Fade the caption in, hold it, fade it out, filming throughout. */
-async function say(page, html, holdFrames) {
+/** Put the caption at the top of the frame, or back at the bottom. */
+const capAt = (page, where) => page.evaluate(
+  (w) => { document.getElementById('film-cap').classList.toggle('top', w === 'top'); },
+  where,
+);
+
+async function say(page, html, holdFrames, where = 'bottom') {
+  await capAt(page, where);
   await caption(page, html, 0);
   for (let i = 0; i < 8; i += 1) { await caption(page, null, ease((i + 1) / 8)); await shoot(page); }
   await shoot(page, holdFrames);
@@ -222,11 +236,14 @@ async function main() {
   });
   mark('ring:on');
   if (meters) { await ring(page, meters, 0); for (let i = 0; i < 7; i += 1) { await ring(page, null, ease((i + 1) / 7) * 0.9); await shoot(page); } }
+  // Both of these are said while the coverage meters are ringed, so the
+  // caption moves out of their way.
   await say(page,
-    '<i>126</i> answers agreed with the ledger. <b>1</b> did not.', 66);
+    '<i>126</i> answers agreed with the ledger. <b>1</b> did not.', 66, 'top');
   await say(page,
     'Five findings were raised here. <b>Four were withdrawn.</b>'
-    + '<small>Each was checked against every endpoint the reader offers, and four did not survive it.</small>', 84);
+    + '<small>Each was checked against every endpoint the reader offers, and four did not survive it.</small>',
+    84, 'top');
   if (meters) { for (let i = 0; i < 7; i += 1) { await ring(page, null, 0.9 * (1 - ease((i + 1) / 7))); await shoot(page); } }
 
   await shoot(page, 16);

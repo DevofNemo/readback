@@ -1,6 +1,11 @@
 # The film
 
-`make.mjs` films the published site into a 35 second piece at 25 frames a second.
+`make.mjs` films the published site into a ninety second piece at 25 frames a second.
+
+The site links the result, so a re-film has to be uploaded to replace what is linked.
+Until it is, the published video shows whatever the site looked like when it was last
+filmed: the corpus digest in the sidebar is the quickest way to tell, since it is on
+screen for most of the piece and changes whenever the corpus does.
 
 Nothing in it is a mockup. Every frame is `docs/`, driven by real clicks and real
 typing, with the page's own replay animation stepped by a fake clock so the result
