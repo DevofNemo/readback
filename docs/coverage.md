@@ -58,7 +58,7 @@ implied.
 > protocol at roughly five hundred arms rather than three hundred or eight hundred, which is
 > the only outside check available on a denominator this project computes itself.
 
-> Where the denominator comes from: the `.x` files vendored in `schema-xdr/`, which
+> Where the denominator comes from: the 13 `.x` files vendored in `schema-xdr/`, which
 > `node scripts/protocol-diff.mjs --to v30.0 --verify` compares with the tagged release,
 > file by file. That check found two differences the first time it was run. One file,
 > Stellar-contract-env-meta.x, was missing here entirely, and Stellar-types.x was short a

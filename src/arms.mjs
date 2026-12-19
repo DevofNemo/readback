@@ -25,6 +25,13 @@ import path from 'node:path';
 export async function declaredArms(dir) {
   const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.x')).sort();
   const arms = [];
+  // Which files this count came from. A denominator read off a directory
+  // shrinks when a file goes missing, and a coverage ratio whose denominator
+  // shrinks improves: deleting Stellar-contract-meta.x took the unions from
+  // 115 to 114 and nothing in the figure said so. The protocol diff in the
+  // release chain catches it, but the figure is quotable on its own, so it
+  // carries the file count with it.
+  arms.files = files;
 
   for (const file of files) {
     const raw = await fs.readFile(path.join(dir, file), 'utf8');

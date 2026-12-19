@@ -193,7 +193,43 @@
       "unnoticed": 0,
       "of_file": "409e601e761e62d2",
       "measured_at": "2026-12-19T20:36:20Z"
+    },
+    "scripts/build-docs.mjs": {
+      "sites": 41,
+      "sampled": 4,
+      "run": 3,
+      "set_aside": 1,
+      "unnoticed": 0,
+      "of_file": "5a3d87e175be879b",
+      "measured_at": "2026-12-19T20:38:43Z"
+    },
+    "scripts/build-try.mjs": {
+      "sites": 7,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "222e106256801083",
+      "measured_at": "2026-12-19T20:38:43Z"
+    },
+    "scripts/markdown.mjs": {
+      "sites": 37,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "348f7c0dd2f993fb",
+      "measured_at": "2026-12-19T20:38:43Z"
+    },
+    "src/arms.mjs": {
+      "sites": 53,
+      "sampled": 4,
+      "run": 3,
+      "set_aside": 1,
+      "unnoticed": 0,
+      "of_file": "771c24879fbd8470",
+      "measured_at": "2026-12-19T20:40:01Z"
     }
   },
-  "measured_at": "2026-12-19T20:36:20Z"
+  "measured_at": "2026-12-19T20:40:01Z"
 }

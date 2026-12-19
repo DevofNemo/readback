@@ -106,6 +106,10 @@ const report = {
     ledger_declared: ledgerArms.length,
     ledger_reached: ledgerReached.length,
     unions_declared: totalByUnion.size,
+    // How many .x files the denominators were read from, because a
+    // denominator read off a directory shrinks when a file goes missing and
+    // a ratio whose denominator shrinks improves.
+    schema_files: arms.files?.length ?? 0,
     unions_touched: reachedByUnion.size,
     excluded_files: [...UNREACHABLE_FILES],
     // The arms themselves, not only how many. The protocol diff reads this to
@@ -180,7 +184,7 @@ lines.push('', '## XDR union arms', '',
   '> protocol at roughly five hundred arms rather than three hundred or eight hundred, which is',
   '> the only outside check available on a denominator this project computes itself.',
   '',
-  '> Where the denominator comes from: the `.x` files vendored in `schema-xdr/`, which',
+  `> Where the denominator comes from: the ${report.union_arms.schema_files} \`.x\` files vendored in \`schema-xdr/\`, which`,
   '> `node scripts/protocol-diff.mjs --to v30.0 --verify` compares with the tagged release,',
   '> file by file. That check found two differences the first time it was run. One file,',
   '> Stellar-contract-env-meta.x, was missing here entirely, and Stellar-types.x was short a',
@@ -209,4 +213,5 @@ console.log(`per-CAP      ${report.per_cap.caps_covered} CAPs across ${report.sh
 console.log(`union arms   ${report.union_arms.ledger_reached} of ${report.union_arms.ledger_declared} reachable arms reached`);
 console.log(`all arms     ${report.union_arms.reached} of ${report.union_arms.declared} including unreachable definitions`);
 console.log(`unions       ${report.union_arms.unions_touched} of ${report.union_arms.unions_declared} touched`);
+console.log(`schema       ${report.union_arms.schema_files} .x files in schema-xdr/`);
 console.log('wrote out/coverage.json and docs/coverage.md');

@@ -366,3 +366,34 @@ test('the real schema has no arm whose field came from a switch line', async () 
     `fields that are not fields: ${fragments.map((a) => `${armId(a)}=${a.field}`).join(', ')}`);
   assert.equal(arms.filter((a) => a.case === 'opINNER')[0]?.field, 'tr');
 });
+
+test('the denominator says how many schema files it was read from', async () => {
+  // A denominator read off a directory shrinks when a file goes missing, and a
+  // ratio whose denominator shrinks improves: deleting one .x file took the
+  // unions from 115 to 114 and every figure printed beside it said nothing.
+  //
+  // What catches the loss is scripts/protocol-diff.mjs --verify, which compares
+  // the directory with the tagged release file by file, and it is in the
+  // release chain. This test cannot: an expected count written here would be
+  // the hardcoded number that check exists to avoid. What it holds is that the
+  // figure is published and agrees with the record and the page, so a reader
+  // who quotes the ratio can see how many files it was read from.
+  const fs = await import('node:fs/promises');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+  const { declaredArms } = await import('../src/arms.mjs');
+  const arms = await declaredArms(path.join(root, 'schema-xdr'));
+  const onDisk = (await fs.readdir(path.join(root, 'schema-xdr'))).filter((f) => f.endsWith('.x'));
+  assert.equal(arms.files?.length, onDisk.length,
+    'the arm reader does not say which files it read');
+
+  const report = JSON.parse(await fs.readFile(path.join(root, 'out/coverage.json'), 'utf8'));
+  assert.equal(report.union_arms.schema_files, onDisk.length,
+    `the coverage record says ${report.union_arms.schema_files} schema files and there are ${onDisk.length}`);
+
+  const page = await fs.readFile(path.join(root, 'docs/coverage.md'), 'utf8');
+  assert.ok(page.includes(`the ${onDisk.length} \`.x\` files vendored`),
+    'the coverage page does not say how many schema files its denominator came from');
+});
