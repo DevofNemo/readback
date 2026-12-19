@@ -168,6 +168,17 @@ const FACTS = [
     name: 'groups', value: new Set((shapesDoc.shapes ?? shapesDoc).map((x) => x.group)).size,
     unit: /^\s*groups\b/i, always: true,
   },
+  measured?.findings && {
+    // What the linter reports at the revision this project pins. The number of
+    // files it read was checked and the number of findings it produced was
+    // not, which is the figure a reader of that page actually cares about.
+    name: 'linter findings', value: measured.findings,
+    // Pinned to the three phrasings that carry it. A looser unit that took any
+    // following "are" read "three of the eighteen are not taken on anyone's
+    // word" as a claim about this figure, which is a defect this check would
+    // have invented.
+    unit: /^\s*(?:across wallet-backend|are a pattern|are what is left)\b/i, always: true,
+  },
   limits?.limits?.length && {
     name: 'recorded limits', value: limits.limits.length,
     unit: /^\s*recorded limits\b/i, always: true,
@@ -277,7 +288,7 @@ const FACTS = [
 // them this printed "every published figure agrees with the file that measures
 // it (4 facts, 28 surfaces)" and exited 0, having checked less than half of
 // what that sentence claims. The wording did not distinguish the two cases.
-const FACTS_DECLARED = 22;
+const FACTS_DECLARED = 23;
 const GATED_ON_RESULTS = FACTS_DECLARED - FACTS.length;
 
 
