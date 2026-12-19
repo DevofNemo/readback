@@ -11,12 +11,11 @@
     },
     "src/report.mjs": {
       "sites": 241,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
+      "run": 240,
+      "set_aside": 1,
       "unnoticed": 0,
       "of_file": "2f90f26a2fbf5ef3",
-      "measured_at": "2026-12-19T22:08:14Z"
+      "measured_at": "2026-12-19T23:03:19Z"
     },
     "src/shell.mjs": {
       "sites": 12,
@@ -502,5 +501,5 @@
       "measured_at": "2026-12-19T22:05:22Z"
     }
   },
-  "measured_at": "2026-12-19T22:08:14Z"
+  "measured_at": "2026-12-19T23:03:19Z"
 }
