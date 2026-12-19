@@ -100,6 +100,17 @@ const GUARDS = [
     catches: ['node', 'scripts/check-roundtrip.mjs'],
   },
   {
+    // Real: a source page edited and committed without rebuilding left the
+    // site serving the old text while the repository held the new, and every
+    // other check passed, because each of them reads one surface and both
+    // surfaces were internally consistent.
+    name: 'built: a published page that is not what its sources produce',
+    plant: { file: 'docs/mutation.html',
+      replace: ['<h1>', '<h1>Not what the source says, '] },
+    catches: ['node', 'scripts/check-built.mjs'],
+    env: { READBACK_REQUIRE_BUILT: '1' },
+  },
+  {
     name: 'claims: a published figure that disagrees with what measures it',
     plant: { file: 'README.md', replace: ['54 shapes', '55 shapes'] },
     catches: ['node', 'scripts/check-claims.mjs', '--require'],

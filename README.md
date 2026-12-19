@@ -505,6 +505,7 @@ node scripts/check-preview.mjs    every page points at a link-preview card that 
 node scripts/check-layout.mjs      links, anchors, duplicate ids, nothing scrolls sideways
 node scripts/check-browser.mjs     the page's own run agrees with the recorded one
 node scripts/check-interactions.mjs every control on every page does what it says
+node scripts/check-built.mjs       the published pages are what the sources produce
 node scripts/check-guards.mjs       every check above fails on the defect it exists to catch
 ```
 

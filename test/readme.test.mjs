@@ -153,3 +153,35 @@ test('the CLI uses the exit codes the README documents', async () => {
   assert.equal(await code(['report']), 0,
     '`report` must exit 0 even with a finding in the matrix; the release chain depends on it');
 });
+
+test('the README promises no release step the chain stopped running', () => {
+  // The test above asks whether every step is documented. This asks the other
+  // direction, which is the one that makes a document lie: a check gets taken
+  // out of the chain, the README keeps listing it, and a reader is told
+  // something runs before a release that has not run in months. Nothing was
+  // looking that way.
+  return load().then(({ scripts, readme }) => {
+    const chain = expand(scripts, scripts.release).join('\n');
+
+    const section = readme.split('## What is checked before a release')[1];
+    assert.ok(section, 'the README no longer has the section that lists the release chain');
+    const block = section.split('```')[1];
+    assert.ok(block, 'that section no longer holds a block of steps');
+
+    const promised = [];
+    for (const line of block.split('\n')) {
+      const file = /(?:scripts|src|generate|sightings|crosscheck)\/[a-z.-]+\.mjs/.exec(line)?.[0];
+      if (file) { promised.push(file); continue; }
+      // The lines that are npm scripts rather than files.
+      const npm = /^(npm (?:run )?[a-z:-]+)/.exec(line.trim())?.[1];
+      if (npm) promised.push(npm);
+    }
+    assert.ok(promised.length > 15,
+      `expected the release chain listed in that block, read ${promised.length} steps`);
+
+    const stale = promised.filter((step) => !chain.includes(step)
+      && !scripts.release.includes(step));
+    assert.deepEqual(stale, [],
+      `the README says these run before a release and the chain does not run them:\n  ${stale.join('\n  ')}`);
+  });
+});

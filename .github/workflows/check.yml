@@ -297,6 +297,19 @@ jobs:
       # them working first. A check that has quietly stopped checking looks
       # exactly like a check with nothing to complain about, and two of them
       # had in fact stopped.
+      # The tree is clean at checkout here, which is what makes this question
+      # answerable: the build above has written what the sources produce, so
+      # anything still different from the commit is a page that was committed
+      # stale. Locally a maintainer has pages modified on purpose, so there the
+      # same check reports instead of failing.
+      - name: The published pages are what the sources produce
+        env:
+          READBACK_REQUIRE_BUILT: '1'
+        run: |
+          set -o pipefail
+          node scripts/check-built.mjs | tee /tmp/built.txt
+          grep -q 'every published page is what its sources produce' /tmp/built.txt
+
       - name: Every check fails on the defect it exists to catch
         env:
           READBACK_CORE_GOLDENS: /tmp/stellar-core/test-lcm-current
