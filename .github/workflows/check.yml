@@ -312,6 +312,18 @@ jobs:
       # the record correctly says it does not name it.
       - name: The recorded attestation still names this run
         run: node scripts/check-attestation.mjs
+
+      # The attestation rests on the contract refusing to record a run id
+      # twice. Its source is in the repository, its own tests show the refusal,
+      # and this holds the published source to the code the ledger serves.
+      - name: The attestation contract's own tests
+        run: npm run test:contract
+
+      - name: The contract on the ledger is the source published here
+        run: |
+          set -o pipefail
+          node scripts/check-contract.mjs --require | tee /tmp/contract.txt
+          grep -q 'the deployed contract is the one published here' /tmp/contract.txt
       # Last of all, because it plants a defect for every other check and needs
       # them working first. A check that has quietly stopped checking looks
       # exactly like a check with nothing to complain about, and two of them

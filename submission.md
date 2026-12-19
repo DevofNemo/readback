@@ -40,7 +40,7 @@ Withdrawing four of five findings is the result, not an embarrassment hidden beh
 
 **A hardening guide.** Per protocol change, what the corpus covers and what it misses, generated from the manifest so the prose cannot drift from the measurement.
 
-**On-chain attestation.** The result hash of a run is written to a contract on testnet, keyed by a run id derived from the corpus digest and the subject versions. The contract refuses to overwrite a run id it already holds, so a published figure either matches what the ledger recorded or the page says it does not.
+**On-chain attestation.** The result hash of a run is written to a contract on testnet, keyed by a run id derived from the corpus digest and the subject versions. The contract refuses to overwrite a run id it already holds, so a published figure either matches what the ledger recorded or the page says it does not. Its source is in `contract/`, it rebuilds byte for byte to the code the network serves for that address, and `npm run check-contract` checks that in one command, so the refusal is something a reader can read rather than something this page asserts.
 
 **Run it in your browser.** The live site replays the corpus in WebAssembly, grades an answer you type, and runs the linter on a Go file you drop in. Nothing is uploaded.
 
@@ -50,6 +50,7 @@ Withdrawing four of five findings is the result, not an embarrassment hidden beh
 | --- | --- |
 | Attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
 | The run it holds | result hash `f7bd0cd4592c046df7300c13a902f70c0a4ebc06e6d845f1e3b82f1e600a66cd`, ledger 6306847 |
+| The code at that address | `1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6`, which `contract/` rebuilds to |
 | A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer behind shape D7 |
 | Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the SAC `trust()` call behind shape G6 |
 

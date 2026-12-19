@@ -491,12 +491,14 @@ consecutive runs. A verdict that changes shows up as a changed hash.
 node scripts/check-syntax.mjs      every JavaScript file parses
 npm test                           the kit's own tests, through scripts/run-tests.mjs
 npm run test:lint                  the Go linter's own tests
+npm run test:contract              the attestation contract's own tests
 node scripts/check-corpus.mjs      the corpus is complete and self-consistent
 node scripts/check-truth.mjs       every stored answer re-derives from its own stored bytes
 node scripts/check-roundtrip.mjs   all 240 stored transaction blobs survive both decoders
 node scripts/check-goldens.mjs     stellar-core's own goldens decode, and what they reach
 node scripts/check-claims.mjs      every published figure against the file that measures it
 node scripts/check-attestation.mjs the ledger record still names this run
+node scripts/check-contract.mjs    the contract on the ledger is the source published here
 node sightings/run.mjs             the published defects still reproduce
 node crosscheck/run.mjs            the findings still hold on the public network
 node scripts/coverage.mjs          what the corpus reaches of the XDR definitions
@@ -559,6 +561,7 @@ src/subjects/template.mjs.example  a starting point for your own adapter
 test/                   unit tests, run with node --test
 generate/capture.mjs    rebuilds the corpus from the network
 generate/attest.mjs     records a run's result hash on the ledger
+contract/               the attestation contract, source and its own tests
 scripts/check-corpus.mjs  corpus integrity, run in CI
 scripts/build-docs.mjs    regenerates docs/ from the register and the latest run
 docs/                   the published report and the generated corpus reference
@@ -598,6 +601,16 @@ on the Stellar testnet, in a contract nobody here controls the clock of:
 | Transaction | `61ed8267dd681a0b148d1022d2057e3ef105a93b31326125854c92ea8bc7a824` |
 | Ledger | 6306847, closed 2026-12-18T01:38:10Z |
 | Result hash | `f7bd0cd4592c046df7300c13a902f70c0a4ebc06e6d845f1e3b82f1e600a66cd` |
+| Contract code | `1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6`, 6404 bytes |
+
+The contract's source is in `contract/`, and the record above rests on one thing it does:
+a run id can be recorded once and never overwritten. That was published for a while as a
+promise about code nobody could read, which is not a claim anyone can check. Three links hold
+it together now, and `npm run check-contract` walks all three. The code the network serves
+for that address hashes to the figure in the table. The source in `contract/` rebuilds to
+those same bytes, so the code on the ledger is the code you can read. And the contract's own
+tests, `npm run test:contract`, record a run id and then try to record it again, which fails.
+
 
 That ledger close is a timestamp issued by the network, not by this project. It cannot be
 moved, and the record cannot be overwritten, because the contract refuses to write twice under

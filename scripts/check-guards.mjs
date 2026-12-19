@@ -100,6 +100,14 @@ const GUARDS = [
     catches: ['node', 'scripts/check-roundtrip.mjs'],
   },
   {
+    // Real: the attestation rested on a promise about a contract whose source
+    // was not published, so neither the promise nor the identity of the code
+    // making it could be checked from the repository.
+    name: 'contract: a published source that is not what is on the ledger',
+    plant: { json: ['corpus/attestation.json', (r) => ({ ...r, code_hash: '0'.repeat(64) })] },
+    catches: ['node', 'scripts/check-contract.mjs', '--require'],
+  },
+  {
     // Real: a source page edited and committed without rebuilding left the
     // site serving the old text while the repository held the new, and every
     // other check passed, because each of them reads one surface and both

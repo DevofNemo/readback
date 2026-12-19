@@ -7,5 +7,12 @@
   "transaction": "61ed8267dd681a0b148d1022d2057e3ef105a93b31326125854c92ea8bc7a824",
   "ledger": 6306847,
   "closed_at": "2026-12-18T01:38:10Z",
-  "read_with": "GBL5PBR4JJYYDPMJHVKS6I23FTPATYUCRXH4TG3Y5QA4KIEFE6BFBOFF"
+  "read_with": "GBL5PBR4JJYYDPMJHVKS6I23FTPATYUCRXH4TG3Y5QA4KIEFE6BFBOFF",
+  "code_hash": "1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6",
+  "code_bytes": 6404,
+  "built_with": {
+    "rust": "1.97.0",
+    "soroban_sdk": "30.0.0",
+    "source": "contract/src/lib.rs"
+  }
 }
