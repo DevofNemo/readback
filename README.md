@@ -496,6 +496,40 @@ expensive: the strkey byte order, which produced a valid-looking wrong address d
 development; the verdict model, which decides what gets published about somebody else's
 software; and the corpus, which must carry the raw XDR behind every answer it claims.
 
+## How this kit is checked on itself
+
+A kit that publishes defects in other people's software has to answer the same question about its
+own: how would anyone know if it were wrong? Four measurements answer four different halves of
+that, and each is a figure rather than an assurance.
+
+**Would a check fail if it had something to complain about?** The release chain ends by planting,
+one at a time, the defect each of its checks exists to catch, asserting the check fails, putting
+the file back and verifying the restore. A check that has quietly stopped looking reads exactly
+like a check with nothing to find, and two of them had stopped.
+
+**Would the suite notice if the code changed?** Every file is mutated a site at a time and the
+suite has to object. The count, and which files were run whole rather than sampled, are on
+[the mutation page](https://devofnemo.github.io/readback/mutation.html); each figure carries a
+digest of the file it measured, so a figure cannot outlive the code it describes.
+
+**What does nothing here ever run?** `npm run cold` runs the whole release chain under V8's
+coverage collection, merges a profile from every process it starts, and reports the lines no
+process reached, with the three areas kept apart because they mean different things:
+[the cold page](https://devofnemo.github.io/readback/cold.html). It fails on one rule, a name
+exported from `src/` that nothing enters and nothing names, which is how a superseded decoder
+entry point was found still exported.
+
+**Do the published figures still say what they measured?** Every number on every surface is read
+back out of the file that produced it, and a figure that no longer agrees stops the chain.
+
+The first draft of that paragraph said how many facts the check holds and across how many
+surfaces. The surface count was wrong by the time it was written, because writing it added two
+surfaces, which is the whole argument for not typing a figure anywhere a measurement can print
+it instead.
+
+None of these says the kit is correct. What they say is where it has been looked at, how hard,
+and when, which is the most any of them can say and more than an assurance can.
+
 ## Continuous integration
 
 The offline subject needs no network, so CI runs the whole corpus against it on a clean runner
