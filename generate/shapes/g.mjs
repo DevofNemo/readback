@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Readback
 // Group G, and the two shapes elsewhere that need a contract: the Soroban seam.
+// Also builds: A2, F7. They belong to their own groups in the corpus and are
+// built here because they need the contract machinery below, so anyone looking
+// for them in a.mjs or f.mjs is looking in the right place and the wrong file.
 //
 // The same ledger holds two ways of moving value, and these are the places
 // where a reader built for one of them meets the other. An asset that exists

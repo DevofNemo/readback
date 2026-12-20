@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Readback
+// The capture builders, as far as they can be checked without a network.
+//
+// These nine modules are the largest cold spot in the project: 1306 lines that
+// ran when the corpus was captured and have not run since, because capturing
+// needs a funded network and rewrites the fixtures. Nothing here can exercise
+// what they do. What it can do is import them, which is enough to catch a
+// module that no longer loads, an export that was renamed, a shape that left
+// the corpus without its builder, and a builder whose id no longer matches the
+// group it lives in. Before this file, the first person to find any of those
+// would have been the next person to add a shape.
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Every builder module in the repository, by its group letter. */
+async function builderModules() {
+  const dir = path.join(root, 'generate', 'shapes');
+  const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.mjs')).sort();
+  const loaded = [];
+  for (const file of files) {
+    const group = path.basename(file, '.mjs');
+    // Imported for real rather than read as text: a module that throws on load
+    // is exactly the failure this is here for, and reading it would not notice.
+    const mod = await import(path.join(dir, file));
+    loaded.push({ group, file: `generate/shapes/${file}`, mod });
+  }
+  return loaded;
+}
+
+test('every builder module loads and exports the array the capture expects', async () => {
+  const loaded = await builderModules();
+  assert.ok(loaded.length >= 9, `found ${loaded.length} builder modules`);
+
+  for (const { file, mod } of loaded) {
+    assert.ok(Array.isArray(mod.default),
+      `${file} has no default export, and the capture reads mod.default`);
+    assert.ok(mod.default.length > 0, `${file} exports no builders`);
+
+    for (const builder of mod.default) {
+      assert.match(builder.id ?? '', /^[A-Z]\d+$/, `a builder in ${file} has no usable id`);
+      assert.equal(typeof builder.name, 'string', `${builder.id} has no name`);
+      assert.ok(builder.name.length > 0, `${builder.id} has an empty name`);
+      assert.equal(typeof builder.build, 'function', `${builder.id} has no build()`);
+    }
+  }
+});
+
+test('the builders and the corpus name the same shapes', async () => {
+  // The corpus is what the kit measures and the builders are what produced it.
+  // They are two lists of the same thing kept in different files, and nothing
+  // compared them: a shape could leave the corpus with its builder still here,
+  // or arrive in the corpus with no builder to reproduce it, and the capture
+  // skips a module it cannot find without a word.
+  const loaded = await builderModules();
+  const built = new Map();
+  for (const { file, mod } of loaded) {
+    for (const builder of mod.default) {
+      assert.ok(!built.has(builder.id),
+        `${builder.id} is built in both ${built.get(builder.id)} and ${file}`);
+      built.set(builder.id, file);
+    }
+  }
+
+  const corpus = JSON.parse(await fs.readFile(path.join(root, 'corpus/shapes.json'), 'utf8'));
+  const inCorpus = new Set(corpus.shapes.map((s) => s.id));
+
+  const orphans = [...built.keys()].filter((id) => !inCorpus.has(id)).sort();
+  assert.deepEqual(orphans, [], 'these shapes have a builder and are not in the corpus');
+
+  const unbuilt = [...inCorpus].filter((id) => !built.has(id)).sort();
+  assert.deepEqual(unbuilt, [], 'these shapes are in the corpus and nothing here rebuilds them');
+});
+
+test('a builder outside its own group is named where it sits', async () => {
+  // A1 belongs in a.mjs, and the capture reads every module and keys by id, so
+  // a builder in the wrong file still works and nobody finds out. Two of them
+  // are deliberately elsewhere: A2 and F7 need the contract machinery that
+  // lives in g.mjs, and moving them would mean moving that with them. The rule
+  // is therefore not that every builder sits under its own letter, but that one
+  // which does not is named at the top of the file it is in, so somebody
+  // searching f.mjs for F7 finds it by searching instead of by reading all nine.
+  for (const { group, file, mod } of await builderModules()) {
+    const text = await fs.readFile(path.join(root, file), 'utf8');
+    const header = text.slice(0, text.indexOf('\nimport ') + 1);
+
+    for (const builder of mod.default) {
+      if (builder.id[0].toLowerCase() === group) continue;
+      assert.match(header, new RegExp(`\\b${builder.id}\\b`),
+        `${builder.id} is built in ${file}, which belongs to another group, `
+        + 'and the top of that file does not say so');
+    }
+  }
+});
