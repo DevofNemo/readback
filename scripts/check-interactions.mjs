@@ -217,6 +217,13 @@ sections.push(['the try page', async () => {
       { name: 'one.go', body: 'package a\n\nfunc ReadOne(e LedgerEntry) int64 { return e.Data.MustAccount().Balance }\n' },
       { name: 'two.go', body: 'package b\n\nfunc ReadTwo(e LedgerEntry) string { return e.Data.MustTrustLine().AssetCode }\n' },
     ];
+    // Cleared before the files are chosen, not after. The flag still said
+    // 'done' from the example lint a few lines above, so the wait below
+    // returned at once, read the previous output and reported that choosing
+    // two files had not named them: a check failing on its own timing, on a
+    // page that was working. The second press further down cleared it first
+    // and was never flaky, which is what made the cause findable.
+    await page.evaluate(() => { document.documentElement.dataset.lintRun = ''; });
     await page.setInputFiles('#gofile', two.map((f) => ({
       name: f.name, mimeType: 'text/plain', buffer: Buffer.from(f.body),
     })));
