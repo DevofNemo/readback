@@ -273,3 +273,69 @@ test('paging reaches every transaction exactly once, in ledger order', async () 
       'paging and the unpaged list disagree about what the corpus holds');
   });
 });
+
+test('no generated request makes the server answer with a failure of its own', async () => {
+  // The server replays fixtures and reads nothing per request, so there is no
+  // input it should fail on: every request is either something it serves, or
+  // something it refuses with a reason. A 5xx would mean it fell over, and a
+  // body that is not JSON would mean it answered with something no client of a
+  // Horizon-shaped API can read.
+  //
+  // The paths and queries here are generated rather than chosen, because the
+  // ones somebody chooses are the ones already handled: this file's other
+  // tests cover the traversal attempts and the bad parameters that were found
+  // by hand, and found four defects in the paging when they were written.
+  let state = 20260220;
+  const next = () => {
+    state ^= state << 13; state >>>= 0;
+    state ^= state >> 17;
+    state ^= state << 5; state >>>= 0;
+    return state / 0x100000000;
+  };
+  const pick = (list) => list[Math.floor(next() * list.length)];
+
+  const SEGMENTS = [
+    'transactions', 'shapes', 'ledgers', 'accounts', '', '.', '..', '%2e%2e',
+    'A1', 'a1', 'ZZ9', 'null', 'undefined', '0', '-1', 'NaN',
+    '%00', '%', '%zz', 'a b', 'a+b', 'a%2Fb', '\u00e7', 'x'.repeat(200),
+    'transactions.json', 'index.html', 'package.json', 'corpus',
+  ];
+  const PARAMS = [
+    '', 'limit=10', 'limit=0', 'limit=-1', 'limit=abc', 'limit=1e3', 'limit=201',
+    'order=asc', 'order=desc', 'order=sideways', 'order=', 'cursor=', 'cursor=zzz',
+    'cursor=-1', 'cursor=99999999999999999999', 'limit=10&limit=20', 'a=1&a=2',
+    'limit=%00', '=', '&&', '?', 'limit[]=1',
+  ];
+
+  await withServer(async () => {
+    const complaints = [];
+    for (let i = 0; i < 400; i += 1) {
+      const depth = Math.floor(next() * 4);
+      const segs = Array.from({ length: depth }, () => pick(SEGMENTS));
+      const query = pick(PARAMS);
+      const url = `${base}/${segs.join('/')}${query ? `?${query}` : ''}`;
+
+      let res;
+      try {
+        res = await fetch(url);
+      } catch (e) {
+        complaints.push(`${url} could not be fetched: ${e?.message ?? e}`);
+        continue;
+      }
+
+      if (res.status >= 500) {
+        complaints.push(`${url} answered ${res.status}`);
+        continue;
+      }
+      const body = await res.text();
+      if (body.length === 0) continue;
+      try {
+        JSON.parse(body);
+      } catch {
+        complaints.push(`${url} answered ${res.status} with a body that is not JSON: ${body.slice(0, 60)}`);
+      }
+    }
+    assert.deepEqual(complaints.slice(0, 5), [],
+      `${complaints.length} generated requests were answered badly`);
+  });
+});

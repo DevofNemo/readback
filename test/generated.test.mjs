@@ -186,3 +186,56 @@ test('a strkey with one character changed is refused, not accepted', () => {
   assert.ok(tried > 100, `only ${tried} corruptions were tried`);
   assert.equal(accepted, 0, `${accepted} corrupted addresses decoded to a different address`);
 });
+
+test('the renderer that makes every page survives any markdown', async () => {
+  // Every published page goes through this function, and it had the lowest
+  // branch coverage in the project: 39 per cent, on the code that produces the
+  // deliverable. The pages it renders today are the ones somebody wrote, so
+  // the branches nothing reaches are the ones no page happens to use, which is
+  // exactly where a page written next month lands.
+  //
+  // Two properties, neither needing a view on what the output should look
+  // like. It must return a string for any input rather than throw, because a
+  // page that fails to build takes the whole chain with it. And it must not
+  // pass markup through: a page is built from files in this repository, so
+  // this is about what a document can do to its own page rather than about an
+  // attacker, but a < that arrives as a < is a renderer that will eventually
+  // put one somewhere it breaks the page around it.
+  const { renderMarkdown } = await import('../scripts/markdown.mjs');
+
+  const PIECES = [
+    '# h', '## h', '###### h', '####### too deep', '#nospace',
+    '- a', '  - b', '* c', '1. d', '10. e', '- [ ] f', '|a|b|', '|---|---|',
+    '> quote', '>> nested', '    indented code', '```', '```go', '~~~',
+    '`code`', '``code with ` inside``', '**bold**', '*em*', '***both***',
+    '[text](url)', '[text](<url>)', '![img](src)', '[ref][1]', '[1]: url',
+    '<script>alert(1)</script>', '<b>raw</b>', '<!-- comment -->', '<!--marker-->',
+    '&amp;', '&', '<', '>', '"', "'", '\\*escaped\\*', '\t', '   ', '',
+    '---', '***', '___', 'a | b', '\\', '|', '{}', '$', '%', '\u0000',
+    'http://example.com', 'a'.repeat(300),
+  ];
+
+  let rendered = 0;
+  for (let seed = 1; seed <= 500; seed += 1) {
+    const rng = source(seed * 1103515245);
+    const lines = Array.from({ length: 1 + rng.int(14) }, () => rng.pick(PIECES));
+    const md = lines.join('\n');
+
+    let html;
+    try {
+      html = renderMarkdown(md);
+    } catch (e) {
+      assert.fail(`renderMarkdown threw on seed ${seed}: ${e?.message ?? e}\n${JSON.stringify(md)}`);
+    }
+    assert.equal(typeof html, 'string', `renderMarkdown returned ${typeof html} on seed ${seed}`);
+
+    // A script tag that arrived in the source must not leave as one. The
+    // renderer is allowed to pass through the HTML comments the build uses as
+    // markers, and it is allowed to drop things; what it must not do is hand a
+    // live tag to the page.
+    assert.ok(!/<script\b/i.test(html),
+      `a script tag survived rendering on seed ${seed}\n${JSON.stringify(md)}`);
+    rendered += 1;
+  }
+  assert.equal(rendered, 500);
+});
