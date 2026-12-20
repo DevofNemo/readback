@@ -11,11 +11,13 @@ them as absent rather than as covered or uncovered. So the measurement is taken 
 `npm run cold` runs the whole of `npm run release` with V8's coverage collection switched on, every
 process the chain starts writes its own profile, and `scripts/check-cold.mjs` merges them.
 
-It has one blind spot of its own, stated here rather than left to be discovered: a process that
-runs the project from a copy somewhere else, as the guard suite does, is dropped, because the
-merge keeps only paths inside the repository. A figure that flatters the project is worth
-suspecting; this one does the opposite, and the paragraph on `scripts/` below says by how much it
-cannot say.
+The first version of this measurement had a blind spot of its own, and it is worth recording
+because it pointed the wrong way. The guard suite copies the project into a temporary directory,
+so that a planted defect cannot be left behind, and 495 of the 1146 profiles from one chain run
+came from there. The merge kept only paths inside the repository and dropped all of them, which
+made the figure for `scripts/` 150 lines worse than the truth by counting every failure path as
+unreached at the moment the guards had just run all 31 of them. A run from a copy of this project
+is a run of this project, and those profiles are merged now.
 
 <!--cold-total-->
 
@@ -29,14 +31,11 @@ single blind spot in the project: if one of the shape builders is broken today, 
 add a shape finds out, and nobody before them.
 
 Cold code in `scripts/` is mostly what a check does when it has something to complain about, and
-that figure needs a caveat the measurement cannot give itself. Every check in the release chain is
-also planted with the defect it exists to catch and shown to fail on it, 31 of them, so those
-failure paths do run. They run inside a copy of the project in a temporary directory, which is how
-the guard suite avoids leaving a planted defect behind, and this measurement drops every path
-outside the repository. So the real figure for `scripts/` is lower than the one above, by an amount
-this page cannot state. What it can say is which parts of a check the chain's own direct run never
-reaches, and that the guard suite is the reason the gap is not as wide as it looks. The guards are
-on [their own page](mutation.html).
+it is the smallest of the three because of the guard suite: every check in the chain is planted
+with the defect it exists to catch and shown to fail on it, which runs 31 failure paths that
+nothing else reaches. Those runs are counted here. The guards are on
+[their own page](mutation.html). What is left is the handful of complaints no planted defect
+produces.
 
 Cold code in `src/` is the product and the instrument, and the chain exercises both end to end, so
 there is less of it and it matters more. What is left is mostly error handling for conditions a

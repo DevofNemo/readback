@@ -89,8 +89,21 @@ for (const name of profiles) {
   for (const entry of doc.result ?? []) {
     if (!entry.url.startsWith('file://')) continue;
     const file = entry.url.slice('file://'.length);
-    if (!file.startsWith(`${root}/`)) continue;
-    const rel = file.slice(root.length + 1);
+
+    // A run from a copy of this project counts as a run of this project. The
+    // guard suite copies the tree into a temporary directory so that a planted
+    // defect cannot be left behind, and 495 of the profiles from one chain run
+    // came from there. Dropping them made the figure for scripts/ worse than
+    // the truth by counting every failure path as unreached when the guards
+    // had just run all 31 of them. A plant is an edit in place, so the line
+    // numbers line up; where a plant changes the length of a file, the lines
+    // it shifts are the ones the plant is in, which the guard reaches by
+    // definition.
+    const copy = file.match(/\/readback-guards-[^/]*\//);
+    const rel = copy
+      ? file.slice(copy.index + copy[0].length)
+      : file.startsWith(`${root}/`) ? file.slice(root.length + 1) : null;
+    if (rel === null) continue;
     if (!rel.endsWith('.mjs') || rel.startsWith('node_modules/') || rel.startsWith('test/')) continue;
     if (!areaOf(rel)) continue;
 
