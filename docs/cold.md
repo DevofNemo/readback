@@ -23,6 +23,12 @@ is a run of this project, and those profiles are merged now.
 
 <!--cold-table-->
 
+This number is not a score, and it does not only go down. Adding a guard to a function adds a
+branch a successful run does not take, so the day the pure functions here were given generated
+input and six of them learned to refuse it properly, the figure for `src/` went up by sixty-six
+lines. Code that exists for a case that has not happened is cold by construction, and that is what
+it should be.
+
 The three areas mean different things and should not be added together.
 
 Cold code in `generate/` is dormant, not dead. Capturing a shape needs the network and rewrites the
