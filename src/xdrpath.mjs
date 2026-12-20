@@ -136,6 +136,17 @@ export function contractEvents(meta) {
 
 /** The first topic of an event, when it is a symbol, such as transfer or mint. */
 export function eventName(event) {
+  // The optional chain guarded `topics` and not `event`, so a reader that
+  // answered with a list holding a null where an event should be reached the
+  // grader as `Cannot read properties of null (reading 'topics')`, recorded
+  // against the subject with a message that names no event, no shape and no
+  // field. Every other throw in this file is a plain Error that says what
+  // arrived, and the events come from the subject's own answer, so this one
+  // belongs to it too; it just has to say so.
+  if (event === null || typeof event !== 'object') {
+    throw new Error(`an event is ${event === null ? 'null' : typeof event}`
+      + ' rather than an object with topics');
+  }
   const first = event.topics?.[0];
   if (first && typeof first === 'object' && 'symbol' in first) return first.symbol;
   return null;

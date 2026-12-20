@@ -33,6 +33,15 @@ const BROKEN = new Set(['wrong', 'crashed']);
 
 /** Verdicts of a run, as shape -> subject -> verdict. */
 export function verdictsOf(result) {
+  // A result document, or a plain sentence saying it is not one. Both of these
+  // read a file the person named on the command line, and a file that parses as
+  // JSON without being a result used to come back as `result.cells is not
+  // iterable`, which names neither the file nor what was expected of it.
+  if (result === null || typeof result !== 'object' || !Array.isArray(result.cells)) {
+    throw new Error('not a result document: it carries no cells'
+      + `${result === null || typeof result !== 'object'
+        ? ` (${result === null ? 'null' : typeof result})` : ''}`);
+  }
   const out = {};
   for (const cell of result.cells) {
     out[cell.shape] ??= {};
@@ -48,6 +57,15 @@ export function verdictsOf(result) {
  * @param {object} after   this run's verdicts
  */
 export function compare(before, after) {
+  // Two maps of shape to subject to verdict. Anything else is said plainly
+  // here rather than reached for and found missing several lines down.
+  for (const [what, side] of [['baseline', before], ['this run', after]]) {
+    if (side === null || typeof side !== 'object' || Array.isArray(side)) {
+      throw new Error(`the ${what} is ${side === null ? 'null'
+        : Array.isArray(side) ? 'a list' : `a ${typeof side}`}`
+        + ', not a map of shape to subject to verdict');
+    }
+  }
   const regressions = [];
   const coverageLost = [];
   const coverageGained = [];
@@ -59,6 +77,15 @@ export function compare(before, after) {
   const kitFaults = [];
 
   for (const shape of Object.keys(after)) {
+    // Each shape holds a map of subject to verdict. A shape holding null, a
+    // string or a list broke the loop below with a message naming none of
+    // them, and both of these documents are files a person names on the
+    // command line.
+    if (after[shape] === null || typeof after[shape] !== 'object' || Array.isArray(after[shape])) {
+      throw new Error(`shape ${shape} in this run holds `
+        + `${after[shape] === null ? 'null' : Array.isArray(after[shape]) ? 'a list' : `a ${typeof after[shape]}`}`
+        + ', not a map of subject to verdict');
+    }
     for (const subject of Object.keys(after[shape])) {
       const was = before[shape]?.[subject];
       const now = after[shape][subject];
@@ -80,6 +107,15 @@ export function compare(before, after) {
   }
 
   for (const shape of Object.keys(before)) {
+    // The same again for the baseline. The generated-input test reached the
+    // loop above and not this one, which is the ordinary reason a second
+    // instance of a fixed defect survives: nothing went looking for it.
+    if (before[shape] === null || typeof before[shape] !== 'object'
+      || Array.isArray(before[shape])) {
+      throw new Error(`shape ${shape} in the baseline holds `
+        + `${before[shape] === null ? 'null' : Array.isArray(before[shape]) ? 'a list' : `a ${typeof before[shape]}`}`
+        + ', not a map of subject to verdict');
+    }
     for (const subject of Object.keys(before[shape])) {
       if (after[shape]?.[subject] === undefined) missing.push({ shape, subject });
     }
@@ -93,6 +129,10 @@ export function compare(before, after) {
 
 /** Whether a comparison should stop a build. */
 export function failed(comparison, { strict = false } = {}) {
+  if (comparison === null || typeof comparison !== 'object'
+    || !Array.isArray(comparison.regressions) || !Array.isArray(comparison.coverageLost)) {
+    throw new Error('not a comparison: it carries no regressions and no lost coverage');
+  }
   if (comparison.regressions.length > 0) return true;
   return strict && comparison.coverageLost.length > 0;
 }
