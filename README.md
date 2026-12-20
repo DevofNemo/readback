@@ -3,7 +3,7 @@
 A conformance test kit for software that reads the Stellar ledger.
 
 [Latest report](https://devofnemo.github.io/readback/) &middot;
-[Ninety seconds of it running](https://www.youtube.com/watch?v=MAmKS79Iu5A), filmed on an earlier corpus &middot;
+[Ninety seconds of it running](https://www.youtube.com/watch?v=MAmKS79Iu5A) &middot;
 [Measuring your own reader](docs/adapters.md) &middot;
 [The hardening guide](docs/hardening.md) &middot;
 [The corpus, shape by shape](docs/corpus.md) &middot;

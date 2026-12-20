@@ -312,11 +312,20 @@ if (args.command === 'subjects') {
     process.exit(0);
   }
 
+  // Widths from the names, not typed in. A pad of 12 fitted every subject until
+  // wallet-backend arrived at fourteen characters, and from then on its row ran
+  // a column wide of the other five. A table whose columns are a constant is a
+  // table that lines up until the day it does not.
+  const idWidth = Math.max(...[...subjects, ...skipped].map((s) => s.id.length), 4);
+  const classWidth = Math.max(
+    ...subjects.map((s) => String(s.subject_class).length),
+    skipped.length ? 'skipped'.length : 0,
+  );
   for (const s of subjects) {
-    console.log(`${s.id.padEnd(12)} ${String(s.subject_class).padEnd(9)} ${s.describe}`);
+    console.log(`${s.id.padEnd(idWidth)}  ${String(s.subject_class).padEnd(classWidth)}  ${s.describe}`);
   }
   for (const s of skipped) {
-    console.log(`${s.id.padEnd(12)} ${'skipped'.padEnd(9)} ${s.reason}`);
+    console.log(`${s.id.padEnd(idWidth)}  ${'skipped'.padEnd(classWidth)}  ${s.reason}`);
   }
   process.exit(0);
 }

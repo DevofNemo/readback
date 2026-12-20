@@ -299,8 +299,10 @@ ${summary}
 back. Each line says <code>ok</code> or <code>WRONG</code>; the colour repeats that and is not the only way to read it. The matrix below fills in as the replay
 reaches each cell. There is also
 <a href="https://www.youtube.com/watch?v=MAmKS79Iu5A">ninety seconds of this page working</a>,
-filmed from the site itself rather than mocked up. It was filmed on an earlier corpus, so the
-digest on screen is not the one above: the film shows the page working and not this run.</p>
+filmed from the site itself rather than mocked up, on the corpus above: the digest in the
+sidebar of the film is the digest on this page. Nothing in it is a mockup, and the replay is
+stepped by a fake clock so the cut is frame-accurate rather than whatever the machine managed
+that second.</p>
 
 <div class="ways">
   <div class="way">
