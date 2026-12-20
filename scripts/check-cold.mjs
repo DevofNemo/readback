@@ -40,6 +40,12 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
 const require_ = argv.includes('--require');
+// Which lines, for one file. The record keeps the counts rather than the line
+// numbers, because the numbers are only useful while you are looking at the
+// file, and this is how to look.
+const linesAt = argv.indexOf('--lines');
+const only = linesAt === -1 ? null : argv[linesAt + 1];
+
 const dirAt = argv.indexOf('--from');
 const dir = path.resolve(root, dirAt === -1 ? '.cold' : argv[dirAt + 1]);
 
@@ -184,6 +190,23 @@ for (const [prefix] of AREAS) {
     cold: mine.reduce((a, f) => a + f.cold, 0),
     never_entered: mine.reduce((a, f) => a + f.never_entered.length, 0),
   };
+}
+
+if (only) {
+  const mine = files.find((f) => f.file === only || f.file.endsWith(`/${only}`));
+  if (!mine) {
+    console.error(`no coverage for ${only}. It may never have been loaded at all.`);
+    process.exit(1);
+  }
+  const runs = [];
+  for (const n of mine.cold_lines) {
+    const last = runs.at(-1);
+    if (last && n === last[1] + 1) last[1] = n;
+    else runs.push([n, n]);
+  }
+  console.log(`${mine.file}: ${mine.cold} lines no process reached`);
+  for (const [from, to] of runs) console.log(`  ${from === to ? from : `${from}-${to}`}`);
+  process.exit(0);
 }
 
 const total = files.reduce((a, f) => a + f.cold, 0);

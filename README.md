@@ -521,6 +521,9 @@ entry point was found still exported.
 
 **Do the published figures still say what they measured?** Every number on every surface is read
 back out of the file that produced it, and a figure that no longer agrees stops the chain.
+`node scripts/check-claims.mjs --verbose` goes further and lists what it cannot check: every
+figure on every page whose unit no fact recognises, which is how to find a claim that slipped in
+without one.
 
 The first draft of that paragraph said how many facts the check holds and across how many
 surfaces. The surface count was wrong by the time it was written, because writing it added two
