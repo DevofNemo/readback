@@ -499,7 +499,25 @@
       "unnoticed": 0,
       "of_file": "56c17af4cd5b3903",
       "measured_at": "2026-12-19T22:05:22Z"
+    },
+    "scripts/check-cold.mjs": {
+      "sites": 64,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "2080b91d8c7907c5",
+      "measured_at": "2026-12-20T13:35:15Z"
+    },
+    "generate/rehearse.mjs": {
+      "sites": 54,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "71cad3c9558cc08e",
+      "measured_at": "2026-12-20T13:35:15Z"
     }
   },
-  "measured_at": "2026-12-20T09:37:11Z"
+  "measured_at": "2026-12-20T13:35:15Z"
 }
