@@ -1230,3 +1230,40 @@ test('the cold-code page is a rendering of what that measurement found', async (
   assert.deepEqual(unreachable.map((f) => `${f.file}: ${f.unreachable_exports.join(', ')}`), [],
     'an export in src/ is entered by nothing and named by nothing');
 });
+
+test('every published page is reachable from another one', async () => {
+  // cold.html was built, published and served for a day with nothing linking to
+  // it. The page list that decides what gets built and the page list that
+  // builds the navigation are different lists in different files, so adding a
+  // page to the first one publishes it and adding it to the second one is a
+  // separate thing to remember. A page nobody can reach is a page nobody has
+  // published, however many bytes it serves.
+  const docs = path.join(root, 'docs');
+  const pages = (await fs.readdir(docs)).filter((f) => f.endsWith('.html'));
+  assert.ok(pages.length >= 10, `found ${pages.length} published pages`);
+
+  // Links from other pages. A page's own navigation names the page you are on,
+  // so counting a self-link makes every page reachable from itself and the
+  // check vacuous: taking cold.html out of the navigation left it orphaned and
+  // this test still passed, which is how the first version of it read.
+  const linked = new Set();
+  for (const file of pages) {
+    const html = await fs.readFile(path.join(docs, file), 'utf8');
+    for (const m of html.matchAll(/href="([^"]+\.html)"/g)) {
+      const target = m[1].split('/').pop();
+      if (target !== file) linked.add(target);
+    }
+  }
+
+  const orphans = pages.filter((p) => p !== 'index.html' && !linked.has(p)).sort();
+  assert.deepEqual(orphans, [], 'these pages are published and nothing links to them');
+
+  // And the other direction, which is the same mistake read backwards: the
+  // navigation must not offer a page that was never built.
+  const { ALL_PAGES } = await import('../src/shell.mjs');
+  const missing = ALL_PAGES
+    .map((p) => p.href)
+    .filter((href) => href.endsWith('.html') && !pages.includes(href))
+    .sort();
+  assert.deepEqual(missing, [], 'the navigation names pages that are not published');
+});

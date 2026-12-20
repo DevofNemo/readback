@@ -699,6 +699,9 @@ export const PAGES = [
         description: 'The eighteen reported defects the request for proposals names, and what could be established about each.' },
       { href: 'mutation.html', label: 'mutation', note: 'whether the checks would notice',
         description: 'Breaking the measuring code on purpose, one operator at a time, to find out which of its lines no check in this repository is holding.' },
+      { href: 'cold.html', label: 'cold code', note: 'what nothing here runs',
+        description: 'The lines of this project that no process reached across a whole release '
+          + 'chain run, and what each of the three areas means.' },
       { href: 'candidates.html', label: 'next version', note: 'considered, not yet added',
         description: 'Shapes and checks considered for the next version, and why they are not in this one.' },
       { href: 'security.html', label: 'reporting', note: 'what happens to a finding',
