@@ -1,23 +1,23 @@
 {
   "note": "Lines no process reached across a full release chain run, by scripts/check-cold.mjs. Cold code in generate/ is dormant between captures rather than dead; cold code in scripts/ is mostly the paths a check takes when it has something to complain about.",
-  "measured_at": "2026-12-20T13:02:10Z",
-  "processes": 1196,
-  "total": 1114,
+  "measured_at": "2026-12-20T15:59:31Z",
+  "processes": 2316,
+  "total": 1053,
   "areas": {
     "src/": {
       "files": 20,
-      "cold": 249,
+      "cold": 248,
       "never_entered": 12
     },
     "scripts/": {
       "files": 22,
-      "cold": 381,
+      "cold": 386,
       "never_entered": 4
     },
     "generate/": {
       "files": 16,
-      "cold": 468,
-      "never_entered": 11
+      "cold": 403,
+      "never_entered": 10
     },
     "sightings/": {
       "files": 2,
@@ -57,16 +57,6 @@
       "unreachable_exports": []
     },
     {
-      "file": "generate/shapes/g.mjs",
-      "area": "generate/",
-      "cold": 77,
-      "never_entered": [
-        "field"
-      ],
-      "never_entered_exports": [],
-      "unreachable_exports": []
-    },
-    {
       "file": "src/fetch.mjs",
       "area": "src/",
       "cold": 66,
@@ -98,8 +88,8 @@
       "area": "generate/",
       "cold": 50,
       "never_entered": [
-        "sleep",
-        "order"
+        "order",
+        "sleep"
       ],
       "never_entered_exports": [],
       "unreachable_exports": []
@@ -107,7 +97,7 @@
     {
       "file": "src/subjects/horizon.mjs",
       "area": "src/",
-      "cold": 49,
+      "cold": 48,
       "never_entered": [
         "vanished",
         "missingCollection"
@@ -139,8 +129,8 @@
       "area": "src/",
       "cold": 38,
       "never_entered": [
-        "time",
-        "severityRank"
+        "severityRank",
+        "time"
       ],
       "never_entered_exports": [],
       "unreachable_exports": []
@@ -154,20 +144,20 @@
       "unreachable_exports": []
     },
     {
-      "file": "generate/lib/soroban.mjs",
-      "area": "generate/",
-      "cold": 32,
-      "never_entered": [
-        "sleep"
-      ],
-      "never_entered_exports": [],
-      "unreachable_exports": []
-    },
-    {
       "file": "scripts/check-claims.mjs",
       "area": "scripts/",
       "cold": 31,
       "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/lib/soroban.mjs",
+      "area": "generate/",
+      "cold": 28,
+      "never_entered": [
+        "sleep"
+      ],
       "never_entered_exports": [],
       "unreachable_exports": []
     },
@@ -188,6 +178,14 @@
       "unreachable_exports": []
     },
     {
+      "file": "scripts/build-docs.mjs",
+      "area": "scripts/",
+      "cold": 25,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
       "file": "scripts/check-corpus.mjs",
       "area": "scripts/",
       "cold": 23,
@@ -199,14 +197,6 @@
       "file": "scripts/check-layout.mjs",
       "area": "scripts/",
       "cold": 23,
-      "never_entered": [],
-      "never_entered_exports": [],
-      "unreachable_exports": []
-    },
-    {
-      "file": "scripts/build-docs.mjs",
-      "area": "scripts/",
-      "cold": 20,
       "never_entered": [],
       "never_entered_exports": [],
       "unreachable_exports": []
@@ -231,6 +221,14 @@
       "file": "scripts/check-truth.mjs",
       "area": "scripts/",
       "cold": 17,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/shapes/g.mjs",
+      "area": "generate/",
+      "cold": 14,
       "never_entered": [],
       "never_entered_exports": [],
       "unreachable_exports": []
@@ -324,17 +322,17 @@
       "unreachable_exports": []
     },
     {
-      "file": "src/subjects/wallet-backend.mjs",
-      "area": "src/",
+      "file": "generate/rehearse.mjs",
+      "area": "generate/",
       "cold": 9,
       "never_entered": [],
       "never_entered_exports": [],
       "unreachable_exports": []
     },
     {
-      "file": "generate/rehearse.mjs",
-      "area": "generate/",
-      "cold": 7,
+      "file": "src/subjects/wallet-backend.mjs",
+      "area": "src/",
+      "cold": 9,
       "never_entered": [],
       "never_entered_exports": [],
       "unreachable_exports": []
