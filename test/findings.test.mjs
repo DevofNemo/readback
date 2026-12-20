@@ -146,7 +146,11 @@ test('a wrong cell cannot be published without a disclosure beside it', async ()
   // the refusal, because a rule nothing enforces is a sentence in a document.
   const { buildReport } = await import('../src/report.mjs');
   const corpus = await (await import('../src/runner.mjs')).loadCorpus();
-  const real = await read('out/result.json');
+  // docs/result.json, not out/: the published run is committed and a fresh
+  // clone has no out/ at all, where this read used to fail with ENOENT and
+  // take the test with it. The published run is also the right fixture:
+  // whatever it carries is what the rule has to hold.
+  const real = await read('docs/result.json');
 
   // The same run with one cell turned from agreement into an accusation.
   const accusing = {
