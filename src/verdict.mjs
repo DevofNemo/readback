@@ -33,20 +33,51 @@
 // A subject reports its own situation and the runner grades it:
 //
 //   { value }                it produced an answer -> handled or wrong
-//   { absent: reason }       it serves a record here, and the field is simply
-//                            not in it -> wrong, because the omission is silent
+//   { absent: reason }       it serves a record here, the field belongs to its
+//                            own model, and the field is simply not in it ->
+//                            wrong, because the omission is silent
+//   { elsewhere: reason }    it serves the answer in another form, and reading
+//                            it costs a decode -> undefined, because a
+//                            representation that does not carry an answer is
+//                            not a reader that answers wrongly
 //   { unsupported: reason }  it has no surface for this at all -> undefined
+//   { unasked: reason }      this kit's adapter does not put this question to
+//                            it -> undefined, marked as this kit's gap rather
+//                            than the reader's
 //   { unmeasured: reason }   the question could not be put -> unmeasured
 //   throws                   -> crashed
+//
+// unsupported and unasked both land on not covered and they are not the same
+// statement. unsupported is about the software: it has no surface for the
+// question. unasked is about this kit: the adapter was written for part of the
+// corpus and has never asked. Nearly two hundred of the three hundred and
+// twenty-four cells here are not covered, which is the largest figure on the
+// page, and most of it was the second kind published in the shape of the first:
+// under a library's name, in a grid, "this reader covers the amount and result
+// groups only" reads as a gap in the library, when the library can decode a
+// muxed address perfectly well and nobody has asked it to. A kit built to catch
+// a confident wrong impression cannot make one about its own coverage.
+//
+// absent and elsewhere look alike from inside an adapter and are not alike at
+// all on a published page. The one open finding of this project's first run
+// was graded from absent, and the adapter's own comment beside it read "nothing
+// is missing from Horizon; what is missing is a decoded reason ... an
+// observation about what reading this record costs, not an accusation that
+// Horizon withheld anything". A kit whose headline distinction is between
+// answering wrongly and not claiming to answer had published the cost of a
+// decode as somebody else's defect, at medium severity, in the only wrong cell
+// it had. The split is the fix: absent keeps its accusation and now carries the
+// burden that goes with one, and elsewhere says what that finding was actually
+// about.
 
 export const VERDICTS = ['handled', 'crashed', 'wrong', 'undefined', 'unmeasured'];
 export const SEVERITIES = ['critical', 'high', 'medium', 'low', 'none'];
 
-/** Whether a value is one of the four shapes a subject may reply with. */
+/** Whether a value is one of the shapes a subject may reply with. */
 export function isReply(reply) {
   return Boolean(reply) && typeof reply === 'object'
-    && ('value' in reply || 'absent' in reply || 'unsupported' in reply
-      || 'unmeasured' in reply);
+    && ('value' in reply || 'absent' in reply || 'elsewhere' in reply
+      || 'unsupported' in reply || 'unasked' in reply || 'unmeasured' in reply);
 }
 
 /** Values are compared as text, so that a BigInt, a number and a string agree. */
@@ -92,6 +123,30 @@ function normalise(v) {
  * @param {object} reply    what the subject reported
  */
 export function grade(shape, truth, reply) {
+  // First, before anything reads it. A shape that grades on nothing grades
+  // everything as correct: with an empty primary the filter further down
+  // returns an empty list and every answer, including nonsense, comes back
+  // handled. The corpus check guards this, but it runs in a script the
+  // measuring commands do not call, and the engine should not be able to hand
+  // out a pass for a question it never asked.
+  //
+  // It sat two branches lower until a cold read found that the reply-shape
+  // checks below name shape.primary in their messages. A shape with no primary
+  // and any reply of the form { value: 5 } threw out of grade() on
+  // primary.join, and src/runner.mjs wraps the subject call and the grading in
+  // one try, so the kit's own TypeError was recorded as the subject crashing,
+  // with no adapter_fault beside it: on the subject's row, in the tally, in
+  // the result hash and on the page. The guard belongs ahead of every line
+  // that touches the field it checks.
+  if (!shape?.primary?.length) {
+    return {
+      verdict: 'crashed',
+      severity: 'none',
+      detail: 'this shape compares on nothing, so it cannot grade anybody; give it a primary key',
+      adapter_fault: true,
+    };
+  }
+
   // A reply names exactly one of the four states. The checks below are a
   // first-match chain, so a reply naming two let the adapter pick which one
   // applied: set unmeasured beside a wrong value and the wrong value is never
@@ -101,7 +156,7 @@ export function grade(shape, truth, reply) {
   //
   // Both are the kit misreporting itself, so both are its own fault.
   if (reply && typeof reply === 'object') {
-    const STATES = ['value', 'absent', 'unsupported', 'unmeasured'];
+    const STATES = ['value', 'absent', 'elsewhere', 'unsupported', 'unasked', 'unmeasured'];
     const named = STATES.filter((k) => k in reply);
     if (named.length > 1) {
       return {
@@ -172,6 +227,35 @@ export function grade(shape, truth, reply) {
     };
   }
 
+  // The same verdict, about this kit rather than about the reader. Counted
+  // apart so the page can say how much of its own grid it has never filled in,
+  // which is a fact about this corpus's coverage and not about anybody's
+  // software.
+  if (reply?.unasked) {
+    return {
+      verdict: 'undefined',
+      severity: 'none',
+      detail: reply.unasked,
+      adapter_scope: true,
+      says_nothing_about_subject: true,
+    };
+  }
+
+  // The answer is in the record, in a form this surface does not decode. The
+  // reader is not wrong and it is not silent either: it hands over the bytes
+  // and leaves the decoding to whoever wants the answer. That is a cost, and a
+  // guide can tell a reader to expect it, but it is not a defect and must not
+  // be published as one. It is marked so the page can count these apart from
+  // the surfaces that carry no trace of the question at all.
+  if (reply?.elsewhere) {
+    return {
+      verdict: 'undefined',
+      severity: 'none',
+      detail: reply.elsewhere,
+      served_elsewhere: true,
+    };
+  }
+
   if (reply?.absent) {
     return {
       verdict: 'wrong',
@@ -190,23 +274,9 @@ export function grade(shape, truth, reply) {
     return {
       verdict: 'crashed',
       severity: 'low',
-      detail: 'the adapter returned a reply naming none of value, absent, unsupported '
-        + 'or unmeasured: '
+      detail: 'the adapter returned a reply naming none of value, absent, elsewhere, '
+        + 'unsupported, unasked or unmeasured: '
         + `${JSON.stringify(reply)?.slice(0, 120)}`,
-      adapter_fault: true,
-    };
-  }
-
-  // A shape that grades on nothing grades everything as correct: with an empty
-  // primary the filter below returns an empty list and every answer, including
-  // nonsense, comes back handled. The corpus check guards this, but it runs in
-  // a script the measuring commands do not call, and the engine should not be
-  // able to hand out a pass for a question it never asked.
-  if (!shape.primary?.length) {
-    return {
-      verdict: 'crashed',
-      severity: 'none',
-      detail: 'this shape compares on nothing, so it cannot grade anybody; give it a primary key',
       adapter_fault: true,
     };
   }

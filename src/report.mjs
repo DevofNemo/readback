@@ -42,6 +42,56 @@ function hashLink(hash, network = 'testnet') {
 }
 
 export function buildReport(result, corpus, sightings = null, crosscheck = null) {
+  // Both of these are read from disk by the caller inside a try that forgives a
+  // parse error, which left the structurally wrong file as the dangerous case:
+  // a sightings document with no builds list, or a crosscheck with no cases,
+  // threw a TypeError out of the middle of this function after the whole run
+  // had been measured, and the trace named a line of HTML rather than the file
+  // that was wrong. These files are written by the project's own measurements,
+  // so one that is present and unreadable means a measurement broke, and the
+  // right answer is to say which file and stop.
+  const needs = (doc, name, keys) => {
+    if (doc === null || doc === undefined) return;
+    const bad = !doc || typeof doc !== 'object' || Array.isArray(doc)
+      ? 'is not a document'
+      : keys.filter((k) => !Array.isArray(doc[k])).length
+        ? `carries no ${keys.filter((k) => !Array.isArray(doc[k])).join(' and no ')}`
+        : null;
+    if (bad) {
+      const e = new Error(`${name} ${bad}, so the page cannot be built from it; `
+        + 're-run the measurement that writes it');
+      e.reportFault = true;
+      throw e;
+    }
+  };
+  needs(sightings, 'out/sightings.json', ['builds', 'sightings']);
+  needs(crosscheck, 'crosscheck/result.json', ['cases']);
+
+  // A wrong cell is an accusation, and SECURITY.md promises it reaches the
+  // maintainers before it reaches this page. That promise was kept by hand and
+  // broken: five findings were published first and reported never, and four of
+  // the five turned out to be wrong. So the page refuses to carry one.
+  //
+  // This is the check that makes the order real rather than stated. It is the
+  // last thing between a mistake in an adapter and somebody else's name on a
+  // defect, which this project calls the most serious output it can produce.
+  const undisclosed = (result.cells ?? [])
+    .filter((c) => c.verdict === 'wrong' && !c.adapter_fault)
+    .filter((c) => {
+      const status = corpus.disclosures?.[`${c.shape}/${c.subject}`]?.status;
+      return !status || status === 'none';
+    });
+  if (undisclosed.length) {
+    const e = new Error('this run grades '
+      + `${undisclosed.length === 1 ? 'a cell' : `${undisclosed.length} cells`} wrong with `
+      + 'nothing in corpus/disclosures.json to say the maintainers have been told: '
+      + `${undisclosed.map((c) => `${c.shape}/${c.subject}`).join(', ')}. `
+      + 'SECURITY.md promises a report before publication. Report it and record the status, or '
+      + 'withdraw the finding, before the page is built.');
+    e.reportFault = true;
+    throw e;
+  }
+
   // What the ledger holds about this run, if anything does. Passed in with the
   // corpus rather than read here, so that the page has no way to assert a
   // record of its own.
@@ -65,6 +115,18 @@ export function buildReport(result, corpus, sightings = null, crosscheck = null)
   const linterRuns = (corpus.linterRuns ?? 0);
   const linterFirst = (corpus.linterFirst ?? 0);
   const linterLast = (corpus.linterLast ?? 0);
+  // With no table to read, the paragraph below rendered "the -1 times a real
+  // indexer proved them wrong" and "reported 0 findings and now reports 0":
+  // spell() falls through to String(n) for anything past twelve, so a negative
+  // number went straight onto the page. A figure that cannot be read is not a
+  // figure to print, and this page's own rule is that prose must not assert
+  // what no file measured.
+  if (corpus.linterRuns !== undefined && linterRuns < 1) {
+    const e = new Error('linter/MEASURED.md holds no correction table, so the page cannot say '
+      + 'how many times the linter was corrected; re-check that file');
+    e.reportFault = true;
+    throw e;
+  }
   const regressions = corpus.regressions?.results ?? [];
   const measured = corpus.measured ?? {};
   const subjects = result.subjects;
@@ -553,6 +615,15 @@ ${(result.subjects_skipped ?? []).length === 0 ? '' : `<p style="color:var(--dim
   <span><span class="v undefined">&ndash;</span> not covered: no surface for the question</span>
   ${t.unmeasured ? '<span><span class="v unmeasured">not measured</span> the question could not be put</span>' : ''}
 </div>
+${!t.adapter_scope ? '' : `<p class="note">
+  Not covered is the largest number here, and ${t.adapter_scope} of those ${t.undefined} are this
+  kit's gap rather than the reader's: the adapter was written for part of the corpus and has
+  never put those questions. The rest are the reader's own: a surface that carries no trace of
+  the question at all. The difference matters because a sparse column under a library's name
+  reads as a sparse library, and most of these libraries can answer more than this kit asks.
+  Each cell says which it is when you hover it, and the run document marks them
+  <code>adapter_scope</code>.
+</p>`}
 <div class="card m"><div class="cbody flush"><div class="mwrap">
 <table class="matrix">
   <thead>
@@ -1125,7 +1196,13 @@ ${shellClose(panelState(result))}
   // on when it starts and comes off the moment it ends or is skipped.
   var matrix = document.querySelector('.m');
   var counts = {};
-  ['handled', 'wrong', 'crashed'].forEach(function (k) {
+  // 'undefined' among them, because the status bar shows four chips and three
+  // of them counted up while the fourth stood still. For the three seconds of
+  // the replay the bar read handled 23, wrong 0, crashed 0, not covered 197:
+  // 220 of 324, while the sticky sidebar beside it read measured 23/324. Two
+  // figures on one screen that cannot both be true is the thing this page is
+  // about, on this page.
+  ['handled', 'wrong', 'crashed', 'undefined'].forEach(function (k) {
     counts[k] = document.querySelector('[data-count="' + k + '"]');
   });
   var meters = {
@@ -1155,7 +1232,7 @@ ${shellClose(panelState(result))}
   }
 
   function setCounts(n) {
-    var tallied = { handled: 0, wrong: 0, crashed: 0 };
+    var tallied = { handled: 0, wrong: 0, crashed: 0, undefined: 0 };
     // A cell nothing could be asked about is not a measurement. The runner
     // says so in its own comment, and the replay counted them anyway: after a
     // testnet reset it would have moved the sidebar from 89/324 to 140/324

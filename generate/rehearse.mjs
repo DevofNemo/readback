@@ -34,7 +34,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -57,7 +57,9 @@ if (process.env.READBACK_CAPTURE_DRY !== '1'
 const dir = path.join(root, 'generate', 'shapes');
 const builders = [];
 for (const file of (await fs.readdir(dir)).filter((f) => f.endsWith('.mjs')).sort()) {
-  const mod = await import(path.join(dir, file));
+  // As a file URL: an absolute path is not a module specifier on Windows,
+  // which src/runner.mjs already says in the comment beside its own import.
+  const mod = await import(pathToFileURL(path.join(dir, file)).href);
   for (const builder of mod.default) {
     if (wanted.length === 0 || wanted.includes(builder.id)) {
       builders.push({ ...builder, file: `generate/shapes/${file}` });

@@ -542,12 +542,28 @@
   .ask dl.meta dd { margin: 0; min-width: 0; font-family: var(--mono); font-size: .74rem;
                     color: var(--dim); overflow-wrap: anywhere; }
   .ask dl.meta dd a.txlink { color: var(--acc); }
+  /* The label column is sized to its widest label, and the widest one here is
+     "if a reader gets this wrong" at 186px. On a 320px screen the list is 204px
+     across, which left 4px for the value: the transaction hash rendered one
+     character per line and ran 1212px tall, and the card grew from 753px to
+     3227px. Below the width where both columns fit, they stack. */
+  @media (max-width: 30rem) {
+    .ask dl.meta { grid-template-columns: minmax(0, 1fr); gap: 0 0; }
+    .ask dl.meta dt { padding-top: .5em; }
+    .ask dl.meta dd { padding-bottom: .15em; }
+  }
   .flab { display: block; font-family: var(--mono); font-size: .67rem; color: var(--faint);
           letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .3rem; }
   textarea {
     font: inherit; font-family: var(--mono); font-size: .76rem; line-height: 1.7;
     color: var(--fg); background: var(--term); border: 1px solid var(--line2);
     border-radius: var(--r); padding: .6rem .7rem; width: 100%; resize: vertical;
+    /* width:100% on a content-box element measures the content alone, so the
+       padding and border added 24px on top of it: the box ran 9px past the
+       card, which clips with overflow:hidden, and the right border, both right
+       corners and the right side of the focus ring were cut off. A focus
+       indicator drawn on three sides is a focus indicator that is wrong. */
+    box-sizing: border-box;
   }
   textarea:focus-visible, .sel:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
   .row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; }
@@ -650,10 +666,10 @@
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">127/324</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">126/324</b></div>
     <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/127</b></div>
-    <div class="meter"><i class="ok" data-meter="agreed" style="width:99%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/126</b></div>
+    <div class="meter"><i class="ok" data-meter="agreed" style="width:100%"></i></div>
   </div>
   <div class="sgroup">
     <div class="slabel">pages</div>
@@ -687,8 +703,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-20 16:02:32Z</div>
-    <div class="srow"><i class="dot"></i>1080da5fb42f772c&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-20 20:53:36Z</div>
+    <div class="srow"><i class="dot"></i>de55ba12fe3c5fb5&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -696,6 +712,7 @@
 <h1>Measuring your own reader</h1>
 <p>The six readers on the report are the ones wired up here. They are not the point. The point is the software you maintain, and this page is how you put it on the matrix beside them.</p>
 <p>Nothing in the corpus needs a network or an account. The fixtures carry the raw XDR and the answer the ledger recorded, frozen into the repository, so a run against your reader is a local run you can do on a laptop with no credentials.</p>
+<p>One subject is the exception, and it is not yours: <code>horizon</code> asks a live Horizon, so a default run that includes it does touch the network. Measuring your own reader does not. Point <code>READBACK_HORIZON</code> at an unreachable address for a run that cannot touch anything.</p>
 <pre><code>git clone https://github.com/DevofNemo/readback &amp;&amp; cd readback
 npm ci
 node src/cli.mjs subjects          # the readers currently wired up
@@ -729,7 +746,15 @@ node src/cli.mjs list              # the 54 shapes and what each one asks</code>
     return { unsupported: &#39;no adapter written for this shape&#39; };
   },
 };</code></pre>
+<p>Six replies, and which one you choose is the whole of this kit&#39;s judgment:</p>
+<div class="twrap"><table><thead><tr><th>reply</th><th>what it means</th><th>how it is graded</th></tr></thead><tbody><tr><td><code>{ value: { ... } }</code></td><td>your reader answered</td><td>handled, or wrong if it disagrees with the ledger</td></tr><tr><td><code>{ absent: &#39;reason&#39; }</code></td><td>your reader serves a record here, the field belongs in it, and it is not there</td><td><strong>wrong</strong>, because the omission is silent</td></tr><tr><td><code>{ elsewhere: &#39;reason&#39; }</code></td><td>the answer is in what you serve, in a form that costs a decode to read</td><td>not covered, because a representation that hands over bytes is not a wrong answer</td></tr><tr><td><code>{ unsupported: &#39;reason&#39; }</code></td><td>your reader has no surface for this question at all</td><td>not covered</td></tr><tr><td><code>{ unasked: &#39;reason&#39; }</code></td><td>this kit&#39;s adapter does not put this question to your reader</td><td>not covered, and marked as this kit&#39;s gap rather than yours</td></tr><tr><td><code>{ unmeasured: &#39;reason&#39; }</code></td><td>the question could not be put: a service was down, a build was missing</td><td>unmeasured, and it counts against nobody</td></tr></tbody></table></div>
+<p><code>absent</code> and <code>elsewhere</code> are the two to think hardest about, and the difference between them is what this project exists to measure. <code>absent</code> is an accusation and is published as one. <code>elsewhere</code> says the answer is reachable and reading it costs something, which belongs in a hardening guide and not on a defect report. The one finding this kit carried longest was graded <code>absent</code> and should have been <code>elsewhere</code>, and it was withdrawn for exactly that.</p>
+<p>Throwing is the seventh thing, and it is graded as a crash.</p>
+<p><code>unsupported</code> and <code>unasked</code> both land on not covered and they say different things. The first is about your software, the second about the harness. Of the 198 not-covered cells in the published run, 176 are <code>unasked</code>: adapters written for part of the corpus. Marking them apart is what keeps the biggest number on the page from reading as a verdict on six libraries.</p>
 <p>Start with one shape. A subject that answers one question honestly is worth more than a subject that answers all of them by guessing.</p>
+<h3>What the fixture holds</h3>
+<p>A JavaScript subject gets the parsed fixture, and an external reader gets a request built from it, and the two name the same bytes differently. In a JavaScript subject the envelope is at <code>fixture.transactions[0].xdr.envelope</code>, with <code>xdr.result</code>, <code>xdr.meta</code> and <code>xdr.fee_meta</code> beside it; over the stdin protocol below it arrives as <code>transactions[].envelope</code>. The example above only touches <code>.hash</code>, which is why this is worth stating.</p>
+<p>The <code>truth</code> path in the shape register, such as <code>result.tx_success[0].op_inner.account_merge.success</code>, is the canonical decoder&#39;s notation. It reads like a property path in <code>@stellar/stellar-sdk</code> and it is not one: the same value in the JavaScript SDK is at <code>result.results[0].tr.value.value</code>. The register says where the ledger keeps the answer, not how your library spells it.</p>
 <h2>The protocol, for a reader in another language</h2>
 <p>One request in, one reply out.</p>
 <pre><code>in   { shape, primary, transactions: [{ hash, envelope, result, meta, fee_meta, ledger }] }
@@ -743,18 +768,21 @@ node src/cli.mjs report                              # the page and result.json<
 <p>You get a verdict per shape, each carrying the transaction hash it was measured from, and a <code>result.json</code> you can keep. The result hash covers the verdicts alone, sorted, with no timestamps, so two runs of the same corpus against the same software produce the same hash and a change in it means a change in behaviour.</p>
 <h2>Keeping it from coming back</h2>
 <p>A run tells you where you stand today. A baseline turns the same measurement into something that keeps working: record the verdicts once, and every later run is compared against them.</p>
-<pre><code>node scripts/baseline.mjs write --subject my-indexer     # record where you stand
-node scripts/baseline.mjs check --subject my-indexer     # run again, compare</code></pre>
+<pre><code>node scripts/baseline.mjs write --subject my-indexer --file my-baseline.json
+node scripts/baseline.mjs check --subject my-indexer --file my-baseline.json</code></pre>
+<p><code>--file</code> matters: without it both commands use <code>baseline.json</code> at the repository root, which is this project&#39;s own baseline for <code>js-sdk</code> and is what its workflow checks against. Writing over it leaves a modified tracked file and replaces a published measurement with yours.</p>
 <p><code>check</code> exits 1 when a cell that agreed with the ledger has stopped agreeing, which is the only thing it treats as a regression. Two other kinds of change are reported and do not fail on their own:</p>
 <ul><li><strong>Coverage lost</strong>, where your subject used to answer and now reports no surface for the question. An adapter admitting it never really supported a shape is an improvement wearing the clothes of a loss, so this fails only under <code>--strict</code>.</li><li><strong>Not measured</strong>, where the measurement could not be taken at all. This never fails anything. A service that was down is not evidence about your software, and a kit that turned it into one would be making exactly the mistake it exists to find.</li></ul>
 <p>Fixed disagreements and newly covered shapes are printed too. A check that only ever reports bad news gets read as a complaint rather than as a measurement.</p>
 <h3>On a pull request</h3>
 <p>There is an action in this repository, so the whole of it is a few lines in a workflow:</p>
-<pre><code>- uses: DevofNemo/readback@main
+<pre><code>- uses: DevofNemo/readback@cc846def7b9ff0d10b5793d54391a09bca82373e
   with:
+    ref: cc846def7b9ff0d10b5793d54391a09bca82373e
     adapter: ci/readback-subject.mjs
     baseline: ci/readback-baseline.json</code></pre>
-<p><code>adapter</code> is the subject file in your repository and <code>baseline</code> is optional: without one the run reports, with one a regression fails the build. Pin the action to a tag rather than to <code>main</code> so your build does not change under you.</p>
+<p><code>adapter</code> is the subject file in your repository and <code>baseline</code> is optional: without one the run reports, with one a regression fails the build.</p>
+<p>Both the <code>uses</code> line and <code>ref</code> name a commit, and that is on purpose. This repository publishes no tags yet, so a commit hash is the only thing there is to pin to, and the advice here used to be &quot;pin the action to a tag rather than to <code>main</code>&quot;, which could not be followed: there was no tag, and <code>ref</code> defaulted to <code>main</code>. A workflow that follows a branch of somebody else&#39;s repository fetches and runs whatever is at its tip on the morning of every build. <code>ref</code> is required now and has no default, so a pipeline cannot end up following a branch by leaving it out.</p>
 <h2>Feeding the corpus to your pipeline</h2>
 <p>Everything above measures what your reader answers when asked. The deeper question is what your pipeline wrote while ingesting, and nobody can answer that from outside.</p>
 <p>So the corpus can be served to it instead:</p>
@@ -780,10 +808,10 @@ node scripts/baseline.mjs check --subject my-indexer     # run again, compare</c
   <div class="statusbar">
     
     <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
-    <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
+    <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="">0</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
-    <span class="chip grow">result 1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d</span>
+    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">198</b></span>
+    <span class="chip grow">result de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381</span>
   </div>
 </div>
 </div>

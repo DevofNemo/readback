@@ -495,7 +495,7 @@ if (!problems.length) {
     console.log(`\n${FACTS.length} of ${FACTS_DECLARED} published figures agree with the file `
       + `that measures each (${SURFACES.length} surfaces). ${GATED_ON_RESULTS} could not be `
       + 'checked: they are read from out/result.json and out/coverage.json, which this clone '
-      + 'has not built. Run `node src/cli.mjs run --json > out/result.json` and '
+      + 'has not built. Run `npm run report` and '
       + '`node scripts/coverage.mjs` first, or pass --require to make this a failure.');
     if (process.argv.includes('--require')) {
       console.error('\n--require was given and this clone cannot check every figure.');

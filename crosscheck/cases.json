@@ -30,7 +30,7 @@
   "not_reproduced": [
     {
       "shape": "X3",
-      "reason": "A path payment filled through a liquidity pool and addressed to a muxed account did not occur in the twelve thousand most recent public-network operations scanned on 2026-12-13. The shape was constructed on testnet precisely because it is rare. No public-network case is claimed for it."
+      "reason": "A path payment filled through a liquidity pool and addressed to a muxed account is not a combination this project found on the public network, and nothing here scans for it: there is no scanner in this repository, so no count of operations searched is claimed. The shape was constructed on testnet precisely because it is rare, and no public-network case is claimed for it."
     }
   ]
 }

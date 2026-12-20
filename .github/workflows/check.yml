@@ -67,6 +67,12 @@ jobs:
       # have been reported as a reader answering wrongly.
       - name: Every stored answer re-derives from its own bytes
         run: node scripts/check-truth.mjs --require
+      # And the bytes belong to the transaction named on them, which nothing
+      # compared until this check existed: the corpus claimed each fixture came
+      # from a transaction on testnet, and offline that claim rested on the word
+      # of whoever ran the capture.
+      - name: Every stored envelope hashes to the transaction it names
+        run: node scripts/check-hashes.mjs
       - name: A run, offline, against the frozen corpus
         run: node src/cli.mjs run --subject js-sdk
       # The README said CI checks that the result hash is the same on two

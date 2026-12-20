@@ -170,6 +170,21 @@ export function renderMarkdown(source) {
       continue;
     }
 
+    // Before the continuation rule below, not after it. The continuation rule
+    // matches any non-empty line that is not a heading or a table row, so while
+    // a list was open it claimed numbered items too: "1. first\n2. second\n3.
+    // third" rendered as a single item reading "first 2. second 3. third", and
+    // a numbered list after a bulleted one was swallowed into the last bullet.
+    // No page under docs/ uses an ordered list, which is why a renderer whose
+    // own header says it handles lists has been shipping with them broken.
+    const numbered = line.match(/^\s*\d+\.\s+(.*)$/);
+    if (numbered) {
+      flushParagraph();
+      if (!list || list.tag !== 'ol') { flushList(); list = { tag: 'ol', items: [] }; }
+      list.items.push(numbered[1]);
+      continue;
+    }
+
     // A wrapped list item continues the item above it. Without this, the
     // second line of any bullet that wrapped in the source closed the list and
     // opened a paragraph, so a promise in security.md rendered as a bullet
@@ -177,13 +192,6 @@ export function renderMarkdown(source) {
     // line "canonical decoder." underneath it.
     if (list && line.trim() && !line.startsWith('#') && !line.trim().startsWith('|')) {
       list.items[list.items.length - 1] += ` ${line.trim()}`;
-      continue;
-    }
-    const numbered = line.match(/^\s*\d+\.\s+(.*)$/);
-    if (numbered) {
-      flushParagraph();
-      if (!list || list.tag !== 'ol') { flushList(); list = { tag: 'ol', items: [] }; }
-      list.items.push(numbered[1]);
       continue;
     }
 

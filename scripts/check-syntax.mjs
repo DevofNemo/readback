@@ -53,7 +53,11 @@ for await (const file of walk(root)) {
     //
     // A file the page loads as a module is parsed under module rules by going
     // through stdin, which is where --input-type applies.
-    const asModule = file.endsWith('.mjs') || relative.startsWith('docs/');
+    // path.relative gives backslashes on Windows, so this test never matched
+    // there and every docs script was parsed under script rules instead of
+    // module rules.
+    const asModule = file.endsWith('.mjs')
+      || relative.split(path.sep).join('/').startsWith('docs/');
     if (asModule && !file.endsWith('.mjs')) {
       // node --check takes a path and decides by extension, and execFile has
       // no stdin to pipe to, so the content is checked through a temporary

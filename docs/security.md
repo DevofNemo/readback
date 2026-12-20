@@ -38,20 +38,24 @@ raw XDR, so the disagreement can be settled by decoding it.
 
 ## Where this project stands on its own findings
 
-The findings on the report were published before they were reported. They go to the Stellar
-Development Foundation, which maintains the software they name, together with the finished
-project.
+This project has published five findings and withdrawn all five. Each was published before it
+was reported, and each was contradicted by a measurement before anybody had to act on it: four
+because Horizon served the value on an endpoint the adapter had not read, and the fifth because
+the claim was about what decoding `result_xdr` costs rather than about a wrong answer. The
+record of each is in `corpus/withdrawn.json`, with the transaction that disproved it.
 
-None of them is exploitable. Each is read from data the network already serves to anyone who
-asks, and the defect is that a reader repeats it back wrongly, not that it exposes something it
-should not. Holding them back would have protected nobody and would have made the measurements
-unverifiable, which is the one thing this kit cannot afford. Anything that did look exploitable
-would be held, under the rule above, and would not appear on the page at all.
+Publishing first and reporting afterwards is the order that produced that, and it is the wrong
+order. A finding that is wrong four times out of five is a finding that should meet its
+maintainer before it meets a web page. So the rule is now enforced rather than promised: a cell
+graded wrong has to name a finding whose disclosure status is something other than `none`, and
+`npm run report` refuses to publish one that does not. The disclosure register is empty today
+because there is nothing to disclose, and the next finding this kit raises cannot reach the page
+ahead of the people who maintain the software it names.
 
-Each finding prints its own disclosure status beside it. One finding stands on the report, and
-until that report is sent its status reads none; the limits section says so rather than leaving
-it to be noticed. The other four were withdrawn, and a withdrawn finding leaves the disclosure
-register entirely, because it was never a defect and there is nothing about it to disclose.
+None of the five was exploitable. Each was read from data the network already serves to anyone
+who asks, and the claim was that a reader repeats it back wrongly, not that it exposes something
+it should not. Anything that did look exploitable would be held, under the rule above, and would
+not appear on the page at all.
 
 ## Credentials
 

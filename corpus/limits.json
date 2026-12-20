@@ -32,10 +32,10 @@
       "where": "generate/attest.mjs"
     },
     {
-      "id": "undisclosed",
-      "heading": "The one open finding has not been reported to the maintainers",
-      "detail": "One finding is open: a stored failed transaction serves successful:false and no operation result codes, so a reader of the JSON cannot learn which operation failed without decoding result_xdr. It has not been reported to the Horizon maintainers. The other four findings this project published were withdrawn, three of them on 15 December after the question an engineer on that service would ask first was finally asked: is the value served on another endpoint. It was, in all three cases, on effects. The retractions are published in full in corpus/withdrawn.json with the transaction that disproves each claim, because a false accusation against somebody else's software is the worst thing this kit can produce and hiding one is worse than making it.",
-      "where": "security.html"
+      "id": "no-defect-found",
+      "heading": "This kit has not found a defect in any of the six readers",
+      "detail": "Five findings were raised in the first run and all five were withdrawn, each after a measurement contradicted it: four because Horizon served the value on an endpoint the adapter had not read, and the fifth because the claim was about the cost of decoding result_xdr rather than about a wrong answer. So the matrix holds no wrong cell, and the honest reading of that is not that these readers are correct, but that fifty-four shapes put to six readers have not yet found a case where one of them answers wrongly. The defects this kit does reproduce are the three published JavaScript SDK sightings, re-tested against the release before each fix, and the two wallet-backend regressions; all five are defects somebody else found and fixed. What the matrix measures today is that the kit agrees with the ledger where the readers answer, and it names what each reader does not answer.",
+      "where": "corpus/withdrawn.json"
     },
     {
       "id": "linter-residual",
@@ -66,6 +66,24 @@
       "heading": "The hardening guide has not been read by anyone who maintains the implementation",
       "detail": "The guide is written to be published on the Stellar developer documentation, and the request for proposals makes that publication conditional on review by a stellar-core or platform engineer. Nobody has reviewed it. Every claim in it cites the shape that produced it, every shape has a transaction on the ledger, and scripts/hardening-check.mjs fails if the guide cites a shape that does not exist or leaves one of the corpus uncited, so each claim is checkable. Checkable is not checked by the people who maintain the implementation. The gate is enforced rather than noted: docs/hardening-review.json names no reviewer, so the guide carries a notice saying it is not ready and `npm run hardening -- --export` exits non-zero instead of producing a submission bundle.",
       "where": "hardening.html"
+    },
+    {
+      "id": "meta-not-byte-stable",
+      "heading": "Re-capturing the corpus does not always return the same meta",
+      "detail": "A closed transaction cannot change, so a re-capture should be a no-op, and it is not: a few fixtures come back with different transaction meta, and not the same few each time. What is established about it is narrow and worth stating exactly. The envelope of every fixture is pinned by its own transaction hash, which this kit recomputes offline for all sixty transactions, so a re-capture that altered an envelope would fail that check rather than pass quietly. The result is pinned the same way, as part of the record the hash covers. What moves is inside the meta, which no hash pins, and the answer the canonical decoder derives from those bytes in the same pass does not move with it. The consequence is that the corpus digest can change while no graded answer has, which makes the ledger record of an earlier run name a corpus that no longer exists byte for byte. Reading further into the meta from the capture would mean decoding it with a subject.s decoder, which is the one thing a corpus builder must not do, so the cause is not established here.",
+      "where": "generate/capture.mjs"
+    },
+    {
+      "id": "attestation-expires",
+      "heading": "The ledger record can expire, and nothing here extends it",
+      "detail": "The run is recorded in a Soroban persistent storage entry, and a persistent entry has a time to live. This contract does not extend its own, and nothing in this project bumps it, so the entry can be archived once that window passes. Testnet is also cleared to the genesis ledger a few times a year, which removes it outright. Either way the verify command stops finding the record, and the page says the figures are not confirmed rather than claiming they are: an expired record reads as an absence, not as a match. What it means in practice is that the strongest thing on this page has a shelf life nobody is renewing, and a reader checking it months from now should expect to be told there is no record rather than to find one that disagrees.",
+      "where": "generate/attest.mjs"
+    },
+    {
+      "id": "anyone-can-record",
+      "heading": "Anyone can write a run id to the attestation contract",
+      "detail": "The contract has no authorization at all. Its record function takes a run id and a result hash from any caller and refuses only to overwrite a run id it already holds, so anybody who can work out a run id before this project records it can take that id with a hash of their own choosing. Working one out is not hard: it is derived from the corpus digest and the subject versions, both of which are published. What that attack achieves is narrow and worth being precise about, because it is the opposite of what a signature would protect against. It cannot change a figure on this page, and it cannot make a wrong figure verify, since the verify command compares the ledger entry with the hash the report carries and reports a mismatch as a mismatch. What it can do is deny: take the id first and this project cannot record that run under it, and the page then says the run is not confirmed. A later version would take the recording key as the contract owner and require its authorization, which is four lines of Rust and a redeployment, and that has not been done.",
+      "where": "contract/src/lib.rs"
     }
   ]
 }

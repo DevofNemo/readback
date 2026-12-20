@@ -11,7 +11,7 @@
 // language is an afternoon rather than a project.
 //
 //   in   { shape, primary, transactions: [{ hash, envelope, result, meta }] }
-//   out  { value } | { absent } | { unsupported } | { unmeasured }
+//   out  { value } | { absent } | { elsewhere } | { unsupported } | { unasked } | { unmeasured }
 //
 // A non-zero exit, or output that is not one of those four, is a crash, and
 // the runner reports it as such. That is the right outcome: a decoder that
@@ -57,11 +57,31 @@ export function requestFor(shape, fixture) {
 }
 
 /**
+ * How long a reader behind this bridge is given to answer one shape.
+ *
+ * The same limit the runner applies, read from the same place, because this
+ * had a hard-coded twenty seconds of its own. Two documents told readers that
+ * `READBACK_ANSWER_TIMEOUT_MS` moves the limit and `0` removes it; it moved the
+ * runner's and never reached here, so every reader behind the stdin protocol
+ * was cut off at twenty seconds whatever the variable said. That is each of the
+ * four compiled subjects, and every reader written by following the adapter
+ * page, which is the audience the promise was made to.
+ *
+ * Read on each call rather than when this file loads, so setting it takes
+ * effect for the next run instead of the next process. A 0 removes the limit,
+ * as documented.
+ */
+const answerTimeoutMs = () => {
+  const n = Number(process.env.READBACK_ANSWER_TIMEOUT_MS ?? 120000);
+  return Number.isFinite(n) && n >= 0 ? n : 120000;
+};
+
+/**
  * Hand one request to a program and read back its reply.
  * Rejects on a non-zero exit or on unreadable output, which the runner records
  * as a crash.
  */
-export function ask(binaryPath, request, { timeoutMs = 20000 } = {}) {
+export function ask(binaryPath, request, { timeoutMs = answerTimeoutMs() } = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(binaryPath, [], { stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '';
@@ -70,10 +90,14 @@ export function ask(binaryPath, request, { timeoutMs = 20000 } = {}) {
     // and recording a crash would claim its operator saw an error that never
     // happened. The runner's own per-cell limit reaches the same verdict, and
     // the two said different things about the same event until now.
-    const timer = setTimeout(() => {
+    // A limit of zero removes it, which is what both documents promise and
+    // what the runner already does. setTimeout(fn, 0) fires on the next tick,
+    // so passing it straight through would have killed the reader at once:
+    // exactly backwards from "0 removes the limit".
+    const timer = timeoutMs > 0 ? setTimeout(() => {
       child.kill('SIGKILL');
       resolve({ unmeasured: `the reader did not answer within ${timeoutMs}ms` });
-    }, timeoutMs);
+    }, timeoutMs) : null;
 
     // A reader that never stops talking should not take the process down with
     // it, so the buffers are capped. Capped by truncating what arrives, not by
@@ -132,10 +156,14 @@ export function ask(binaryPath, request, { timeoutMs = 20000 } = {}) {
         reject(fault);
         return;
       }
-      // Written this way because `'value' in null` is a TypeError, and a reader
-      // printing `null` is exactly the kind of thing this guard is for. The
-      // scan above already requires a reply, so this catches only the case
-      // where the whole of stdout parses to something that is not one.
+      // Unreachable while the scan above stands, and that is the reason to
+      // keep it rather than the reason to delete it: `parsed` is only set when
+      // isReply held, so nothing reaches here today. The comment used to claim
+      // it still caught "the whole of stdout parsing to something that is not
+      // a reply", which the loop had already handled, and a guard described as
+      // doing work it does not do is worse than no guard at all. What it is
+      // for is an edit to that loop: a reply this side cannot read must never
+      // leave this file as an accusation against the reader.
       if (!isReply(reply)) {
         // Marked as a fault of the bridge rather than of the decoder. A reader
         // whose reply this side cannot read has told us nothing about how it
@@ -145,7 +173,7 @@ export function ask(binaryPath, request, { timeoutMs = 20000 } = {}) {
         // way to land here is a struct field that serialises to nothing when
         // empty, which is a bug in the reader's glue and not in its SDK.
         const fault = new Error(
-          'the reply names none of value, absent, unsupported or unmeasured: '
+          'the reply names none of value, absent, elsewhere, unsupported, unasked or unmeasured: '
           + `${JSON.stringify(reply)?.slice(0, 120)}`);
         fault.adapter_fault = true;
         reject(fault);

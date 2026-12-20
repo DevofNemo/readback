@@ -17,13 +17,35 @@ The README is the reference for what the kit does. This file assumes you have re
 ```bash
 npm ci
 npm test
+npm run build:readers          # the Rust and Go decoders, for the round trip
 npm run release
 ```
 
-`npm run release` is the whole chain: 22 steps, ending with the guard suite. It takes a
-few minutes and it has to pass before a change is worth reviewing. If it fails on a clean
-checkout before you have changed anything, that is a bug in this repository and worth an
-issue on its own.
+`npm run release` is the whole chain, ending with the guard suite, and it takes a few minutes.
+It has to pass before a change is worth reviewing.
+
+Two of its steps need something `npm ci` does not install, so a clean checkout does not finish
+the chain on its own, and this is not a bug in the repository: the byte-level round trip needs
+the two decoders, which is what `npm run build:readers` above is for, and the goldens check
+needs a clone of stellar-core, which the README's goldens section gives the command for. Without
+them the chain stops at those steps rather than skipping them, which is deliberate: each decides
+a figure that gets published. This block used to say the chain was 22 steps and that any failure
+on a clean checkout was a bug in the repository, and on a clean checkout it failed at the round
+trip, which made the first thing a contributor read untrue. The step count is in the README's
+release section, counted from `package.json` rather than typed here.
+
+## What the chain leaves behind
+
+`npm run release` rewrites the files it measures, which is the point of it, so expect a dirty
+tree afterwards: `docs/*.html`, `docs/result.json`, `corpus/roundtrip.json`,
+`corpus/goldens.json`, `crosscheck/result.json` and `out/`. `npm run build:wallet-backend`
+rewrites the binary hash in `adapters/wallet-backend/REVISION`. None of that is a change you
+made; review it, and commit it when it belongs with your change.
+
+The clone is also not small. The repository is about 94 MB on GitHub and a clone with history
+comes to roughly 450 MB, because four compiled readers of about 56 MB each are in the history.
+`.gitignore` keeps them out now. A shallow clone is enough for everything in this file:
+`git clone --depth 1`.
 
 ## Adding an adapter
 
@@ -59,7 +81,9 @@ existing one makes the corpus longer without making it say more.
 A new shape needs a transaction on a live network, a question stated so that a wrong
 answer is identifiable, and an expected answer located in the canonical decoder's output
 by path. `generate/shapes/` holds the builders and `generate/capture.mjs` captures. Run
-`npm run check-corpus` and `npm run check-truth` after.
+`npm run check`, `npm run check:truth` and `npm run check:hashes` after: the first reads the
+register, the second re-derives the answer from the bytes, and the third hashes the bytes and
+compares them with the transaction you say they came from.
 
 Capturing writes a new corpus digest, which changes the result hash, which means the
 attestation on the ledger no longer names the corpus until `npm run attest` runs again.

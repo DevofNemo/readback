@@ -35,10 +35,12 @@ inputs:
     default: 'false'
   ref:
     description: >-
-      Which commit, tag or branch of readback to run. Pin this to a tag so that
-      your build does not change under you.
-    required: false
-    default: main
+      Which commit, tag or branch of readback to run. Pin it to a commit SHA,
+      which is the only thing there is to pin to: this repository publishes no
+      tags yet, and the default below is deliberately not a branch. A branch
+      means every build of your pipeline fetches and runs whatever is at the tip
+      of somebody else's repository, which no CI security review should pass.
+    required: true
 
 outputs:
   result:
@@ -65,31 +67,48 @@ runs:
       working-directory: .readback
       run: npm ci --ignore-scripts
 
+    # Every input reaches bash through env, never through ${{ }} inside run.
+    # GitHub substitutes an expression before the shell ever sees the script, so
+    # an adapter path containing a quote and a semicolon used to be able to run
+    # whatever came after it, in a file other projects copy into their own
+    # pipelines. Through env it is a variable, and a variable is data.
     - name: Add your subject
       shell: bash
+      env:
+        READBACK_ADAPTER: ${{ inputs.adapter }}
+        READBACK_SUBJECT: ${{ inputs.subject }}
       run: |
         set -euo pipefail
-        if [ ! -f "${{ inputs.adapter }}" ]; then
-          echo "readback: no adapter at ${{ inputs.adapter }}" >&2
+        if [ ! -f "$READBACK_ADAPTER" ]; then
+          echo "readback: no adapter at $READBACK_ADAPTER" >&2
           exit 2
         fi
-        name="${{ inputs.subject }}"
+        name="$READBACK_SUBJECT"
         if [ -z "$name" ]; then
-          name="$(basename "${{ inputs.adapter }}")"
+          name="$(basename "$READBACK_ADAPTER")"
           name="${name%.*}"
         fi
-        cp "${{ inputs.adapter }}" ".readback/src/subjects/${name}.mjs"
+        # The name becomes a file name and a command-line argument, so it is
+        # held to what a subject id may be rather than trusted.
+        if ! printf '%s' "$name" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]*$'; then
+          echo "readback: subject name \"$name\" is not a plain identifier" >&2
+          exit 2
+        fi
+        cp "$READBACK_ADAPTER" ".readback/src/subjects/${name}.mjs"
         echo "subject=${name}" >> "$GITHUB_ENV"
 
     - name: Readback
       id: readback
       shell: bash
       working-directory: .readback
+      env:
+        READBACK_BASELINE: ${{ inputs.baseline }}
+        READBACK_STRICT: ${{ inputs.strict }}
       run: |
         set -euo pipefail
-        if [ -n "${{ inputs.baseline }}" ]; then
-          args=(check --subject "$subject" --file "$GITHUB_WORKSPACE/${{ inputs.baseline }}")
-          if [ "${{ inputs.strict }}" = "true" ]; then args+=(--strict); fi
+        if [ -n "$READBACK_BASELINE" ]; then
+          args=(check --subject "$subject" --file "$GITHUB_WORKSPACE/$READBACK_BASELINE")
+          if [ "$READBACK_STRICT" = "true" ]; then args+=(--strict); fi
           node scripts/baseline.mjs "${args[@]}"
         else
           # No baseline: report, do not judge. The exit code is kept for the

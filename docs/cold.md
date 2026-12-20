@@ -1,5 +1,9 @@
 # What nothing here runs
 
+> The figures on this page are filled in when the site is built, from
+> `corpus/cold.json`, so the markdown here reads with gaps where the numbers go. The page with
+> the numbers in it is at https://devofnemo.github.io/readback/cold.html
+
 Every defect found in this kit was found by running something and pushing it to an edge. Not one
 was found by reading the code. That makes "what has never been run" the question worth being able
 to answer, and until this page there was no answer to it.

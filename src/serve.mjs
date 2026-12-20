@@ -28,14 +28,84 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ledgerSequence } from './validate.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const args = process.argv.slice(2);
-const portArg = args.indexOf('--port');
-const PORT = portArg >= 0 ? Number(args[portArg + 1]) : 8899;
 
-const shapesDoc = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
+const USAGE = `readback serve - serve the frozen corpus over HTTP, as Horizon would
+
+  node src/serve.mjs [--port 8899]
+
+  --port N   the port to listen on, 1 to 65535. Default 8899.
+  --help     this text
+
+Nothing is fetched and no account is needed: every record comes from
+corpus/fixtures, which is frozen in this repository.
+`;
+
+if (args.includes('--help') || args.includes('-h')) {
+  // It used to start a server, because every unrecognised argument was
+  // ignored. Asking a program what it does should not leave a process behind.
+  process.stdout.write(USAGE);
+  process.exit(0);
+}
+
+// Each of these arrived as a RangeError with a node:net frame stack: --port
+// with no value, --port abc, --port 3.7, --port -1, --port 99999. A port is
+// knowable before anything is read from disk, and a kit about silent coercion
+// cannot coerce its own arguments: Number('') is 0 and Number('1e3') is 1000.
+const PORT = (() => {
+  const at = args.indexOf('--port');
+  if (at < 0) return 8899;
+  const raw = args[at + 1];
+  if (raw === undefined || raw.startsWith('-')) {
+    console.error('serve: --port needs a value between 1 and 65535');
+    process.exit(2);
+  }
+  if (!/^[0-9]+$/.test(raw.trim())) {
+    console.error(`serve: --port ${raw} is not a whole number`);
+    process.exit(2);
+  }
+  const n = Number(raw.trim());
+  if (n < 1 || n > 65535) {
+    console.error(`serve: --port ${raw} is outside 1 to 65535`);
+    process.exit(2);
+  }
+  if (args.indexOf('--port', at + 1) >= 0) {
+    console.error('serve: --port was given twice');
+    process.exit(2);
+  }
+  return n;
+})();
+
+{
+  const known = new Set(['--port', '--help', '-h']);
+  const at = args.indexOf('--port');
+  const unknown = args.filter((a, i) => !known.has(a) && !(at >= 0 && i === at + 1));
+  if (unknown.length) {
+    console.error(`serve: unknown ${unknown.length === 1 ? 'option' : 'options'} ${unknown.join(', ')}`);
+    process.stderr.write(`\n${USAGE}`);
+    process.exit(2);
+  }
+}
+
+// A missing or unreadable shapes file used to arrive as a raw ENOENT or a
+// TypeError on `shapesDoc.shapes` before the server had printed a word.
+let shapesDoc;
+try {
+  shapesDoc = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
+} catch (e) {
+  console.error(`serve: corpus/shapes.json could not be read: ${e?.message ?? e}`);
+  console.error('build the corpus first:  node generate/build.mjs --all');
+  process.exit(2);
+}
+if (!Array.isArray(shapesDoc?.shapes) || !shapesDoc.shapes.length) {
+  console.error('serve: corpus/shapes.json carries no shapes, so there is nothing to serve.');
+  console.error('build the corpus first:  node generate/build.mjs --all');
+  process.exit(2);
+}
 
 /** Every transaction in the corpus, in ledger order, with the shape it carries. */
 const transactions = [];
@@ -48,6 +118,11 @@ for (const shape of shapesDoc.shapes) {
   } catch {
     continue;
   }
+  // A fixture that parses is not a fixture: `null` threw on .transactions and
+  // `{}` threw on iterating undefined, both before the first line of output. A
+  // file this server cannot read is one it does not serve, which is the same
+  // answer it already gives for a file that is not there.
+  if (!fx || typeof fx !== 'object' || !Array.isArray(fx.transactions)) continue;
   for (const tx of fx.transactions) {
     const record = {
       shape: shape.id,
@@ -144,6 +219,32 @@ function route(req, res) {
   }
   const parts = decodeURIComponent(url.pathname).split('/').filter(Boolean);
 
+  // Every route here reads; none of them writes. DELETE /transactions used to
+  // be answered 200 with the full record list, which tells a client its delete
+  // succeeded.
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.setHeader('Allow', 'GET, HEAD');
+    return json(res, 405, {
+      title: 'Method Not Allowed',
+      status: 405,
+      detail: `this serves the corpus for reading, so ${req.method} is not answered here`,
+    });
+  }
+
+  // The first value of a repeated key used to win and the rest were dropped, so
+  // limit=5&limit=abc was answered with five records while limit=abc&limit=5
+  // was refused: the same pair of values, accepted or refused by their order.
+  // Two answers to one question is a question nobody can answer.
+  for (const key of new Set(url.searchParams.keys())) {
+    if (url.searchParams.getAll(key).length > 1) {
+      return json(res, 400, {
+        title: 'Bad Request',
+        status: 400,
+        detail: `${key} was given more than once, and which one applies is not for this to guess`,
+      });
+    }
+  }
+
   if (parts.length === 0) {
     return json(res, 200, {
       _readback: 'the corpus, served the way the network would serve it',
@@ -209,6 +310,13 @@ function route(req, res) {
     if (cursorText !== null && !/^\d+$/.test(cursorText)) {
       return refuse(`cursor must be a paging token, got ${JSON.stringify(cursorText).slice(0, 30)}`);
     }
+    // Digits are not enough. A cursor of twenty-six digits passed the test above
+    // and then Number() turned it into 1e+26, which was written into _links.next
+    // and refused by this same route on the next request: the server handed out
+    // a link it would not accept.
+    if (cursorText !== null && !Number.isSafeInteger(Number(cursorText))) {
+      return refuse(`cursor is larger than any paging token this serves, got ${cursorText.slice(0, 30)}`);
+    }
     const cursor = cursorText === null ? 0 : Number(cursorText);
 
     const orderText = asked('order');
@@ -222,20 +330,37 @@ function route(req, res) {
         ? (cursor ? Number(t.paging_token) < cursor : true)
         : Number(t.paging_token) > cursor))
       .slice(0, limit);
+    // No next link on the last page. It used to repeat the cursor it was given,
+    // so next equalled self once the records ran out and a client following
+    // next walked the same empty page for ever. Horizon's own clients stop
+    // when the records stop; this says so in the document as well.
+    const self = `/transactions?cursor=${cursor}&limit=${limit}&order=${order}`;
     return json(res, 200, {
       _links: {
-        self: { href: `/transactions?cursor=${cursor}&limit=${limit}&order=${order}` },
-        next: {
-          href: `/transactions?cursor=${page.at(-1)?.paging_token ?? cursor}`
-            + `&limit=${limit}&order=${order}`,
-        },
+        self: { href: self },
+        ...(page.length ? {
+          next: {
+            href: `/transactions?cursor=${page.at(-1).paging_token}`
+              + `&limit=${limit}&order=${order}`,
+          },
+        } : {}),
       },
       _embedded: { records: page.map(asHorizon) },
     });
   }
 
   if (parts[0] === 'ledgers' && parts.length === 2) {
-    const sequence = Number(parts[1]);
+    // src/validate.mjs was written for this and this route did not call it, so
+    // /ledgers/6251757.0, /ledgers/+6251757, /ledgers/6251757e0, /ledgers/06251757
+    // and a sequence wrapped in whitespace were all answered 200 with a full
+    // record, while limit=abc was refused three routes above. A reader that
+    // coerces its own input is the thing this kit is about.
+    let sequence;
+    try {
+      sequence = ledgerSequence(parts[1], 'ledger');
+    } catch (e) {
+      return json(res, 400, { status: 400, title: 'Bad Request', detail: e.message });
+    }
     const inLedger = transactions.filter((t) => t.ledger === sequence);
     if (!inLedger.length) return notFound(res, `ledger ${parts[1]}`);
     return json(res, 200, {
@@ -251,6 +376,23 @@ function route(req, res) {
 
   return notFound(res, url.pathname);
 }
+
+// Starting it twice is the ordinary mistake, and it used to end in Node's
+// "Unhandled 'error' event" with a stack trace and no hint of what to do.
+server.on('error', (e) => {
+  if (e?.code === 'EADDRINUSE') {
+    console.error(`serve: port ${PORT} is already in use, so nothing is being served.`);
+    console.error(`try another one:  node src/serve.mjs --port ${PORT + 1}`);
+    process.exit(2);
+  }
+  if (e?.code === 'EACCES') {
+    console.error(`serve: port ${PORT} cannot be opened without more privilege than this has.`);
+    console.error('ports above 1024 need none:  node src/serve.mjs --port 8899');
+    process.exit(2);
+  }
+  console.error(`serve: the server stopped: ${e?.message ?? e}`);
+  process.exit(2);
+});
 
 server.listen(PORT, '127.0.0.1', () => {
   const ledgers = new Set(transactions.map((t) => t.ledger));

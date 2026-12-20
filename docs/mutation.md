@@ -1,5 +1,9 @@
 # Whether the checks would notice
 
+> The figures and the table on this page are filled in when the site is built, from what
+> `scripts/mutate.mjs` wrote, so the markdown here reads with gaps where they go. The page with
+> them in it is at https://devofnemo.github.io/readback/mutation.html
+
 Every other document here answers whether this kit measures correctly. None of
 them answers whether the checks would catch it if it stopped. A suite can pass
 on a hundred and forty assertions and be blind to the line that decides a

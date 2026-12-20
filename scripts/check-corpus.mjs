@@ -23,7 +23,10 @@ const note = (message) => problems.push(message);
 
 const doc = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
 const sources = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'sources.json'), 'utf8'));
-const { checks } = await import(path.join(root, 'corpus', 'checks.mjs'));
+// pathToFileURL, as the other dynamic import in this file already does. An
+// absolute path is not a module specifier on Windows, where it begins with a
+// drive letter and reads as a protocol.
+const { checks } = await import(pathToFileURL(path.join(root, 'corpus', 'checks.mjs')).href);
 
 if (doc.shapes.length !== doc.shape_count) {
   note(`register says ${doc.shape_count} shapes and lists ${doc.shapes.length}`);
@@ -97,9 +100,14 @@ for (const shape of doc.shapes) {
     if (!tx.xdr?.result) note(`${shape.id} transaction ${tx.hash} carries no result XDR`);
   }
 
+  // The brace that closes this loop used to be missing, so everything below ran
+  // inside it: for a shape comparing N keys the null check ran N times over, and
+  // each offending key was reported N times. Every shape in this corpus compares
+  // on one key, where N squared is one, which is why it went unseen.
   for (const key of shape.primary ?? []) {
     if (!(key in (fixture.truth?.answer ?? {}))) {
       note(`${shape.id} compares on "${key}", which its captured answer does not contain`);
+    }
   }
 
   // A compared field's expected value may not be null, and the reason is in the
@@ -115,7 +123,6 @@ for (const shape of doc.shapes) {
     if (fixture?.truth?.answer?.[key] === null) {
       note(`${shape.id} expects null for "${key}"; a compared field needs a value, `
         + 'because a subject that omits the field would otherwise be graded wrong for agreeing');
-    }
     }
   }
 }

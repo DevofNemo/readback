@@ -28,7 +28,8 @@
     "D5/horizon": {
       "id": "F-005",
       "assigned_on": "2026-12-13",
-      "status": "open"
+      "status": "withdrawn",
+      "note": "Withdrawn 2026-12-20. The claim was about the cost of decoding result_xdr rather than about a wrong or missing answer; see corpus/withdrawn.json."
     }
   }
 }

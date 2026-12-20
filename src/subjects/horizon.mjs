@@ -44,8 +44,18 @@ function balanceIdToStrkey(hexForm) {
 
 const SHARED_CACHE = new Map();
 
+// The shapes that can be measured when Horizon still serves some of a
+// fixture's transactions and not others. Everything else is reported as
+// unmeasured in that case, because a record Horizon has trimmed is not an
+// answer the subject gave.
+const READS_PARTIAL_HISTORY = new Set(['H5']);
+
 const unsupported = (why) => ({ unsupported: why });
+// Not unsupported: "no adapter written for this shape" is a sentence about this
+// kit, and published under the reader's name it reads as a gap in the reader.
+const unasked = (why) => ({ unasked: why });
 const absent = (why) => ({ absent: why });
+const elsewhere = (why) => ({ elsewhere: why });
 const value = (v) => ({ value: v });
 /**
  * Belt and braces for a record the pre-check should already have caught.
@@ -170,7 +180,7 @@ export default {
 
   async answer(shape, fixture) {
     const fn = answers[shape.id];
-    if (!fn) return unsupported('no adapter written for this shape');
+    if (!fn) return unasked('no adapter written for this shape');
 
     const base = DEFAULT_HORIZON;
     // One cache for the whole process, not one per shape. Several shapes share
@@ -233,26 +243,42 @@ export default {
     // So the question is asked here instead. If the ledger no longer holds the
     // transaction, there is no measurement to take and the kit says exactly
     // that. A shape function never sees a vanished transaction at all.
-    // The rule is that every one of the fixture's transactions has to have
-    // vanished, not merely one of them. A reset clears the whole history, so
-    // all-gone is its signature. Some-gone is a different animal and belongs to
-    // the shape: H5 exists precisely to measure whether a fee-bumped
-    // transaction answers under both of its hashes, and treating one missing
-    // hash as unmeasurable there would hide the very thing it asks.
+    //
+    // The rule used to be that every one of the fixture's transactions had to
+    // have vanished, not merely one of them, on the grounds that a reset clears
+    // the whole history and all-gone is its signature. That left some-gone to
+    // the shape, and two shapes were not ready for it. F5 reads three
+    // transactions from three ledgers and X4 reads two; Horizon trims history
+    // by ledger, so one of several going first is the ordinary case, not the
+    // exception. F5 then read memo_type off the 404 object and answered
+    // kind:'none' for a transaction there is no record of, and X4 found no
+    // creation among an empty collection and called it absent. Both graded
+    // wrong, at high severity, with a transaction link and a reproduce line,
+    // for a network event the subject does not control.
+    //
+    // So the default is now the safe one: any transaction missing and there is
+    // no measurement to take, unless the shape has said it can read a partial
+    // history. H5 is the one that has, because it asks whether a fee-bumped
+    // transaction answers under both of its hashes, and calling one missing
+    // hash unmeasurable there would hide the very thing it measures.
     try {
       const present = [];
       for (const tx of fixture.transactions ?? []) {
         const record = await api.transaction(tx.hash);
         present.push(!record?.notFound);
       }
-      if (present.length > 0 && !present.some(Boolean)) {
-        const hashes = fixture.transactions.map((t) => t.hash).join(', ');
+      const gone = (fixture.transactions ?? [])
+        .filter((_, i) => !present[i])
+        .map((t) => t.hash);
+      const all = gone.length === present.length;
+      if (gone.length && (all || !READS_PARTIAL_HISTORY.has(shape.id))) {
         return {
-          unmeasured: `${base} no longer holds ${present.length === 1 ? 'transaction' : 'any of the transactions'} `
-            + `${hashes}. Testnet history is cleared to the genesis ledger a few times a year, so `
-            + 'this is almost certainly a network reset rather than anything about the software '
-            + 'under test. The frozen fixture in this repository is unaffected, and the subjects '
-            + 'that read bytes rather than a service still answer.',
+          unmeasured: `${base} no longer holds ${gone.length === 1 ? 'transaction' : 'transactions'} `
+            + `${gone.join(', ')}${all || present.length === 1 ? '' : ` (${present.filter(Boolean).length} of ${present.length} still served)`}. `
+            + 'Testnet history is cleared to the genesis ledger a few times a year and Horizon '
+            + 'trims it by ledger in between, so this is almost certainly the network rather than '
+            + 'anything about the software under test. The frozen fixture in this repository is '
+            + 'unaffected, and the subjects that read bytes rather than a service still answer.',
         };
       }
     } catch (e) {
@@ -443,32 +469,34 @@ const answers = {
       return value({ closable: !codes.some((c) => String(c).includes('cannot_delete')) });
     }
 
-    // The last surviving finding, and the one held to the hardest test,
-    // because three of its siblings were withdrawn on 15 December for being
-    // answered on an endpoint this adapter had not read.
+    // This was the one open finding of the first run, and the fifth to be
+    // withdrawn. Three of its siblings went on 15 December for being answered
+    // on an endpoint this adapter had not read, so the endpoints were checked
+    // again here: the operations endpoint serves one record for this
+    // transaction, with transaction_successful false and no field naming a
+    // result code; the effects endpoint serves none at all, which is correct,
+    // since a transaction that failed moved nothing. There is no third
+    // endpoint to try.
     //
-    // So the others were checked here too. The operations endpoint serves one
-    // record for this transaction, with transaction_successful false and no
-    // field naming a result code. The effects endpoint serves none at all,
-    // which is correct: a transaction that failed moved nothing, so there is
-    // nothing for it to report. There is no third endpoint to try.
-    //
-    // The claim is deliberately narrow. result_xdr IS served, so nothing is
-    // missing from Horizon; what is missing is a decoded reason, and a
-    // consumer of the JSON has to decode XDR itself to get one. That is an
-    // observation about what reading this record costs, not an accusation that
-    // Horizon withheld anything.
+    // What withdrew it was the claim itself, not the endpoints. result_xdr is
+    // served. Nothing is missing from Horizon; what is missing is a decoded
+    // reason, and a consumer of the JSON has to decode XDR to get one. That is
+    // what reading this record costs, and this kit's whole argument is that a
+    // reader which does not claim to answer is not a reader answering wrongly.
+    // Graded as absent it was published as a defect at medium severity, under
+    // Horizon's name, in the only wrong cell the run had. It is graded
+    // elsewhere now, which is what it always said.
     const ops = await api.operations(txs[0].hash);
     if (!ops.notFound && ops.some((op) => op.result_codes || op.result_code)) {
-      return absent(
-        'the transaction record omits result_codes, but an operation record carries '
-        + 'one, so this finding is stale and should be re-checked');
+      return value({
+        closable: !ops.some((op) => String(op.result_codes ?? op.result_code ?? '')
+          .includes('cannot_delete')),
+      });
     }
-    return absent(
+    return elsewhere(
       'the stored record serves successful:false and result_codes:null, and neither the '
-      + 'operations endpoint nor the effects endpoint names a reason either, so a reader '
-      + 'of the JSON cannot learn which operation failed or why without decoding '
-      + 'result_xdr itself');
+      + 'operations endpoint nor the effects endpoint names a reason either, so the answer '
+      + 'is in result_xdr and a reader of the JSON reaches it by decoding that itself');
   },
 
   D6: async (api, txs) => {

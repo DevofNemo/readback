@@ -542,12 +542,28 @@
   .ask dl.meta dd { margin: 0; min-width: 0; font-family: var(--mono); font-size: .74rem;
                     color: var(--dim); overflow-wrap: anywhere; }
   .ask dl.meta dd a.txlink { color: var(--acc); }
+  /* The label column is sized to its widest label, and the widest one here is
+     "if a reader gets this wrong" at 186px. On a 320px screen the list is 204px
+     across, which left 4px for the value: the transaction hash rendered one
+     character per line and ran 1212px tall, and the card grew from 753px to
+     3227px. Below the width where both columns fit, they stack. */
+  @media (max-width: 30rem) {
+    .ask dl.meta { grid-template-columns: minmax(0, 1fr); gap: 0 0; }
+    .ask dl.meta dt { padding-top: .5em; }
+    .ask dl.meta dd { padding-bottom: .15em; }
+  }
   .flab { display: block; font-family: var(--mono); font-size: .67rem; color: var(--faint);
           letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .3rem; }
   textarea {
     font: inherit; font-family: var(--mono); font-size: .76rem; line-height: 1.7;
     color: var(--fg); background: var(--term); border: 1px solid var(--line2);
     border-radius: var(--r); padding: .6rem .7rem; width: 100%; resize: vertical;
+    /* width:100% on a content-box element measures the content alone, so the
+       padding and border added 24px on top of it: the box ran 9px past the
+       card, which clips with overflow:hidden, and the right border, both right
+       corners and the right side of the focus ring were cut off. A focus
+       indicator drawn on three sides is a focus indicator that is wrong. */
+    box-sizing: border-box;
   }
   textarea:focus-visible, .sel:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
   .row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; }
@@ -650,10 +666,10 @@
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">127/324</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">126/324</b></div>
     <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/127</b></div>
-    <div class="meter"><i class="ok" data-meter="agreed" style="width:99%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/126</b></div>
+    <div class="meter"><i class="ok" data-meter="agreed" style="width:100%"></i></div>
   </div>
   <div class="sgroup">
     <div class="slabel">pages</div>
@@ -687,19 +703,22 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-20 16:02:32Z</div>
-    <div class="srow"><i class="dot"></i>1080da5fb42f772c&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-20 20:53:36Z</div>
+    <div class="srow"><i class="dot"></i>de55ba12fe3c5fb5&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
 
 <h1>Indexer hardening guide</h1>
 <blockquote><p><strong>Not yet reviewed, and not ready for the Stellar developer documentation.</strong></p><p>This guide is written to be published on developers.stellar.org, and it should not be until someone who works on stellar-core or the platform has read it. Nobody has. Every claim below cites the shape that produced it and every shape has a transaction on the ledger, so each one is checkable, but checkable is not the same as checked by the people who maintain the implementation. Treat it as a reading of the corpus, not as guidance from the protocol team. <code>npm run hardening -- --export</code> refuses to produce a submission bundle while this notice stands.</p></blockquote>
-<p>Everything here came out of running the corpus. Each item names the shape that produced it, so you can reproduce the failure before you fix it:</p>
+<p>Everything here came out of running the corpus. Each item names the shape that produced it, so you can put the same bytes to your own reader before you change anything:</p>
 <pre><code>git clone https://github.com/DevofNemo/readback &amp;&amp; cd readback
-npm ci &amp;&amp; node src/cli.mjs run --shape H1</code></pre>
+git checkout &lt;the commit this guide was published from&gt;
+npm ci &amp;&amp; node src/cli.mjs run --shape D7</code></pre>
+<p>What you should see on a fresh clone is <code>handled 1, wrong 0, not covered 5</code>: of the six readers, only the JavaScript SDK answers D7 without anything built first, and it agrees with the ledger. That is the normal case, and it is worth stating plainly, because the recipe here used to name <code>H1</code> and invite you to &quot;reproduce the failure&quot;, where H1&#39;s stronger claim had been withdrawn in December and there was no failure left to see. These shapes show a mechanism that readers get wrong, on bytes that are valid and rare. They are not a list of defects in the readers measured here: at the run this guide was built from, one cell in three hundred and twenty-four disagreed with the ledger, and that one was withdrawn too.</p>
+<p>Check out a commit rather than following <code>main</code>: this repository publishes no tags yet, so a commit hash is the only thing to pin to, and a guide that tells you to run the current tip of somebody&#39;s personal repository is a guide you should not follow.</p>
 <p>This kit is not published to a package registry, and the name <code>readback</code> on npm belongs to an unrelated project, so there is no <code>npx</code> shortcut and following one would run somebody else&#39;s code.</p>
-<p>The guide is organised the way the mistakes happen, not the way the protocol is documented. If you are hardening an existing indexer and want a reading order, start with the first three: they are the ones that quietly change numbers.</p>
+<p>The guide is organized the way the mistakes happen, not the way the protocol is documented. If you are hardening an existing indexer and want a reading order, start with the first three: they are the ones that quietly change numbers.</p>
 <h2>Read the result, not just the operation</h2>
 <p>Some information exists only in the transaction result. An indexer that walks operations and stops there is not incomplete, it is wrong, because it reports a confident figure that is not the figure.</p>
 <p><strong>A failed transaction still charged a fee.</strong> This is the most common of these errors in practice and the least often tested. A transaction can fail and the fee is taken anyway. An indexer that ingests only successful transactions reports fees short and balances long, and the gap widens with every failure. Ingest failures, and charge their fees. <code>F1</code></p>
@@ -722,8 +741,8 @@ npm ci &amp;&amp; node src/cli.mjs run --shape H1</code></pre>
 <p><strong>The account that did it is the operation&#39;s source, not the transaction&#39;s.</strong> Any operation may carry its own source account. Attributing the effect to the transaction source credits the wrong account, and the error accumulates in every balance history built that way. <code>A3</code></p>
 <p><strong>A muxed address carries a customer id that the result throws away.</strong> The envelope&#39;s destination may be an <code>M</code> address holding a uint64 subaccount number. Several places report only the underlying <code>G</code> address, with the number stripped. For a custodian that number is the customer; losing it is not a display bug. Note also that the strkey byte order is the contract id or public key first and the identifier last, while the XDR struct is the other way round: feeding one to the other produces a well-formed address that names something else, with no error. An account merge can also land on a muxed address, and so can a path payment filled by a liquidity pool, where the route and the subaccount number live in two different places: the route in the result, the number only in the envelope. <code>A1</code> <code>A2</code> <code>A5</code> <code>X1</code> <code>X3</code></p>
 <p><strong>A signature does not identify the actor.</strong> An account can authorise another key to sign for it, so the signing key and the account that owns the action are not the same thing. Derive identity from the source account. <code>A6</code></p>
-<p><strong>On the contract side, the authoriser is in the credentials.</strong> A contract transfer moves the balance of whichever address authorised it, which is not necessarily the caller and is never the contract. The authorising address is in the operation&#39;s authorization entries. Note that the credentials union now has four arms, and the network records ordinary address authorisation as <code>SOROBAN_CREDENTIALS_ADDRESS_V2</code>, not the older single-address arm that most examples show. A reader that switches on the old arm and treats anything else as unknown fails on everyday contract calls. <code>G2</code></p>
-<p><strong>Authorisation can be delegated.</strong> A smart account may hold no key at all and approve by forwarding the decision to a delegate, which arrives as <code>SOROBAN_CREDENTIALS_ADDRESS_WITH_DELEGATES</code> carrying a recursive delegate tree. There is no signature on the account itself. <code>G5</code></p>
+<p><strong>On the contract side, the authoriser is in the credentials.</strong> A contract transfer moves the balance of whichever address authorised it, which is not necessarily the caller and is never the contract. The authorising address is in the operation&#39;s authorization entries. Note that the credentials union now has four arms, and the network records ordinary address authorization as <code>SOROBAN_CREDENTIALS_ADDRESS_V2</code>, not the older single-address arm that most examples show. A reader that switches on the old arm and treats anything else as unknown fails on everyday contract calls. <code>G2</code></p>
+<p><strong>Authorization can be delegated.</strong> A smart account may hold no key at all and approve by forwarding the decision to a delegate, which arrives as <code>SOROBAN_CREDENTIALS_ADDRESS_WITH_DELEGATES</code> carrying a recursive delegate tree. There is no signature on the account itself. <code>G5</code></p>
 <h2>An asset is a code and an issuer, never a code</h2>
 <p><strong>Two assets can share a code.</strong> Same four characters, different issuers, both in one transaction. They are two assets. Keying on the code alone merges two balances, which is not a display problem but a way to credit someone with money that is not theirs. Always key on the pair. <code>C3</code></p>
 <p><strong>An issued asset may be called XLM.</strong> Anyone can issue an asset whose code is <code>XLM</code>. It is not the native asset. Decide nativeness from the asset type, never from the code. <code>C2</code></p>
@@ -735,40 +754,40 @@ npm ci &amp;&amp; node src/cli.mjs run --shape H1</code></pre>
 <p><strong>A claim condition is a tree, not a date.</strong> A claimable balance can name several claimants, each under its own predicate, and a predicate is recursive: <code>and</code> and <code>or</code> take arrays, <code>not</code> takes another predicate. Storing a single expiry per balance cannot represent it, and the party who may claim is not necessarily the party who created it. <code>E3</code> <code>E4</code> <code>E5</code></p>
 <p><strong>A contract can create a balance with no classic operation.</strong> A Stellar Asset Contract can open a trustline and create an account, so a balance and even an account entry can come into existence with no <code>change_trust</code> and no <code>create_account</code> anywhere. Following the operation list never shows it. It is in the ledger and absent from the record. <code>G4</code></p>
 <p><strong>Sponsorship separates ownership from who paid.</strong> The reserve behind an account or a trustline may belong to someone else, and sponsorship can be handed back later with no payment visible. Report the owner and the reserve holder as two different things, and do not cache the sponsorship from first sight. <code>E1</code> <code>E2</code> <code>E6</code></p>
-<h2>Authorisation is a bitfield, not a boolean</h2>
+<h2>Authorization is a bitfield, not a boolean</h2>
 <p><strong>There is a third state.</strong> A trustline can be authorised, unauthorised, or authorised only to maintain its existing offers. Testing the first bit reports the third state as unauthorised. It is not unauthorised. <code>D1</code></p>
-<p><strong>Revoking authorisation closes offers with no operation that says so.</strong> When an issuer fully deauthorises a trustline, the account&#39;s open offers are pulled from the book. The operation result says only <code>success</code>. The removal appears only in the ledger entry changes. An indexer that tracks offers from operations keeps offers open forever that the ledger closed. <code>D4</code></p>
+<p><strong>Revoking authorization closes offers with no operation that says so.</strong> When an issuer fully deauthorises a trustline, the account&#39;s open offers are pulled from the book. The operation result says only <code>success</code>. The removal appears only in the ledger entry changes. An indexer that tracks offers from operations keeps offers open forever that the ledger closed. <code>D4</code></p>
 <p><strong>A trustline can be opened and authorised in one transaction.</strong> Two operations, in order, with an unauthorised state in between. A reader that collapses a transaction to its final state loses the intermediate one, which matters whenever the order is the thing being audited. <code>D6</code></p>
 <p><strong>A zero-balance trustline is not always closable.</strong> If a liquidity pool share trustline stands on it, closing it is refused. An interface that offers the action based on the balance alone offers something that will fail. <code>D5</code></p>
 <h2>The seam between the two worlds</h2>
 <p><strong>Contract events have no matching operation.</strong> Value moves through a transfer event with no classic payment anywhere in the transaction. A reader that walks operations never sees it. Read events independently of the operation list. <code>F7</code> <code>G1</code></p>
-<p><strong>Exclude diagnostic events.</strong> The meta carries transaction events, per-operation events, and diagnostic events. Diagnostics are a debugging channel, are not guaranteed to be present, and counting them inflates any answer about what a transaction emitted. We got this wrong in our own harness first. <code>F7</code></p>
+<p><strong>Exclude diagnostic events.</strong> The meta carries transaction events, per-operation events, and diagnostic events. Diagnostics are a debugging channel, are not guaranteed to be present, and counting them inflates any answer about what a transaction emitted, which is a mistake that is easy to make and was made here before it was written down. <code>F7</code></p>
 <h2>Things that are simply not where you expect</h2>
-<p><strong>Transaction meta is not always served.</strong> The Horizon instance this corpus was captured against returns <code>result_meta_xdr: null</code> on every transaction tested, while still returning the result and the fee meta. The Soroban RPC <code>getTransaction</code> method returns it. Anything that derives truth from ledger entry changes has to take them from the RPC, or capture them at submission time. Several shapes in this corpus are unanswerable from Horizon alone for exactly this reason.</p>
+<p><strong>Transaction meta is not always served.</strong> Horizon returns <code>result_meta_xdr: null</code> on every transaction this corpus put to it, while still returning the result and the fee meta; the Soroban RPC <code>getTransaction</code> method returns it. Anything that derives truth from ledger entry changes has to take them from the RPC, or capture them at submission time. Several shapes in this corpus are unanswerable from Horizon alone for exactly this reason: seven of them, where the answer is in the ledger entry changes and Horizon reports no surface for the question. <code>D1</code>, <code>D4</code>, <code>H4</code></p>
 <p><strong>A fee-bumped transaction has two hashes.</strong> The envelope hash and the inner transaction hash. Both identify it and a user&#39;s wallet may show either. Index both. Horizon does. <code>H5</code> <code>A4</code></p>
 <p><strong>A pool fill is in the effects, not in the path.</strong> A path payment that fills against a liquidity pool reports an empty <code>path</code> on the operation, and the operation&#39;s <code>trades</code> endpoint can be empty too, because a pool fill is not an order book trade. The <code>liquidity_pool_trade</code> effect names the pool. An indexer that reconstructs routes from <code>path</code> and <code>trades</code> records a payment that went through nothing. Withdrawn claim F-004 said the route was not served anywhere; it is, one endpoint further on. <code>X3</code></p>
-<p><strong>One operation can produce many effects, of mixed kinds.</strong> An offer or path payment returns a variable-length list of claimed trades whose entries are a union of types, including liquidity pool fills. Taking the first and dropping the rest, or skipping a type you do not recognise, undercounts volume. <code>H3</code></p>
+<p><strong>One operation can produce many effects, of mixed kinds.</strong> An offer or path payment returns a variable-length list of claimed trades whose entries are a union of types, including liquidity pool fills. Taking the first and dropping the rest, or skipping a type you do not recognize, undercounts volume. <code>H3</code></p>
 <p><strong>A pool deposit moves two balances and the pool at once.</strong> One operation, three ledger entries changed. <code>H4</code></p>
 <p><strong>Sequence numbers are not contiguous.</strong> A bump can jump the sequence arbitrarily far forward. A reader that waits for the gap to fill waits forever. <code>F4</code></p>
 <p><strong>Absent, empty and present are three states.</strong> A memo may be absent, present but empty text, or a hash. Collapsing the first two into one breaks any exchange that matches customers on memos. The same applies to data entry values, which are raw bytes and not text: forcing them through a string decoder either crashes or corrupts them. <code>F5</code> <code>F8</code></p>
 <p><strong>Preconditions exist and are usually dropped.</strong> Minimum sequence age, ledger gap and extra signers are real fields that most readers never surface. <code>F2</code></p>
-<p><strong>Close times are milliseconds now.</strong> Protocol 30 added <code>closeTimeMs</code> to the ledger header. The legacy whole-second field is that value truncated. Ordering transactions within a ledger by the second-resolution field loses the order. <code>F6</code></p>
-<p><strong>One hundred operations is the ceiling, and it is reachable.</strong> Pagination that silently stops short of it drops real operations. <code>F3</code></p>
+<p><strong>Close times are milliseconds now.</strong> Protocol 30 added <code>closeTimeMs</code> to the ledger header. The legacy whole-second field is that value truncated, so a reader of it reports a close time up to 999 ms early, and two ledgers that closed inside the same second are indistinguishable by it. Every transaction in a ledger shares that one close time, since the header carries a single <code>StellarValue</code>: nothing in it orders transactions against each other, and a reader that needs that order takes it from the position of the transaction in the ledger&#39;s set. <code>F6</code></p>
+<p><strong>One hundred operations is the ceiling, and it is reachable.</strong> A single transaction may carry the full hundred, and a reader that caps an operation list lower, or assumes a smaller practical maximum, drops real operations from one envelope. <code>F3</code></p>
 <h2>What this guide covers</h2>
-<div class="twrap"><table><thead><tr><th>section</th><th>shapes behind it</th><th>protocol changes</th></tr></thead><tbody><tr><td>Read the result, not just the operation</td><td>F1, H1, D7, G6, H7, H6, D5, H2</td><td>CAP-15, CAP-23, CAP-38, CAP-40, CAP-73, core</td></tr><tr><td>Keep amounts exact</td><td>B1, B5, G3, B3</td><td>SEP-41, core</td></tr><tr><td>Zero and one are values, not absences</td><td>B2, B4</td><td>core</td></tr><tr><td>Identity is not what it looks like</td><td>A3, A1, A2, A5, X1, X3, A6, G2, G5</td><td>CAP-15, CAP-27, CAP-38, CAP-71, CAP-84, Soroban, core</td></tr><tr><td>An asset is a code and an issuer, never a code</td><td>C3, C2, C1, C5, C4</td><td>CAP-38, core</td></tr><tr><td>Balances change without payments</td><td>D2, X2, D3, X4, E3, E4, E5, G4, E1, E2, E6</td><td>CAP-23, CAP-33, CAP-35, CAP-73</td></tr><tr><td>Authorisation is a bitfield, not a boolean</td><td>D1, D4, D6, D5</td><td>CAP-18, CAP-38, core</td></tr><tr><td>The seam between the two worlds</td><td>F7, G1</td><td>SAC, Soroban</td></tr><tr><td>Things that are simply not where you expect</td><td>H5, A4, X3, H3, H4, F4, F5, F8, F2, F6, F3</td><td>CAP-15, CAP-21, CAP-27, CAP-38, CAP-88, core</td></tr></tbody></table></div>
+<div class="twrap"><table><thead><tr><th>section</th><th>shapes behind it</th><th>protocol changes</th></tr></thead><tbody><tr><td>Read the result, not just the operation</td><td>F1, H1, D7, G6, H7, H6, D5, H2</td><td>CAP-15, CAP-23, CAP-38, CAP-40, CAP-73, core</td></tr><tr><td>Keep amounts exact</td><td>B1, B5, G3, B3</td><td>SEP-41, core</td></tr><tr><td>Zero and one are values, not absences</td><td>B2, B4</td><td>core</td></tr><tr><td>Identity is not what it looks like</td><td>A3, A1, A2, A5, X1, X3, A6, G2, G5</td><td>CAP-15, CAP-27, CAP-38, CAP-71, CAP-84, Soroban, core</td></tr><tr><td>An asset is a code and an issuer, never a code</td><td>C3, C2, C1, C5, C4</td><td>CAP-38, core</td></tr><tr><td>Balances change without payments</td><td>D2, X2, D3, X4, E3, E4, E5, G4, E1, E2, E6</td><td>CAP-23, CAP-33, CAP-35, CAP-73</td></tr><tr><td>Authorization is a bitfield, not a boolean</td><td>D1, D4, D6, D5</td><td>CAP-18, CAP-38, core</td></tr><tr><td>The seam between the two worlds</td><td>F7, G1</td><td>SAC, Soroban</td></tr><tr><td>Things that are simply not where you expect</td><td>D1, D4, H4, H5, A4, X3, H3, F4, F5, F8, F2, F6, F3</td><td>CAP-15, CAP-18, CAP-21, CAP-27, CAP-38, CAP-88, core</td></tr></tbody></table></div>
 <p>Generated from <code>corpus/manifest.json</code> at corpus digest <code>e5aad8fd0e8bf0b9</code>. Every one of the 54 shapes in the corpus is cited by some section above, and every citation names a shape that exists; <code>npm run hardening</code> fails otherwise.</p>
 <h2>What this guide does not tell you</h2>
-<p>Nothing here is a vulnerability report. These are places where a reasonable reading of the ledger produces a wrong answer, which is a different thing from a way to steal money. If running the corpus against your own software turns up something that looks exploitable rather than merely wrong, see <a href="security.html">the disclosure policy</a> before publishing it anywhere.</p>
-<p>Nothing here was measured against your indexer either. The corpus is static and the adapter is twenty lines; measuring it is cheaper than reading this page twice. <a href="adapters.html">Measuring your own reader</a> is the whole of what that takes.</p>
+<p>Nothing here is a vulnerability report. These are places where a reasonable reading of the ledger produces a wrong answer, which is a different thing from a way to steal money. If running the corpus against your own software turns up something that looks exploitable rather than merely wrong, see <a href="https://devofnemo.github.io/readback/security.html">the disclosure policy</a> before publishing it anywhere.</p>
+<p>Nothing here was measured against your indexer either. The corpus is static and the adapter is twenty lines; measuring it is cheaper than reading this page twice. <a href="https://devofnemo.github.io/readback/adapters.html">Measuring your own reader</a> is the whole of what that takes.</p>
     </main>
   </div>
   <div class="statusbar">
     
     <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
-    <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
+    <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="">0</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
-    <span class="chip grow">result 1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d</span>
+    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">198</b></span>
+    <span class="chip grow">result de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381</span>
   </div>
 </div>
 </div>

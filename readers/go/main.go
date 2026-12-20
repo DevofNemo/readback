@@ -39,6 +39,8 @@ type reply struct {
 	Value       map[string]any `json:"value,omitempty"`
 	Absent      string         `json:"absent,omitempty"`
 	Unsupported string         `json:"unsupported,omitempty"`
+	// Whose gap it is: unsupported is the library's, unasked is this adapter's.
+	Unasked string             `json:"unasked,omitempty"`
 }
 
 // roundTrip decodes every stored blob and encodes it again, byte for byte.
@@ -332,5 +334,5 @@ func answer(req request) reply {
 		return reply{Value: map[string]any{"balance_id": encoded}}
 	}
 
-	return reply{Unsupported: "this reader covers the amount and result groups only"}
+	return reply{Unasked: "this adapter asks this reader about the amount and result groups only"}
 }

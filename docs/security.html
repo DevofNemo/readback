@@ -542,12 +542,28 @@
   .ask dl.meta dd { margin: 0; min-width: 0; font-family: var(--mono); font-size: .74rem;
                     color: var(--dim); overflow-wrap: anywhere; }
   .ask dl.meta dd a.txlink { color: var(--acc); }
+  /* The label column is sized to its widest label, and the widest one here is
+     "if a reader gets this wrong" at 186px. On a 320px screen the list is 204px
+     across, which left 4px for the value: the transaction hash rendered one
+     character per line and ran 1212px tall, and the card grew from 753px to
+     3227px. Below the width where both columns fit, they stack. */
+  @media (max-width: 30rem) {
+    .ask dl.meta { grid-template-columns: minmax(0, 1fr); gap: 0 0; }
+    .ask dl.meta dt { padding-top: .5em; }
+    .ask dl.meta dd { padding-bottom: .15em; }
+  }
   .flab { display: block; font-family: var(--mono); font-size: .67rem; color: var(--faint);
           letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .3rem; }
   textarea {
     font: inherit; font-family: var(--mono); font-size: .76rem; line-height: 1.7;
     color: var(--fg); background: var(--term); border: 1px solid var(--line2);
     border-radius: var(--r); padding: .6rem .7rem; width: 100%; resize: vertical;
+    /* width:100% on a content-box element measures the content alone, so the
+       padding and border added 24px on top of it: the box ran 9px past the
+       card, which clips with overflow:hidden, and the right border, both right
+       corners and the right side of the focus ring were cut off. A focus
+       indicator drawn on three sides is a focus indicator that is wrong. */
+    box-sizing: border-box;
   }
   textarea:focus-visible, .sel:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
   .row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; }
@@ -650,10 +666,10 @@
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">127/324</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">126/324</b></div>
     <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/127</b></div>
-    <div class="meter"><i class="ok" data-meter="agreed" style="width:99%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/126</b></div>
+    <div class="meter"><i class="ok" data-meter="agreed" style="width:100%"></i></div>
   </div>
   <div class="sgroup">
     <div class="slabel">pages</div>
@@ -687,8 +703,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-20 16:02:32Z</div>
-    <div class="srow"><i class="dot"></i>1080da5fb42f772c&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-20 20:53:36Z</div>
+    <div class="srow"><i class="dot"></i>de55ba12fe3c5fb5&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -705,9 +721,9 @@
 <h2>What this project will not do</h2>
 <ul><li>Publish anything that looks exploitable before it has been reported and acknowledged.</li><li>Publish a finding whose expected answer came from a convenience library instead of the canonical decoder.</li><li>Keep a finding in the report after the maintainers have shown it to be wrong. A withdrawn finding is recorded as withdrawn rather than quietly deleted.</li></ul>
 <h2>Where this project stands on its own findings</h2>
-<p>The findings on the report were published before they were reported. They go to the Stellar Development Foundation, which maintains the software they name, together with the finished project.</p>
-<p>None of them is exploitable. Each is read from data the network already serves to anyone who asks, and the defect is that a reader repeats it back wrongly, not that it exposes something it should not. Holding them back would have protected nobody and would have made the measurements unverifiable, which is the one thing this kit cannot afford. Anything that did look exploitable would be held, under the rule above, and would not appear on the page at all.</p>
-<p>Each finding prints its own disclosure status beside it. One finding stands on the report, and until that report is sent its status reads none; the limits section says so rather than leaving it to be noticed. The other four were withdrawn, and a withdrawn finding leaves the disclosure register entirely, because it was never a defect and there is nothing about it to disclose.</p>
+<p>This project has published five findings and withdrawn all five. Each was published before it was reported, and each was contradicted by a measurement before anybody had to act on it: four because Horizon served the value on an endpoint the adapter had not read, and the fifth because the claim was about what decoding <code>result_xdr</code> costs rather than about a wrong answer. The record of each is in <code>corpus/withdrawn.json</code>, with the transaction that disproved it.</p>
+<p>Publishing first and reporting afterwards is the order that produced that, and it is the wrong order. A finding that is wrong four times out of five is a finding that should meet its maintainer before it meets a web page. So the rule is now enforced rather than promised: a cell graded wrong has to name a finding whose disclosure status is something other than <code>none</code>, and <code>npm run report</code> refuses to publish one that does not. The disclosure register is empty today because there is nothing to disclose, and the next finding this kit raises cannot reach the page ahead of the people who maintain the software it names.</p>
+<p>None of the five was exploitable. Each was read from data the network already serves to anyone who asks, and the claim was that a reader repeats it back wrongly, not that it exposes something it should not. Anything that did look exploitable would be held, under the rule above, and would not appear on the page at all.</p>
 <h2>Credentials</h2>
 <p>The corpus is generated from accounts created for that purpose and thrown away. No secret key belongs in this repository, and <code>.gitignore</code> is set up to keep generation output out of it. If you generate your own corpus, keep the account secrets outside the working tree.</p>
     </main>
@@ -715,10 +731,10 @@
   <div class="statusbar">
     
     <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
-    <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
+    <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="">0</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
-    <span class="chip grow">result 1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d</span>
+    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">198</b></span>
+    <span class="chip grow">result de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381</span>
   </div>
 </div>
 </div>

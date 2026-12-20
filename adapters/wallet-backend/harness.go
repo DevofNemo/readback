@@ -61,6 +61,10 @@ type reply struct {
 	Value       map[string]any `json:"value,omitempty"`
 	Absent      string         `json:"absent,omitempty"`
 	Unsupported string         `json:"unsupported,omitempty"`
+	// Whose gap it is: unsupported is wallet-backend's, unasked is this
+	// adapter's. Published under wallet-backend's name in a grid, the second
+	// reads as the first.
+	Unasked string             `json:"unasked,omitempty"`
 }
 
 func main() {
@@ -82,7 +86,7 @@ func main() {
 }
 
 func emit(r reply) {
-	if len(r.Value) == 0 && r.Absent == "" && r.Unsupported == "" {
+	if len(r.Value) == 0 && r.Absent == "" && r.Unsupported == "" && r.Unasked == "" {
 		fmt.Fprintln(os.Stderr, "this reader produced an empty reply, which is its own bug")
 		os.Exit(2)
 	}
@@ -460,7 +464,7 @@ func answer(req request) reply {
 			"its fee payer correctly, but derives no transaction identity hash, which this shape also asks for"}
 	}
 
-	return reply{Unsupported: "this subject covers what wallet-backend's participants and token " +
+	return reply{Unasked: "this adapter asks wallet-backend only what its participants and token " +
 		"transfer processors derive, which does not reach this shape"}
 }
 

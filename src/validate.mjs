@@ -54,8 +54,13 @@ export function ledgerSequence(value, where = 'ledger sequence') {
   //
   // What a ledger sequence may arrive as: a number, or the digits of one, as
   // JSON carries it. Nothing else.
+  // Digits with no leading zero. "06251757" is digits, and Number() reads it as
+  // the same ledger as "6251757", so the served route answered 200 to a
+  // sequence no Stellar service ever emits: two spellings of one record is the
+  // start of two answers to one question. A number arriving as a number cannot
+  // carry a leading zero, so nothing legitimate is refused here.
   const text = plainText(value);
-  const n = text !== null && /^\d+$/.test(text) ? Number(text) : NaN;
+  const n = text !== null && /^(?:0|[1-9]\d*)$/.test(text) ? Number(text) : NaN;
   const ok = Number.isInteger(n) && n > 0 && Number.isSafeInteger(n);
   if (!ok) {
     throw new Error(`${where} must be a positive integer, got ${JSON.stringify(String(value)).slice(0, 40)}`);

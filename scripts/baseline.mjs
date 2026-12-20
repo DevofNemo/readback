@@ -113,7 +113,21 @@ if (args.command === 'write') {
     result_hash: result.result_hash,
     verdicts: verdictsOf(result),
   };
-  await fs.writeFile(file, `${JSON.stringify(doc, null, 2)}\n`);
+  // `check` says this carefully for a file it cannot read and `write` said
+  // nothing at all for one it cannot write: a directory passed as --file, or a
+  // path through a directory that is not there, arrived as a raw EISDIR or
+  // ENOENT out of fs/promises.
+  try {
+    await fs.writeFile(file, `${JSON.stringify(doc, null, 2)}\n`);
+  } catch (e) {
+    const why = e?.code === 'EISDIR' ? 'it is a directory, not a file'
+      : e?.code === 'ENOENT' ? 'the directory it is in does not exist'
+        : e?.code === 'ENOTDIR' ? 'part of that path is a file, not a directory'
+          : e?.code === 'EACCES' || e?.code === 'EPERM' ? 'it cannot be written to'
+            : (e?.message ?? String(e));
+    console.error(`baseline: cannot write ${given ?? file}: ${why}`);
+    process.exit(2);
+  }
   const cells = Object.values(doc.verdicts).reduce((n, row) => n + Object.keys(row).length, 0);
   console.log(`wrote ${path.relative(process.cwd(), file)}`);
   console.log(`${cells} cells, ${result.tally.handled} agreeing with the ledger, `
@@ -133,9 +147,45 @@ try {
   process.exit(2);
 }
 
+// A file that parses is not a baseline. `baseline.verdicts ?? {}` laundered
+// every wrong document into an empty one: `null`, `{}`, `[]`, `123`, a quoted
+// string, and most realistically a result document, which carries cells rather
+// than verdicts. Each of those compared nothing at all, reported "nothing that
+// agreed with the ledger has stopped agreeing", and exited 0 with every cell
+// filed under added, beside a real-looking result_hash lifted from the wrong
+// file. src/compare.mjs refuses the mirror image of this mistake; this is the
+// side that let it through, and it is the side that passes a gate.
+if (!baseline || typeof baseline !== 'object' || Array.isArray(baseline)
+  || !baseline.verdicts || typeof baseline.verdicts !== 'object'
+  || Array.isArray(baseline.verdicts)) {
+  const was = baseline === null ? 'is null, not a baseline'
+    : Array.isArray(baseline) ? 'is a list, not a baseline'
+      : typeof baseline !== 'object' ? `is a ${typeof baseline}, not a baseline`
+        : baseline.cells ? 'is a result document: it carries cells, where a baseline carries verdicts'
+          : 'is not a baseline: it carries no verdicts';
+  console.error(`baseline: ${given ?? file} ${was}`);
+  console.error('record one first:  node scripts/baseline.mjs write');
+  process.exit(2);
+}
+if (baseline.recorded !== undefined && typeof baseline.recorded !== 'string') {
+  console.error(`baseline: ${given ?? file} records its date as a `
+    + `${typeof baseline.recorded}, not a string`);
+  process.exit(2);
+}
+
 const now = verdictsOf(result);
-const then = baseline.verdicts ?? {};
-const diff = compare(then, now);
+const then = baseline.verdicts;
+// compare() throws with a careful sentence when the baseline is shaped wrongly
+// inside, and nothing turned that sentence into a message: it arrived as a
+// stack trace with `Error:` in front of it and exit 1, which is the code for a
+// reader being wrong.
+let diff;
+try {
+  diff = compare(then, now);
+} catch (e) {
+  console.error(`baseline: ${given ?? file} cannot be compared: ${e?.message ?? e}`);
+  process.exit(2);
+}
 const {
   regressions, coverageLost, coverageGained, fixed, changed, added, missing, unmeasurable,
   kitFaults,

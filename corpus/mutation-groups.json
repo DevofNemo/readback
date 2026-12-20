@@ -120,6 +120,7 @@
         "scripts/check-contract.mjs",
         "scripts/check-corpus.mjs",
         "scripts/check-goldens.mjs",
+        "scripts/check-hashes.mjs",
         "scripts/check-interactions.mjs",
         "scripts/check-layout.mjs",
         "scripts/check-preview.mjs",

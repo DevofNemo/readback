@@ -542,12 +542,28 @@
   .ask dl.meta dd { margin: 0; min-width: 0; font-family: var(--mono); font-size: .74rem;
                     color: var(--dim); overflow-wrap: anywhere; }
   .ask dl.meta dd a.txlink { color: var(--acc); }
+  /* The label column is sized to its widest label, and the widest one here is
+     "if a reader gets this wrong" at 186px. On a 320px screen the list is 204px
+     across, which left 4px for the value: the transaction hash rendered one
+     character per line and ran 1212px tall, and the card grew from 753px to
+     3227px. Below the width where both columns fit, they stack. */
+  @media (max-width: 30rem) {
+    .ask dl.meta { grid-template-columns: minmax(0, 1fr); gap: 0 0; }
+    .ask dl.meta dt { padding-top: .5em; }
+    .ask dl.meta dd { padding-bottom: .15em; }
+  }
   .flab { display: block; font-family: var(--mono); font-size: .67rem; color: var(--faint);
           letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .3rem; }
   textarea {
     font: inherit; font-family: var(--mono); font-size: .76rem; line-height: 1.7;
     color: var(--fg); background: var(--term); border: 1px solid var(--line2);
     border-radius: var(--r); padding: .6rem .7rem; width: 100%; resize: vertical;
+    /* width:100% on a content-box element measures the content alone, so the
+       padding and border added 24px on top of it: the box ran 9px past the
+       card, which clips with overflow:hidden, and the right border, both right
+       corners and the right side of the focus ring were cut off. A focus
+       indicator drawn on three sides is a focus indicator that is wrong. */
+    box-sizing: border-box;
   }
   textarea:focus-visible, .sel:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
   .row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; }
@@ -650,10 +666,10 @@
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">127/324</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">126/324</b></div>
     <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/127</b></div>
-    <div class="meter"><i class="ok" data-meter="agreed" style="width:99%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/126</b></div>
+    <div class="meter"><i class="ok" data-meter="agreed" style="width:100%"></i></div>
   </div>
   <div class="sgroup">
     <div class="slabel">pages</div>
@@ -687,8 +703,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-20 16:02:32Z</div>
-    <div class="srow"><i class="dot"></i>1080da5fb42f772c&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-20 20:53:36Z</div>
+    <div class="srow"><i class="dot"></i>de55ba12fe3c5fb5&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -762,10 +778,10 @@ return amount.String128(entries[0].Val.MustI128()), entries[1].Val.MustB(), entr
   <div class="statusbar">
     
     <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
-    <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="bad">1</b></span>
+    <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="">0</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b>197</b></span>
-    <span class="chip grow">result 1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d</span>
+    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">198</b></span>
+    <span class="chip grow">result de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381</span>
   </div>
 </div>
 </div>

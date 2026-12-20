@@ -57,6 +57,21 @@
       ],
       "reported_to_maintainers": false,
       "reported_note": "Nothing was reported. Withdrawn before disclosure."
+    },
+    {
+      "id": "F-005",
+      "withdrawn_on": "2026-12-20",
+      "shape": "D5",
+      "subject": "horizon",
+      "claimed": "That Horizon serves operation result codes on the submit path and not on the read path, so a client reading history can see that a transaction failed but not which operation failed or why. Published with a verdict of wrong against Horizon, at medium severity, as the single disagreeing cell in the matrix and the reason npm run run exited 1.",
+      "measured": "Horizon serves result_xdr on the read path, and the reason is in it. The operations endpoint carries the transaction with transaction_successful false and no result code, and the effects endpoint serves nothing, which is correct for a transaction that moved nothing. So the answer to this shape is in the record Horizon returns, in a form that costs a decode to read.",
+      "why_it_was_wrong": "The claim was about what reading the record costs, not about a wrong or missing answer, and the adapter said so in its own comment beside the line that published it: nothing is missing from Horizon; what is missing is a decoded reason. This kit grades on the distinction between a reader that answers wrongly and a reader that does not claim to answer, and a representation that hands over the bytes rather than the answer belongs on the second side of it. The grading model had no way to say that: absent meant wrong, and the adapter had nothing else to return. It does now, and this cell is graded elsewhere, which is not a defect.",
+      "evidence": [
+        "b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de"
+      ],
+      "reported_to_maintainers": false,
+      "reported_note": "Nothing was reported. The project promises a report before publication and that promise had not been kept for this finding, which is what corpus/limits.json recorded as undisclosed. There is nothing left to report: the finding is withdrawn, and what it described is in the hardening guide as a cost a reader of the JSON should expect.",
+      "evidence_note": "The transaction behind shape D5. Ask Horizon for it and the reply carries successful:false and a base64 result_xdr; decode that result_xdr and the operation result code op_cannot_delete is in it. That is the whole of the withdrawal: the answer is in the record Horizon serves, so the claim that it is missing was wrong. The request and the raw reply are written out in sightings/F-005-report.md."
     }
   ]
 }

@@ -7,6 +7,10 @@ Nothing in the corpus needs a network or an account. The fixtures carry the raw 
 answer the ledger recorded, frozen into the repository, so a run against your reader is a
 local run you can do on a laptop with no credentials.
 
+One subject is the exception, and it is not yours: `horizon` asks a live Horizon, so a default
+run that includes it does touch the network. Measuring your own reader does not. Point
+`READBACK_HORIZON` at an unreachable address for a run that cannot touch anything.
+
 ```
 git clone https://github.com/DevofNemo/readback && cd readback
 npm ci
@@ -87,8 +91,46 @@ export default {
 };
 ```
 
+Six replies, and which one you choose is the whole of this kit's judgment:
+
+| reply | what it means | how it is graded |
+| --- | --- | --- |
+| `{ value: { ... } }` | your reader answered | handled, or wrong if it disagrees with the ledger |
+| `{ absent: 'reason' }` | your reader serves a record here, the field belongs in it, and it is not there | **wrong**, because the omission is silent |
+| `{ elsewhere: 'reason' }` | the answer is in what you serve, in a form that costs a decode to read | not covered, because a representation that hands over bytes is not a wrong answer |
+| `{ unsupported: 'reason' }` | your reader has no surface for this question at all | not covered |
+| `{ unasked: 'reason' }` | this kit's adapter does not put this question to your reader | not covered, and marked as this kit's gap rather than yours |
+| `{ unmeasured: 'reason' }` | the question could not be put: a service was down, a build was missing | unmeasured, and it counts against nobody |
+
+`absent` and `elsewhere` are the two to think hardest about, and the difference between them is
+what this project exists to measure. `absent` is an accusation and is published as one.
+`elsewhere` says the answer is reachable and reading it costs something, which belongs in a
+hardening guide and not on a defect report. The one finding this kit carried longest was graded
+`absent` and should have been `elsewhere`, and it was withdrawn for exactly that.
+
+Throwing is the seventh thing, and it is graded as a crash.
+
+`unsupported` and `unasked` both land on not covered and they say different things. The first is
+about your software, the second about the harness. Of the 198 not-covered cells in the published
+run, 176 are `unasked`: adapters written for part of the corpus. Marking them apart is what keeps
+the biggest number on the page from reading as a verdict on six libraries.
+
 Start with one shape. A subject that answers one question honestly is worth more than a
 subject that answers all of them by guessing.
+
+### What the fixture holds
+
+A JavaScript subject gets the parsed fixture, and an external reader gets a request built from
+it, and the two name the same bytes differently. In a JavaScript subject the envelope is at
+`fixture.transactions[0].xdr.envelope`, with `xdr.result`, `xdr.meta` and `xdr.fee_meta` beside
+it; over the stdin protocol below it arrives as `transactions[].envelope`. The example above
+only touches `.hash`, which is why this is worth stating.
+
+The `truth` path in the shape register, such as
+`result.tx_success[0].op_inner.account_merge.success`, is the canonical decoder's notation. It
+reads like a property path in `@stellar/stellar-sdk` and it is not one: the same value in the
+JavaScript SDK is at `result.results[0].tr.value.value`. The register says where the ledger keeps
+the answer, not how your library spells it.
 
 ## The protocol, for a reader in another language
 
@@ -129,9 +171,13 @@ into something that keeps working: record the verdicts once, and every later
 run is compared against them.
 
 ```
-node scripts/baseline.mjs write --subject my-indexer     # record where you stand
-node scripts/baseline.mjs check --subject my-indexer     # run again, compare
+node scripts/baseline.mjs write --subject my-indexer --file my-baseline.json
+node scripts/baseline.mjs check --subject my-indexer --file my-baseline.json
 ```
+
+`--file` matters: without it both commands use `baseline.json` at the repository root, which is
+this project's own baseline for `js-sdk` and is what its workflow checks against. Writing over it
+leaves a modified tracked file and replaces a published measurement with yours.
 
 `check` exits 1 when a cell that agreed with the ledger has stopped agreeing, which
 is the only thing it treats as a regression. Two other kinds of change are reported
@@ -153,15 +199,23 @@ There is an action in this repository, so the whole of it is a few lines in a
 workflow:
 
 ```yaml
-- uses: DevofNemo/readback@main
+- uses: DevofNemo/readback@cc846def7b9ff0d10b5793d54391a09bca82373e
   with:
+    ref: cc846def7b9ff0d10b5793d54391a09bca82373e
     adapter: ci/readback-subject.mjs
     baseline: ci/readback-baseline.json
 ```
 
 `adapter` is the subject file in your repository and `baseline` is optional: without
-one the run reports, with one a regression fails the build. Pin the action to a tag
-rather than to `main` so your build does not change under you.
+one the run reports, with one a regression fails the build.
+
+Both the `uses` line and `ref` name a commit, and that is on purpose. This repository
+publishes no tags yet, so a commit hash is the only thing there is to pin to, and the
+advice here used to be "pin the action to a tag rather than to `main`", which could not
+be followed: there was no tag, and `ref` defaulted to `main`. A workflow that follows a
+branch of somebody else's repository fetches and runs whatever is at its tip on the
+morning of every build. `ref` is required now and has no default, so a pipeline cannot
+end up following a branch by leaving it out.
 
 ## Feeding the corpus to your pipeline
 

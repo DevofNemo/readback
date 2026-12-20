@@ -13,18 +13,32 @@
 <!-- end generated -->
 
 Everything here came out of running the corpus. Each item names the shape that produced it, so
-you can reproduce the failure before you fix it:
+you can put the same bytes to your own reader before you change anything:
 
 ```
 git clone https://github.com/DevofNemo/readback && cd readback
-npm ci && node src/cli.mjs run --shape H1
+git checkout <the commit this guide was published from>
+npm ci && node src/cli.mjs run --shape D7
 ```
+
+What you should see on a fresh clone is `handled 1, wrong 0, not covered 5`: of the six readers,
+only the JavaScript SDK answers D7 without anything built first, and it agrees with the ledger.
+That is the normal case, and it is worth stating plainly, because the recipe here used to name
+`H1` and invite you to "reproduce the failure", where H1's stronger claim had been withdrawn in
+December and there was no failure left to see. These shapes show a mechanism that readers get
+wrong, on bytes that are valid and rare. They are not a list of defects in the readers measured
+here: at the run this guide was built from, one cell in three hundred and twenty-four disagreed
+with the ledger, and that one was withdrawn too.
+
+Check out a commit rather than following `main`: this repository publishes no tags yet, so a
+commit hash is the only thing to pin to, and a guide that tells you to run the current tip of
+somebody's personal repository is a guide you should not follow.
 
 This kit is not published to a package registry, and the name `readback` on npm belongs to an
 unrelated project, so there is no `npx` shortcut and following one would run somebody else's
 code.
 
-The guide is organised the way the mistakes happen, not the way the protocol is documented. If
+The guide is organized the way the mistakes happen, not the way the protocol is documented. If
 you are hardening an existing indexer and want a reading order, start with the first three: they
 are the ones that quietly change numbers.
 
@@ -142,12 +156,12 @@ identity from the source account. `A6`
 **On the contract side, the authoriser is in the credentials.** A contract transfer moves the
 balance of whichever address authorised it, which is not necessarily the caller and is never the
 contract. The authorising address is in the operation's authorization entries. Note that the
-credentials union now has four arms, and the network records ordinary address authorisation as
+credentials union now has four arms, and the network records ordinary address authorization as
 `SOROBAN_CREDENTIALS_ADDRESS_V2`, not the older single-address arm that most examples show. A
 reader that switches on the old arm and treats anything else as unknown fails on everyday
 contract calls. `G2`
 
-**Authorisation can be delegated.** A smart account may hold no key at all and approve by
+**Authorization can be delegated.** A smart account may hold no key at all and approve by
 forwarding the decision to a delegate, which arrives as `SOROBAN_CREDENTIALS_ADDRESS_WITH_DELEGATES`
 carrying a recursive delegate tree. There is no signature on the account itself. `G5`
 
@@ -195,13 +209,13 @@ may belong to someone else, and sponsorship can be handed back later with no pay
 Report the owner and the reserve holder as two different things, and do not cache the
 sponsorship from first sight. `E1` `E2` `E6`
 
-## Authorisation is a bitfield, not a boolean
+## Authorization is a bitfield, not a boolean
 
 **There is a third state.** A trustline can be authorised, unauthorised, or authorised only to
 maintain its existing offers. Testing the first bit reports the third state as unauthorised. It
 is not unauthorised. `D1`
 
-**Revoking authorisation closes offers with no operation that says so.** When an issuer fully
+**Revoking authorization closes offers with no operation that says so.** When an issuer fully
 deauthorises a trustline, the account's open offers are pulled from the book. The operation
 result says only `success`. The removal appears only in the ledger entry changes. An indexer
 that tracks offers from operations keeps offers open forever that the ledger closed. `D4`
@@ -222,16 +236,18 @@ events independently of the operation list. `F7` `G1`
 
 **Exclude diagnostic events.** The meta carries transaction events, per-operation events, and
 diagnostic events. Diagnostics are a debugging channel, are not guaranteed to be present, and
-counting them inflates any answer about what a transaction emitted. We got this wrong in our own
-harness first. `F7`
+counting them inflates any answer about what a transaction emitted, which is a mistake that is
+easy to make and was made here before it was written down. `F7`
 
 ## Things that are simply not where you expect
 
-**Transaction meta is not always served.** The Horizon instance this corpus was captured against
-returns `result_meta_xdr: null` on every transaction tested, while still returning the result
-and the fee meta. The Soroban RPC `getTransaction` method returns it. Anything that derives
-truth from ledger entry changes has to take them from the RPC, or capture them at submission
-time. Several shapes in this corpus are unanswerable from Horizon alone for exactly this reason.
+**Transaction meta is not always served.** Horizon returns `result_meta_xdr: null` on every
+transaction this corpus put to it, while still returning the result and the fee meta; the
+Soroban RPC `getTransaction` method returns it. Anything that derives truth from ledger entry
+changes has to take them from the RPC, or capture them at submission time. Several shapes in
+this corpus are unanswerable from Horizon alone for exactly this reason: seven of them, where
+the answer is in the ledger entry changes and Horizon reports no surface for the question.
+`D1`, `D4`, `H4`
 
 **A fee-bumped transaction has two hashes.** The envelope hash and the inner transaction hash.
 Both identify it and a user's wallet may show either. Index both. Horizon does. `H5` `A4`
@@ -245,7 +261,7 @@ further on. `X3`
 
 **One operation can produce many effects, of mixed kinds.** An offer or path payment returns a
 variable-length list of claimed trades whose entries are a union of types, including liquidity
-pool fills. Taking the first and dropping the rest, or skipping a type you do not recognise,
+pool fills. Taking the first and dropping the rest, or skipping a type you do not recognize,
 undercounts volume. `H3`
 
 **A pool deposit moves two balances and the pool at once.** One operation, three ledger entries
@@ -263,11 +279,15 @@ string decoder either crashes or corrupts them. `F5` `F8`
 signers are real fields that most readers never surface. `F2`
 
 **Close times are milliseconds now.** Protocol 30 added `closeTimeMs` to the ledger header. The
-legacy whole-second field is that value truncated. Ordering transactions within a ledger by the
-second-resolution field loses the order. `F6`
+legacy whole-second field is that value truncated, so a reader of it reports a close time up to
+999 ms early, and two ledgers that closed inside the same second are indistinguishable by it.
+Every transaction in a ledger shares that one close time, since the header carries a single
+`StellarValue`: nothing in it orders transactions against each other, and a reader that needs
+that order takes it from the position of the transaction in the ledger's set. `F6`
 
-**One hundred operations is the ceiling, and it is reachable.** Pagination that silently stops
-short of it drops real operations. `F3`
+**One hundred operations is the ceiling, and it is reachable.** A single transaction may carry
+the full hundred, and a reader that caps an operation list lower, or assumes a smaller practical
+maximum, drops real operations from one envelope. `F3`
 
 ## What this guide covers
 
@@ -280,9 +300,9 @@ short of it drops real operations. `F3`
 | Identity is not what it looks like | A3, A1, A2, A5, X1, X3, A6, G2, G5 | CAP-15, CAP-27, CAP-38, CAP-71, CAP-84, Soroban, core |
 | An asset is a code and an issuer, never a code | C3, C2, C1, C5, C4 | CAP-38, core |
 | Balances change without payments | D2, X2, D3, X4, E3, E4, E5, G4, E1, E2, E6 | CAP-23, CAP-33, CAP-35, CAP-73 |
-| Authorisation is a bitfield, not a boolean | D1, D4, D6, D5 | CAP-18, CAP-38, core |
+| Authorization is a bitfield, not a boolean | D1, D4, D6, D5 | CAP-18, CAP-38, core |
 | The seam between the two worlds | F7, G1 | SAC, Soroban |
-| Things that are simply not where you expect | H5, A4, X3, H3, H4, F4, F5, F8, F2, F6, F3 | CAP-15, CAP-21, CAP-27, CAP-38, CAP-88, core |
+| Things that are simply not where you expect | D1, D4, H4, H5, A4, X3, H3, F4, F5, F8, F2, F6, F3 | CAP-15, CAP-18, CAP-21, CAP-27, CAP-38, CAP-88, core |
 
 Generated from `corpus/manifest.json` at corpus digest `e5aad8fd0e8bf0b9`.
 Every one of the 54 shapes in the corpus is cited by some section above,
@@ -294,8 +314,8 @@ and every citation names a shape that exists; `npm run hardening` fails otherwis
 Nothing here is a vulnerability report. These are places where a reasonable reading of the
 ledger produces a wrong answer, which is a different thing from a way to steal money. If running
 the corpus against your own software turns up something that looks exploitable rather than
-merely wrong, see [the disclosure policy](security.md) before publishing it anywhere.
+merely wrong, see [the disclosure policy](https://devofnemo.github.io/readback/security.html) before publishing it anywhere.
 
 Nothing here was measured against your indexer either. The corpus is static and the adapter is
 twenty lines; measuring it is cheaper than reading this page twice. [Measuring your own
-reader](adapters.md) is the whole of what that takes.
+reader](https://devofnemo.github.io/readback/adapters.html) is the whole of what that takes.

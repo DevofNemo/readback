@@ -10,45 +10,49 @@
       "of_file": "2cec18c9ac3018c8"
     },
     "src/report.mjs": {
-      "sites": 241,
-      "run": 240,
-      "set_aside": 1,
-      "unnoticed": 0,
-      "of_file": "2f90f26a2fbf5ef3",
-      "measured_at": "2026-12-19T23:03:19Z"
-    },
-    "src/shell.mjs": {
-      "sites": 12,
-      "run": 12,
-      "set_aside": 0,
-      "unnoticed": 0,
-      "measured_at": "2026-12-19T17:28:09Z",
-      "of_file": "0023230682aa54a9"
-    },
-    "src/cli.mjs": {
-      "sites": 83,
-      "run": 83,
-      "set_aside": 0,
-      "unnoticed": 0,
-      "measured_at": "2026-12-19T17:28:09Z",
-      "of_file": "b85de433179ce91b"
-    },
-    "corpus/checks.mjs": {
-      "sites": 251,
-      "run": 249,
-      "set_aside": 2,
-      "unnoticed": 0,
-      "measured_at": "2026-12-19T18:52:11Z",
-      "of_file": "0b829107709b5901"
-    },
-    "src/verdict.mjs": {
-      "sites": 67,
+      "sites": 264,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "77262eabfdad7e0e",
-      "measured_at": "2026-12-19T20:13:23Z"
+      "of_file": "5dc048cc61451cbf",
+      "measured_at": "2026-12-20T20:46:53Z"
+    },
+    "src/shell.mjs": {
+      "sites": 12,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "cd3c070665104589",
+      "measured_at": "2026-12-20T20:46:53Z"
+    },
+    "src/cli.mjs": {
+      "sites": 103,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "5acbe99ecbd6625c",
+      "measured_at": "2026-12-20T20:46:53Z"
+    },
+    "corpus/checks.mjs": {
+      "sites": 254,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "3ba9076f6d24cb14",
+      "measured_at": "2026-12-20T20:46:53Z"
+    },
+    "src/verdict.mjs": {
+      "sites": 75,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "3e623cf76d052ff5",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "src/subjects/go-sdk.mjs": {
       "sites": 1,
@@ -60,13 +64,13 @@
       "measured_at": "2026-12-19T20:18:42Z"
     },
     "src/subjects/horizon.mjs": {
-      "sites": 110,
+      "sites": 118,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "01306e880f688331",
-      "measured_at": "2026-12-19T22:08:14Z"
+      "of_file": "eb9ab99a2651f9e6",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "src/subjects/ingest-sdk.mjs": {
       "sites": 1,
@@ -83,8 +87,8 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "39e501127beda17b",
-      "measured_at": "2026-12-19T20:18:42Z"
+      "of_file": "f0e851287116333e",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "src/subjects/rust-xdr.mjs": {
       "sites": 1,
@@ -173,8 +177,8 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "9e4dcded973c3f18",
-      "measured_at": "2026-12-20T09:37:11Z"
+      "of_file": "02b481ef7b3922f1",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "src/xdrpath.mjs": {
       "sites": 48,
@@ -186,13 +190,13 @@
       "measured_at": "2026-12-20T09:37:11Z"
     },
     "src/external.mjs": {
-      "sites": 13,
+      "sites": 16,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "409e601e761e62d2",
-      "measured_at": "2026-12-20T09:37:11Z"
+      "of_file": "3711cae4c0c461bd",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "scripts/build-docs.mjs": {
       "sites": 41,
@@ -218,8 +222,8 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "348f7c0dd2f993fb",
-      "measured_at": "2026-12-19T20:38:43Z"
+      "of_file": "536eb306a8e67284",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "src/arms.mjs": {
       "sites": 53,
@@ -249,22 +253,22 @@
       "measured_at": "2026-12-19T20:43:52Z"
     },
     "src/serve.mjs": {
-      "sites": 56,
+      "sites": 89,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "d301a2931b205a41",
-      "measured_at": "2026-12-19T20:43:52Z"
+      "of_file": "3caeecfef73b0eff",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "src/runner.mjs": {
-      "sites": 49,
+      "sites": 60,
       "sampled": 4,
       "run": 3,
       "set_aside": 1,
       "unnoticed": 0,
-      "of_file": "f651ab9f237ec02d",
-      "measured_at": "2026-12-19T20:45:07Z"
+      "of_file": "fba8d73bd01e4d8b",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "linter/checks.go": {
       "sites": 178,
@@ -294,13 +298,13 @@
       "measured_at": "2026-12-19T20:48:17Z"
     },
     "scripts/baseline.mjs": {
-      "sites": 37,
+      "sites": 62,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "0ae4d9b6731ec83b",
-      "measured_at": "2026-12-19T21:29:34Z"
+      "of_file": "8ff48068d6c02eef",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "scripts/build-readers.mjs": {
       "sites": 0,
@@ -312,13 +316,13 @@
       "measured_at": "2026-12-19T21:29:34Z"
     },
     "scripts/regression.mjs": {
-      "sites": 19,
+      "sites": 22,
       "sampled": 4,
       "run": 3,
       "set_aside": 1,
       "unnoticed": 0,
-      "of_file": "3e2d0d4000aa3bc7",
-      "measured_at": "2026-12-19T21:29:34Z"
+      "of_file": "4cdc53b9281b6b0b",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "scripts/run-tests.mjs": {
       "sites": 4,
@@ -366,13 +370,13 @@
       "measured_at": "2026-12-19T21:32:39Z"
     },
     "generate/attest.mjs": {
-      "sites": 21,
+      "sites": 36,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "b7fca039cc5200fd",
-      "measured_at": "2026-12-19T21:32:39Z"
+      "of_file": "363562011f31418d",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "linter/wasm.go": {
       "sites": 8,
@@ -398,8 +402,8 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "c15d92e4b1a38438",
-      "measured_at": "2026-12-19T22:05:22Z"
+      "of_file": "e4e6715d914402f2",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "scripts/check-built.mjs": {
       "sites": 13,
@@ -411,13 +415,13 @@
       "measured_at": "2026-12-19T22:05:22Z"
     },
     "scripts/check-claims.mjs": {
-      "sites": 125,
+      "sites": 124,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "7eca88fd874a1cbd",
-      "measured_at": "2026-12-19T22:05:22Z"
+      "of_file": "3f544793d0b84b2b",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "scripts/check-contract.mjs": {
       "sites": 15,
@@ -434,8 +438,8 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "5e1d29d336e10e2f",
-      "measured_at": "2026-12-19T22:05:22Z"
+      "of_file": "d9f77ea8dbec1282",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "scripts/check-goldens.mjs": {
       "sites": 31,
@@ -488,8 +492,8 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "91c34cfdc6280494",
-      "measured_at": "2026-12-19T22:05:22Z"
+      "of_file": "0266d262bc976db1",
+      "measured_at": "2026-12-20T20:46:53Z"
     },
     "scripts/check-truth.mjs": {
       "sites": 22,
@@ -515,9 +519,27 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "71cad3c9558cc08e",
-      "measured_at": "2026-12-20T13:35:15Z"
+      "of_file": "fdcbb174032e41b0",
+      "measured_at": "2026-12-20T20:46:53Z"
+    },
+    "scripts/check-guards.mjs": {
+      "sites": 52,
+      "sampled": 4,
+      "run": 3,
+      "set_aside": 1,
+      "unnoticed": 0,
+      "of_file": "6435b3a64f4782db",
+      "measured_at": "2026-12-20T20:46:53Z"
+    },
+    "scripts/check-hashes.mjs": {
+      "sites": 22,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "21f76fb25c657047",
+      "measured_at": "2026-12-20T20:46:53Z"
     }
   },
-  "measured_at": "2026-12-20T13:35:15Z"
+  "measured_at": "2026-12-20T20:46:53Z"
 }

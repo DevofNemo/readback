@@ -40,10 +40,26 @@ export default {
    *                             in it. Graded as wrong, because the omission
    *                             is silent and whoever reads your output will
    *                             not know anything is missing.
+   *   { elsewhere: 'reason' }   the answer is in what you serve, in a form that
+   *                             costs a decode to read. Not graded. This is the
+   *                             one to reach for when you are tempted by
+   *                             `absent` but the bytes are in fact there: that
+   *                             mistake cost this project its last standing
+   *                             finding, which was withdrawn for it.
    *   { unsupported: 'reason' } you have no surface for this question at all.
    *                             Not graded.
+   *   { unasked: 'reason' }     you have not written this shape yet. Not graded,
+   *                             and marked as the harness's gap rather than
+   *                             your software's, which is what keeps a sparse
+   *                             column from reading as a sparse library.
+   *   { unmeasured: 'reason' }  the question could not be put at all: a service
+   *                             was unreachable, a build was missing. Counts
+   *                             against nobody, and never against you.
    *   throw                     recorded as a crash, which is a better outcome
    *                             than a wrong answer and is reported separately.
+   *
+   * The fixture carries the bytes at fixture.transactions[n].xdr.envelope, with
+   * xdr.result, xdr.meta and xdr.fee_meta beside it.
    */
   async answer(shape, fixture) {
     const [tx] = fixture.transactions;

@@ -269,10 +269,23 @@ export const checks = {
     const setFlags = Number(value.set_flags ?? 0);
     const clearFlags = Number(value.clear_flags ?? 0);
     // Bit 1 is AUTHORIZED, bit 2 is AUTHORIZED_TO_MAINTAIN_LIABILITIES.
-    need((setFlags & 2) === 2 || (clearFlags & 1) === 1,
-      `flags set=${setFlags} clear=${clearFlags} do not reach the intermediate state`);
+    //
+    // The state is derived, not asserted. It used to be the constant
+    // 'maintain_liabilities' behind a guard that also accepted a capture which
+    // only cleared AUTHORIZED, and a clear-only transaction leaves the line
+    // unauthorized: the guard admitted input its own answer contradicted. The
+    // ground truth would then have been false, and since state is the only
+    // compared key, every reader that read the flags correctly would have been
+    // graded wrong at critical severity on this shape. src/subjects/js-sdk.mjs
+    // derives it in three lines, and the corpus has to be at least as careful
+    // as the software it grades.
+    const state = (setFlags & 2) === 2 ? 'maintain_liabilities'
+      : (setFlags & 1) === 1 ? 'authorized'
+        : (clearFlags & 1) === 1 ? 'unauthorized' : 'unchanged';
+    need(state !== 'unchanged',
+      `flags set=${setFlags} clear=${clearFlags} move the line to no new state`);
     return {
-      answer: { set_flags: setFlags, clear_flags: clearFlags, state: 'maintain_liabilities' },
+      answer: { set_flags: setFlags, clear_flags: clearFlags, state },
       evidence: 'authorization is a bitfield with three reachable states, not a boolean',
     };
   },
@@ -593,8 +606,18 @@ export const checks = {
     const args = value.host_function?.invoke_contract?.args ?? [];
     const amounts = args.map((a) => a?.i128).filter((a) => a !== undefined);
     need(amounts.length > 0, 'no i128 argument in this contract call');
+    // Both words. This read `raw.lo` alone, which is the low 64 bits of a
+    // 128-bit number: the value is hi·2^64 + lo. Today's capture is
+    // 9223372036854776807, just over the int64 ceiling, so hi is 0 and the
+    // answer came out right. The shape exists to hold an amount above that
+    // ceiling, and the first re-capture past 2^64 would have stored the low
+    // word as "what the ledger says" and graded every reader that computed the
+    // whole number wrong, at critical severity, on the one key it compares.
+    // That is this kit's own headline failure, in the file that defines truth.
     const raw = amounts[0];
-    const amount = BigInt(typeof raw === 'object' ? (raw.lo ?? raw) : raw);
+    const amount = typeof raw === 'object' && raw !== null
+      ? (BigInt(raw.hi ?? 0) << 64n) + BigInt(raw.lo ?? 0)
+      : BigInt(raw);
     need(amount > INT64_MAX, `amount ${amount} does not exceed the int64 ceiling`);
     return {
       answer: { amount: amount.toString(), int64_max: INT64_MAX.toString(), width: 'i128' },

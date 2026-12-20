@@ -18,7 +18,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { hexDigest } from '../src/validate.mjs';
 import { runIdFor } from '../src/runid.mjs';
@@ -65,7 +65,7 @@ const USAGE = `generate/attest.mjs - record a run's result hash on the ledger, o
   node generate/attest.mjs                 record this run (needs READBACK_ATTEST_SOURCE)
   node generate/attest.mjs --verify        read the record back and compare, no key needed
   node generate/attest.mjs --holdings      what the contract holds, with no account at all
-  node generate/attest.mjs <run id>        work from a run id rather than this run
+  node generate/attest.mjs <file>          work from a result file rather than this run
 
   --help                                   this text
 
@@ -187,7 +187,23 @@ console.log(`result hash  ${result.result_hash}`);
 console.log(`contract     ${CONTRACT}`);
 console.log(`network      ${NETWORK}`);
 
-async function stellar(argv) {
+async function stellar(argv, input) {
+  // execFile has no `input` option: passing one is accepted and ignored, and
+  // the child then waits on a stdin nobody closes. Anything that feeds the
+  // decoder goes through spawn.
+  if (input !== undefined) {
+    return new Promise((resolve, reject) => {
+      const child = spawn('stellar', argv, { stdio: ['pipe', 'pipe', 'pipe'] });
+      let out = ''; let err = '';
+      child.stdout.on('data', (c) => { out += c; });
+      child.stderr.on('data', (c) => { err += c; });
+      child.on('error', reject);
+      child.on('close', (code) => (code === 0
+        ? resolve((out || err).trim())
+        : reject(new Error(`stellar exited ${code}: ${err.trim().split('\n').pop() ?? ''}`))));
+      child.stdin.end(input);
+    });
+  }
   const { stdout, stderr } = await run('stellar', argv, { maxBuffer: 16 * 1024 * 1024 });
   return (stdout || stderr).trim();
 }
@@ -219,8 +235,14 @@ async function stellar(argv) {
  * project whose argument is that a page should not be able to drift from its
  * repository has no business leaving that gap in its own attestation.
  */
-async function writeRecordFile(runId, resultHash) {
-  const located = await locate();
+async function writeRecordFile(runId, resultHash, { keepTransaction = false } = {}) {
+  // On the already-recorded path there is no new transaction to find, because
+  // this run wrote nothing to the ledger. Looking one up there put the
+  // account's newest activity into the record: a capture, a friendbot funding,
+  // a second contract, any of them dated after the write that actually carries
+  // this run. The transaction that recorded a run is a fact about that write,
+  // so it is carried forward with the rest of the deployment, not re-derived.
+  const located = keepTransaction ? await previousTransaction() : await locate();
   // What the previous record said about the contract itself, as opposed to the
   // run. The code hash, its byte count and the toolchain that produced it
   // describe the deployment, which a new run does not change, and nothing in
@@ -276,21 +298,79 @@ async function locate() {
     : 'https://horizon.stellar.org';
   try {
     const who = (await stellar(['keys', 'address', SOURCE])).trim();
-    const res = await fetch(`${base}/accounts/${who}/transactions?order=desc&limit=5`);
+    const res = await fetch(`${base}/accounts/${who}/transactions?order=desc&limit=10`);
     if (!res.ok) return { why: `Horizon answered ${res.status}` };
     const body = await res.json();
     for (const tx of body._embedded?.records ?? []) {
       if (!tx.successful) continue;
+      // This used to return here, on the newest successful transaction of the
+      // signing account and nothing else, while the comment above it said it
+      // found the newest one "that invoked this contract". The same account
+      // funds captures and deploys contracts, so any other activity by it
+      // between a run and a re-attest put an unrelated transaction into
+      // corpus/attestation.json, and the page publishes that hash with a
+      // Horizon link beside the words "that is what tells an original from a
+      // copy". A link to the wrong transaction is worse than no link: it
+      // invites a reader to check, and what they find will not be the record.
+      if (!(await invokesContract(base, tx.hash))) continue;
       return {
         transaction: tx.hash,
         ledger: tx.ledger,
         closed_at: tx.created_at,
       };
     }
-    return { why: 'no recent successful transaction was found for the signing account' };
+    return {
+      why: `no recent transaction by the signing account invoked ${CONTRACT.slice(0, 12)}…`,
+    };
   } catch (e) {
     return { why: `the lookup failed: ${e.message}` };
   }
+}
+
+/**
+ * The transaction the existing record already names, for a rewrite that is not
+ * recording anything new. Absent when there is no record to carry it from,
+ * which the page renders as a record without a link rather than a wrong link.
+ */
+async function previousTransaction() {
+  try {
+    const was = JSON.parse(
+      await fs.readFile(path.join(root, 'corpus', 'attestation.json'), 'utf8'));
+    if (was.contract === CONTRACT && was.transaction) {
+      return {
+        transaction: was.transaction,
+        ledger: was.ledger ?? null,
+        closed_at: was.closed_at ?? null,
+      };
+    }
+  } catch { /* no record yet */ }
+  return { why: 'this run recorded nothing, and no earlier record names a transaction' };
+}
+
+/**
+ * Whether one transaction invoked the attestation contract.
+ *
+ * Horizon's invoke_host_function record leaves its `address` field empty, so
+ * the contract is read out of the first parameter, which is the contract
+ * address as an ScVal. Decoded by the Stellar CLI rather than unpacked here,
+ * for the same reason as everywhere else in this project.
+ */
+async function invokesContract(base, hash) {
+  const res = await fetch(`${base}/transactions/${hash}/operations?limit=200`);
+  if (!res.ok) return false;
+  const ops = (await res.json())._embedded?.records ?? [];
+  for (const op of ops) {
+    if (op.type !== 'invoke_host_function') continue;
+    for (const p of op.parameters ?? []) {
+      if (p.type !== 'Address') continue;
+      try {
+        const decoded = JSON.parse(await stellar(
+          ['xdr', 'decode', '--type', 'ScVal', '--output', 'json'], p.value));
+        if (decoded?.address === CONTRACT) return true;
+      } catch { /* a parameter this cannot read is not a match */ }
+    }
+  }
+  return false;
 }
 
 async function read() {
@@ -317,7 +397,18 @@ async function read() {
     return { error: detail.slice(0, 240) };
   }
   const match = out.match(/\{[\s\S]*\}/);
-  if (!match) return { found: false };
+  // Not `found: false`. The catch above is careful that a failure to ask is
+  // never reported as an absence, and this line undid it: output with no braces
+  // in it, from a changed format or a plain success line, printed "the contract
+  // holds no record under this run id" and exited 1. That is a confident
+  // absence from a lookup that did not fail, which is the failure this whole
+  // project is about, in the command that checks the project's own claim.
+  if (!match) {
+    return {
+      error: 'the contract answered something this could not read as a record: '
+        + `${out.slice(0, 160) || '(nothing)'}`,
+    };
+  }
   try {
     return { found: true, record: JSON.parse(match[0]) };
   } catch {
@@ -435,7 +526,7 @@ if (existing.found) {
     : 'it does NOT match this report, and the contract will refuse to overwrite it');
   // Nothing goes to the ledger, but the page's copy of the record may still be
   // out of date with a run that was recorded earlier in the same session.
-  if (matches) await writeRecordFile(runId, result.result_hash);
+  if (matches) await writeRecordFile(runId, result.result_hash, { keepTransaction: true });
   process.exit(matches ? 0 : 1);
 }
 

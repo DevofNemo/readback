@@ -81,8 +81,41 @@ export async function corpusDigest(shapes, fixtures) {
   return digest;
 }
 
+/**
+ * Whether a parsed fixture is one this kit can measure anything from.
+ *
+ * A file that parses is not a fixture. `{}`, `null` and `[]` all parse, and
+ * each of them used to travel through the loader as a usable fixture: the
+ * digest read fields off them, the subjects iterated a transaction list that
+ * was not there, and a corpus of empty files reported `measured 0 of 0 cells`
+ * and exited 0. A kit whose subject is the confident wrong answer cannot
+ * publish a confident zero, so an unusable fixture is counted with the missing
+ * ones, which is what it is.
+ */
+function unusableFixture(fx) {
+  if (!fx || typeof fx !== 'object' || Array.isArray(fx)) return 'is not a fixture document';
+  if (!Array.isArray(fx.transactions)) return 'names no transactions';
+  if (!fx.transactions.length) return 'names an empty transaction list';
+  if (!fx.truth || typeof fx.truth !== 'object' || Array.isArray(fx.truth)) {
+    return 'carries no answer';
+  }
+  return null;
+}
+
 export async function loadCorpus() {
   const doc = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
+  // Same reasoning as unusableFixture, one level up. A shapes.json of `{}`
+  // parses, and every loop below then ran over undefined: the first thing a
+  // reader saw was a TypeError out of this file rather than a word about the
+  // corpus.
+  if (!Array.isArray(doc.shapes) || !doc.shapes.length) {
+    const e = new Error(
+      'corpus/shapes.json carries no shapes, so there is nothing to measure. The file parses, '
+      + 'which is why this is reported here rather than as a parse error; re-check it against '
+      + 'the repository.');
+    e.corpusFault = true;
+    throw e;
+  }
   // Findings this project published and then withdrew. They travel with the
   // corpus so that the report cannot forget them.
   let withdrawn = [];
@@ -116,7 +149,14 @@ export async function loadCorpus() {
   let linterRuns = 0; let linterFirst = 0; let linterLast = 0;
   try {
     const measured = await fs.readFile(path.join(root, 'linter', 'MEASURED.md'), 'utf8');
-    const rows = [...measured.matchAll(/^\| (?:\w+) \| (\d+) \|/gm)].map((m) => Number(m[1]));
+    // The row label was `(?:\w+)`, which is one word and no more, so a row
+    // headed `| Run 8 |` was dropped without a word: the count, the first
+    // figure and the last figure would all have been quietly wrong on a page
+    // whose whole argument is that its figures come from the file that
+    // measures them. Any label that is not a separator or a header now counts.
+    const rows = [...measured.matchAll(/^\|\s*(?!-)([^|]+?)\s*\|\s*(\d+)\s*\|/gm)]
+      .filter((m) => !/^(?:run|findings?|what)$/i.test(m[1].trim()))
+      .map((m) => Number(m[2]));
     if (rows.length) {
       linterRuns = rows.length; [linterFirst] = rows; linterLast = rows[rows.length - 1];
     }
@@ -190,14 +230,24 @@ export async function loadCorpus() {
   } catch { /* the corpus check reports a missing sources file */ }
   const fixtures = {};
   const missing = [];
+  const unusable = {};
 
   for (const shape of doc.shapes) {
     const file = path.join(root, 'corpus', 'fixtures', `${shape.id}.json`);
+    let parsed;
     try {
-      fixtures[shape.id] = JSON.parse(await fs.readFile(file, 'utf8'));
+      parsed = JSON.parse(await fs.readFile(file, 'utf8'));
     } catch {
       missing.push(shape.id);
+      continue;
     }
+    const why = unusableFixture(parsed);
+    if (why) {
+      missing.push(shape.id);
+      unusable[shape.id] = why;
+      continue;
+    }
+    fixtures[shape.id] = parsed;
   }
   const digest = await corpusDigest(doc.shapes, fixtures);
 
@@ -218,6 +268,7 @@ export async function loadCorpus() {
     regressions,
     measured,
     missing,
+    unusable,
     corpus_digest: missing.length ? null : digest.digest('hex').slice(0, 16),
   };
 }
@@ -441,6 +492,11 @@ export function tallyOf(cells) {
     // document can tell a reader that fell over from a reply this kit could
     // not parse. The report had to recount the cells to find this out.
     adapter_fault: cells.filter((c) => c.adapter_fault).length,
+    // How much of the not-covered column is this kit's gap rather than the
+    // reader's. It is the largest figure on the page and most of it is this:
+    // an adapter written for part of the corpus, published under a library's
+    // name, where it reads as something the library cannot do.
+    adapter_scope: cells.filter((c) => c.adapter_scope).length,
     measured: cells.filter(isMeasurement).length,
     cells: cells.length,
   };

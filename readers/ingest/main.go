@@ -52,6 +52,8 @@ type reply struct {
 	Value       map[string]any `json:"value,omitempty"`
 	Absent      string         `json:"absent,omitempty"`
 	Unsupported string         `json:"unsupported,omitempty"`
+	// Whose gap it is: unsupported is the library's, unasked is this adapter's.
+	Unasked string             `json:"unasked,omitempty"`
 }
 
 func main() {
@@ -76,7 +78,7 @@ func emit(r reply) {
 	// on every field, a reply with nothing set serialises to {} and the bridge
 	// reads it as a fault; failing here instead keeps a mistake in this file
 	// from being reported as the subject crashing.
-	if len(r.Value) == 0 && r.Absent == "" && r.Unsupported == "" {
+	if len(r.Value) == 0 && r.Absent == "" && r.Unsupported == "" && r.Unasked == "" {
 		fmt.Fprintln(os.Stderr, "this reader produced an empty reply, which is its own bug")
 		os.Exit(2)
 	}
@@ -155,6 +157,7 @@ func ledgerTransaction(t transaction) (ingest.LedgerTransaction, error) {
 }
 
 func unsupported(why string) reply { return reply{Unsupported: why} }
+func unasked(why string) reply      { return reply{Unasked: why} }
 func absent(why string) reply      { return reply{Absent: why} }
 func value(v map[string]any) reply { return reply{Value: v} }
 
@@ -358,6 +361,6 @@ func answer(req request) reply {
 			"two are not comparable and no disagreement is claimed")
 	}
 
-	return unsupported("this reader covers the shapes an ingestion pipeline derives, " +
+	return unasked("this adapter asks about the shapes an ingestion pipeline derives, " +
 		"not the whole corpus")
 }

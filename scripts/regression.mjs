@@ -165,7 +165,21 @@ async function one(id, fixArg) {
   const before = await answerAt(`${fix}^`, shape, fixture);
 
   console.log('');
+  // A measurement that could not be taken is not a defect reproduced. The test
+  // below reads "anything that is not the right answer", and `{unmeasured}` and
+  // `{}` both satisfy it: `before.value?.[k]` is undefined, which never equals
+  // the ledger's answer. So a pre-fix build that timed out, failed to start, or
+  // printed a reply the bridge could not read was published as "the parent of
+  // this commit answers wrongly", beside the issue number, on the page. That is
+  // a defect attributed to somebody's software for an event in this harness.
+  if (before.unmeasured !== undefined) {
+    console.log(`  the build before the fix could not be measured: ${before.unmeasured}`);
+    console.log('  nothing is reproduced, because nothing was measured. Run it again, or look');
+    console.log('  at why that build would not answer; it is not a defect either way.');
+    return;
+  }
   const brokeBefore = before.absent !== undefined || before.unsupported !== undefined
+    || before.elsewhere !== undefined
     || shape.primary.some((k) => !sameValue(before.value?.[k], fixture.truth.answer[k]));
   // This returned false whenever the old build answered with anything at all,
   // so the only regression it could ever confirm was one where the old build

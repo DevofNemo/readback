@@ -17,6 +17,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import os from 'node:os';
+import fsp from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -63,11 +65,63 @@ test('list filters by group, and the two filters compose', async () => {
   assert.match(group.stdout, /\n7 shapes of 54 in group H\b/);
   assert.doesNotMatch(group.stdout, /^A1\b/m);
 
-  // A shape outside the group leaves nothing, and that is a true answer
-  // rather than an error.
+  // A shape outside the group leaves nothing, and `list` used to print that
+  // nothing and exit 0 while `run` with the same two filters refused. "0 shapes
+  // of 54 in group H" is a true sentence and an answer to a question nobody
+  // asked; the two commands now give the same answer to the same filters.
   const both = await readback('list', '-g', 'H', '--shape', 'A1');
-  assert.equal(both.code, 0);
-  assert.match(both.stdout, /\n0 shapes of 54 in group H\b/);
+  assert.equal(both.code, 2);
+  assert.match(both.stderr, /selects no shapes/);
+  const run = await readback('run', '-g', 'H', '--shape', 'A1', '--subject', 'js-sdk');
+  assert.equal(run.code, 2);
+  assert.match(run.stderr, /selects no shapes/);
+});
+
+test('a filter naming a shape that is not in the corpus is refused by every command', async () => {
+  // `list --shape NOPE` printed "0 shapes of 54" and exited 0: the check that
+  // refuses an unknown shape sat below the branch that lists them, which
+  // returns. An unknown id is a typo, and a typo answered with an empty table
+  // reads as an answer.
+  for (const command of ['list', 'run', 'report']) {
+    const res = await readback(command, '--shape', 'NOPE');
+    assert.equal(res.code, 2, `${command} --shape NOPE should be refused`);
+    assert.match(res.stderr, /no such shape: NOPE/);
+  }
+});
+
+test('an option given an empty value is refused rather than dropped', async () => {
+  // '' passed the undefined-and-dash test and then read as falsy everywhere
+  // downstream: `report --out ''` resolved to the current directory and wrote
+  // the report into it, and `-g ''` dropped the group filter and printed all
+  // fifty-four.
+  const out = await readback('report', '-s', 'A1', '--subject', 'js-sdk', '--out', '');
+  assert.equal(out.code, 2);
+  assert.match(out.stderr, /--out was given an empty value/);
+
+  const group = await readback('list', '-g', '');
+  assert.equal(group.code, 2);
+  assert.match(group.stderr, /-g was given an empty value/);
+
+  const twice = await readback('list', '--json', '--json');
+  assert.equal(twice.code, 2);
+  assert.match(twice.stderr, /--json was given twice/);
+});
+
+test('the report refuses a destination it cannot write before it measures anything', async () => {
+  // It used to make the directory on the way out, so a file passed as --out
+  // meant the whole run was measured and then discarded with an EEXIST stack
+  // trace out of fs/promises.
+  const file = path.join(os.tmpdir(), `readback-out-${process.pid}`);
+  await fsp.writeFile(file, '');
+  try {
+    const res = await readback('report', '-s', 'A1', '--subject', 'js-sdk', '--out', file);
+    assert.equal(res.code, 2);
+    assert.match(res.stderr, /it is a file, not a directory/);
+    // Before the run, so none of the measuring output appears.
+    assert.doesNotMatch(res.stdout, /result hash/);
+  } finally {
+    await fsp.rm(file, { force: true });
+  }
 });
 
 test('list --json prints the list as a document a script can read', async () => {

@@ -43,6 +43,11 @@ struct Reply {
     absent: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     unsupported: Option<String>,
+    // Whose gap it is. unsupported says the library has no surface for the
+    // question; unasked says this adapter never put it, which is a fact about
+    // the harness and must not be published under the library's name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unasked: Option<String>,
 }
 
 fn value(v: serde_json::Value) -> Reply {
@@ -53,6 +58,9 @@ fn absent(why: &str) -> Reply {
 }
 fn unsupported(why: &str) -> Reply {
     Reply { unsupported: Some(why.to_string()), ..Default::default() }
+}
+fn unasked(why: &str) -> Reply {
+    Reply { unasked: Some(why.to_string()), ..Default::default() }
 }
 
 fn envelope(t: &Transaction) -> TransactionEnvelope {
@@ -238,7 +246,7 @@ fn answer(req: &Request) -> Reply {
             None => absent("the result carries no operation results"),
         },
 
-        _ => unsupported("this reader covers the amount and result groups only"),
+        _ => unasked("this adapter asks this reader about the amount and result groups only"),
     }
 }
 

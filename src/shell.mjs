@@ -549,12 +549,28 @@ export const STYLE = `<style>
   .ask dl.meta dd { margin: 0; min-width: 0; font-family: var(--mono); font-size: .74rem;
                     color: var(--dim); overflow-wrap: anywhere; }
   .ask dl.meta dd a.txlink { color: var(--acc); }
+  /* The label column is sized to its widest label, and the widest one here is
+     "if a reader gets this wrong" at 186px. On a 320px screen the list is 204px
+     across, which left 4px for the value: the transaction hash rendered one
+     character per line and ran 1212px tall, and the card grew from 753px to
+     3227px. Below the width where both columns fit, they stack. */
+  @media (max-width: 30rem) {
+    .ask dl.meta { grid-template-columns: minmax(0, 1fr); gap: 0 0; }
+    .ask dl.meta dt { padding-top: .5em; }
+    .ask dl.meta dd { padding-bottom: .15em; }
+  }
   .flab { display: block; font-family: var(--mono); font-size: .67rem; color: var(--faint);
           letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .3rem; }
   textarea {
     font: inherit; font-family: var(--mono); font-size: .76rem; line-height: 1.7;
     color: var(--fg); background: var(--term); border: 1px solid var(--line2);
     border-radius: var(--r); padding: .6rem .7rem; width: 100%; resize: vertical;
+    /* width:100% on a content-box element measures the content alone, so the
+       padding and border added 24px on top of it: the box ran 9px past the
+       card, which clips with overflow:hidden, and the right border, both right
+       corners and the right side of the focus ring were cut off. A focus
+       indicator drawn on three sides is a focus indicator that is wrong. */
+    box-sizing: border-box;
   }
   textarea:focus-visible, .sel:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
   .row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; }
@@ -908,7 +924,7 @@ export function shellClose(state) {
     <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">${st.tally.handled}</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="${st.tally.wrong ? 'bad' : ''}">${st.tally.wrong}</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">${st.tally.crashed}</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b>${st.tally.undefined}</b></span>
+    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">${st.tally.undefined}</b></span>
     <span class="chip grow">result ${esc(st.hash)}</span>`
     : '<span class="chip">readback</span>';
   return `    </main>

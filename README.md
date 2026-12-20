@@ -4,11 +4,12 @@ A conformance test kit for software that reads the Stellar ledger.
 
 [Latest report](https://devofnemo.github.io/readback/) &middot;
 [Ninety seconds of it running](https://www.youtube.com/watch?v=MAmKS79Iu5A), filmed on an earlier corpus &middot;
+[Measuring your own reader](docs/adapters.md) &middot;
 [The hardening guide](docs/hardening.md) &middot;
 [The corpus, shape by shape](docs/corpus.md) &middot;
 [Coverage](docs/coverage.md) &middot;
 [Next version candidates](docs/candidates.md) &middot;
-[The eighteen sightings](docs/sightings-catalogue.md) &middot;
+[The eighteen sightings, three of them reproduced on pinned builds](docs/sightings-catalogue.md) &middot;
 [Reporting what this kit finds](SECURITY.md) &middot;
 [Adding a subject, a shape or a check](CONTRIBUTING.md) &middot;
 [The attestation contract](contract/src/lib.rs) &middot;
@@ -22,7 +23,7 @@ key, which is the point: a conformance claim nobody can check is a claim nobody 
 | What | Where |
 | --- | --- |
 | The attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
-| The run it holds | result hash `1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d`, written at ledger 6337762, 2026-12-19T20:34:26Z |
+| The run it holds | result hash `de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381`, written at ledger 6355263, 2026-12-20T20:52:51Z |
 | The code at that address | `1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6`, which the source in [`contract/`](contract/src/lib.rs) rebuilds to, byte for byte |
 | A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer that shape D7 is built from |
 | Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the Stellar Asset Contract `trust()` call behind shape G6 |
@@ -44,6 +45,17 @@ npm run verify
 That read is simulated rather than submitted. It spends nothing, signs nothing, and needs no
 key. What it proves is narrow and worth stating plainly: that these figures have not been
 edited since that ledger closed, not that they are right.
+
+One thing to know before you run the rest of this page: `npm run verify` checks `out/result.json`
+when there is one, and your own run otherwise. A run with four of the six readers unbuilt is a
+different run, with a run id of its own that the contract has never heard of, so after
+`npm run report` the same command says "not attested: the contract holds no record under this run
+id" and exits 1. That is correct and it reads like a failure. To check the published claim
+again, name the published run:
+
+```
+node generate/attest.mjs --verify docs/result.json
+```
 
 Indexers, wallet backends, accounting systems and block explorers all answer questions about
 the ledger. Most of them are tested against the transactions they expect. Readback tests them
@@ -70,14 +82,19 @@ npm run run                    # run every subject over every shape
 npm run report                 # run, then write out/index.html and out/result.json
 npm run sightings              # published SDK defects, on the release before each fix
 npm run crosscheck             # do the findings hold on the public network
-npm run manifest               # per protocol change: what covers it, what it misses
 npm run coverage               # what the corpus reaches of the XDR definitions
+npm run manifest               # per protocol change: what covers it, what it misses
 npm run protocol               # what changed in the schema since the last release
 npm run hardening              # the guide against the manifest, and its publication gate
 npm run serve                  # replay the corpus over HTTP, for your own indexer
 npm run regression -- --all    # real indexer defects, before and after their fixes
+                               #   after: npm run build:wallet-backend
+npm run check:hashes           # every stored envelope, hashed against the transaction it names
+npm run check:truth            # every stored answer, re-derived from its own bytes
 npm run check:roundtrip        # every stored transaction blob, through two independent decoders
+                               #   after: npm run build:readers
 npm run check:goldens          # the corpus against stellar-core's own captured goldens
+                               #   needs a stellar-core checkout: READBACK_CORE_GOLDENS=<path>/test-lcm-current
 npm test                       # the kit's own tests
 ```
 
@@ -153,6 +170,11 @@ hand the file to `github/codeql-action/upload-sarif`. Findings are emitted at le
 never `warning`: this tool cannot know a program is wrong, and a linter that puts red marks
 on correct code gets switched off.
 
+Its exit code says the opposite of its severity, and that is worth knowing before you put it in
+a pipeline: it exits 0 when it found nothing, 1 when it found something, and 2 when it could not
+run. A `note` that fails a build is a `note` nobody reads, so in CI either take the SARIF file
+and let the exit code pass, or decide deliberately that a finding should block.
+
 It reads Go source with the standard library and nothing else: no build, no module
 resolution, no network, no dependency, so it runs over a repository it has never seen and
 over code that does not compile.
@@ -197,8 +219,18 @@ collapsed onto one name, the two sides collapsed differently, and the record cou
 be compared at all. The comparison is still made by name, because a name is what the schema
 calls the thing and what the lists in `corpus/goldens.json` are written in.
 
-The whole list is in `corpus/goldens.json`. It needs no stellar-core binary and no
-`--check-lcm` run: the goldens are in the repository and are read with an ordinary clone.
+The whole list is in `corpus/goldens.json`. Re-measuring it needs no stellar-core binary and no
+`--check-lcm` run, because the goldens are committed in stellar-core's own repository as
+ordinary files: clone it and point `READBACK_CORE_GOLDENS` at its `test-lcm-current` directory. A clone beside
+this one, at `../stellar-core`, is found without the variable. They are not
+in this repository, and the sentence here used to say "the goldens are in the repository", which
+reads as this one; `npm run check:goldens` then exits 1 asking for a checkout, which is a poor
+way to learn it.
+
+```
+git clone --depth 1 https://github.com/stellar/stellar-core /tmp/stellar-core
+READBACK_CORE_GOLDENS=/tmp/stellar-core/test-lcm-current npm run check:goldens
+```
 
 ## Does this hold on the public network
 
@@ -225,29 +257,48 @@ transactions nobody constructed, picked out of recent ledgers. The ledger's answ
 the canonical decoder, the public Horizon is asked the same question the same way, and the
 result is written to `crosscheck/result.json` with the transaction hash of each case.
 
-Three of the four findings this crosscheck attempts reproduce in public-network cases; the
-fifth, `H5`, has no public-network case and is not attempted here. Four of the five findings
-this project has raised were later withdrawn, and the record of each retraction
-is in `corpus/withdrawn.json`; what follows is why they were raised, which is worth keeping.
-Two of the three cases below, `H1` and `H6`, belong to withdrawn findings: the mechanism each
-demonstrates still occurs, and the retraction was about which Horizon endpoint the adapter had
-read, so each case is kept as the mechanism it shows and is labelled as withdrawn on the page
-and in `crosscheck/result.json`. The third, `D5`, is finding `F-005`, which is open: it is the
-one wrong answer in the matrix and the reason `npm run run` exits 1. The fourth finding, `X3`, did not occur naturally in the
-twelve thousand most recent public-network operations scanned, and no public-network case is
-claimed for it. A case reproduces the mechanism a finding rests on, not the whole shape; a
-shape pins a precise combination, and most of the fifty-four exist because somebody built them
-on purpose.
+Five findings were raised in this project's first run, and all five were withdrawn. Each
+retraction is recorded in `corpus/withdrawn.json` with the transaction that disproved it. Three
+of them are kept here as cases, because the mechanism each one rests on still occurs even where
+the accusation did not hold:
+
+| case | finding | reproduced on the public network | why it was withdrawn |
+| --- | --- | --- | --- |
+| `H1` | `F-001` | yes | Horizon serves the value on `/effects`, which the adapter had not read |
+| `H6` | `F-003` | yes | the same, for the id of a claimable balance |
+| `D5` | `F-005` | yes | the answer is in `result_xdr`; reading it costs a decode, and a cost is not a defect |
+| `X3` | `F-004` | no case claimed | the combination was built on testnet because it is rare, and nothing here scans the public network for it |
+| `H5` | `F-002` | not attempted | no public-network case |
+
+A case reproduces the mechanism a finding rests on, not the whole shape; a shape pins a precise
+combination, and most of the fifty-four exist because somebody built them on purpose.
+
+The two networks are not running the same build. `crosscheck/result.json` records
+`same_build: false` and `same_core: false`, and by this section's own argument that means a case
+reproducing on both says the mechanism survives two different builds, not that the two agree.
 
 ## Where the expected answers come from
 
-From the canonical decoder, which is the same Rust implementation the network runs, invoked
-through the Stellar CLI. Never from a convenience library.
+From the canonical decoder, the `stellar-xdr` Rust crate, invoked through the Stellar CLI.
+Never from a convenience library.
 
-This is the rule the kit is built around. A library cannot be both the subject under test and
-the authority that decides whether it is right. During development this rule caught a bug in
+This line used to read "the same Rust implementation the network runs", and that was false. The
+network runs stellar-core, whose XDR layer is C++; the crate is Stellar's own Rust
+implementation, generated from the same `.x` schema files that stellar-core builds from. What
+the two share is the schema, not the code. The sentence mattered more than most, because it is
+the one the ground truth rests on, and the gap it papered over is the reason the goldens section
+further down exists at all: that section is where this kit asks a second implementation whether
+the first one reads the ledger the way the network wrote it.
+
+The rule itself is what the kit is built around. A library cannot be both the subject under test
+and the authority that decides whether it is right. During development this rule caught a bug in
 our own test harness that would otherwise have been published as a defect in someone else's
 library, which is exactly the mistake it exists to prevent.
+
+One subject is closer to that authority than the others, and the page should say so rather than
+leave it to be worked out: `rust-xdr` is the same crate the Stellar CLI uses, pinned to the same
+version. On the shapes it answers it cannot disagree with the ground truth, so its column
+measures that the bridge to it works, and nothing more.
 
 Each fixture records the decoder version that produced its answer.
 
@@ -384,10 +435,53 @@ checks its own ground truth: an expected answer that several implementations rep
 independently is an expected answer, and a disagreement between them is a question about this
 corpus before it is a question about anybody's software.
 
+## Settings
+
+Twenty-five `READBACK_*` variables exist; these are the ones somebody running this kit would
+set. The rest are internal to the release chain and the capture.
+
+| variable | what it does |
+| --- | --- |
+| `READBACK_HORIZON` | where the `horizon` subject asks. Point it at `http://127.0.0.1:9` for a run that cannot touch the network, which is the only way to get a deterministic offline result hash |
+| `READBACK_ANSWER_TIMEOUT_MS` | how long a subject has to answer one shape. Default 120000; `0` removes the limit |
+| `READBACK_CORE_GOLDENS` | the `test-lcm-current` directory of a stellar-core checkout, for `npm run check:goldens` |
+| `READBACK_ATTEST_READER` | any `G…` address to read the ledger record with. The read is simulated, so no key is needed and this needs setting only if the default address has gone |
+| `READBACK_ATTEST_SOURCE` | the key in the Stellar CLI's own store to sign a new record with. Only needed to write one; never a key in this repository |
+| `READBACK_NETWORK` | `testnet` or `public`, for the attestation commands |
+| `READBACK_BASE_URL` | the site's own address, for the published-page checks |
+| `READBACK_REQUIRE_BROWSER` | set to `1` to make the browser checks fail rather than skip when Playwright is missing |
+| `READBACK_REQUIRE_BUILD` | set to `1` to make the tests fail rather than skip when a reader is unbuilt |
+
 ## Writing an adapter for your own software
 
 A subject is one file in `src/subjects/` exporting an object with an `answer` method. It
-receives the shape and the fixture, and reports one of four things:
+receives the shape and the fixture.
+
+Six replies, and which one you choose is the whole of this kit's judgment:
+
+| reply | what it means | how it is graded |
+| --- | --- | --- |
+| `{ value: { ... } }` | your reader answered | handled, or wrong if it disagrees with the ledger |
+| `{ absent: 'reason' }` | your reader serves a record here, the field belongs in it, and it is not there | **wrong**, because the omission is silent |
+| `{ elsewhere: 'reason' }` | the answer is in what you serve, in a form that costs a decode to read | not covered, because a representation that hands over bytes is not a wrong answer |
+| `{ unsupported: 'reason' }` | your reader has no surface for this question at all | not covered |
+| `{ unasked: 'reason' }` | this kit's adapter does not put this question to your reader | not covered, and marked as this kit's gap rather than yours |
+| `{ unmeasured: 'reason' }` | the question could not be put: a service was down, a build was missing | unmeasured, and it counts against nobody |
+
+`absent` and `elsewhere` are the two to think hardest about, and the difference between them is
+what this project exists to measure. `absent` is an accusation and is published as one.
+`elsewhere` says the answer is reachable and reading it costs something, which belongs in a
+hardening guide and not on a defect report. The one finding this kit carried longest was graded
+`absent` and should have been `elsewhere`, and it was withdrawn for exactly that.
+
+Throwing is the seventh thing, and it is graded as a crash.
+
+`unsupported` and `unasked` both land on not covered and they say different things. The first is
+about your software, the second about the harness. Of the 198 not-covered cells in the published
+run, 176 are `unasked`: adapters written for part of the corpus. Marking them apart is what keeps
+the biggest number on the page from reading as a verdict on six libraries.
+
+The example:
 
 ```js
 export default {
@@ -427,8 +521,8 @@ A report is read once. A baseline is the same measurement turned into something 
 keeps working.
 
 ```
-node scripts/baseline.mjs write --subject my-indexer
-node scripts/baseline.mjs check --subject my-indexer     # exits 1 on a regression
+node scripts/baseline.mjs write --subject my-indexer --file my-baseline.json
+node scripts/baseline.mjs check --subject my-indexer --file my-baseline.json
 ```
 
 A regression is narrow on purpose: a cell that agreed with the ledger and has stopped
@@ -437,7 +531,8 @@ adapter admitting it never supported a shape is an improvement that looks like a
 A cell that could not be measured fails nothing at all, because a missed measurement is
 not evidence about anybody's software.
 
-`action.yml` makes that a few lines in a GitHub workflow; see the adapter page for the
+`action.yml` makes that a few lines in a GitHub workflow; see
+[the adapter page](https://devofnemo.github.io/readback/adapters.html) for the
 shape of it. This repository runs it on itself: the `action` job in `.github/workflows/check.yml`
 points the action at `src/subjects/js-sdk.mjs` and `baseline.json`, pinned to the commit being
 pushed, so the piece other people are meant to copy is exercised end to end on every push rather
@@ -550,6 +645,7 @@ npm run test:contract              the attestation contract's own tests
 node scripts/check-corpus.mjs      the corpus is complete and self-consistent
 node generate/rehearse.mjs         every capture builder builds its transactions, sending none
 node scripts/check-truth.mjs       every stored answer re-derives from its own stored bytes
+node scripts/check-hashes.mjs      every stored envelope hashes to the transaction it names
 node scripts/check-roundtrip.mjs   all 240 stored transaction blobs survive both decoders
 node scripts/check-goldens.mjs     stellar-core's own goldens decode, and what they reach
 node scripts/check-claims.mjs      every published figure against the file that measures it
@@ -585,16 +681,27 @@ check above it plants the defect that check exists to catch, asserts the check f
 the file, and verifies the restore before going on. A guard that does not fail on its own
 defect is named, and the release stops.
 
-`npm run release` runs all of it in order. Five steps need something a fresh clone does not
-have and skip rather than fail, and these are all of them: the byte-level round trip needs the
-Rust and Go readers built; the layout, browser and interaction checks each need Playwright; and
-the goldens check needs both a clone of stellar-core beside this one and the Stellar CLI, the
-checkout being the likelier absence. Two steps in the chain will not skip at all: the
-re-derivation of every stored answer and the goldens check are both given `--require`, because
-each decides a published figure. Skipping is right on a laptop and wrong in CI, so the workflow
-passes `--require` to the round trip too and checks for the line each browser step prints on
-success. A partial round trip also leaves `corpus/roundtrip.json` alone, so a run with one
-decoder cannot quietly replace a published claim of two.
+`npm run release` runs all of it in order, and it is not a chain a fresh clone can finish. Four
+steps need something a clone does not have, and `npm run release` gives three of them
+`--require`, which turns the absence into a failure rather than a skip:
+
+| step | needs | in `npm run release` |
+| --- | --- | --- |
+| the byte-level round trip | the Rust and Go readers built | required, so it fails |
+| the goldens check | a stellar-core checkout and the Stellar CLI | required, so it fails |
+| the re-derivation of every stored answer | the Stellar CLI | required, so it fails |
+| the layout, browser and interaction checks | Playwright | required by the workflow, skipped locally |
+
+So on a clean checkout the chain stops at the round trip, and after `npm run build:readers` it
+stops at the goldens check, unless `READBACK_CORE_GOLDENS` points at a stellar-core checkout.
+This paragraph used to say that five steps "skip rather than fail", list the goldens check among
+them, and then say four sentences later that the goldens check is one of two that "will not skip
+at all". Both sentences were in one paragraph and one of them was wrong; what is above is what
+`package.json` actually runs.
+
+Skipping is right on a laptop and wrong in CI, so the workflow also checks for the line each
+browser step prints on success. A partial round trip leaves `corpus/roundtrip.json` alone, so a
+run with one decoder cannot quietly replace a published claim of two.
 
 The interaction check exists because every test written for the try page once passed while
 two of its buttons did nothing: a section heading and a button shared an id, and
@@ -623,6 +730,32 @@ scripts/check-corpus.mjs  corpus integrity, run in CI
 scripts/build-docs.mjs    regenerates docs/ from the register and the latest run
 docs/                   the published report and the generated corpus reference
 ```
+
+## Keeping it current
+
+A conformance kit that stops tracking the protocol becomes a kit that measures last year, and
+most of the work of following a protocol upgrade is already mechanical here rather than left to
+somebody's memory.
+
+`npm run protocol -- --from vA --to vB` diffs the vendored `.x` schema files between two releases
+and reports every union arm that appeared or disappeared. `npm run coverage` recomputes what the
+corpus reaches of the schema as it stands, so a new arm shows up immediately as coverage the
+corpus does not have. `docs/candidates.md` is the standing list of shapes that would close those
+gaps, written from the diff rather than from a wish list. `npm run manifest` and
+`npm run hardening` regenerate the per-change guide from the manifest, so the prose cannot keep
+describing a protocol that moved.
+
+What a person still has to do, for each upgrade: build the new shapes on testnet with
+`generate/build.mjs`, capture them, and re-record the run. Capturing writes a new corpus digest,
+which changes the result hash, which means the ledger record has to be written again; the
+contract refuses to overwrite a run id, so a new digest gets a new id and the old record stays
+where it is as the history of what was measured before. `CONTRIBUTING.md` has the order of those
+steps.
+
+Two things about this kit's own continuity should be said rather than implied. It is not
+published to a package registry, so there is no version to depend on and no release cadence to
+rely on; a consumer pins a commit. And the ledger record has a shelf life nobody is renewing,
+which `corpus/limits.json` records under `attestation-expires`.
 
 ## Requirements
 
@@ -655,9 +788,9 @@ on the Stellar testnet, in a contract nobody here controls the clock of:
 |---|---|
 | Contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` |
 | Network | testnet |
-| Transaction | `cfe2433ac7d9bb888d3b367592e0481e1ad27aebfe17e891041e65fa7627c42a` |
-| Ledger | 6337762, closed 2026-12-19T20:34:26Z |
-| Result hash | `1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d` |
+| Transaction | `fa39de1995a68a959a0a867547604d3f51f3c7e37f11cd3548c9d6425366f113` |
+| Ledger | 6355263, closed 2026-12-20T20:52:51Z |
+| Result hash | `de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381` |
 | Contract code | `1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6`, 6404 bytes |
 
 The contract's source is in `contract/`, and the record above rests on one thing it does:

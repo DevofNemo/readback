@@ -207,6 +207,36 @@ const GUARDS = [
     catches: ['node', 'scripts/check-claims.mjs', '--require'],
   },
   {
+    // The rule that makes SECURITY.md's promise real: a cell graded wrong has
+    // to name a finding the maintainers have been told about. Weakening it is
+    // the one way a false accusation reaches the page, and that has happened
+    // here five times, so the check that stops it is shown to work rather than
+    // read.
+    name: 'report: the rule that a wrong cell must be disclosed, weakened into passing',
+    plant: { file: 'src/report.mjs', replace: ['if (undisclosed.length) {', 'if (false) {'] },
+    catches: ['node', '--test', 'test/findings.test.mjs'],
+  },
+  {
+    // The bytes and the name on them, which nothing compared until this check
+    // existed. Swapping one fixture's envelope for another's leaves two files
+    // that each parse, each decode, and each re-derive their stored answer:
+    // check-truth passes, check-roundtrip passes, and the corpus quietly says
+    // a transaction on testnet contains something it does not.
+    name: 'hashes: an envelope stored under a transaction that is not its own',
+    // One hex digit, and still sixty-four of them, so the corpus check's
+    // format test is satisfied and nothing else in the chain can notice: the
+    // bytes still decode, still re-encode, and still re-derive their stored
+    // answer. Only hashing them and reading the name beside them catches it.
+    plant: { json: ['corpus/fixtures/A1.json', (f) => ({
+      ...f,
+      transactions: f.transactions.map((t, i) => (i ? t : {
+        ...t,
+        hash: (t.hash[0] === 'a' ? 'b' : 'a') + t.hash.slice(1),
+      })),
+    })] },
+    catches: ['node', 'scripts/check-hashes.mjs'],
+  },
+  {
     name: 'truth: a stored answer edited away from its own bytes',
     plant: { json: ['corpus/fixtures/B1.json', (f) => ({
       ...f, truth: { ...f.truth, answer: { ...f.truth.answer, stroops: '1' } },

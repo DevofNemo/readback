@@ -67,7 +67,12 @@ let result;
 try {
   result = JSON.parse(await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8'));
 } catch {
-  console.log('no run in out/ to compare against; run `readback report` first');
+  // Said quietly and exited 0, which reads as a check that found nothing to
+  // complain about rather than a check that compared nothing at all. This file
+  // exists because that is the failure mode the whole project is about.
+  console.log('check-browser: NOTHING WAS COMPARED. There is no run in out/ to compare the');
+  console.log('browser build against, so this check made zero comparisons and is not evidence.');
+  console.log('run `npm run report` first. It also needs Playwright: npx playwright install chromium');
   process.exit(0);
 }
 

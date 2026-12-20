@@ -33,14 +33,29 @@ function parse(argv) {
   const args = { command: argv[0] ?? 'help', shapes: null, subjects: null, out: null, json: false };
   const fail = (message) => { console.error(`readback: ${message}`); process.exit(2); };
 
+  // An empty value is refused, not taken. `--out ''` used to pass the
+  // undefined-and-dash test, and then every guard downstream reads `args.out`
+  // for truth: the misplaced-option checks let it through because '' is falsy,
+  // and `path.resolve('')` is the current directory, so `report --out ''`
+  // wrote index.html and result.json into whatever directory it was run from.
+  // `-g ''` dropped the group filter and printed all fifty-four.
   const takeValue = (flag, i) => {
     const value = argv[i + 1];
     if (value === undefined || value.startsWith('-')) fail(`${flag} needs a value`);
+    if (!value.trim()) fail(`${flag} was given an empty value`);
     return value;
+  };
+
+  // A flag given twice is a contradiction, not a preference for one of them.
+  const seen = new Set();
+  const once = (flag) => {
+    if (seen.has(flag)) fail(`${flag} was given twice`);
+    seen.add(flag);
   };
 
   for (let i = 1; i < argv.length; i += 1) {
     const a = argv[i];
+    once(a === '-s' ? '--shape' : a === '-o' ? '--out' : a === '-g' ? '--group' : a);
     if (a === '--shape' || a === '-s') {
       args.shapes = takeValue(a, i).split(',').map((s) => s.trim()).filter(Boolean);
       i += 1;
@@ -82,8 +97,11 @@ An option given to a command that cannot act on it is refused rather than
 ignored, because an option quietly dropped answers a different question and
 says nothing about it.
 
-The corpus is static. Running it needs no network and no testnet account.
-Regenerating it does, and that is what generate/capture.mjs is for.
+The corpus is static and needs no network and no testnet account. The horizon subject is the
+exception: it asks a live Horizon, so a run that includes it does need the network. Offline it
+reports every shape as not measured rather than guessing. READBACK_HORIZON points it somewhere
+else, or at an unreachable address for a deterministic offline run. Regenerating the corpus
+does need both, and that is what generate/capture.mjs is for.
 `;
 
 const args = parse(process.argv.slice(2));
@@ -93,9 +111,32 @@ if (args.command === 'help' || args.command === '--help' || args.command === '-h
   process.exit(0);
 }
 
-const corpus = await loadCorpus();
+let corpus;
+try {
+  corpus = await loadCorpus();
+} catch (e) {
+  // A corpus this kit cannot read is the kit being broken, so it exits 2 and
+  // says so in a sentence. It used to arrive as a stack trace out of
+  // src/runner.mjs, which reads as a bug in the reader being measured.
+  if (e?.corpusFault) {
+    console.error(e.message);
+    process.exit(2);
+  }
+  console.error(`the corpus could not be read: ${e?.message ?? e}`);
+  process.exit(2);
+}
 if (corpus.missing.length) {
-  console.error(`corpus incomplete, no fixture for: ${corpus.missing.join(', ')}`);
+  const unusable = Object.entries(corpus.unusable ?? {});
+  const absent = corpus.missing.filter((id) => !(id in (corpus.unusable ?? {})));
+  if (absent.length) {
+    console.error(`corpus incomplete, no fixture for: ${absent.join(', ')}`);
+  }
+  // Named apart from the files that are simply not there. A fixture that parses
+  // and holds nothing is the worse of the two, because it is the one that used
+  // to travel through as a measurement.
+  for (const [id, why] of unusable) {
+    console.error(`corpus incomplete, the fixture for ${id} ${why}`);
+  }
   console.error('run generate/capture.mjs to rebuild it.');
   // 2, not 1: the kit is broken, no reader was judged. Exiting 1 here made a
   // corrupted corpus indistinguishable from a conformance failure, which is
@@ -113,6 +154,20 @@ if (args.group) {
   if (!corpus.groups[args.group]) {
     console.error(`readback: no such group: ${args.group}`);
     console.error(`groups: ${Object.keys(corpus.groups).join(', ')}`);
+    process.exit(2);
+  }
+}
+
+// Here for the same reason as the group check above, and it was overlooked when
+// the group check moved. `list --shape NOPE` printed "0 shapes of 54" and
+// exited zero, which reads as an answer, while `run --shape NOPE` refused.
+// An empty table is the one output a filter must never produce silently.
+if (args.shapes) {
+  const known = new Set(corpus.shapes.map((s) => s.id));
+  const unknown = args.shapes.filter((id) => !known.has(id));
+  if (unknown.length) {
+    console.error(`readback: no such shape: ${unknown.join(', ')}`);
+    console.error('run `readback list` for the corpus.');
     process.exit(2);
   }
 }
@@ -137,6 +192,16 @@ if (args.command === 'list') {
   // complete answer to the question that was asked.
   const shown = corpus.shapes.filter((s) => (!args.group || s.group === args.group)
     && (!args.shapes || args.shapes.includes(s.id)));
+
+  // Each filter is valid on its own and the two can still cross at nothing:
+  // `list -g A -s B1` names a real group and a real shape that is not in it.
+  // Printing the empty table reads as "group A holds no B1", which is true and
+  // is not what was asked.
+  if (!shown.length) {
+    console.error('readback: that combination of filters selects no shapes.');
+    console.error('run `readback list` for the corpus.');
+    process.exit(2);
+  }
 
   if (args.json) {
     // The same list the table shows, in the shape a script can read. The flag
@@ -271,6 +336,24 @@ if (args.command === 'run' && args.out) {
   process.exit(2);
 }
 
+// Before the run, not after it. The report used to make its directory on the
+// way out, so `report --out <a file>` did every measurement, took the minutes
+// it takes, and then threw EEXIST out of fs/promises with the whole run
+// discarded. Where the output is going is knowable before any of that.
+if (args.command === 'report') {
+  const target = path.resolve(args.out ?? path.join(root, 'out'));
+  try {
+    await fs.mkdir(target, { recursive: true });
+  } catch (e) {
+    const why = e?.code === 'EEXIST' ? 'it is a file, not a directory'
+      : e?.code === 'ENOTDIR' ? 'part of that path is a file, not a directory'
+        : e?.code === 'EACCES' || e?.code === 'EPERM' ? 'that path cannot be written to'
+          : (e?.message ?? String(e));
+    console.error(`readback: cannot write the report to ${target}: ${why}`);
+    process.exit(2);
+  }
+}
+
 if (!subjects.length) {
   console.error('no subjects to run');
   // With the reason for each, which this exit used to withhold: a run that
@@ -280,16 +363,6 @@ if (!subjects.length) {
   // Also the tool failing rather than a reader being wrong: an adapter that
   // would not build leaves nothing to measure.
   process.exit(2);
-}
-
-if (args.shapes) {
-  const known = new Set(corpus.shapes.map((s) => s.id));
-  const unknown = args.shapes.filter((id) => !known.has(id));
-  if (unknown.length) {
-    console.error(`readback: no such shape: ${unknown.join(', ')}`);
-    console.error('run `readback list` for the corpus.');
-    process.exit(2);
-  }
 }
 
 let shapeIds = args.shapes;
@@ -375,7 +448,14 @@ if (args.command === 'report') {
     crosscheck = JSON.parse(
       await fs.readFile(path.join(root, 'crosscheck', 'result.json'), 'utf8'));
   } catch { /* no cross-check run yet */ }
-  const html = buildReport(result, corpus, sightings, crosscheck);
+  let html;
+  try {
+    html = buildReport(result, corpus, sightings, crosscheck);
+  } catch (e) {
+    if (!e?.reportFault) throw e;
+    console.error(`readback: ${e.message}`);
+    process.exit(2);
+  }
   await fs.writeFile(path.join(outDir, 'index.html'), html);
   // To stderr when the document has gone to stdout, or the document stops
   // being parseable: --json is documented as printing the result document,

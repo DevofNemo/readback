@@ -101,16 +101,29 @@ test('SECURITY.md counts the findings that still stand', async () => {
   const standing = Object.values(register.assigned).filter((f) => f.status !== 'withdrawn');
   const withdrawn = Object.values(register.assigned).filter((f) => f.status === 'withdrawn');
 
-  const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+  const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
   const security = await fs.readFile(path.join(root, 'SECURITY.md'), 'utf8');
 
-  assert.ok(
-    security.includes(`${words[standing.length]} finding stands on the report`)
-    || security.includes(`${words[standing.length]} findings stand on the report`),
-    `${standing.length} findings stand and SECURITY.md does not say so`);
-  assert.ok(
-    security.includes(`The other ${words[withdrawn.length].toLowerCase()} were withdrawn`),
-    `${withdrawn.length} findings were withdrawn and SECURITY.md does not say so`);
+  // Written for the state the register is actually in. It has been three
+  // states now: five standing, one standing and four withdrawn, and all five
+  // withdrawn, and the sentence has had to be rewritten for each. It is
+  // derived here rather than counted by eye for that reason.
+  const raised = Object.keys(register.assigned).length;
+  if (!standing.length) {
+    assert.ok(
+      security.includes(
+        `published ${words[raised]} findings and withdrawn all ${words[raised]}`),
+      `all ${raised} findings were withdrawn and SECURITY.md does not say so`);
+  } else {
+    const Word = (n) => words[n][0].toUpperCase() + words[n].slice(1);
+    assert.ok(
+      security.includes(`${Word(standing.length)} finding stands on the report`)
+      || security.includes(`${Word(standing.length)} findings stand on the report`),
+      `${standing.length} findings stand and SECURITY.md does not say so`);
+    assert.ok(
+      security.includes(`The other ${words[withdrawn.length]} were withdrawn`),
+      `${withdrawn.length} findings were withdrawn and SECURITY.md does not say so`);
+  }
 
   // And the one that stands is in the disclosure register, which is where the
   // promise is kept or visibly not kept.
@@ -123,4 +136,39 @@ test('SECURITY.md counts the findings that still stand', async () => {
         ? `${key} was withdrawn and is still in the disclosure register`
         : `${key} stands and is not in the disclosure register`);
   }
+});
+
+test('a wrong cell cannot be published without a disclosure beside it', async () => {
+  // SECURITY.md promises that a finding reaches the maintainers before it
+  // reaches the page. That promise was kept by hand, and by hand it was broken:
+  // five findings went onto the page and to nobody, and four of the five were
+  // wrong. The page refuses to carry one now, and this is the test that holds
+  // the refusal, because a rule nothing enforces is a sentence in a document.
+  const { buildReport } = await import('../src/report.mjs');
+  const corpus = await (await import('../src/runner.mjs')).loadCorpus();
+  const real = await read('out/result.json');
+
+  // The same run with one cell turned from agreement into an accusation.
+  const accusing = {
+    ...real,
+    cells: real.cells.map((c, i) => (i === real.cells.findIndex((x) => x.verdict === 'handled')
+      ? { ...c, verdict: 'wrong', severity: 'medium' }
+      : c)),
+    tally: { ...real.tally, handled: real.tally.handled - 1, wrong: real.tally.wrong + 1 },
+  };
+  const accused = accusing.cells.find((c) => c.verdict === 'wrong');
+  assert.ok(accused, 'the fixture needs a wrong cell to be a test of anything');
+  assert.ok(
+    !(corpus.disclosures ?? {})[`${accused.shape}/${accused.subject}`],
+    'this cell must have no disclosure, or the test proves nothing',
+  );
+
+  assert.throws(
+    () => buildReport(accusing, corpus, null, null),
+    (e) => e.reportFault === true && /disclosures\.json/.test(e.message),
+    'a wrong cell with no disclosure must stop the page being built',
+  );
+
+  // And the real run, which accuses nobody, still builds.
+  assert.doesNotThrow(() => buildReport(real, corpus, null, null));
 });

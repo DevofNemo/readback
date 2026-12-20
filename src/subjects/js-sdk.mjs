@@ -38,8 +38,28 @@ const hex = (v) => B(v).toString('hex');
  */
 const balanceStrkey = (balanceId) => {
   const { kind, value: hash } = arm(balanceId);
-  const typeByte = kind === 'claimableBalanceIdTypeV0' ? 0 : 0;
-  return StrKey.encodeClaimableBalance(Buffer.concat([Buffer.from([typeByte]), B(hash)]));
+  // The type byte is read, not assumed. It used to be
+  // `kind === 'claimableBalanceIdTypeV0' ? 0 : 0`, a ternary whose two arms
+  // were the same number: it looked like it tested the discriminant and it
+  // ignored it. CLAIMABLE_BALANCE_ID_TYPE_V0 is the only arm the schema has
+  // today, so the answer was right; the day the protocol adds a second one,
+  // that line would have built a valid-looking address naming a different
+  // balance, silently, under the reader's name. Which is the pattern this
+  // project's own linter exists to find, in this project's own adapter.
+  //
+  // So an id type this adapter does not know is refused, and marked as the
+  // kit's fault rather than the reader's, because an adapter that has not kept
+  // up with the protocol says nothing about the library it is measuring.
+  const TYPE_BYTE = { claimableBalanceIdTypeV0: 0 };
+  if (!(kind in TYPE_BYTE)) {
+    const e = new Error(`this adapter does not know the claimable balance id type ${kind}, `
+      + 'so it cannot build the address for it; the schema has gained an arm since it was '
+      + 'written');
+    e.adapter_fault = true;
+    throw e;
+  }
+  return StrKey.encodeClaimableBalance(
+    Buffer.concat([Buffer.from([TYPE_BYTE[kind]]), B(hash)]));
 };
 const str = (v) => (v === null || v === undefined ? null : v.toString());
 
@@ -165,6 +185,9 @@ function scAddressToString(address) {
 }
 
 const unsupported = (why) => ({ unsupported: why });
+// Not unsupported: "no adapter written for this shape" is a sentence about this
+// kit, and published under the reader's name it reads as a gap in the reader.
+const unasked = (why) => ({ unasked: why });
 const absent = (why) => ({ absent: why });
 const value = (v) => ({ value: v });
 
@@ -176,7 +199,7 @@ export default {
 
   async answer(shape, fixture) {
     const fn = answers[shape.id];
-    if (!fn) return unsupported('no adapter written for this shape');
+    if (!fn) return unasked('no adapter written for this shape');
     return fn(fixture.transactions.map(open), fixture);
   },
 };
