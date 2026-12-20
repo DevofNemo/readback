@@ -98,3 +98,59 @@ test('a builder outside its own group is named where it sits', async () => {
     }
   }
 });
+
+test('every builder runs its own code as far as its first request', async () => {
+  // The rehearsal, from the suite. generate/rehearse.mjs points the chain
+  // helper at a closed port and calls every build(): each one fails, and what
+  // matters is where. A builder that reaches its first call to friendbot or
+  // Horizon has resolved its imports and run its own code up to that point. One
+  // that fails earlier fails on something nobody would see until the next
+  // capture, which is the thing this whole file exists to bring forward.
+  //
+  // It runs in a process of its own because the endpoints are read when the
+  // chain helper is imported, and the tests above have already imported it.
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+
+  const dead = 'https://127.0.0.1:9';
+  const ran = await promisify(execFile)('node', ['generate/rehearse.mjs', '--json'], {
+    cwd: root,
+    maxBuffer: 16e6,
+    env: {
+      ...process.env,
+      READBACK_CAPTURE_HORIZON: dead,
+      READBACK_CAPTURE_FRIENDBOT: dead,
+    },
+  }).catch((e) => e);
+
+  const report = JSON.parse(ran.stdout);
+  assert.equal(report.rehearsed, 54, `${report.rehearsed} builders were rehearsed`);
+  assert.equal(report.fell_short, 0,
+    `${report.fell_short} builders failed before reaching the network: ${report.results
+      .filter((r) => r.reached === 'nothing')
+      .map((r) => `${r.id} ${r.kind}: ${r.detail}`)
+      .join('; ')}`);
+  assert.equal(report.reached_the_network, 54);
+
+  // And nothing claims to have submitted anything, which would mean the
+  // override did not take and a rehearsal had just written to testnet.
+  assert.deepEqual(report.results.filter((r) => r.reached === 'submitted'), []);
+});
+
+test('the rehearsal refuses to run against a real network', async () => {
+  // The safety that makes the test above acceptable to have in a suite. Without
+  // the override it exits rather than calling anything, because a rehearsal
+  // that submitted fifty-four transactions to testnet to prove the builders
+  // still load would be a worse cure than the disease.
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+
+  const env = { ...process.env };
+  delete env.READBACK_CAPTURE_HORIZON;
+  delete env.READBACK_CAPTURE_FRIENDBOT;
+
+  const ran = await promisify(execFile)('node', ['generate/rehearse.mjs'], { cwd: root, env })
+    .catch((e) => e);
+  assert.equal(ran.code, 2, 'the rehearsal ran without the endpoints being overridden');
+  assert.match(`${ran.stderr}`, /pointed at a closed port/);
+});

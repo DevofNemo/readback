@@ -26,8 +26,17 @@ import {
 } from '@stellar/stellar-sdk';
 
 export const NETWORK = Networks.TESTNET;
-export const HORIZON = 'https://horizon-testnet.stellar.org';
-export const FRIENDBOT = 'https://friendbot.stellar.org';
+// Testnet, unless something points this somewhere else. The override exists so
+// that the builders can be called without reaching a real network: they are the
+// largest piece of code in this project that nothing runs between captures, and
+// a rehearsal that submitted transactions to testnet to prove they still load
+// would be a worse cure than the disease. A rehearsal points both of these at a
+// closed port, every builder fails at its first call, and a builder that fails
+// before that fails for a reason worth knowing about.
+export const HORIZON = process.env.READBACK_CAPTURE_HORIZON
+  ?? 'https://horizon-testnet.stellar.org';
+export const FRIENDBOT = process.env.READBACK_CAPTURE_FRIENDBOT
+  ?? 'https://friendbot.stellar.org';
 
 export const server = new Horizon.Server(HORIZON);
 

@@ -142,9 +142,10 @@
     {
       "label": "the sightings and the attestation",
       "files": [
+        "generate/attest.mjs",
+        "generate/rehearse.mjs",
         "sightings/index.mjs",
-        "sightings/run.mjs",
-        "generate/attest.mjs"
+        "sightings/run.mjs"
       ]
     },
     {

@@ -511,6 +511,7 @@ npm test                           the kit's own tests, through scripts/run-test
 npm run test:lint                  the Go linter's own tests
 npm run test:contract              the attestation contract's own tests
 node scripts/check-corpus.mjs      the corpus is complete and self-consistent
+node generate/rehearse.mjs         every capture builder runs as far as its first request
 node scripts/check-truth.mjs       every stored answer re-derives from its own stored bytes
 node scripts/check-roundtrip.mjs   all 240 stored transaction blobs survive both decoders
 node scripts/check-goldens.mjs     stellar-core's own goldens decode, and what they reach
