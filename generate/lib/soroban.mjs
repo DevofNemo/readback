@@ -49,8 +49,65 @@ export const soroban = DRY
       }
       if (prop === 'prepareTransaction') return async (tx) => tx;
       if (prop === 'simulateTransaction') {
-        return async () => { throw new Error('simulation needs a host, which this mode has not'); };
+        // A simulation answers with what the host would charge and what it would
+        // authorize. There is no host here, so the answer is an empty one of the
+        // right shape: no authorization entries, a void return, and a resource
+        // footprint of nothing. Three shapes assemble their own authorization
+        // from this, and with an empty entry list they assemble an envelope with
+        // none, which is not the envelope the corpus holds but is every line of
+        // the builder that decides what that envelope is.
+        return async (tx) => {
+          const sdk = await import('@stellar/stellar-sdk');
+          const { Address, SorobanDataBuilder, xdr } = sdk;
+
+          // One authorization entry rather than none. With an empty list the
+          // three shapes that sign their own entries never reach the signing,
+          // so a defect planted in that code passed the rehearsal; with an
+          // entry of the right shape it runs. The address is whoever sent the
+          // transaction, so the entry is one they could plausibly be asked to
+          // sign.
+          const source = tx?.source ?? Address.contract(Buffer.alloc(32)).toString();
+          // The contract the transaction actually invokes, when it can be read
+          // off the operation; a placeholder otherwise, since the entry only has
+          // to be of the right shape.
+          let invoked = null;
+          try {
+            invoked = tx.operations[0].func.invokeContract().contractAddress();
+          } catch { /* not an invokeHostFunction, or a different arm */ }
+          const entry = new xdr.SorobanAuthorizationEntry({
+            credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+              new xdr.SorobanAddressCredentials({
+                address: new Address(source).toScAddress(),
+                nonce: xdr.Int64.fromString('1'),
+                signatureExpirationLedger: 0,
+                signature: xdr.ScVal.scvVoid(),
+              }),
+            ),
+            rootInvocation: new xdr.SorobanAuthorizedInvocation({
+              function: xdr.SorobanAuthorizedFunction
+                .sorobanAuthorizedFunctionTypeContractFn(new xdr.InvokeContractArgs({
+                  contractAddress: invoked
+                    ?? Address.contract(Buffer.alloc(32)).toScAddress(),
+                  functionName: 'transfer',
+                  args: [],
+                })),
+              subInvocations: [],
+            }),
+          });
+
+          return {
+            // The SDK treats a response without this as a raw one and parses it
+            // again, which reads a different shape and loses the result.
+            _parsed: true,
+            transactionData: new SorobanDataBuilder(),
+            minResourceFee: '100000',
+            result: { auth: [entry], retval: xdr.ScVal.scvVoid() },
+            latestLedger: 1,
+            events: [],
+          };
+        };
       }
+      if (prop === 'getLatestLedger') return async () => ({ sequence: 1, dry: true });
       if (prop === 'sendTransaction') {
         return async (tx) => ({ status: 'PENDING', hash: Buffer.from(tx.hash()).toString('hex') });
       }

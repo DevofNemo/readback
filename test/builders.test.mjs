@@ -135,15 +135,16 @@ test('every builder runs its own code as far as its first request', async () => 
     'a builder reached for a network this mode does not cover');
   assert.equal(report.without_a_hash, 0);
 
-  // Three shapes assemble their own authorization and must simulate the call to
-  // do it, which needs a contract host. That is the rehearsal's limit, named
-  // here so that a fourth joining them is a change somebody has to make on
-  // purpose rather than one that passes quietly.
-  assert.equal(report.needs_a_host, 3,
-    `${report.needs_a_host} builders need a host: ${report.results
+  // All of them, including the three that assemble their own authorization out
+  // of a simulation: the stand-in answers those with an empty simulation of the
+  // right shape, so they build an envelope with no authorization in it, which
+  // is not the envelope the corpus holds and is every line of the builder that
+  // decides what that envelope is.
+  assert.equal(report.needs_a_host, 0,
+    `${report.needs_a_host} builders need something this mode has not: ${report.results
       .filter((r) => r.reached === 'what this mode cannot reach')
-      .map((r) => r.id).join(', ')}`);
-  assert.equal(report.ran_to_the_end, 51);
+      .map((r) => `${r.id} ${r.detail}`).join('; ')}`);
+  assert.equal(report.ran_to_the_end, 54);
 
   // And the scripts that write to the corpus refuse while this mode is on,
   // which is what makes it safe to have in the suite and in the chain.

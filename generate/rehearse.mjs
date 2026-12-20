@@ -17,9 +17,12 @@
 // its own code from end to end and hands back the hashes its envelopes would
 // have had.
 //
-// What it cannot reach is simulation, which genuinely needs a host, so contract
-// shapes are built and signed unprepared. What it can reach is everything that
-// decides what a shape is, which is where a mistake in one would be.
+// Simulation is the one thing here that genuinely needs a host, and three
+// shapes assemble their own authorization out of what it returns. The stand-in
+// answers with an empty simulation of the right shape: no authorization
+// entries, a void return, no resource footprint. Those three therefore assemble
+// an envelope with no authorization in it, which is not the envelope the corpus
+// holds, and is every line of the builder that decides what that envelope is.
 //
 //   node generate/rehearse.mjs          every builder
 //   node generate/rehearse.mjs A1 F7    just these
