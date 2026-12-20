@@ -98,6 +98,7 @@ const GUARDS = [
     },
     catches: ['node', 'generate/rehearse.mjs'],
     env: {
+      READBACK_CAPTURE_DRY: '1',
       READBACK_CAPTURE_HORIZON: 'https://127.0.0.1:9',
       READBACK_CAPTURE_FRIENDBOT: 'https://127.0.0.1:9',
     },

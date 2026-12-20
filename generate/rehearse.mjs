@@ -8,20 +8,26 @@
 // fixtures. A rehearsal that submitted transactions to prove they still work
 // would be a worse cure than the disease.
 //
-// So this points the chain helper at a closed port and calls every build().
-// Each one fails, which is the point: what matters is where. A builder that
-// reaches its first call to friendbot or Horizon and fails there has run its
-// own code, resolved its imports and constructed whatever it builds before the
-// first request. A builder that fails with a ReferenceError or a TypeError
-// failed before that, on something this rehearsal can see and nobody else
-// would until the next capture.
+// So this runs every build() with the chain helper in its build-everything,
+// send-nothing mode. Almost all of what a builder does is local: a muxed
+// address, an operation, a precondition, the arguments to a contract call are
+// all assembled and signed here, and only the submission needs a ledger. In
+// that mode the three places that touch the network stand aside, the accounts
+// are invented, the sequence numbers are counted locally, and each builder runs
+// its own code from end to end and hands back the hashes its envelopes would
+// have had.
+//
+// What it cannot reach is simulation, which genuinely needs a host, so contract
+// shapes are built and signed unprepared. What it can reach is everything that
+// decides what a shape is, which is where a mistake in one would be.
 //
 //   node generate/rehearse.mjs          every builder
 //   node generate/rehearse.mjs A1 F7    just these
 //   node generate/rehearse.mjs --json   a document rather than a report
 //
-// It submits nothing. If the endpoints are not overridden it refuses to run,
-// because the whole point is that it cannot reach a real network.
+// It submits nothing. If the mode is not switched on it refuses to run, because
+// the whole point is that it cannot reach a real network, and the scripts that
+// write to the corpus refuse to run while it is on.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -33,12 +39,14 @@ const asJson = argv.includes('--json');
 const wanted = argv.filter((a) => !a.startsWith('--'));
 
 const DEAD = 'https://127.0.0.1:9';
-if (process.env.READBACK_CAPTURE_HORIZON !== DEAD
+if (process.env.READBACK_CAPTURE_DRY !== '1'
+  || process.env.READBACK_CAPTURE_HORIZON !== DEAD
   || process.env.READBACK_CAPTURE_FRIENDBOT !== DEAD) {
-  console.error('rehearse: run this with the endpoints pointed at a closed port, so that');
-  console.error('nothing can reach testnet:');
+  console.error('rehearse: run this in the send-nothing mode, with the endpoints pointed at');
+  console.error('a closed port as well, so that nothing can reach testnet by any route:');
   console.error('');
-  console.error(`  READBACK_CAPTURE_HORIZON=${DEAD} READBACK_CAPTURE_FRIENDBOT=${DEAD} \\`);
+  console.error('  READBACK_CAPTURE_DRY=1 \\');
+  console.error(`    READBACK_CAPTURE_HORIZON=${DEAD} READBACK_CAPTURE_FRIENDBOT=${DEAD} \\`);
   console.error('    node generate/rehearse.mjs');
   process.exit(2);
 }
@@ -59,34 +67,38 @@ if (builders.length === 0) {
   process.exit(2);
 }
 
-// A failure that happened at the first request, rather than before it. The
-// chain helper's own messages are plain Errors it writes itself; anything from
-// the SDK about a connection is the same thing one layer down.
-const REACHED_THE_NETWORK = [
+// A builder that still reaches the network in this mode has a call this mode
+// does not cover, which is worth knowing as much as a failure is.
+const STILL_REACHED_OUT = [
   /friendbot would not fund/i,
   /never appeared in Horizon/i,
-  /did not settle/i,
+  /never settled/i,
   /ECONNREFUSED|ECONNRESET|ENOTFOUND|EAI_AGAIN|socket hang up|fetch failed/i,
   /Network ?Error|timeout|certificate|TLS|SSL/i,
-  /Horizon|horizon-testnet|127\.0\.0\.1/,
 ];
 
-// Run them together: each one spends its retry budget waiting on a closed
-// port, and fifty-four of those in sequence is eight minutes of waiting for
-// nothing.
 const results = await Promise.all(builders.map(async (builder) => {
   try {
-    await builder.build();
-    return { id: builder.id, file: builder.file, reached: 'submitted', detail: null };
-  } catch (e) {
-    const message = String(e?.message ?? e);
-    const kind = e?.constructor?.name ?? typeof e;
-    const network = REACHED_THE_NETWORK.some((p) => p.test(message));
+    const hashes = await builder.build();
+    const made = [hashes].flat().filter((h) => typeof h === 'string');
     return {
       id: builder.id,
       file: builder.file,
-      reached: network ? 'the network' : 'nothing',
-      kind,
+      reached: made.every((h) => /^[0-9a-f]{64}$/.test(h)) && made.length > 0
+        ? 'the end'
+        : 'the end, without a usable hash',
+      hashes: made.length,
+      detail: null,
+    };
+  } catch (e) {
+    const message = String(e?.message ?? e);
+    return {
+      id: builder.id,
+      file: builder.file,
+      reached: /needs a host|not covered by the send-nothing mode/.test(message)
+        ? 'what this mode cannot reach'
+        : STILL_REACHED_OUT.some((p) => p.test(message)) ? 'the network' : 'nothing',
+      kind: e?.constructor?.name ?? typeof e,
       detail: message.slice(0, 160),
     };
   }
@@ -94,29 +106,53 @@ const results = await Promise.all(builders.map(async (builder) => {
 results.sort((a, b) => a.id.localeCompare(b.id));
 
 const short = results.filter((r) => r.reached === 'nothing');
-const submitted = results.filter((r) => r.reached === 'submitted');
+const submitted = results.filter((r) => r.reached === 'the network');
+const incomplete = results.filter((r) => r.reached === 'the end, without a usable hash');
+// Three shapes assemble their own authorization and have to simulate the call
+// to do it, which needs a contract host. That is a limit of the rehearsal, not
+// a fault in the builder, and it is counted and named rather than hidden in
+// with the failures.
+const needsAHost = results.filter((r) => r.reached === 'what this mode cannot reach');
+
+const whole = results.filter((r) => r.reached === 'the end');
 
 if (asJson) {
   console.log(JSON.stringify({
     rehearsed: results.length,
-    reached_the_network: results.length - short.length - submitted.length,
+    ran_to_the_end: whole.length,
+    without_a_hash: incomplete.length,
+    reached_the_network: submitted.length,
+    needs_a_host: needsAHost.length,
     fell_short: short.length,
     results,
   }, null, 2));
 } else {
-  console.log(`rehearsed ${results.length} builders against a closed port`);
-  console.log(`  ${results.length - short.length - submitted.length} reached their first request`);
+  console.log(`rehearsed ${results.length} builders with nothing to send to`);
+  console.log(`  ${whole.length} built every transaction they exist to build`);
+  if (incomplete.length) {
+    console.log(`  ${incomplete.length} finished without handing back a transaction hash:`);
+    for (const r of incomplete) console.log(`    ${r.id.padEnd(4)} ${r.file}`);
+  }
   if (submitted.length) {
-    console.log(`  ${submitted.length} claim to have submitted something, which cannot be true here`);
-    for (const r of submitted) console.log(`    ${r.id}  ${r.file}`);
+    console.log(`  ${submitted.length} still reached for the network, which this mode does not cover:`);
+    for (const r of submitted) console.log(`    ${r.id.padEnd(4)} ${r.detail}`);
+  }
+  if (needsAHost.length) {
+    console.log(`  ${needsAHost.length} need something this mode has not:`);
+    for (const r of needsAHost) console.log(`    ${r.id.padEnd(4)} ${r.detail}`);
   }
   if (short.length) {
-    console.log(`  ${short.length} failed before reaching the network:`);
+    console.log(`  ${short.length} failed on their own code:`);
     for (const r of short) console.log(`    ${r.id.padEnd(4)} ${r.kind}: ${r.detail}`);
   }
-  if (!short.length && !submitted.length) {
-    console.log('\nevery builder ran its own code as far as its first request');
+  if (whole.length === results.length) {
+    console.log('\nevery builder ran from end to end');
+  } else if (!short.length && !submitted.length && !incomplete.length) {
+    console.log(`\n${whole.length} of ${results.length} ran from end to end; the rest need a host`);
   }
 }
 
-process.exit(short.length || submitted.length ? 1 : 0);
+// A builder that needs a host has not failed. One that fell over on its own
+// code, reached for a network this mode does not cover, or finished without a
+// transaction to show for it, has.
+process.exit(short.length || submitted.length || incomplete.length ? 1 : 0);

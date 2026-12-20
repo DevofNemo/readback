@@ -19,6 +19,16 @@ import { transactionXdr, ledgerHeaderXdr, endpoints } from '../src/fetch.mjs';
 import { checks } from '../corpus/checks.mjs';
 import { describeDrift } from './lib/drift.mjs';
 
+// Nothing written from a transaction that was never submitted. The chain
+// helper's send-nothing mode invents accounts, sequence numbers and answers,
+// and a fixture built from any of that would be this kit inventing the ledger
+// it claims to read. The rehearsal is the only thing that mode is for.
+if (process.env.READBACK_CAPTURE_DRY === '1') {
+  console.error('capture: READBACK_CAPTURE_DRY is set, and nothing may be written'
+    + ' from a transaction that was never submitted.');
+  process.exit(2);
+}
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const FIXTURES = path.join(root, 'corpus', 'fixtures');

@@ -24,6 +24,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
+// Nothing written from a transaction that was never submitted. The chain
+// helper's send-nothing mode invents accounts, sequence numbers and answers,
+// and a fixture built from any of that would be this kit inventing the ledger
+// it claims to read. The rehearsal is the only thing that mode is for.
+if (process.env.READBACK_CAPTURE_DRY === '1') {
+  console.error('build: READBACK_CAPTURE_DRY is set, and nothing may be written'
+    + ' from a transaction that was never submitted.');
+  process.exit(2);
+}
+
 const exec = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');

@@ -118,6 +118,7 @@ test('every builder runs its own code as far as its first request', async () => 
     maxBuffer: 16e6,
     env: {
       ...process.env,
+      READBACK_CAPTURE_DRY: '1',
       READBACK_CAPTURE_HORIZON: dead,
       READBACK_CAPTURE_FRIENDBOT: dead,
     },
@@ -126,15 +127,34 @@ test('every builder runs its own code as far as its first request', async () => 
   const report = JSON.parse(ran.stdout);
   assert.equal(report.rehearsed, 54, `${report.rehearsed} builders were rehearsed`);
   assert.equal(report.fell_short, 0,
-    `${report.fell_short} builders failed before reaching the network: ${report.results
+    `${report.fell_short} builders failed on their own code: ${report.results
       .filter((r) => r.reached === 'nothing')
       .map((r) => `${r.id} ${r.kind}: ${r.detail}`)
       .join('; ')}`);
-  assert.equal(report.reached_the_network, 54);
+  assert.equal(report.reached_the_network, 0,
+    'a builder reached for a network this mode does not cover');
+  assert.equal(report.without_a_hash, 0);
 
-  // And nothing claims to have submitted anything, which would mean the
-  // override did not take and a rehearsal had just written to testnet.
-  assert.deepEqual(report.results.filter((r) => r.reached === 'submitted'), []);
+  // Three shapes assemble their own authorization and must simulate the call to
+  // do it, which needs a contract host. That is the rehearsal's limit, named
+  // here so that a fourth joining them is a change somebody has to make on
+  // purpose rather than one that passes quietly.
+  assert.equal(report.needs_a_host, 3,
+    `${report.needs_a_host} builders need a host: ${report.results
+      .filter((r) => r.reached === 'what this mode cannot reach')
+      .map((r) => r.id).join(', ')}`);
+  assert.equal(report.ran_to_the_end, 51);
+
+  // And the scripts that write to the corpus refuse while this mode is on,
+  // which is what makes it safe to have in the suite and in the chain.
+  for (const script of ['generate/build.mjs', 'generate/capture.mjs']) {
+    const refused = await promisify(execFile)('node', [script], {
+      cwd: root,
+      env: { ...process.env, READBACK_CAPTURE_DRY: '1' },
+    }).catch((e) => e);
+    assert.equal(refused.code, 2, `${script} ran with the send-nothing mode on`);
+    assert.match(`${refused.stderr}`, /never submitted/);
+  }
 });
 
 test('the rehearsal refuses to run against a real network', async () => {
@@ -149,8 +169,10 @@ test('the rehearsal refuses to run against a real network', async () => {
   delete env.READBACK_CAPTURE_HORIZON;
   delete env.READBACK_CAPTURE_FRIENDBOT;
 
+  delete env.READBACK_CAPTURE_DRY;
+
   const ran = await promisify(execFile)('node', ['generate/rehearse.mjs'], { cwd: root, env })
     .catch((e) => e);
-  assert.equal(ran.code, 2, 'the rehearsal ran without the endpoints being overridden');
-  assert.match(`${ran.stderr}`, /pointed at a closed port/);
+  assert.equal(ran.code, 2, 'the rehearsal ran without the send-nothing mode');
+  assert.match(`${ran.stderr}`, /send-nothing mode/);
 });

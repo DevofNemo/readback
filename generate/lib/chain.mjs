@@ -16,6 +16,7 @@
 // cannot absorb.
 
 import {
+  Account,
   Asset,
   BASE_FEE,
   Horizon,
@@ -38,7 +39,92 @@ export const HORIZON = process.env.READBACK_CAPTURE_HORIZON
 export const FRIENDBOT = process.env.READBACK_CAPTURE_FRIENDBOT
   ?? 'https://friendbot.stellar.org';
 
-export const server = new Horizon.Server(HORIZON);
+
+/**
+ * Build everything, send nothing.
+ *
+ * The builders are the largest piece of code in this project that nothing runs
+ * between captures, and almost all of what they do happens here rather than on
+ * the network: a muxed address, an operation, a precondition, a contract call's
+ * arguments are all assembled and signed locally, and only the submission needs
+ * a ledger. In this mode the three places that touch the network stand aside, so
+ * every builder runs its own code from end to end against nothing.
+ *
+ * It exists for the rehearsal and for nothing else. The scripts that write to
+ * the corpus refuse to run while it is on, because a fixture built from a
+ * transaction that was never submitted would be this kit inventing the ledger
+ * it claims to read.
+ */
+export const DRY = process.env.READBACK_CAPTURE_DRY === '1';
+
+// Sequence numbers for the accounts this mode invents, so a builder that sends
+// twice from one source builds two different transactions.
+const sequences = new Map();
+const nextAccount = (address) => {
+  const at = (sequences.get(address) ?? 0n) + 1n;
+  sequences.set(address, at);
+  return new Account(address, String(at));
+};
+
+const liveServer = new Horizon.Server(HORIZON);
+
+/**
+ * Horizon, or a stand-in that answers locally.
+ *
+ * The stand-in wraps the client rather than guarding the helpers below, because
+ * the shape files reach for it directly: a.mjs submits a fee bump itself, and
+ * six other builders do something similar, so guards written only into send()
+ * left seven of them talking to a real network in a mode whose whole purpose is
+ * that they cannot. Anything the stand-in does not cover says so by name.
+ */
+export const server = DRY
+  ? new Proxy(liveServer, {
+    get(target, prop) {
+      if (prop === 'loadAccount') return async (address) => nextAccount(address);
+      if (prop === 'submitTransaction') {
+        return async (tx) => ({
+          hash: Buffer.from(tx.hash()).toString('hex'), successful: true, dry: true,
+        });
+      }
+      if (prop === 'claimableBalances') {
+        // A balance id is assigned by the ledger that created the balance, so
+        // there is nothing real to answer with here. The stand-in answers with
+        // one of the right shape, derived from the claimant so that two
+        // builders do not collide, which is enough for the transaction that
+        // claims it to be built. Every answer this mode gives is invented; that
+        // is what the mode is, and the builders that use this one are marked on
+        // the rehearsal's report.
+        const query = { records: [], _claimant: null };
+        const chain_ = {
+          claimant(address) { query._claimant = address; return chain_; },
+          limit() { return chain_; },
+          order() { return chain_; },
+          async call() {
+            const { createHash } = await import('node:crypto');
+            // Eight hex of type prefix and sixty-four of hash, which is what
+            // the SDK validates before it will build the claim.
+            const id = `00000000${createHash('sha256')
+              .update(String(query._claimant ?? 'none')).digest('hex')}`;
+            return { records: [{ id, dry: true }] };
+          },
+        };
+        return () => chain_;
+      }
+      if (prop === 'transactions') {
+        return () => ({
+          transaction: (hash) => ({ call: async () => ({ hash, ledger: 0, dry: true }) }),
+        });
+      }
+      const value = Reflect.get(target, prop);
+      if (typeof value === 'function') {
+        return () => {
+          throw new Error(`Horizon's ${String(prop)} is not covered by the send-nothing mode`);
+        };
+      }
+      return value;
+    },
+  })
+  : liveServer;
 
 /** A fee high enough that a busy ledger does not quietly drop a build step. */
 export const FEE = String(Number(BASE_FEE) * 100);
@@ -55,6 +141,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  */
 export async function newAccount(label = 'account') {
   const kp = Keypair.random();
+  // Nobody funds it, because nobody is going to spend from it.
+  if (DRY) return kp;
   for (let attempt = 1; attempt <= 4; attempt += 1) {
     try {
       const res = await fetch(`${FRIENDBOT}?addr=${kp.publicKey()}`);
@@ -74,6 +162,7 @@ export async function newAccount(label = 'account') {
 
 /** The account as the network has it now, for its sequence number. */
 export async function load(address) {
+  if (DRY) return nextAccount(address);
   return server.loadAccount(address);
 }
 
@@ -118,6 +207,11 @@ export async function send({
   // Uint8Array answers toString('hex') with a list of decimal numbers.
   const hash = Buffer.from(tx.hash()).toString('hex');
 
+  // The envelope is built and signed by this point, which is everything the
+  // rehearsal is for. The hash is the transaction's own, so it is the hash this
+  // envelope would have had; it names no ledger entry, because there is none.
+  if (DRY) return { hash, successful: !allowFailure, response: null, dry: true };
+
   try {
     const res = await server.submitTransaction(tx);
     return { hash: res.hash, successful: true, response: res };
@@ -144,6 +238,7 @@ export async function send({
  */
 export async function submitBuilt(tx, { allowFailure = false } = {}) {
   const hash = Buffer.from(tx.hash()).toString('hex');
+  if (DRY) return { hash, successful: !allowFailure, response: null, dry: true };
   try {
     const res = await server.submitTransaction(tx);
     return { hash: res.hash, successful: true, response: res };
@@ -185,6 +280,7 @@ export async function trust({ holder, asset, issuer = null, amount = null, limit
 
 /** Wait until Horizon can serve the transaction, so capture can read it. */
 export async function settled(hash, tries = 12) {
+  if (DRY) return { hash, ledger: 0, dry: true };
   for (let i = 0; i < tries; i += 1) {
     try {
       const tx = await server.transactions().transaction(hash).call();

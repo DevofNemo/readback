@@ -19,7 +19,54 @@ import { Contract, TransactionBuilder, rpc } from '@stellar/stellar-sdk';
 import { FEE, NETWORK, settled } from './chain.mjs';
 
 export const RPC = 'https://soroban-testnet.stellar.org';
-export const soroban = new rpc.Server(RPC);
+// The same build-everything-send-nothing mode as the chain helper. Simulation
+// is the one thing here that genuinely needs a host, so it is skipped: what the
+// rehearsal reaches is the operation, its arguments and their encoding, which is
+// where the mistakes in a contract shape live.
+const { DRY } = await import('./chain.mjs');
+
+const live = new rpc.Server(RPC);
+
+/**
+ * The RPC client, or a stand-in that answers locally.
+ *
+ * The stand-in wraps the client rather than guarding each call, because the
+ * shape files reach for it directly: g.mjs calls getAccount and
+ * prepareTransaction itself for the shapes that have to assemble their own
+ * authorization, and guards written into the helpers below left those three
+ * builders talking to a real network in a mode whose whole purpose is that they
+ * cannot. Anything the stand-in does not cover says so by name rather than
+ * failing as a connection error several frames away.
+ */
+export const soroban = DRY
+  ? new Proxy(live, {
+    get(target, prop) {
+      if (prop === 'getAccount') {
+        return async (address) => {
+          const { Account } = await import('@stellar/stellar-sdk');
+          return new Account(address, '1');
+        };
+      }
+      if (prop === 'prepareTransaction') return async (tx) => tx;
+      if (prop === 'simulateTransaction') {
+        return async () => { throw new Error('simulation needs a host, which this mode has not'); };
+      }
+      if (prop === 'sendTransaction') {
+        return async (tx) => ({ status: 'PENDING', hash: Buffer.from(tx.hash()).toString('hex') });
+      }
+      if (prop === 'getTransaction') {
+        return async (hash) => ({ status: 'SUCCESS', hash, dry: true });
+      }
+      const value = Reflect.get(target, prop);
+      if (typeof value === 'function') {
+        return () => {
+          throw new Error(`soroban.${String(prop)} is not covered by the send-nothing mode`);
+        };
+      }
+      return value;
+    },
+  })
+  : live;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -39,13 +86,16 @@ export async function sendContract({
   allowFailure = false,
   prepare = true,
 }) {
-  const account = await soroban.getAccount(source.publicKey());
+  const { Account } = await import('@stellar/stellar-sdk');
+  const account = DRY
+    ? new Account(source.publicKey(), '1')
+    : await soroban.getAccount(source.publicKey());
   let tx = new TransactionBuilder(account, { fee, networkPassphrase: NETWORK })
     .addOperation(operation)
     .setTimeout(120)
     .build();
 
-  if (prepare) {
+  if (prepare && !DRY) {
     try {
       tx = await soroban.prepareTransaction(tx);
     } catch (e) {
@@ -58,6 +108,9 @@ export async function sendContract({
 
   for (const signer of [signers].flat().filter(Boolean)) tx.sign(signer);
   const hash = Buffer.from(tx.hash()).toString('hex');
+
+  // Built and signed, which is as far as this goes without a host.
+  if (DRY) return { hash, successful: !allowFailure, result: null, dry: true };
 
   const sent = await soroban.sendTransaction(tx);
   if (sent.status === 'ERROR' && !allowFailure) {
