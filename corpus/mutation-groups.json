@@ -116,6 +116,7 @@
         "scripts/check-browser.mjs",
         "scripts/check-built.mjs",
         "scripts/check-claims.mjs",
+        "scripts/check-cold.mjs",
         "scripts/check-contract.mjs",
         "scripts/check-corpus.mjs",
         "scripts/check-goldens.mjs",

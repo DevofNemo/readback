@@ -140,6 +140,7 @@ const PAGES = [
   ['hardening.md', 'Indexer hardening guide'],
   ['adapters.md', 'Measuring your own reader'],
   ['mutation.md', 'Whether the checks would notice'],
+  ['cold.md', 'What nothing here runs'],
   ['candidates.md', 'Next version candidates'],
   ['sightings-catalogue.md', 'The eighteen sightings the RFP names'],
   ['protocol.md', 'What the last protocol added'],
@@ -255,9 +256,39 @@ try {
   failures.push(`the mutation table could not be built: ${e.message}`);
 }
 
+// The cold-code record, written by scripts/check-cold.mjs. It is taken by a run
+// of its own rather than by the chain, because collecting it means running the
+// chain itself under coverage. So the page says when it was taken, and says
+// plainly when it has not been taken in this checkout rather than leaving a
+// marker where a figure should be.
+let cold = null;
+try {
+  cold = JSON.parse(await fs.readFile(path.join(root, 'corpus/cold.json'), 'utf8'));
+} catch { /* not measured in this checkout */ }
+
 for (const [file, title] of PAGES) {
   try {
     let md = await fs.readFile(path.join(docs, file), 'utf8');
+    if (file === 'cold.md') {
+      if (!md.includes('<!--cold-table-->')) {
+        failures.push('docs/cold.md has no place to put the measured table');
+      }
+      if (cold) {
+        const rows = ['| where | lines never run | functions never entered |', '| --- | --- | --- |'];
+        for (const [area, counts] of Object.entries(cold.areas)) {
+          rows.push(`| \`${area}\` | ${counts.cold} | ${counts.never_entered} |`);
+        }
+        md = md.replace('<!--cold-table-->', rows.join('\n'))
+          .replace('<!--cold-total-->',
+            `${cold.total} lines of this project were never run by anything it runs, across `
+            + `${cold.files.length} files and ${cold.processes} processes, measured on `
+            + `${cold.measured_at.slice(0, 10)}.`);
+      } else {
+        md = md.replace('<!--cold-table-->', '_Not measured in this checkout._')
+          .replace('<!--cold-total-->',
+            'This has not been measured in this checkout. Run `npm run cold`.');
+      }
+    }
     if (file === 'mutation.md' && mutation) {
       if (!md.includes('<!--mutation-table-->')) {
         failures.push('docs/mutation.md has no place to put the measured table');

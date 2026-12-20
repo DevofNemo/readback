@@ -1,0 +1,593 @@
+{
+  "note": "Lines no process reached across a full release chain run, by scripts/check-cold.mjs. Cold code in generate/ is dormant between captures rather than dead; cold code in scripts/ is mostly the paths a check takes when it has something to complain about.",
+  "measured_at": "2026-12-20T09:32:06Z",
+  "processes": 197,
+  "total": 2172,
+  "areas": {
+    "src/": {
+      "files": 19,
+      "cold": 204,
+      "never_entered": 7
+    },
+    "scripts/": {
+      "files": 22,
+      "cold": 646,
+      "never_entered": 9
+    },
+    "generate/": {
+      "files": 13,
+      "cold": 1306,
+      "never_entered": 37
+    },
+    "sightings/": {
+      "files": 2,
+      "cold": 6,
+      "never_entered": 0
+    },
+    "crosscheck/": {
+      "files": 1,
+      "cold": 9,
+      "never_entered": 0
+    },
+    "corpus/": {
+      "files": 1,
+      "cold": 1,
+      "never_entered": 0
+    }
+  },
+  "files": [
+    {
+      "file": "generate/shapes/g.mjs",
+      "area": "generate/",
+      "cold": 207,
+      "never_entered": [
+        "i128",
+        "seamAsset",
+        "build"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-guards.mjs",
+      "area": "scripts/",
+      "cold": 165,
+      "never_entered": [
+        "GUARDS.plant.json",
+        "run",
+        "withVerify",
+        "plant"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/shapes/h.mjs",
+      "area": "generate/",
+      "cold": 149,
+      "never_entered": [
+        "feeBumped",
+        "build"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/attest.mjs",
+      "area": "generate/",
+      "cold": 140,
+      "never_entered": [
+        "writeRecordFile",
+        "locate",
+        "holdings"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/shapes/d.mjs",
+      "area": "generate/",
+      "cold": 140,
+      "never_entered": [
+        "controllingIssuer",
+        "authorizedHolder",
+        "build"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/shapes/x.mjs",
+      "area": "generate/",
+      "cold": 131,
+      "never_entered": [
+        "muxed",
+        "poolIdFor",
+        "clawbackPair",
+        "build"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/shapes/e.mjs",
+      "area": "generate/",
+      "cold": 104,
+      "never_entered": [
+        "soon",
+        "balanceIdFor",
+        "build"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/shapes/a.mjs",
+      "area": "generate/",
+      "cold": 92,
+      "never_entered": [
+        "muxed",
+        "build"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/shapes/f.mjs",
+      "area": "generate/",
+      "cold": 87,
+      "never_entered": [
+        "build"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/lib/chain.mjs",
+      "area": "generate/",
+      "cold": 75,
+      "never_entered": [
+        "sleep",
+        "newAccount",
+        "load",
+        "send",
+        "submitBuilt",
+        "sendExpectingFailure",
+        "issuedAsset",
+        "trust",
+        "settled"
+      ],
+      "never_entered_exports": [
+        "newAccount",
+        "load",
+        "send",
+        "submitBuilt",
+        "sendExpectingFailure",
+        "issuedAsset",
+        "trust",
+        "settled"
+      ],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/shapes/b.mjs",
+      "area": "generate/",
+      "cold": 69,
+      "never_entered": [
+        "stroops",
+        "build"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/shapes/c.mjs",
+      "area": "generate/",
+      "cold": 67,
+      "never_entered": [
+        "build"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/protocol-diff.mjs",
+      "area": "scripts/",
+      "cold": 53,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/subjects/horizon.mjs",
+      "area": "src/",
+      "cold": 49,
+      "never_entered": [
+        "vanished",
+        "missingCollection"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-claims.mjs",
+      "area": "scripts/",
+      "cold": 47,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/lib/soroban.mjs",
+      "area": "generate/",
+      "cold": 45,
+      "never_entered": [
+        "sleep",
+        "sendContract",
+        "deployAssetContract",
+        "call"
+      ],
+      "never_entered_exports": [
+        "sendContract",
+        "deployAssetContract",
+        "call"
+      ],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/report.mjs",
+      "area": "src/",
+      "cold": 45,
+      "never_entered": [
+        "time",
+        "severityRank"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-browser.mjs",
+      "area": "scripts/",
+      "cold": 42,
+      "never_entered": [
+        "page.waitForFunction.timeout",
+        "page2.waitForFunction.timeout"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-goldens.mjs",
+      "area": "scripts/",
+      "cold": 40,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-roundtrip.mjs",
+      "area": "scripts/",
+      "cold": 33,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-truth.mjs",
+      "area": "scripts/",
+      "cold": 33,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/hardening-check.mjs",
+      "area": "scripts/",
+      "cold": 33,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-corpus.mjs",
+      "area": "scripts/",
+      "cold": 29,
+      "never_entered": [
+        "note"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-layout.mjs",
+      "area": "scripts/",
+      "cold": 27,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-contract.mjs",
+      "area": "scripts/",
+      "cold": 22,
+      "never_entered": [
+        "stop"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/canonical.mjs",
+      "area": "src/",
+      "cold": 22,
+      "never_entered": [
+        "CanonicalDecoderMissing",
+        "decode"
+      ],
+      "never_entered_exports": [
+        "CanonicalDecoderMissing"
+      ],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/build-docs.mjs",
+      "area": "scripts/",
+      "cold": 21,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-attestation.mjs",
+      "area": "scripts/",
+      "cold": 21,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/cli.mjs",
+      "area": "src/",
+      "cold": 20,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-built.mjs",
+      "area": "scripts/",
+      "cold": 17,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-interactions.mjs",
+      "area": "scripts/",
+      "cold": 16,
+      "never_entered": [
+        "page.waitForFunction.timeout"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-preview.mjs",
+      "area": "scripts/",
+      "cold": 16,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/manifest.mjs",
+      "area": "scripts/",
+      "cold": 14,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/shell.mjs",
+      "area": "src/",
+      "cold": 12,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/external.mjs",
+      "area": "src/",
+      "cold": 11,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/subjects/js-sdk.mjs",
+      "area": "src/",
+      "cold": 11,
+      "never_entered": [
+        "absent"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "crosscheck/run.mjs",
+      "area": "crosscheck/",
+      "cold": 9,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/subjects/wallet-backend.mjs",
+      "area": "src/",
+      "cold": 9,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/strkey.mjs",
+      "area": "src/",
+      "cold": 7,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/build-try.mjs",
+      "area": "scripts/",
+      "cold": 5,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "sightings/index.mjs",
+      "area": "sightings/",
+      "cold": 5,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/arms.mjs",
+      "area": "src/",
+      "cold": 5,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-syntax.mjs",
+      "area": "scripts/",
+      "cold": 4,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/markdown.mjs",
+      "area": "scripts/",
+      "cold": 4,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/run-tests.mjs",
+      "area": "scripts/",
+      "cold": 4,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/runner.mjs",
+      "area": "src/",
+      "cold": 4,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/xdrpath.mjs",
+      "area": "src/",
+      "cold": 4,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/subjects/ingest-sdk.mjs",
+      "area": "src/",
+      "cold": 3,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "corpus/checks.mjs",
+      "area": "corpus/",
+      "cold": 1,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "sightings/run.mjs",
+      "area": "sightings/",
+      "cold": 1,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/subjects/go-sdk.mjs",
+      "area": "src/",
+      "cold": 1,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/subjects/rust-xdr.mjs",
+      "area": "src/",
+      "cold": 1,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "generate/lib/drift.mjs",
+      "area": "generate/",
+      "cold": 0,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/coverage.mjs",
+      "area": "scripts/",
+      "cold": 0,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/compare.mjs",
+      "area": "src/",
+      "cold": 0,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/runid.mjs",
+      "area": "src/",
+      "cold": 0,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/validate.mjs",
+      "area": "src/",
+      "cold": 0,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/verdict.mjs",
+      "area": "src/",
+      "cold": 0,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    }
+  ]
+}

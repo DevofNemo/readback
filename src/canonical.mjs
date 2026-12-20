@@ -38,31 +38,6 @@ export async function decoderVersion() {
   }
 }
 
-/**
- * Decode one base64 XDR blob of a named type into plain JSON.
- *
- * @param {string} type  an XDR type name, such as TransactionEnvelope
- * @param {string} base64
- */
-export async function decode(type, base64) {
-  if (typeof base64 !== 'string' || base64.length === 0) {
-    throw new Error(`nothing to decode for type ${type}`);
-  }
-  try {
-    const { stdout } = await run('stellar', [
-      'xdr', 'decode',
-      '--type', type,
-      '--input', 'single-base64',
-      '--output', 'json',
-    ], { input: base64, maxBuffer: 64 * 1024 * 1024 });
-    return JSON.parse(stdout);
-  } catch (e) {
-    if (e.code === 'ENOENT') throw new CanonicalDecoderMissing();
-    const detail = (e.stderr || e.message || '').toString().trim().split('\n')[0];
-    throw new Error(`canonical decode of ${type} failed: ${detail}`);
-  }
-}
-
 // The CLI reads the blob from stdin, which execFile only supplies through its
 // input option on some platforms. Writing it explicitly keeps behaviour the
 // same everywhere.

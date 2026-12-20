@@ -686,7 +686,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-19 23:05:35Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-20 09:14:18Z</div>
     <div class="srow"><i class="dot"></i>1080da5fb42f772c&hellip;</div>
   </div>
 </aside>
@@ -743,7 +743,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &middot; replaying the run of 2026-12-19 23:05:35Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &middot; replaying the run of 2026-12-20 09:14:18Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -875,7 +875,7 @@
 <div class="l req"><span class="ix">125</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">127</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 7.984s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result 1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 127 measured in 7.966s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 1 &middot; crashed 0 &middot; not covered 197</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result 1080da5fb42f772c72c9f33d235e430133645c5105be703fe5f0c91aadf7ba8d</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -928,7 +928,7 @@ digest on screen is not the one above: the film shows the page working and not t
   <div class="stat"><span class="k">Disagreements</span><span class="n bad">1</span>
        <span class="s">126 agreed, 0 crashed, 197 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-19 23:05:43Z</span></div>
+       <span class="s">2026-12-20 09:14:26Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1254,7 +1254,7 @@ digest on screen is not the one above: the film shows the page working and not t
   First, whether the two networks are served by the same software, which decides what a case
   measured on one says about the other. Each Horizon deployment publishes the commit it was
   built from at its own root, and on
-  2026-12-19 they reported this:
+  2026-12-20 they reported this:
   two different builds, so nothing measured on one network transfers to the other by assumption and each case below stands on the traffic it was found in.
 </p>
 <div class="mwrap">
@@ -1353,7 +1353,7 @@ digest on screen is not the one above: the film shows the page working and not t
 <p style="color:var(--dim);font-size:.86rem;max-width:42rem">
   These cases reproduce the mechanism a finding rests on, not the whole shape. A shape pins down a
   precise combination, and most of the fifty-four exist because somebody built them on purpose.
-  Measured 2026-12-19T23:05:33Z against the public network with
+  Measured 2026-12-20T09:14:16Z against the public network with
   <code>npm run crosscheck</code>, which rewrites these figures from scratch.
 </p>
 
@@ -1374,7 +1374,7 @@ digest on screen is not the one above: the film shows the page working and not t
     rel="noreferrer noopener" target="_blank"
     title="open this transaction's record on testnet Horizon">b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de</a></dd>
     <dt>reproduce</dt><dd class="hash">readback run --shape D5 --subject horizon</dd>
-    <dt>measured</dt><dd>against a running service on 2026-12-19; true of it then, not necessarily now</dd>
+    <dt>measured</dt><dd>against a running service on 2026-12-20; true of it then, not necessarily now</dd>
     <dt>disclosure</dt><dd>none &middot; Not reported yet. A stored failed transaction serves no operation result codes, though extras.result_codes.operations is served on the submit path and documented there, so this is an asymmetry between the two paths rather than something Horizon does not know. The cause is recoverable from result_xdr. A report is written and checked against the live API in sightings/F-005-report.md; it is not filed, and this says so rather than implying otherwise. It goes to stellar/stellar-horizon: the stellar/go monorepo was archived in December 2025 and Horizon removed from it, and stellar-deprecated/horizon points back at that archive, so both are dead ends.</dd>
   </dl>
 </div>
@@ -1732,12 +1732,12 @@ digest on screen is not the one above: the film shows the page working and not t
   <br><br>
   <div class="sect"><h2>When each of these was measured</h2>
   <p>
-  the findings against the public network &nbsp; <b>2026-12-19 23:05Z, within the hour</b><br>
-  the published defects reproduced &nbsp; <b>2026-12-19 23:05Z, within the hour</b><br>
-  coverage of the schema &nbsp; <b>2026-12-19 23:05Z, within the hour</b><br>
-  the stored bytes, through both decoders &nbsp; <b>2026-12-19 23:05Z, within the hour</b><br>
+  the findings against the public network &nbsp; <b>2026-12-20 09:14Z, within the hour</b><br>
+  the published defects reproduced &nbsp; <b>2026-12-20 09:14Z, within the hour</b><br>
+  coverage of the schema &nbsp; <b>2026-12-20 09:14Z, within the hour</b><br>
+  the stored bytes, through both decoders &nbsp; <b>2026-12-20 09:14Z, within the hour</b><br>
   defects reproduced before and after their fix &nbsp; <b>2026-12-15, 5 days ago</b><br>
-  stellar-core&#39;s own goldens &nbsp; <b>2026-12-19 22:14Z, within the hour</b>
+  stellar-core&#39;s own goldens &nbsp; <b>2026-12-19 23:06Z, 10 hours ago</b>
   </p>
   <p>Every date above is read from the file that measurement writes, not written here. A kit
   that reports on other people's software has to say how old its own reading is, because a

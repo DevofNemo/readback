@@ -1184,3 +1184,36 @@ test('the linter page counts its corrections the way it numbers them', () => {
       'the published linter page and linter/MEASURED.md disagree on the count');
   })();
 });
+
+test('the cold-code page is a rendering of what that measurement found', async () => {
+  // The same rule the mutation page follows: a figure on a page is either read
+  // out of the record beside it or it is a number somebody typed. This one
+  // matters more than most, because the whole point of the measurement is to
+  // say what nothing runs, and a stale figure there says the opposite of what
+  // it means.
+  const record = JSON.parse(await fs.readFile(path.join(root, 'corpus/cold.json'), 'utf8'));
+  const html = await fs.readFile(path.join(root, 'docs/cold.html'), 'utf8');
+
+  assert.ok(html.includes(`${record.total} lines of this project were never run`),
+    `the page does not carry the recorded total of ${record.total}`);
+  assert.ok(html.includes(`${record.processes} processes`),
+    'the page does not say how many processes the measurement merged');
+  assert.ok(html.includes(record.measured_at.slice(0, 10)),
+    'the page does not say when the measurement was taken');
+
+  for (const [area, counts] of Object.entries(record.areas)) {
+    assert.ok(html.includes(`<td>${counts.cold}</td>`),
+      `the page does not show ${counts.cold} cold lines for ${area}`);
+  }
+  assert.equal(
+    Object.values(record.areas).reduce((a, c) => a + c.cold, 0), record.total,
+    'the areas in the record do not add up to its total');
+
+  // And the rule the check enforces is worth stating here too: nothing in src/
+  // is exported, unentered and unnamed, because that is what --require fails
+  // on and what it found when it was written.
+  const unreachable = record.files
+    .filter((f) => f.area === 'src/' && (f.unreachable_exports ?? []).length);
+  assert.deepEqual(unreachable.map((f) => `${f.file}: ${f.unreachable_exports.join(', ')}`), [],
+    'an export in src/ is entered by nothing and named by nothing');
+});

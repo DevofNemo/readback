@@ -41,3 +41,6 @@ film/marks.json
 # them from tracking does not shrink an existing clone, because the history
 # still carries them; it stops the next one growing.
 adapters/wallet-backend/readback-*
+
+# Coverage profiles from `npm run cold`, one file per process.
+.cold/
