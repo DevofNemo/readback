@@ -11,6 +11,12 @@ them as absent rather than as covered or uncovered. So the measurement is taken 
 `npm run cold` runs the whole of `npm run release` with V8's coverage collection switched on, every
 process the chain starts writes its own profile, and `scripts/check-cold.mjs` merges them.
 
+It has one blind spot of its own, stated here rather than left to be discovered: a process that
+runs the project from a copy somewhere else, as the guard suite does, is dropped, because the
+merge keeps only paths inside the repository. A figure that flatters the project is worth
+suspecting; this one does the opposite, and the paragraph on `scripts/` below says by how much it
+cannot say.
+
 <!--cold-total-->
 
 <!--cold-table-->
@@ -22,11 +28,15 @@ fixtures, so those files ran when the corpus was built and have not run since. T
 single blind spot in the project: if one of the shape builders is broken today, the next person to
 add a shape finds out, and nobody before them.
 
-Cold code in `scripts/` is mostly what a check does when it has something to complain about. That
-is exactly where this kit's own defects were. A check whose failure path never runs is a check
-nobody has watched work, which is why every check in the release chain is also planted with the
-defect it exists to catch and shown to fail on it; that measurement is on
-[its own page](mutation.html).
+Cold code in `scripts/` is mostly what a check does when it has something to complain about, and
+that figure needs a caveat the measurement cannot give itself. Every check in the release chain is
+also planted with the defect it exists to catch and shown to fail on it, 31 of them, so those
+failure paths do run. They run inside a copy of the project in a temporary directory, which is how
+the guard suite avoids leaving a planted defect behind, and this measurement drops every path
+outside the repository. So the real figure for `scripts/` is lower than the one above, by an amount
+this page cannot state. What it can say is which parts of a check the chain's own direct run never
+reaches, and that the guard suite is the reason the gap is not as wide as it looks. The guards are
+on [their own page](mutation.html).
 
 Cold code in `src/` is the product and the instrument, and the chain exercises both end to end, so
 there is less of it and it matters more. What is left is mostly error handling for conditions a
