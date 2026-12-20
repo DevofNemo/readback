@@ -230,3 +230,64 @@ test('the help says where each option applies, and is right about it', async () 
     }
   }
 });
+
+test('no generated command line makes the tool fall over', async () => {
+  // The options were probed by hand once and gave up six defects: list ignored
+  // --shape, subjects ignored --json, run ignored --out, and three more. Those
+  // were the combinations somebody thought to try. These are not.
+  //
+  // The contract is narrow and the tool sets it itself: it exits 0 when it did
+  // what was asked, 1 when a subject answered wrongly, and 2 when the command
+  // line was not usable. Anything else, and in particular a stack trace on
+  // stderr, is the tool falling over rather than answering.
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const run = promisify(execFile);
+
+  let state = 7919;
+  const next = () => {
+    state ^= state << 13; state >>>= 0;
+    state ^= state >> 17;
+    state ^= state << 5; state >>>= 0;
+    return state / 0x100000000;
+  };
+  const pick = (list) => list[Math.floor(next() * list.length)];
+
+  const WORDS = [
+    'list', 'subjects', 'run', 'report', 'verify', 'serve', 'help', '',
+    'List', 'RUN', 'runn', '--help', '-h', '--json', '--out', '--shape', '-s',
+    '--subject', '--group', '--limit', '--quiet', '--', '-', '---', '--=',
+    'A1', 'a1', 'ZZ9', 'A', 'X', 'js-sdk', 'nope', '0', '-1', 'NaN', 'true',
+    'A1,B2', ',', 'A1,', ',A1', 'A1 B2', '../etc/passwd', '%00', 'x'.repeat(120),
+  ];
+
+  const complaints = [];
+  for (let i = 0; i < 160; i += 1) {
+    const args = Array.from({ length: 1 + Math.floor(next() * 4) }, () => pick(WORDS))
+      .filter((a) => a !== '');
+    if (args.length === 0) continue;
+
+    const ran = await run('node', ['src/cli.mjs', ...args], {
+      cwd: root, timeout: 60000, maxBuffer: 32e6,
+      // Nothing in this test may reach a network: a generated command line that
+      // happens to spell `run --subject horizon` would otherwise take a minute
+      // and measure a live service.
+      env: { ...process.env, READBACK_HORIZON: 'http://127.0.0.1:9' },
+    }).catch((e) => e);
+
+    const code = ran.code ?? 0;
+    const stderr = `${ran.stderr ?? ''}`;
+
+    if (![0, 1, 2].includes(code)) {
+      complaints.push(`readback ${args.join(' ')} exited ${code}`);
+      continue;
+    }
+    if (/^\s+at |\bThrown at\b|node:internal/m.test(stderr)) {
+      complaints.push(`readback ${args.join(' ')} printed a stack trace: ${
+        stderr.split('\n').find((l) => l.trim()).slice(0, 80)}`);
+    }
+  }
+
+  assert.deepEqual(complaints.slice(0, 5), [],
+    `${complaints.length} generated command lines were answered badly`);
+});
