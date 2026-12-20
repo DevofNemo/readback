@@ -669,9 +669,13 @@ test('the report and the limits match the linter table and the catalogue', async
   const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
     'nine', 'ten', 'eleven', 'twelve'];
   const corrections = words[runs.length - 1] ?? String(runs.length - 1);
+  // "rounds of being proved wrong by real code", not "times a real indexer
+  // proved them wrong": the eighth correction came from stellar-rpc rather than
+  // from the indexer, so the old sentence named the wrong source. The figure is
+  // still the table's, which is what this test is for.
   assert.ok(
-    page.includes(`the ${corrections} times a real indexer proved them wrong`),
-    `the page does not say the linter was corrected ${corrections} times`,
+    page.includes(`the ${corrections} rounds of being proved`),
+    `the page does not say the linter was proved wrong ${corrections} times`,
   );
   assert.ok(page.includes(`reported ${runs[0]} findings`), 'the page misstates the first run');
   assert.ok(

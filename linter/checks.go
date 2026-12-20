@@ -224,6 +224,22 @@ func inCaseForArm(file *ast.File, call *ast.CallExpr, arm string) bool {
 			return false
 		}
 
+		// A recover wrapper around the read, which is a guard of a different
+		// shape: the panic is caught and turned into an error at the boundary,
+		// so nothing downstream ever sees a value read off the wrong arm.
+		//
+		// Found by running this linter on stellar/stellar-rpc, which uses the
+		// idiom throughout: a block of Must calls inside xdr.Try or xdr.TryVoid,
+		// whose error is checked on the next line. Reported as unvalidated, all
+		// of it, in code that is careful in a way this check could not see. The
+		// rule it was missing is that a discriminant test is not the only way to
+		// establish an arm; converting the panic is another, and it is the
+		// idiom the Go SDK itself offers for exactly this.
+		if insideRecoverWrapper(stack) {
+			inside = true
+			return false
+		}
+
 		for i := len(stack) - 2; i >= 1; i-- {
 			clause, ok := stack[i].(*ast.CaseClause)
 			if !ok {
@@ -890,4 +906,57 @@ func Analyse(fset *token.FileSet, file *ast.File, filename string) []Finding {
 	}
 
 	return out
+}
+
+// insideRecoverWrapper reports whether the call sits inside a function literal
+// passed to a helper that converts a panic into an error.
+//
+// The Go SDK offers xdr.Try and xdr.TryVoid for this, and stellar-rpc uses them
+// around every block of Must calls. A panic inside one of those closures does
+// not reach the caller as a crash; it comes back as an error that the next line
+// checks. That is a real guarantee, and a different shape from a discriminant
+// test, which is why the guard pass above did not see it.
+//
+// Deliberately narrow. It recognises the two helpers by name and nothing else:
+// a wrapper this check does not know is reported rather than assumed safe, and
+// a project that writes its own recover helper gets a finding until this list
+// names it. The alternative, treating any enclosing function literal as a
+// wrapper, would silence every Must call written inside a closure.
+func insideRecoverWrapper(stack []ast.Node) bool {
+	for i := len(stack) - 1; i >= 1; i-- {
+		lit, ok := stack[i].(*ast.FuncLit)
+		if !ok {
+			continue
+		}
+		// The call this literal is an argument to.
+		for j := i - 1; j >= 1; j-- {
+			outer, ok := stack[j].(*ast.CallExpr)
+			if !ok {
+				continue
+			}
+			passed := false
+			for _, a := range outer.Args {
+				if a == ast.Expr(lit) {
+					passed = true
+					break
+				}
+			}
+			if !passed {
+				continue
+			}
+			sel, ok := outer.Fun.(*ast.SelectorExpr)
+			if !ok {
+				break
+			}
+			pkg, ok := sel.X.(*ast.Ident)
+			if !ok || pkg.Name != "xdr" {
+				break
+			}
+			if sel.Sel.Name == "Try" || sel.Sel.Name == "TryVoid" {
+				return true
+			}
+			break
+		}
+	}
+	return false
 }

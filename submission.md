@@ -96,7 +96,7 @@ rather than described.
 **A static linter** for the pattern behind most of these defects: reading a union arm without
 testing its discriminant. It follows call sites and guard clauses, because most of what it first
 reported was correct code whose guard it could not see. Against wallet-backend's 219 Go files it
-has been corrected seven times, and every correction is documented with what it got wrong,
+has been corrected eight times, and every correction is documented with what it got wrong,
 including the one where three of the rules turned out to be going silent on the cases they were
 written for.
 

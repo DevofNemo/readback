@@ -184,13 +184,24 @@ established. It is not a defect, and every finding carries what it would take to
 Two of the checks are structural and one rests on naming, which each finding says of
 itself.
 
-It was corrected seven times, in six rounds, by being pointed at a real indexer: 136 findings on the first
-run against stellar/wallet-backend, 11 on the seventh. The tool turned out not to know that a
+It was corrected eight times, in seven rounds, by being pointed at real code: 136 findings on the first
+run against stellar/wallet-backend, 11 now. The tool turned out not to know that a
 discriminant is not always called `Type`, that a package constructor is not a union read,
-that a guard written on an ancestor counts, and that the one finding which looked like a
-real defect was a reading of the maintainers' own fix for exactly that defect, committed
-three months before this tool existed. Those runs, what the remaining findings are, and what
-the tool still cannot see are in [linter/MEASURED.md](linter/MEASURED.md).
+that a guard written on an ancestor counts, that a recover wrapper establishes an arm as
+firmly as a discriminant test, and that the one finding which looked like a real defect was
+a reading of the maintainers' own fix for exactly that defect, committed three months before
+this tool existed.
+
+The last of those came from pointing it at three repositories that are not wallet-backend:
+stellar/stellar-rpc, stellar/stellar-etl and stellar/go. All 32 of stellar-rpc's findings
+were one idiom, `xdr.Try` around a block of `Must` calls, where the panic comes back as an
+error and nothing downstream sees a value read off the wrong arm. Teaching the check that
+shape took stellar-rpc to zero and changed nothing in the other three. The 52 that remain in
+stellar-etl and stellar/go are unconfirmed and are two named shapes, one of which this
+project had written into its own adapter.
+
+Those runs, what the remaining findings are, and what the tool still cannot see are in
+[linter/MEASURED.md](linter/MEASURED.md).
 
 ## Checked against stellar-core's own goldens
 

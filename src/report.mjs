@@ -592,9 +592,9 @@ ${x.disagreed.length === 0
   It is not a defect, and every finding carries what it would take to be sure.
 </p>
 <p>
-  What is worth reading is not the checks but the ${spell(linterRuns - 1)} times a real indexer proved
-  them wrong. Pointed at stellar/wallet-backend it reported ${linterFirst} findings and now
-  reports ${linterLast}, after it turned out not to know that a discriminant is not always
+  What is worth reading is not the checks but the ${spell(linterRuns - 1)} rounds of being proved
+  wrong by real code. Pointed at stellar/wallet-backend it reported ${linterFirst} findings and
+  now reports ${linterLast}, after it turned out not to know that a discriminant is not always
   spelled the same way, that a package constructor is not a union read, that a function which
   only tests an outcome or delegates is not a read, that an arm can be established by whoever
   calls the function rather than only inside it, and that a guard clause establishes it as

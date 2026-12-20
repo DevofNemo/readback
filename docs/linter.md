@@ -3,7 +3,9 @@
 A linter is worth exactly its false-positive rate. One that reports a hundred things
 teaches its operator to ignore all of them, and a check nobody reads finds nothing. So
 this was not written and shipped. It was written, pointed at a real indexer, and then
-corrected seven times, in six rounds, because the real indexer showed it was wrong.
+corrected eight times, in seven rounds, because real code showed it was wrong. The eighth
+correction came from the first three repositories it was pointed at that were not that
+indexer, which is the point of the section at the end of this file.
 
 Everything below is reproducible:
 
@@ -19,7 +21,7 @@ a tree that moves. The count published before this one was taken on a day when m
 more Go file than the pinned revision does, so the figure could not be landed on again, and a
 number nobody can reach twice is not a measurement.
 
-## The seven runs
+## The eight runs
 
 | run | findings | what changed |
 | --- | --- | --- |
@@ -30,8 +32,9 @@ number nobody can reach twice is not a measurement.
 | Fifth | 18 | the arm can be established by whoever calls the function, not only inside it |
 | Sixth | 10 | a guard clause establishes it as firmly as a switch case, and the arm match has to ignore case |
 | Seventh | 11 | three rules stopped going silent: the pointer half, which had never run; recursion, which any comparison turned off; and participants, which a parameter's type name suppressed |
+| Eighth | 11 | a recover wrapper establishes the arm as firmly as a discriminant test; found on stellar-rpc, where it removed 32 findings and changed nothing here |
 
-219 Go files scanned at `b6676f8f`, none unparseable. Seven corrections over six rows: the second and third were made in the same round, which is why the prose numbers one more than the table has rows after the first.
+219 Go files scanned at `b6676f8f`, none unparseable. Eight corrections over seven rows: the second and third were made in the same round, which is why the prose numbers one more than the table has rows after the first. The eighth leaves this repository's figure at 11 and is in the table because it is a correction to the check, which is what this table records.
 
 **The first correction.** Stellar's XDR does not spell its discriminant one way. Most
 unions carry `Type`, the versioned transaction metas carry `V`. The check knew only
@@ -177,7 +180,7 @@ asserts a union and a discriminant that do not exist in the code it points at.
 ## What the 11 are
 
 Most of what this check used to report was correct code it could not see the guard for.
-These eleven are what is left after seven corrections, at `b6676f8f`:
+These eleven are what is left after eight corrections, at `b6676f8f`:
 
 | where | what is read |
 | --- | --- |
@@ -256,3 +259,74 @@ be, in this form. The one finding that did look like a real defect turned out to
 reading of their fix, which is the clearest argument available for the rule. These are the output of a tool reading one function at a time with no
 type information. Confirming any of them means reading the callers, and this project does
 not publish a finding it has not confirmed.
+
+## Pointed at three repositories that are not wallet-backend
+
+A false-positive rate measured against one repository is a rate measured against one
+author's habits. So the check was pointed at three more, each of them Go that reads the
+Stellar ledger, each of them code it had never seen:
+
+```
+git clone --depth 1 https://github.com/stellar/stellar-rpc /tmp/lint/stellar-rpc
+git clone --depth 1 https://github.com/stellar/stellar-etl /tmp/lint/stellar-etl
+git clone --depth 1 https://github.com/stellar/go         /tmp/lint/go
+cd linter && go build -o readback-lint .
+for r in stellar-rpc stellar-etl go; do (cd /tmp/lint/$r && /path/to/readback-lint .); done
+```
+
+| repository | files scanned | findings, before the eighth correction | after |
+| --- | --- | --- | --- |
+| stellar/stellar-rpc | 255 | 32 | 0 |
+| stellar/stellar-etl | 60 | 29 | 29 |
+| stellar/go | 381 | 23 | 23 |
+| stellar/wallet-backend | 219 | 11 | 11 |
+
+**The eighth correction.** All 32 of stellar-rpc's findings were
+one idiom. The Go SDK offers `xdr.Try` and `xdr.TryVoid`, which run a closure and convert a
+panic into an error, and stellar-rpc wraps its blocks of `Must` calls in them:
+
+```go
+return xdr.Try(func() protocol.GetLatestLedgerResponse {
+    header := headerEntry.MustHeader()
+    return protocol.GetLatestLedgerResponse{
+        Hash:            hex.EncodeToString(headerEntry.MustHash().MustRaw()),
+        ProtocolVersion: header.MustLedgerVersion().MustValue(),
+        ...
+```
+
+Nothing downstream can see a value read off the wrong arm, because there is no value: the
+panic comes back as an error and the next line checks it. That is as firm a guarantee as a
+discriminant test and a different shape, which is why the guard pass walked past it. The
+check now recognises those two helpers by name and nothing else: a project that writes its
+own recover helper still gets a finding until this list names it, because treating any
+enclosing closure as a wrapper would silence every `Must` call written inside one.
+
+**The 52 that remain are not confirmed, and they are two shapes.** Nothing here has been
+reported to anybody, for the same reason as the wallet-backend findings: confirming one
+means reading the callers, and this project does not publish a finding it has not
+confirmed. What can be said is which kind each looks like.
+
+The first shape is a union with one arm today. `internal/transform/claimable_balance.go:40`
+reads `balanceEntry.BalanceId.MustEncodeToStrkey()`, and `ClaimableBalanceID` has exactly
+one arm in the current schema, so it cannot panic. `exp/orderbook/utils.go:9` reads
+`pool.Body.MustConstantProduct()`, and `LiquidityPoolType` likewise has one. Both are
+correct today and both are a line that stops being correct the day the protocol adds an arm.
+This project wrote the identical pattern into its own JavaScript adapter and had it found by
+a reviewer rather than by this linter, which is the most honest thing that can be said for
+the rule: the shape is real, and the people who write it are not careless.
+
+The second shape is a method dispatched by a type switch, where the subject is reached
+through the receiver rather than through a parameter. `internal/transform/effects.go:85`
+switches on `xdr.OperationTypePathPaymentStrictReceive` and calls
+`wrapper.pathPaymentStrictReceiveEffects()`, which then reads
+`e.operation.operation.Body.MustPathPaymentStrictReceiveOp()`. The arm is established, by
+the switch, one frame up. The caller-following pass does not see it because it follows
+parameters, and a receiver field is not one.
+
+That could be made to suppress, and it is deliberately not. Matching a switch to a union
+reached through two field accesses, with no type information, is loose enough that one
+union's guard would start silencing another's reads, which is a mistake this check has
+already made once and had corrected out of it. A finding that is noise costs a reviewer a
+minute. A rule that goes quiet on the case it was written for costs everything the tool is
+for. So the shape is written down here instead, and `corpus/limits.json` records the
+residual under `linter-residual`.

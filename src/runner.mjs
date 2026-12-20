@@ -148,13 +148,20 @@ export async function loadCorpus() {
   // prose about it cannot drift from the table the linter page shows.
   let linterRuns = 0; let linterFirst = 0; let linterLast = 0;
   try {
-    const measured = await fs.readFile(path.join(root, 'linter', 'MEASURED.md'), 'utf8');
-    // The row label was `(?:\w+)`, which is one word and no more, so a row
-    // headed `| Run 8 |` was dropped without a word: the count, the first
-    // figure and the last figure would all have been quietly wrong on a page
-    // whose whole argument is that its figures come from the file that
-    // measures them. Any label that is not a separator or a header now counts.
-    const rows = [...measured.matchAll(/^\|\s*(?!-)([^|]+?)\s*\|\s*(\d+)\s*\|/gm)]
+    const whole = await fs.readFile(path.join(root, 'linter', 'MEASURED.md'), 'utf8');
+    // Scoped to the corrections table, which is the only table in that file
+    // whose rows are runs of this check. The parse used to run over the whole
+    // document, and the moment a second table arrived, the one recording the
+    // three other repositories the linter was pointed at, it read four more
+    // rows and the page was ready to say the linter had been corrected eleven
+    // times and now reports 219 findings, which is a file count. A figure read
+    // from the wrong table is the drift this parse exists to prevent, so it
+    // reads between that heading and the next one.
+    //
+    // The row label was also `(?:\w+)`, one word and no more, so a row headed
+    // `| Run 8 |` was dropped without a word.
+    const section = whole.split(/^## /m).find((part) => /^The \w+ runs\b/.test(part)) ?? '';
+    const rows = [...section.matchAll(/^\|\s*(?!-)([^|]+?)\s*\|\s*(\d+)\s*\|/gm)]
       .filter((m) => !/^(?:run|findings?|what)$/i.test(m[1].trim()))
       .map((m) => Number(m[2]));
     if (rows.length) {

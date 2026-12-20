@@ -703,7 +703,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-20 21:57:11Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-20 23:03:35Z</div>
     <div class="srow"><i class="dot"></i>de55ba12fe3c5fb5&hellip;</div>
   </div>
 </aside>
@@ -760,7 +760,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &middot; replaying the run of 2026-12-20 21:57:11Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &middot; replaying the run of 2026-12-20 23:03:35Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -891,7 +891,7 @@
 <div class="l req"><span class="ix">124</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">125</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">126</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;}</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 126 measured in 8.615s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 0 &middot; crashed 0 &middot; not covered 198</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 126 measured in 7.829s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 126 &middot; wrong 0 &middot; crashed 0 &middot; not covered 198</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -944,7 +944,7 @@ digest on screen is not the one above: the film shows the page working and not t
   <div class="stat"><span class="k">Disagreements</span><span class="n ">0</span>
        <span class="s">126 agreed, 0 crashed, 198 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-20 21:57:20Z</span></div>
+       <span class="s">2026-12-20 23:03:43Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1128,9 +1128,9 @@ digest on screen is not the one above: the film shows the page working and not t
   It is not a defect, and every finding carries what it would take to be sure.
 </p>
 <p>
-  What is worth reading is not the checks but the six times a real indexer proved
-  them wrong. Pointed at stellar/wallet-backend it reported 136 findings and now
-  reports 11, after it turned out not to know that a discriminant is not always
+  What is worth reading is not the checks but the seven rounds of being proved
+  wrong by real code. Pointed at stellar/wallet-backend it reported 136 findings and
+  now reports 11, after it turned out not to know that a discriminant is not always
   spelled the same way, that a package constructor is not a union read, that a function which
   only tests an outcome or delegates is not a read, that an arm can be established by whoever
   calls the function rather than only inside it, and that a guard clause establishes it as
@@ -1784,12 +1784,12 @@ digest on screen is not the one above: the film shows the page working and not t
   <br><br>
   <div class="sect"><h2>When each of these was measured</h2>
   <p>
-  the findings against the public network &nbsp; <b>2026-12-20 21:57Z, within the hour</b><br>
-  the published defects reproduced &nbsp; <b>2026-12-20 21:57Z, within the hour</b><br>
-  coverage of the schema &nbsp; <b>2026-12-20 21:57Z, within the hour</b><br>
-  the stored bytes, through both decoders &nbsp; <b>2026-12-20 21:57Z, within the hour</b><br>
+  the findings against the public network &nbsp; <b>2026-12-20 21:57Z, 1 hours ago</b><br>
+  the published defects reproduced &nbsp; <b>2026-12-20 21:57Z, 1 hours ago</b><br>
+  coverage of the schema &nbsp; <b>2026-12-20 21:57Z, 1 hours ago</b><br>
+  the stored bytes, through both decoders &nbsp; <b>2026-12-20 21:57Z, 1 hours ago</b><br>
   defects reproduced before and after their fix &nbsp; <b>2026-12-15, 6 days ago</b><br>
-  stellar-core&#39;s own goldens &nbsp; <b>2026-12-20 20:57Z, 1 hours ago</b>
+  stellar-core&#39;s own goldens &nbsp; <b>2026-12-20 21:58Z, 1 hours ago</b>
   </p>
   <p>Every date above is read from the file that measurement writes, not written here. A kit
   that reports on other people's software has to say how old its own reading is, because a
