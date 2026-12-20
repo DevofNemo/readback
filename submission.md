@@ -45,7 +45,7 @@ Withdrawing four of five findings is the result, not an embarrassment hidden beh
 **Every check is shown to be able to fail.** A check that has quietly stopped checking looks
 exactly like a check with nothing to complain about, and two of these had in fact stopped. So
 the release chain ends by planting, one at a time, the defect each of its checks exists to
-catch, asserting that the check fails, putting the file back and verifying the restore. 31
+catch, asserting that the check fails, putting the file back and verifying the restore. 33
 guards, including one against the suite itself: it weakens a check into passing anything and
 requires the suite to report its own guards asleep.
 

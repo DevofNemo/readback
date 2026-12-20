@@ -86,6 +86,35 @@ const GUARDS = [
     catches: ['node', 'scripts/check-truth.mjs', '--require'],
   },
   {
+    // The builders are the largest piece of code here that nothing runs between
+    // captures, and the rehearsal is what reaches them. A guard for it has to
+    // break a builder rather than the rehearsal, because the rehearsal passing
+    // on a broken builder is the failure worth catching.
+    name: 'rehearse: a capture builder that stops before its first request',
+    plant: {
+      file: 'generate/shapes/a.mjs',
+      replace: ["const payer = await newAccount('payer');",
+        "const payer = await newAccountt('payer');"],
+    },
+    catches: ['node', 'generate/rehearse.mjs'],
+    env: {
+      READBACK_CAPTURE_HORIZON: 'https://127.0.0.1:9',
+      READBACK_CAPTURE_FRIENDBOT: 'https://127.0.0.1:9',
+    },
+  },
+  {
+    // The sightings are this kit reproducing three published defects, and the
+    // claim rests on each one being pinned to the release that fixed it. A
+    // fixed_in that names no pinned build made findIndex answer -1, which
+    // turned every expectation inside out, and the run went on.
+    name: 'sightings: a defect pinned to a build that is not there',
+    plant: {
+      file: 'sightings/index.mjs',
+      replace: ["fixed_in: '17.2.1'", "fixed_in: '0.0.0-not-a-build'"],
+    },
+    catches: ['node', 'sightings/run.mjs'],
+  },
+  {
     name: 'corpus: a shape in the register with no fixture',
     plant: { rename: ['corpus/fixtures/A1.json', 'corpus/fixtures/A1.json.hidden'] },
     catches: ['node', 'scripts/check-corpus.mjs'],
