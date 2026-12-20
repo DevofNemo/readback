@@ -1,23 +1,23 @@
 {
   "note": "Lines no process reached across a full release chain run, by scripts/check-cold.mjs. Cold code in generate/ is dormant between captures rather than dead; cold code in scripts/ is mostly the paths a check takes when it has something to complain about.",
-  "measured_at": "2026-12-20T15:59:31Z",
-  "processes": 2316,
-  "total": 1053,
+  "measured_at": "2026-12-20T22:08:57Z",
+  "processes": 2382,
+  "total": 1152,
   "areas": {
     "src/": {
       "files": 20,
-      "cold": 248,
-      "never_entered": 12
+      "cold": 273,
+      "never_entered": 13
     },
     "scripts/": {
-      "files": 22,
-      "cold": 386,
+      "files": 23,
+      "cold": 424,
       "never_entered": 4
     },
     "generate/": {
       "files": 16,
-      "cold": 403,
-      "never_entered": 10
+      "cold": 439,
+      "never_entered": 13
     },
     "sightings/": {
       "files": 2,
@@ -39,10 +39,13 @@
     {
       "file": "generate/attest.mjs",
       "area": "generate/",
-      "cold": 140,
+      "cold": 176,
       "never_entered": [
+        "stdout.stdout",
         "writeRecordFile",
         "locate",
+        "previousTransaction",
+        "invokesContract",
         "holdings"
       ],
       "never_entered_exports": [],
@@ -88,8 +91,8 @@
       "area": "generate/",
       "cold": 50,
       "never_entered": [
-        "order",
-        "sleep"
+        "sleep",
+        "order"
       ],
       "never_entered_exports": [],
       "unreachable_exports": []
@@ -99,8 +102,20 @@
       "area": "src/",
       "cold": 48,
       "never_entered": [
+        "absent",
         "vanished",
         "missingCollection"
+      ],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-browser.mjs",
+      "area": "scripts/",
+      "cold": 44,
+      "never_entered": [
+        "page.waitForFunction.timeout",
+        "page2.waitForFunction.timeout"
       ],
       "never_entered_exports": [],
       "unreachable_exports": []
@@ -114,32 +129,21 @@
       "unreachable_exports": []
     },
     {
-      "file": "scripts/check-browser.mjs",
+      "file": "scripts/check-goldens.mjs",
       "area": "scripts/",
-      "cold": 42,
-      "never_entered": [
-        "page.waitForFunction.timeout",
-        "page2.waitForFunction.timeout"
-      ],
+      "cold": 39,
+      "never_entered": [],
       "never_entered_exports": [],
       "unreachable_exports": []
     },
     {
       "file": "src/report.mjs",
       "area": "src/",
-      "cold": 38,
-      "never_entered": [
-        "severityRank",
-        "time"
-      ],
-      "never_entered_exports": [],
-      "unreachable_exports": []
-    },
-    {
-      "file": "scripts/check-goldens.mjs",
-      "area": "scripts/",
       "cold": 34,
-      "never_entered": [],
+      "never_entered": [
+        "time",
+        "severityRank"
+      ],
       "never_entered_exports": [],
       "unreachable_exports": []
     },
@@ -147,6 +151,22 @@
       "file": "scripts/check-claims.mjs",
       "area": "scripts/",
       "cold": 31,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/cli.mjs",
+      "area": "src/",
+      "cold": 30,
+      "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "scripts/check-hashes.mjs",
+      "area": "scripts/",
+      "cold": 29,
       "never_entered": [],
       "never_entered_exports": [],
       "unreachable_exports": []
@@ -204,15 +224,15 @@
     {
       "file": "scripts/check-guards.mjs",
       "area": "scripts/",
-      "cold": 20,
+      "cold": 22,
       "never_entered": [],
       "never_entered_exports": [],
       "unreachable_exports": []
     },
     {
-      "file": "src/cli.mjs",
+      "file": "src/runner.mjs",
       "area": "src/",
-      "cold": 20,
+      "cold": 18,
       "never_entered": [],
       "never_entered_exports": [],
       "unreachable_exports": []
@@ -222,6 +242,16 @@
       "area": "scripts/",
       "cold": 17,
       "never_entered": [],
+      "never_entered_exports": [],
+      "unreachable_exports": []
+    },
+    {
+      "file": "src/subjects/js-sdk.mjs",
+      "area": "src/",
+      "cold": 16,
+      "never_entered": [
+        "absent"
+      ],
       "never_entered_exports": [],
       "unreachable_exports": []
     },
@@ -304,16 +334,6 @@
       "unreachable_exports": []
     },
     {
-      "file": "src/subjects/js-sdk.mjs",
-      "area": "src/",
-      "cold": 11,
-      "never_entered": [
-        "absent"
-      ],
-      "never_entered_exports": [],
-      "unreachable_exports": []
-    },
-    {
       "file": "crosscheck/run.mjs",
       "area": "crosscheck/",
       "cold": 9,
@@ -380,14 +400,6 @@
     {
       "file": "scripts/run-tests.mjs",
       "area": "scripts/",
-      "cold": 4,
-      "never_entered": [],
-      "never_entered_exports": [],
-      "unreachable_exports": []
-    },
-    {
-      "file": "src/runner.mjs",
-      "area": "src/",
       "cold": 4,
       "never_entered": [],
       "never_entered_exports": [],
