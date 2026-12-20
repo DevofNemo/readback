@@ -1018,7 +1018,10 @@ test('the mutation page says when its figures were measured, and is right', asyn
   // The date is checked against what the instrument wrote rather than taken on
   // trust, or it becomes one more hand-typed figure of the kind this page
   // exists to be suspicious of.
-  const page = await fs.readFile(path.join(root, 'docs/mutation.md'), 'utf8');
+  // The built page, not its source: the date is rendered from the record now
+  // rather than typed, because a date typed here had to be edited by hand after
+  // every run and this test is what failed when it was not.
+  const page = await fs.readFile(path.join(root, 'docs/mutation.html'), 'utf8');
   const said = page.match(/most recent run was on\s+(\d{4}-\d\d-\d\d)/);
   assert.ok(said, 'the mutation page no longer says when its figures were measured');
 
@@ -1026,8 +1029,18 @@ test('the mutation page says when its figures were measured, and is right', asyn
   assert.ok(record.measured_at, 'corpus/mutation.json records no time');
   assert.ok(Object.keys(record.files ?? {}).length, 'corpus/mutation.json records no file');
 
-  assert.equal(said[1], record.measured_at.slice(0, 10),
-    `the page says ${said[1]} and the instrument last wrote ${record.measured_at}`);
+  // Against the newest of the per-file stamps, not against the top-level one
+  // the page is rendered from: comparing the page with the field it was built
+  // from is a test that cannot fail. What it can catch is a run that wrote some
+  // files and left the headline behind, which is the way this record goes wrong.
+  const newest = Object.values(record.files)
+    .map((f) => f.measured_at)
+    .sort()
+    .at(-1);
+  assert.equal(said[1], newest.slice(0, 10),
+    `the page says ${said[1]} and the newest figure in the record was taken ${newest}`);
+  assert.equal(record.measured_at.slice(0, 10), newest.slice(0, 10),
+    `the record is stamped ${record.measured_at} and its newest figure is ${newest}`);
 
   // Nothing recorded may claim a mutation went unnoticed while the page says
   // none did.

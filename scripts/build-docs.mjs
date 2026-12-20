@@ -241,6 +241,7 @@ async function mutationTable() {
     unmeasured,
     stale,
     sampled,
+    measured_at: record.measured_at,
     sections,
     // Spelled out, because the page reads as prose there.
     outside: `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
@@ -296,7 +297,10 @@ for (const [file, title] of PAGES) {
       for (const [name, table] of Object.entries(mutation.sections)) {
         md = md.replace(`<!--mutation-section:${name}-->`, table);
       }
-      md = md.replace('<!--mutation-unmeasured-->', mutation.outside)
+      // The date the instrument last wrote, rather than a date typed here
+      // and held to the record by a test that failed after every run.
+      md = md.replace('<!--mutation-date-->', mutation.measured_at?.slice(0, 10) ?? 'no run')
+        .replace('<!--mutation-unmeasured-->', mutation.outside)
         .replace('<!--mutation-table-->', mutation.table)
         .replace('<!--mutation-total-->', `${mutation.unmeasured
           ? `${mutation.run} mutations across what has been measured so far, `

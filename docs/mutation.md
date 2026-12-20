@@ -11,7 +11,7 @@ a full sweep takes hours. So it is the likeliest of them to be stale, and it
 was the only one carrying no date at all while this project's front page
 promises that its measurements age visibly. Every run now writes what it
 measured and when into `corpus/mutation.json`. The most recent run was on
-2026-12-19; that file says, per file, when each of the figures it covers was
+<!--mutation-date-->; that file says, per file, when each of the figures it covers was
 taken, and a figure it does not cover was measured before it started keeping
 the record.
 
