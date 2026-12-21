@@ -4,7 +4,7 @@ A conformance test kit for software that reads the Stellar ledger.
 
 - **Live, in your browser:** https://devofnemo.github.io/readback/
 - **Repository:** https://github.com/DevofNemo/readback
-- **Ninety seconds of it running:** https://www.youtube.com/watch?v=MAmKS79Iu5A
+- **Ninety seconds of it running:** https://youtu.be/bIZzDLyhN0o
 - **The run, on testnet:** contract `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN`
 
 Three things a judge can check in five minutes, from a clone, with no account and no key. Clone the repository linked above, then, inside it:

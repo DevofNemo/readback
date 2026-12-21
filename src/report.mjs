@@ -304,7 +304,7 @@ ${summary}
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
 back. Each line says <code>ok</code> or <code>WRONG</code>; the colour repeats that and is not the only way to read it. The matrix below fills in as the replay
 reaches each cell. There is also
-<a href="https://www.youtube.com/watch?v=MAmKS79Iu5A">ninety seconds of this page working</a>,
+<a href="https://youtu.be/bIZzDLyhN0o">ninety seconds of this page working</a>,
 filmed from the site itself rather than mocked up, on the corpus above: the digest in the
 sidebar of the film is the digest on this page. Nothing in it is a mockup, and the replay is
 stepped by a fake clock so the cut is frame-accurate rather than whatever the machine managed
