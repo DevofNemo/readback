@@ -620,7 +620,7 @@ ${(result.subjects_skipped ?? []).length === 0 ? '' : `<p style="color:var(--dim
   <span><span class="v handled">handled</span> agrees with the ledger</span>
   <span><span class="v crashed">crashed</span> raised an error</span>
   <span><span class="v wrong">wrong</span> disagrees, and says nothing</span>
-  <span><span class="v undefined">&ndash;</span> not covered: no surface for the question</span>
+  <span><span class="v undefined">&ndash;</span> not covered: this kit did not ask, or the reader has no surface for it &middot; hover a cell for which</span>
   ${t.unmeasured ? '<span><span class="v unmeasured">not measured</span> the question could not be put</span>' : ''}
 </div>
 ${!t.adapter_scope ? '' : `<p class="note">
@@ -654,8 +654,17 @@ ${groups.map((g) => {
           : (verdict === 'undefined' ? '&ndash;' : VERDICT_LABEL[verdict]);
         const klass = c?.adapter_fault ? 'unmeasured' : (c?.verdict ?? 'undefined');
         const why = c?.adapter_fault ? ' title="a fault in this kit, not in the subject"' : '';
+        // Which kind of not-covered, because the two are not the same claim and
+        // this said the harsher one about both. 188 of the 210 uncovered cells
+        // are this kit's adapter never putting the question; a reader hovering
+        // one of those was told the library has no surface for it, about
+        // libraries that answer it perfectly well. The page body draws the
+        // distinction and the tooltip contradicted it.
         const title = verdict === 'undefined' && !c?.adapter_fault
-          ? ' title="not covered: this subject has no surface for the question"'
+          ? (c?.adapter_scope
+            ? ' title="not covered: this kit\'s adapter does not put this question to this '
+              + 'reader. It is this project\'s gap, not the reader\'s"'
+            : ' title="not covered: this reader has no surface for this question"')
           : why;
         return `<td><span class="v ${esc(klass)}" id="v-${esc(s.id)}-${esc(sub.id)}"${title}>${label === '&ndash;' ? label : esc(label)}</span></td>`;
       }).join('');
@@ -1243,17 +1252,12 @@ ${shellClose(panelState(result))}
   }
 
   function setCounts(n) {
-    // The undefined chip starts at its published total rather than at zero,
+    // The undefined chip holds its published total rather than counting up,
     // because the runlog cannot count up to it: the rows are built with a
     // filter that drops that verdict, so no row in this replay ever carries
-    // it. Starting it at zero and writing every key back
-    // counted the chip DOWN to zero as the animation ran, which erased the
-    // largest figure on the page: 198 not-covered cells became 0 the moment
-    // the replay finished or was skipped, while the static chip beside it
-    // still said 198. (That filter is on the server side, in this file.)
-    //
-    // A chip the replay has nothing to say about keeps the figure the
-    // measurement put there.
+    // it. Starting it at zero and writing every key back counted that chip
+    // DOWN to zero as the animation ran, which erased the largest figure on
+    // the page. (The filter is on the server side, in this file.)
     var tallied = { handled: 0, wrong: 0, crashed: 0, undefined: notCovered };
     // A cell nothing could be asked about is not a measurement. The runner
     // says so in its own comment, and the replay counted them anyway: after a
@@ -1295,7 +1299,19 @@ ${shellClose(panelState(result))}
     show(0);
     tail.forEach(function (el) { el.hidden = true; });
     for (var i = 0; i < cells.length; i++) cells[i].classList.remove('lit', 'hit');
-    setCounts(0);
+    // The summary chips are NOT wound back to zero.
+    //
+    // They used to be, and the replay starts on its own as soon as the console
+    // scrolls into view, which on most screens is immediately. So the first
+    // frame of this page read "handled 0" and then climbed to the real figure
+    // over about three seconds. Anyone who glanced at it, screenshotted it, or
+    // had a slow connection saw a headline figure that was not the
+    // measurement.
+    //
+    // For a project whose whole subject is the confident wrong number, a page
+    // that states one about itself for three seconds is not a detail. The log
+    // and the matrix animate, which is the part worth watching; the figures
+    // stand still and stay true from the first frame.
     var n = 0;
     timer = setInterval(function () {
       if (n >= rows.length) { finish(); return; }
@@ -1307,7 +1323,9 @@ ${shellClose(panelState(result))}
         (function (c) { setTimeout(function () { c.classList.remove('hit'); }, 260); }(cell));
       }
       n++;
-      setCounts(n);
+      // The figures are deliberately not rewritten per step: see play(). They
+      // are the run's result, not a running total, and a partial one on screen
+      // is a number nobody measured.
       out.scrollTop = out.scrollHeight;
     }, 26);
   }
