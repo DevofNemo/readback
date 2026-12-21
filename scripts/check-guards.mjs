@@ -139,6 +139,30 @@ const GUARDS = [
     catches: ['node', 'generate/attest.mjs', '--verify'],
   },
   {
+    // Real, and all three in one day: the submission said horizon 37 and
+    // wallet-backend 7 while the run said 35 and 4, and the README said
+    // wallet-backend answers seven shapes. The totals and the hashes were all
+    // checked and agreed; the per-reader figures were covered by nothing, in
+    // the two documents a reader opens first.
+    name: 'claims: a per-reader figure that disagrees with the run',
+    plant: {
+      file: 'submission.md',
+      replace: ['horizon 35, go-sdk', 'horizon 37, go-sdk'],
+    },
+    catches: ['node', 'scripts/check-claims.mjs', '--require'],
+  },
+  {
+    // Real: re-attesting moved the result hash and the ledger, both of which
+    // were checked, and left the close time beside them standing at the run
+    // before it, in two places in the README.
+    name: 'claims: an attestation close time left at the previous run',
+    plant: {
+      file: 'README.md',
+      replace: ['2026-12-21T18:36:02Z', '2026-12-20T20:52:51Z'],
+    },
+    catches: ['node', 'scripts/check-claims.mjs', '--require'],
+  },
+  {
     // Real, and pushed: a debug line printing a word in the author's own
     // language sat in a release-chain script across several commits. It was
     // the only non-English string in the tree, and nothing was looking for it.

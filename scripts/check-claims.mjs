@@ -101,6 +101,11 @@ const cells = result?.cells ?? [];
 const verdicts = {};
 for (const c of cells) verdicts[c.verdict] = (verdicts[c.verdict] ?? 0) + 1;
 
+// What each reader answered, highest first, for the per-reader facts below.
+const answeredBy = {};
+for (const c of cells) if (c.verdict === 'handled') answeredBy[c.subject] = (answeredBy[c.subject] ?? 0) + 1;
+const perSubject = Object.entries(answeredBy).sort((a, b) => b[1] - a[1]);
+
 const limits = await readJSON('corpus/limits.json');
 const shapesDoc = await readJSON('corpus/shapes.json');
 const goldens = await readJSON('corpus/goldens.json');
@@ -203,6 +208,40 @@ const FACTS = [
     name: 'handled', value: verdicts.handled,
     unit: /^\s*answers agreed with the ledger\b/i, always: true,
   },
+  // What each reader answers, one fact per reader.
+  //
+  // These were covered by nothing. The submission said horizon 37 and
+  // wallet-backend 7 while the run said 35 and 4, and the README said
+  // wallet-backend answers seven shapes: three published figures that had
+  // walked away from the measurement in the two documents a reader opens
+  // first, with the totals and the hashes all checked and agreeing around
+  // them. A per-subject count only moves when the matrix moves, which is
+  // exactly when prose about it goes stale.
+  //
+  // The unit is the reader's own name, so "horizon 35" and "wallet-backend
+  // answers four shapes" are both reachable, and `before` keeps a bare number
+  // beside the name from matching something else in the sentence.
+  ...perSubject.map(([id, answered]) => ({
+    name: `${id} answers`, value: answered,
+    // The name has to sit immediately before the number, with nothing but an
+    // "answers" between them. A looser window matched any reader named earlier
+    // in the same sentence, so "it holds on all four shapes it answers" was
+    // read as a claim about rust-xdr because rust-xdr appeared two clauses
+    // back. Narrow and right beats broad and ignored, which is this file's own
+    // rule a few lines up.
+    // definiteOverride, not `before`: this file has no `before` hook, and a
+    // fact that sets one gets the default DEFINITE test instead, which any
+    // "all" or "the" satisfies. That is how "it holds on all four shapes"
+    // was read as a claim about rust-xdr.
+    //
+    // Two readers that share a figure are written "go-sdk and rust-xdr 9
+    // each", which is how a person writes it, so the name may be followed by
+    // "and <other reader>" and the number by "each".
+    definiteOverride: new RegExp(
+      `\\b${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`
+      + `(?:\\s+and\\s+[a-z0-9-]+)?(?:\\s+(?:answers?|answered))?\\s*$`, 'i'),
+    unit: /^(?:\s*(?:of 54|shapes?|cells?|each)\b|\s*[,.])/i,
+  })),
   roundtrip?.blobs && {
     name: 'blobs', value: roundtrip.blobs,
     unit: /^\s*(?:stored )?(?:XDR )?blobs\b/i,
@@ -471,6 +510,15 @@ if (attestation) {
     { what: 'result hash', find: /result hash\s*`?([0-9a-f]{64})`?/gi, is: attestation.result_hash },
     { what: 'attested ledger', find: /(?:written at|,)\s*ledger\s+(\d{5,})/gi, is: String(attestation.ledger) },
     { what: 'attesting transaction', find: /\| Transaction \|\s*`([0-9a-f]{64})`/gi, is: attestation.transaction },
+    // The close time beside the ledger. The hash and the ledger were both
+    // checked and the timestamp next to them was not, so a re-attestation
+    // moved two of the three and left the date of the run before it standing
+    // in two places in the README.
+    {
+      what: 'attestation close time',
+      find: /(?:ledger\s+\d{5,}(?:,\s*closed)?|closed)\s*,?\s*(\d{4}-\d{2}-\d{2}T[\d:]+Z)/gi,
+      is: attestation.closed_at,
+    },
   ];
   for (const file of SURFACES) {
     const raw = await read(file);

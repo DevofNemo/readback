@@ -23,7 +23,7 @@ key, which is the point: a conformance claim nobody can check is a claim nobody 
 | What | Where |
 | --- | --- |
 | The attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
-| The run it holds | result hash `d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60`, written at ledger 6370901, 2026-12-20T20:52:51Z |
+| The run it holds | result hash `d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60`, written at ledger 6370901, 2026-12-21T18:36:02Z |
 | The code at that address | `1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6`, which the source in [`contract/`](contract/src/lib.rs) rebuilds to, byte for byte |
 | A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer that shape D7 is built from |
 | Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the Stellar Asset Contract `trust()` call behind shape G6 |
@@ -406,7 +406,7 @@ recorded with the other limits rather than left implied.
 `wallet-backend` is the one that is not a library at all but a service, and it is the audience
 this kit's hardening guide is addressed to. It is driven through the two processors its
 ingestion calls on every transaction, so it needs no database, no RPC endpoint and no
-credentials. It answers seven shapes and declines the rest with a reason, which is the point: the
+credentials. wallet-backend answers four shapes here and declines the rest with a reason, which is the
 adapter reports what wallet-backend itself derives rather than stretching to produce an answer.
 An earlier draft of that adapter did stretch, and reported amounts exactly twice the truth,
 which is why every shape it keeps was checked against the canonical answer afterwards. On the
@@ -488,9 +488,10 @@ hardening guide and not on a defect report. The one finding this kit carried lon
 Throwing is the seventh thing, and it is graded as a crash.
 
 `unsupported` and `unasked` both land on not covered and they say different things. The first is
-about your software, the second about the harness. Of the 198 not-covered cells in the published
-run, 176 are `unasked`: adapters written for part of the corpus. Marking them apart is what keeps
-the biggest number on the page from reading as a verdict on six libraries.
+about your software, the second about the harness. Of the 210 not-covered cells in the published
+run, 188 are this kit's own gap: adapters written for part of the corpus, or asked for a field
+they were never taught to extract. Marking them apart is what keeps the biggest number on the
+page from reading as a verdict on six libraries.
 
 The example:
 
@@ -801,7 +802,7 @@ on the Stellar testnet, in a contract nobody here controls the clock of:
 | Contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` |
 | Network | testnet |
 | Transaction | `0efddb368859cf8333e704869e8104570aac8ce8fc603aa80b7718f5a7db2c2f` |
-| Ledger | 6370901, closed 2026-12-20T20:52:51Z |
+| Ledger | 6370901, closed 2026-12-21T18:36:02Z |
 | Result hash | `d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60` |
 | Contract code | `1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6`, 6404 bytes |
 
