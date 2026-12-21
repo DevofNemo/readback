@@ -3,12 +3,12 @@
   "tool_version": "0.1.0",
   "corpus_version": "0.1.0",
   "corpus_digest": "b05a5bf321656733",
-  "adapters": "7e9d78888124ac4f",
+  "adapters": "5bb29f8213295c50",
   "shape_count": 54,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-21T22:03:54.831Z",
-  "finished": "2026-12-21T22:04:03.580Z",
+  "started": "2026-12-21T22:21:21.168Z",
+  "finished": "2026-12-21T22:21:30.426Z",
   "subjects": [
     {
       "id": "go-sdk",
@@ -49,7 +49,7 @@
   ],
   "subjects_skipped": [],
   "measurement": {
-    "frozen": 79,
+    "frozen": 87,
     "live": 35,
     "live_subjects": [
       "horizon"
@@ -57,14 +57,14 @@
     "note": "Frozen measurements read bytes captured once and stored in this repository; they stay true as long as the bytes do. Live measurements were taken against a running service at the time stated, and say nothing about that service afterwards."
   },
   "tally": {
-    "handled": 114,
+    "handled": 122,
     "crashed": 0,
     "wrong": 0,
-    "undefined": 210,
+    "undefined": 202,
     "unmeasured": 0,
     "adapter_fault": 0,
-    "adapter_scope": 188,
-    "measured": 114,
+    "adapter_scope": 178,
+    "measured": 122,
     "cells": 324
   },
   "cells": [
@@ -2139,17 +2139,16 @@
       "group": "D",
       "subject": "ingest-sdk",
       "subject_class": "pipeline",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "this kit's adapter does not extract transaction_result, operation_result from this reader, so the shape was not fully put to it",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
       "expected": {
         "transaction_result": "tx_failed",
         "operation_result": "cannot_delete"
       },
       "actual": {
-        "closable": false
+        "closable": false,
+        "operation_result": "cannot_delete",
+        "transaction_result": "tx_failed"
       },
       "evidence": "b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de",
       "source": "frozen",
@@ -3746,18 +3745,18 @@
       "group": "F",
       "subject": "ingest-sdk",
       "subject_class": "pipeline",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "this kit's adapter does not extract transfers from this reader, so the shape was not fully put to it",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
       "expected": {
         "transfers": [
           "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
         ]
       },
       "actual": {
-        "transfer_events": 1
+        "transfer_events": 1,
+        "transfers": [
+          "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
+        ]
       },
       "evidence": "562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56",
       "source": "frozen",
@@ -3807,18 +3806,18 @@
       "group": "F",
       "subject": "wallet-backend",
       "subject_class": "indexer",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "this kit's adapter does not extract transfers from this reader, so the shape was not fully put to it",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
       "expected": {
         "transfers": [
           "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
         ]
       },
       "actual": {
-        "transfer_events": 1
+        "transfer_events": 1,
+        "transfers": [
+          "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
+        ]
       },
       "evidence": "562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56",
       "source": "frozen",
@@ -3954,16 +3953,16 @@
       "group": "G",
       "subject": "ingest-sdk",
       "subject_class": "pipeline",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "this kit's adapter does not extract total_movement, contract_movement from this reader, so the shape was not fully put to it",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
       "expected": {
         "total_movement": "2500000000",
         "contract_movement": "2500000000"
       },
       "actual": {
+        "classic_movement": "0",
+        "contract_movement": "2500000000",
+        "total_movement": "2500000000",
         "transfer_events": 1
       },
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
@@ -4015,16 +4014,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this kit's adapter does not extract total_movement, contract_movement from this reader, so the shape was not fully put to it",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
-      "expected": {
-        "total_movement": "2500000000",
-        "contract_movement": "2500000000"
-      },
-      "actual": {
-        "transfer_events": 1
-      },
+      "detail": "wallet-backend reports 2500000000 moved in total but keeps one balance book, so it does not say which part moved in the classic ledger and which in the contract world",
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
       "source": "frozen",
       "reproduce": "readback run --shape G1 --subject wallet-backend",
@@ -4126,17 +4116,15 @@
       "group": "G",
       "subject": "go-sdk",
       "subject_class": "sdk",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "this kit's adapter does not extract called from this reader, so the shape was not fully put to it",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
       "expected": {
         "amount": "9223372036854776807",
         "called": "mint"
       },
       "actual": {
-        "amount": "9223372036854776807"
+        "amount": "9223372036854776807",
+        "called": "mint"
       },
       "evidence": "5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a",
       "source": "frozen",
@@ -4196,17 +4184,15 @@
       "group": "G",
       "subject": "rust-xdr",
       "subject_class": "sdk",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "this kit's adapter does not extract called from this reader, so the shape was not fully put to it",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
       "expected": {
         "amount": "9223372036854776807",
         "called": "mint"
       },
       "actual": {
-        "amount": "9223372036854776807"
+        "amount": "9223372036854776807",
+        "called": "mint"
       },
       "evidence": "5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a",
       "source": "frozen",
@@ -4736,11 +4722,8 @@
       "group": "H",
       "subject": "go-sdk",
       "subject_class": "sdk",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "this kit's adapter does not extract fills from this reader, so the shape was not fully put to it",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
       "expected": {
         "fills": [
           "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
@@ -4748,6 +4731,10 @@
         ]
       },
       "actual": {
+        "fills": [
+          "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
+          "liquidity_pool:LAOVV2BRKBLXL27PWM72RQPINTPHN6DW6XEXEBRILF6PGYZVDIYVFZMW:HOPTWO:GAX7QCVRG25QH5HVUC5UMVFIDP6ANAXSASR7K2F6HP3MO6CZ4BOEJ6FQ:191752894"
+        ],
         "trade_count": 2
       },
       "evidence": "f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c",
@@ -4813,11 +4800,8 @@
       "group": "H",
       "subject": "rust-xdr",
       "subject_class": "sdk",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "this kit's adapter does not extract fills from this reader, so the shape was not fully put to it",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
       "expected": {
         "fills": [
           "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
@@ -4825,6 +4809,10 @@
         ]
       },
       "actual": {
+        "fills": [
+          "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
+          "liquidity_pool:LAOVV2BRKBLXL27PWM72RQPINTPHN6DW6XEXEBRILF6PGYZVDIYVFZMW:HOPTWO:GAX7QCVRG25QH5HVUC5UMVFIDP6ANAXSASR7K2F6HP3MO6CZ4BOEJ6FQ:191752894"
+        ],
         "trade_count": 2
       },
       "evidence": "f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c",
@@ -5445,16 +5433,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this kit's adapter does not extract reserve_accounting_changed from this reader, so the shape was not fully put to it",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
-      "expected": {
-        "amount_stroops": "150000000",
-        "reserve_accounting_changed": false
-      },
-      "actual": {
-        "amount_stroops": "150000000"
-      },
+      "detail": "wallet-backend reports 150000000 left the balance but has no reserve or sponsorship state change, so it cannot say whether the reserve accounting moved",
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "frozen",
       "reproduce": "readback run --shape X2 --subject wallet-backend",
@@ -5667,5 +5646,5 @@
       "gap": null
     }
   ],
-  "result_hash": "d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60"
+  "result_hash": "68e17928cf384920b1c6c25646d7815c9fe5d25c903d66984807bc74ff5cc097"
 }

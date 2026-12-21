@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { hexDigest } from '../src/validate.mjs';
-import { runIdFor } from '../src/runid.mjs';
+import { runIdFor, adapterDigest } from '../src/runid.mjs';
 import { resultHash } from '../src/runner.mjs';
 
 const run = promisify(execFile);
@@ -242,18 +242,7 @@ try {
  * identical run id, and the contract refused to overwrite the record, which is
  * exactly what it should do. The gap was in the id, not in the contract.
  */
-async function adapterDigest() {
-  const dir = path.join(root, 'src', 'subjects');
-  const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.mjs')).sort();
-  const h = createHash('sha256');
-  for (const file of files) {
-    h.update(file);
-    h.update(await fs.readFile(path.join(dir, file)));
-  }
-  return h.digest('hex').slice(0, 16);
-}
-
-const adapters = await adapterDigest();
+const adapters = await adapterDigest(root);
 
 const runId = runIdFor(result, adapters);
 
@@ -572,6 +561,33 @@ async function recordKeyXdr() {
  * the key that wrote it. Any account can pay the rent on any entry, which is
  * what this does.
  */
+/**
+ * The ledger an entry lives until, read back from the network.
+ *
+ * A keyless read prints one CSV row per entry whose last field is the TTL; the
+ * contract instance's row is what `--holdings` already shows. Anything that is
+ * not a row of that shape is reported as unknown rather than guessed at: the
+ * point of reading back is to stop printing a number nobody checked.
+ *
+ * @param {string[]} keyArgs  how the entry is named, as `contract read` takes it
+ */
+async function liveUntil(keyArgs) {
+  try {
+    // The record's own args already name its durability; adding it again makes
+    // the CLI reject the read, which is what first came back here as an entry
+    // whose expiry could not be read.
+    const durability = keyArgs.includes('--durability') ? [] : ['--durability', 'persistent'];
+    const said = await stellar([
+      'contract', 'read', '--id', CONTRACT, '--network', NETWORK,
+      ...durability, ...keyArgs,
+    ]);
+    const ttl = said.trim().split('\n').pop()?.split(',').pop()?.trim();
+    return /^\d{6,}$/.test(ttl ?? '') ? ttl : 'an unreported ledger';
+  } catch {
+    return 'a ledger this command could not read back';
+  }
+}
+
 async function extendRecord(ledgers) {
   const key = await recordKeyXdr();
   const out = [];
@@ -586,10 +602,16 @@ async function extendRecord(ledgers) {
         ...target.args,
       ]);
       // The CLI prints the new TTL ledger on its own line when it prints
-      // anything at all; on success it may print only the transaction. Either
-      // way the entry is read back below rather than parsed out of this.
-      const ttl = said.match(/^\s*(\d{6,})\s*$/m)?.[1];
-      out.push({ what: target.what, ok: true, until: ttl ?? 'extended' });
+      // anything at all; on success it may print only the transaction. A
+      // comment here used to say the entry was read back afterwards and no
+      // read happened: the word that stood in for a missing number was printed
+      // where a ledger belongs, so the command told its reader the record "now
+      // lives until ledger extended". A renewal that cannot say when the thing
+      // it renewed expires has not reported anything worth trusting, so the
+      // entry is now actually read back.
+      void said;
+      const until = await liveUntil(target.args);
+      out.push({ what: target.what, ok: true, until });
     } catch (e) {
       out.push({
         what: target.what,

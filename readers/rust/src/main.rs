@@ -13,9 +13,9 @@
 
 use serde::{Deserialize, Serialize};
 use stellar_xdr::{
-    AccountMergeResult, ClaimableBalanceId, HostFunction, Limits, MuxedAccount, OperationBody,
-    OperationResult, OperationResultTr, ReadXdr, ScVal, TransactionEnvelope, TransactionResult,
-    TransactionResultResult,
+    AccountMergeResult, Asset, ClaimAtom, ClaimableBalanceId, HostFunction, Limits, MuxedAccount,
+    OperationBody, OperationResult, OperationResultTr, PublicKey, ReadXdr, ScVal,
+    TransactionEnvelope, TransactionResult, TransactionResultResult,
 };
 
 #[derive(Deserialize)]
@@ -103,6 +103,71 @@ fn muxed_id(m: &MuxedAccount) -> Option<u64> {
 
 /// The value of an i128, assembled from its signed high half and unsigned low
 /// half. Reading the low half alone loses everything above 64 bits.
+/// Spell an asset the way the ledger names it. The code is a fixed-width array
+/// in the wire format, so a six-character code inside a twelve-byte field
+/// arrives with six NULs attached; left on they read as a disagreement with
+/// every other reader rather than as this adapter's own rendering.
+fn asset_name(a: &Asset) -> String {
+    let (code, issuer) = match a {
+        Asset::Native => return "native".to_string(),
+        Asset::CreditAlphanum4(c) => (
+            String::from_utf8_lossy(&c.asset_code.0).to_string(),
+            c.issuer.clone(),
+        ),
+        Asset::CreditAlphanum12(c) => (
+            String::from_utf8_lossy(&c.asset_code.0).to_string(),
+            c.issuer.clone(),
+        ),
+    };
+    let PublicKey::PublicKeyTypeEd25519(key) = &issuer.0;
+    format!(
+        "{}:{}",
+        code.trim_end_matches('\0'),
+        stellar_strkey::ed25519::PublicKey(key.0)
+    )
+}
+
+/// Render the claimed atoms of a fill. A pool is named by its L-strkey, the way
+/// the ledger names it, not by the hex of the same 32 bytes.
+fn filled(atoms: &[ClaimAtom]) -> Reply {
+    let mut fills = Vec::with_capacity(atoms.len());
+    for atom in atoms {
+        let (kind, who, sold, amount) = match atom {
+            ClaimAtom::OrderBook(a) => {
+                let PublicKey::PublicKeyTypeEd25519(key) = &a.seller_id.0;
+                (
+                    "order_book",
+                    format!("{}", stellar_strkey::ed25519::PublicKey(key.0)),
+                    asset_name(&a.asset_sold),
+                    a.amount_sold,
+                )
+            }
+            ClaimAtom::LiquidityPool(a) => (
+                "liquidity_pool",
+                format!(
+                    "{}",
+                    stellar_strkey::Strkey::LiquidityPool(stellar_strkey::LiquidityPool(
+                        a.liquidity_pool_id.0 .0
+                    ))
+                ),
+                asset_name(&a.asset_sold),
+                a.amount_sold,
+            ),
+            ClaimAtom::V0(a) => (
+                "v0",
+                format!("{}", stellar_strkey::ed25519::PublicKey(a.seller_ed25519.0)),
+                asset_name(&a.asset_sold),
+                a.amount_sold,
+            ),
+        };
+        fills.push(format!("{kind}:{who}:{sold}:{amount}"));
+    }
+    value(serde_json::json!({
+        "fills": fills,
+        "trade_count": atoms.len(),
+    }))
+}
+
 fn i128_value(v: &ScVal) -> Option<i128> {
     match v {
         ScVal::I128(parts) => Some(((parts.hi as i128) << 64) | (parts.lo as i128)),
@@ -179,13 +244,17 @@ fn answer(req: &Request) -> Reply {
                 OperationBody::InvokeHostFunction(op) => op,
                 _ => return absent("this operation is not a host function invocation"),
             };
-            let args = match &invoke.host_function {
-                HostFunction::InvokeContract(args) => &args.args,
+            let call = match &invoke.host_function {
+                HostFunction::InvokeContract(call) => call,
                 _ => return absent("this invocation does not call a contract"),
             };
-            for arg in args.iter() {
+            let called = call.function_name.to_utf8_string_lossy();
+            for arg in call.args.iter() {
                 if let Some(v) = i128_value(arg) {
-                    return value(serde_json::json!({ "amount": v.to_string() }));
+                    return value(serde_json::json!({
+                        "amount": v.to_string(),
+                        "called": called,
+                    }));
                 }
             }
             absent("no i128 argument in this contract call")
@@ -212,21 +281,15 @@ fn answer(req: &Request) -> Reply {
 
         "H3" => match first_op_result(&result(&txs[0])) {
             Some(OperationResultTr::PathPaymentStrictSend(r)) => match r {
-                stellar_xdr::PathPaymentStrictSendResult::Success(s) => {
-                    value(serde_json::json!({ "trade_count": s.offers.len() }))
-                }
+                stellar_xdr::PathPaymentStrictSendResult::Success(s) => filled(&s.offers),
                 other => absent(&format!("the path payment did not succeed: {other:?}")),
             },
             Some(OperationResultTr::PathPaymentStrictReceive(r)) => match r {
-                stellar_xdr::PathPaymentStrictReceiveResult::Success(s) => {
-                    value(serde_json::json!({ "trade_count": s.offers.len() }))
-                }
+                stellar_xdr::PathPaymentStrictReceiveResult::Success(s) => filled(&s.offers),
                 other => absent(&format!("the path payment did not succeed: {other:?}")),
             },
             Some(OperationResultTr::ManageSellOffer(r)) => match r {
-                stellar_xdr::ManageSellOfferResult::Success(s) => {
-                    value(serde_json::json!({ "trade_count": s.offers_claimed.len() }))
-                }
+                stellar_xdr::ManageSellOfferResult::Success(s) => filled(&s.offers_claimed),
                 other => absent(&format!("the offer did not succeed: {other:?}")),
             },
             Some(other) => absent(&format!("the result arm {other:?} exposes no claimed-trade list")),

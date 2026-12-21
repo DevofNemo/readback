@@ -126,12 +126,24 @@ So if your reader really was asked and really has nothing to say, use `absent` a
 is the accusation, and it is graded as one. Leaving the key out is the other statement, and it
 is about you.
 
+There is a third case between those two, and it comes up as soon as a question has more than one
+compared key: the reader answers one of them and genuinely cannot answer the other. Half an
+answer to a two-part question is not an answer, and returning the half leaves the missing key
+looking like your omission when it is the reader's limit. Return `unsupported` instead, and name
+both parts: what the reader did report, and what it has no surface for. Two cells in the
+published run are exactly this. wallet-backend reports how much left a balance but keeps one
+balance book, so it cannot place a movement on either side of the classic and contract seam; and
+its state change vocabulary has no reserve or sponsorship entry, so it cannot distinguish a
+reserve that held still from one it never looked at. Both decline in wallet-backend's own terms,
+which is a different fact from this kit never having asked.
+
 Throwing is the seventh thing, and it is graded as a crash.
 
 `unsupported` and `unasked` both land on not covered and they say different things. The first is
-about your software, the second about the harness. Of the 198 not-covered cells in the published
-run, 176 are `unasked`: adapters written for part of the corpus. Marking them apart is what keeps
-the biggest number on the page from reading as a verdict on six libraries.
+about your software, the second about the harness. Of the 202 not-covered cells in the published
+run, 178 are this kit's own gap: adapters written for part of the corpus, or asked for a field
+they were never taught to extract. Marking them apart is what keeps the biggest number on the
+page from reading as a verdict on six libraries.
 
 Start with one shape. A subject that answers one question honestly is worth more than a
 subject that answers all of them by guessing.

@@ -666,9 +666,9 @@
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">114/324</b></div>
-    <div class="meter"><i data-meter="measured" style="width:35%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">114/114</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">122/324</b></div>
+    <div class="meter"><i data-meter="measured" style="width:38%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">122/122</b></div>
     <div class="meter"><i class="ok" data-meter="agreed" style="width:100%"></i></div>
   </div>
   <div class="sgroup">
@@ -703,8 +703,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-21 22:03:54Z</div>
-    <div class="srow"><i class="dot"></i>d3d45905efb21fdf&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-21 22:21:21Z</div>
+    <div class="srow"><i class="dot"></i>68e17928cf384920&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -752,8 +752,9 @@ node src/cli.mjs list              # the 54 shapes and what each one asks</code>
 <p>There is an eighth case, and it is the one to get right if you are extending an adapter rather than writing one: <strong>a <code>value</code> document that does not mention one of the shape&#39;s compared keys is graded as this kit&#39;s gap, not as a wrong answer.</strong> You are this kit&#39;s code. You decide which fields to pull out of the reader, so a key missing from your reply says that you did not extract it and says nothing about whether the reader could have answered. The cell comes out as not covered, marked <code>adapter_scope</code>, naming the keys you left out.</p>
 <p>That rule exists because of a measurement. When the questions in <code>corpus/shapes.json</code> were widened to ask what they claimed to ask -- twenty of them had been comparing a count where the question asked which, or a hand-written sentence where it asked who -- 48 cells turned wrong overnight, every one of them because an adapter here had not been taught the new field. Grading those would have been 48 false accusations, which is the one outcome this project treats as worse than measuring nothing.</p>
 <p>So if your reader really was asked and really has nothing to say, use <code>absent</code> and say so: that is the accusation, and it is graded as one. Leaving the key out is the other statement, and it is about you.</p>
+<p>There is a third case between those two, and it comes up as soon as a question has more than one compared key: the reader answers one of them and genuinely cannot answer the other. Half an answer to a two-part question is not an answer, and returning the half leaves the missing key looking like your omission when it is the reader&#39;s limit. Return <code>unsupported</code> instead, and name both parts: what the reader did report, and what it has no surface for. Two cells in the published run are exactly this. wallet-backend reports how much left a balance but keeps one balance book, so it cannot place a movement on either side of the classic and contract seam; and its state change vocabulary has no reserve or sponsorship entry, so it cannot distinguish a reserve that held still from one it never looked at. Both decline in wallet-backend&#39;s own terms, which is a different fact from this kit never having asked.</p>
 <p>Throwing is the seventh thing, and it is graded as a crash.</p>
-<p><code>unsupported</code> and <code>unasked</code> both land on not covered and they say different things. The first is about your software, the second about the harness. Of the 198 not-covered cells in the published run, 176 are <code>unasked</code>: adapters written for part of the corpus. Marking them apart is what keeps the biggest number on the page from reading as a verdict on six libraries.</p>
+<p><code>unsupported</code> and <code>unasked</code> both land on not covered and they say different things. The first is about your software, the second about the harness. Of the 202 not-covered cells in the published run, 178 are this kit&#39;s own gap: adapters written for part of the corpus, or asked for a field they were never taught to extract. Marking them apart is what keeps the biggest number on the page from reading as a verdict on six libraries.</p>
 <p>Start with one shape. A subject that answers one question honestly is worth more than a subject that answers all of them by guessing.</p>
 <h3>What the fixture holds</h3>
 <p>A JavaScript subject gets the parsed fixture, and an external reader gets a request built from it, and the two name the same bytes differently. In a JavaScript subject the envelope is at <code>fixture.transactions[0].xdr.envelope</code>, with <code>xdr.result</code>, <code>xdr.meta</code> and <code>xdr.fee_meta</code> beside it; over the stdin protocol below it arrives as <code>transactions[].envelope</code>. The example above only touches <code>.hash</code>, which is why this is worth stating.</p>
@@ -810,11 +811,11 @@ node scripts/baseline.mjs check --subject my-indexer --file my-baseline.json</co
   </div>
   <div class="statusbar">
     
-    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">114</b></span>
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">122</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="">0</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">210</b></span>
-    <span class="chip grow">result d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60</span>
+    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">202</b></span>
+    <span class="chip grow">result 68e17928cf384920b1c6c25646d7815c9fe5d25c903d66984807bc74ff5cc097</span>
   </div>
 </div>
 </div>

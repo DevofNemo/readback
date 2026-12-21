@@ -70,6 +70,9 @@ jobs:
         run: node scripts/check-syntax.mjs
       - name: Every shipped file is in English
         run: node scripts/check-language.mjs --require
+
+      - name: every mutation figure describes the file as it stands
+        run: node scripts/check-mutation-record.mjs --require
       - name: Tests
         run: npm test
       - name: The corpus is complete and self-consistent

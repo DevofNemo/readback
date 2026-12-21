@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"math/big"
 	"os"
+	"strings"
 
 	"github.com/stellar/go-stellar-sdk/strkey"
 	"github.com/stellar/go-stellar-sdk/xdr"
@@ -179,6 +180,57 @@ func firstOpResult(res xdr.TransactionResult) (xdr.OperationResultTr, bool) {
 	return rs[0].MustTr(), true
 }
 
+// assetName spells an asset the way the ledger names it: native, or the code
+// and the issuer that together make it a different asset from every other code
+// that happens to be spelled the same.
+func assetName(a xdr.Asset) string {
+	if a.Type == xdr.AssetTypeAssetTypeNative {
+		return "native"
+	}
+	// The code is a fixed-width array in the wire format, so a four-character
+	// code inside a twelve-byte field comes back with eight NULs attached. Left
+	// on, they travel into the answer and read as a disagreement with every
+	// other reader, which would have been published as a defect in this one.
+	code, issuer := strings.TrimRight(a.GetCode(), "\x00"), a.GetIssuer()
+	return fmt.Sprintf("%s:%s", code, issuer)
+}
+
+// filled renders the claimed atoms of a fill. A pool is named by its L-strkey,
+// the way the ledger names it, rather than by the hex of the same 32 bytes; the
+// rendering is this adapter's, and the atoms are the reader's.
+func filled(atoms []xdr.ClaimAtom) reply {
+	fills := make([]string, 0, len(atoms))
+	for _, atom := range atoms {
+		var kind, who, sold, amount string
+		switch atom.Type {
+		case xdr.ClaimAtomTypeClaimAtomTypeOrderBook:
+			a := atom.MustOrderBook()
+			kind, who = "order_book", a.SellerId.Address()
+			sold, amount = assetName(a.AssetSold), fmt.Sprintf("%d", int64(a.AmountSold))
+		case xdr.ClaimAtomTypeClaimAtomTypeLiquidityPool:
+			a := atom.MustLiquidityPool()
+			encoded, err := strkey.Encode(strkey.VersionByteLiquidityPool, a.LiquidityPoolId[:])
+			if err != nil {
+				panic(fmt.Sprintf("pool id: %v", err))
+			}
+			kind, who = "liquidity_pool", encoded
+			sold, amount = assetName(a.AssetSold), fmt.Sprintf("%d", int64(a.AmountSold))
+		case xdr.ClaimAtomTypeClaimAtomTypeV0:
+			a := atom.MustV0()
+			kind = "v0"
+			who = xdr.AccountId{Type: xdr.PublicKeyTypePublicKeyTypeEd25519, Ed25519: &a.SellerEd25519}.Address()
+			sold, amount = assetName(a.AssetSold), fmt.Sprintf("%d", int64(a.AmountSold))
+		default:
+			return reply{Absent: fmt.Sprintf("a claimed atom has arm %v", atom.Type)}
+		}
+		fills = append(fills, fmt.Sprintf("%s:%s:%s:%s", kind, who, sold, amount))
+	}
+	return reply{Value: map[string]any{
+		"fills":       fills,
+		"trade_count": len(atoms),
+	}}
+}
+
 func muxedID(m xdr.MuxedAccount) (string, bool) {
 	if m.Type != xdr.CryptoKeyTypeKeyTypeMuxedEd25519 {
 		return "", false
@@ -242,7 +294,9 @@ func answer(req request) reply {
 		if !ok {
 			return reply{Absent: "this operation is not a host function invocation"}
 		}
-		args := invoke.HostFunction.MustInvokeContract().Args
+		call := invoke.HostFunction.MustInvokeContract()
+		called := string(call.FunctionName)
+		args := call.Args
 		for _, arg := range args {
 			parts, ok := arg.GetI128()
 			if !ok {
@@ -254,7 +308,10 @@ func answer(req request) reply {
 			hi := big.NewInt(int64(parts.Hi))
 			lo := new(big.Int).SetUint64(uint64(parts.Lo))
 			value := new(big.Int).Add(new(big.Int).Lsh(hi, 64), lo)
-			return reply{Value: map[string]any{"amount": value.String()}}
+			return reply{Value: map[string]any{
+				"amount": value.String(),
+				"called": called,
+			}}
 		}
 		return reply{Absent: "no i128 argument in this contract call"}
 
@@ -292,17 +349,17 @@ func answer(req request) reply {
 		}
 		if send, ok := tr.GetPathPaymentStrictSendResult(); ok {
 			if success, ok := send.GetSuccess(); ok {
-				return reply{Value: map[string]any{"trade_count": len(success.Offers)}}
+				return filled(success.Offers)
 			}
 		}
 		if recv, ok := tr.GetPathPaymentStrictReceiveResult(); ok {
 			if success, ok := recv.GetSuccess(); ok {
-				return reply{Value: map[string]any{"trade_count": len(success.Offers)}}
+				return filled(success.Offers)
 			}
 		}
 		if offer, ok := tr.GetManageSellOfferResult(); ok {
 			if success, ok := offer.GetSuccess(); ok {
-				return reply{Value: map[string]any{"trade_count": len(success.OffersClaimed)}}
+				return filled(success.OffersClaimed)
 			}
 		}
 		return reply{Absent: fmt.Sprintf("the result arm %v exposes no claimed-trade list", tr.Type)}

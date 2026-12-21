@@ -23,6 +23,8 @@ import (
 	"fmt"
 	"math/big"
 	"os"
+	"strings"
+	"unicode"
 
 	"github.com/stellar/go-stellar-sdk/ingest"
 	"github.com/stellar/go-stellar-sdk/processors/token_transfer"
@@ -192,6 +194,25 @@ func transfersOf(tx ingest.LedgerTransaction) ([]transfer, error) {
 	return out, nil
 }
 
+// snake spells an XDR result code the way the corpus spells it: the generated
+// String() carries the enum's own name in front of the arm, and the arm itself
+// is CamelCase. Trimming a fixed number of characters gets one of the two codes
+// here wrong, so the prefix to remove is named.
+func snake(code, prefix string) string {
+	trimmed := strings.TrimPrefix(code, prefix)
+	// change_trust_cannot_delete is recorded as cannot_delete: the operation's
+	// own name is already the question, not part of the answer.
+	trimmed = strings.TrimPrefix(trimmed, "ChangeTrust")
+	var out []rune
+	for i, r := range trimmed {
+		if i > 0 && r >= 'A' && r <= 'Z' {
+			out = append(out, '_')
+		}
+		out = append(out, unicode.ToLower(r))
+	}
+	return string(out)
+}
+
 // entriesOfType counts the ledger entries of one type that the layer reports as
 // changed, which is how an indexer learns what a transaction did.
 func entriesOfType(tx ingest.LedgerTransaction, want xdr.LedgerEntryType) ([]ingest.Change, error) {
@@ -317,25 +338,57 @@ func answer(req request) reply {
 			return absent("this transaction's first operation is not a change_trust")
 		}
 		return value(map[string]any{
-			"closable": ct.Code == xdr.ChangeTrustResultCodeChangeTrustSuccess,
+			// Both arms, which is what the question asks: the transaction's own
+			// and the operation's. The layer carries the pair, so naming only
+			// whether the close succeeded threw away the half that says why.
+			"transaction_result": snake(tx.Result.Result.Result.Code.String(), "TransactionResultCode"),
+			"operation_result":   snake(ct.Code.String(), "ChangeTrustResultCode"),
+			"closable":           ct.Code == xdr.ChangeTrustResultCodeChangeTrustSuccess,
 		})
 
-	case "F7", "G1":
-		events, err := tx.GetContractEvents()
+	case "F7":
+		moved, err := transfersOf(tx)
 		if err != nil {
-			return unsupported(fmt.Sprintf("contract events: %v", err))
+			return unsupported(fmt.Sprintf("token transfer processor: %v", err))
 		}
-		transfers := 0
-		for _, e := range events {
-			body, ok := e.Body.GetV0()
-			if !ok || len(body.Topics) == 0 {
-				continue
+		rendered := make([]string, 0, len(moved))
+		for _, m := range moved {
+			rendered = append(rendered, fmt.Sprintf("%s->%s:%s", m.From, m.To, m.Amount))
+		}
+		return value(map[string]any{
+			// Which transfers, which is what the question asks. The count said
+			// how many and left the parties and the amount in the bytes.
+			"transfers":       rendered,
+			"transfer_events": len(moved),
+		})
+
+	case "G1":
+		moved, err := transfersOf(tx)
+		if err != nil {
+			return unsupported(fmt.Sprintf("token transfer processor: %v", err))
+		}
+		// Summed in big.Int: an i128 amount does not fit anywhere narrower, and
+		// this shape exists because one of them is above the int64 ceiling.
+		contract := new(big.Int)
+		for _, m := range moved {
+			n, ok := new(big.Int).SetString(m.Amount, 10)
+			if !ok {
+				return absent(fmt.Sprintf("a transfer amount does not parse as an integer: %q", m.Amount))
 			}
-			if sym, ok := body.Topics[0].GetSym(); ok && string(sym) == "transfer" {
-				transfers++
+			contract.Add(contract, n)
+		}
+		classic := new(big.Int)
+		for _, op := range tx.Envelope.Operations() {
+			if pay, ok := op.Body.GetPaymentOp(); ok {
+				classic.Add(classic, big.NewInt(int64(pay.Amount)))
 			}
 		}
-		return value(map[string]any{"transfer_events": transfers})
+		return value(map[string]any{
+			"total_movement":    new(big.Int).Add(contract, classic).String(),
+			"contract_movement": contract.String(),
+			"classic_movement":  classic.String(),
+			"transfer_events":   len(moved),
+		})
 
 	// FeeCharged on this layer returns the fee that was really taken, which for
 	// a fee bump is the outer one. The question here is the inner field, which

@@ -321,8 +321,9 @@ func answer(req request) reply {
 		// away rather than something to patch in.
 		if os.Getenv("READBACK_WB_DUMP") != "" {
 			for _, c := range changes {
-				fmt.Fprintf(os.Stderr, "  %s/%s amount=%q valid=%v\n",
-					c.StateChangeCategory, c.StateChangeReason, c.Amount.String, c.Amount.Valid)
+				fmt.Fprintf(os.Stderr, "  %s/%s account=%s amount=%q valid=%v\n",
+					c.StateChangeCategory, c.StateChangeReason, c.AccountID.String(),
+					c.Amount.String, c.Amount.Valid)
 			}
 		}
 
@@ -350,8 +351,35 @@ func answer(req request) reply {
 			}
 		}
 
-		if req.Shape == "F7" || req.Shape == "G1" {
-			return reply{Value: map[string]any{"transfer_events": len(received)}}
+		if req.Shape == "F7" {
+			// Which transfers, which is what the question asks. Each movement
+			// is one DEBIT and one CREDIT of the same amount, so the paying
+			// side is found by its amount among the debits rather than assumed
+			// to be the transaction's source, which for a contract transfer it
+			// need not be.
+			debits := map[string][]string{}
+			for _, c := range changes {
+				if c.StateChangeCategory != wbtypes.StateChangeCategoryBalance || !c.Amount.Valid {
+					continue
+				}
+				if c.StateChangeReason == wbtypes.StateChangeReasonDebit {
+					debits[c.Amount.String] = append(debits[c.Amount.String], c.AccountID.String())
+				}
+			}
+			rendered := make([]string, 0, len(received))
+			for _, c := range received {
+				from := ""
+				if pool := debits[c.Amount.String]; len(pool) > 0 {
+					from = pool[0]
+					debits[c.Amount.String] = pool[1:]
+				}
+				rendered = append(rendered, fmt.Sprintf("%s->%s:%s",
+					from, c.AccountID.String(), c.Amount.String))
+			}
+			return reply{Value: map[string]any{
+				"transfers":       rendered,
+				"transfer_events": len(received),
+			}}
 		}
 
 		total := new(big.Int)
@@ -364,6 +392,34 @@ func answer(req request) reply {
 		}
 		if !seen {
 			return reply{Absent: "the token transfer processor reported no amount landing or leaving for this transaction"}
+		}
+
+		// Two shapes ask a second thing of this reader that it does not report,
+		// and half an answer to a two-part question is not an answer. Saying so
+		// here, rather than returning the half, keeps the missing part from
+		// being counted as this kit's own gap when the gap is the reader's.
+		//
+		// G1 asks for the movement split between the classic ledger and the
+		// contract world. This processor keeps one balance book and does not
+		// mark which side a movement came from; the split could only be
+		// supplied by this harness reading the envelope itself, which would be
+		// the kit answering and not wallet-backend.
+		//
+		// X2 asks whether the reserve accounting moved. The state change
+		// vocabulary has no reserve or sponsorship reason at all, so the
+		// processor cannot distinguish a reserve that held still from one it
+		// never looked at.
+		switch req.Shape {
+		case "G1":
+			return reply{Unsupported: fmt.Sprintf(
+				"wallet-backend reports %s moved in total but keeps one balance book, so it does "+
+					"not say which part moved in the classic ledger and which in the contract world",
+				total.String())}
+		case "X2":
+			return reply{Unsupported: fmt.Sprintf(
+				"wallet-backend reports %s left the balance but has no reserve or sponsorship state "+
+					"change, so it cannot say whether the reserve accounting moved",
+				total.String())}
 		}
 		return reply{Value: map[string]any{"amount_stroops": total.String()}}
 

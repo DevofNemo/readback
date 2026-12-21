@@ -15,6 +15,8 @@
 // learned that about its page heads, its arm parser and its run id. One copy.
 
 import { createHash } from 'node:crypto';
+import { readFile, readdir } from 'node:fs/promises';
+import path from 'node:path';
 
 /**
  * The version of the result-hash format this id belongs to.
@@ -66,4 +68,44 @@ export function runIdFor(result, adapters) {
       ...result.subjects.map((s) => `subject:${field(s?.id)}@${field(s?.version)}`),
     ].sort().join('\n'))
     .digest('hex');
+}
+
+/**
+ * Every source that decides an answer, as one digest.
+ *
+ * This lived twice, in src/runner.mjs and generate/attest.mjs, which is the
+ * thing the note at the top of this file says the project had already learned
+ * not to do. Worse than the duplication was what both copies covered: the
+ * JavaScript adapters in src/subjects/ and nothing else. Four of the six
+ * readers are separate programs, and the answers they give come from their own
+ * sources, so teaching readers/go a field it had never extracted changed the
+ * measurement and left the digest, and with it the run id, exactly where it
+ * was. The contract then held one id over two different results, which is the
+ * collision the id exists to prevent -- the same shape as a result document
+ * that did not hash to the value written inside it.
+ *
+ * Sources, not binaries. A binary differs by toolchain and machine; the source
+ * is what says which program answered.
+ *
+ * @param {string} root  the repository root
+ */
+export async function adapterDigest(root) {
+  const dir = path.join(root, 'src', 'subjects');
+  const files = (await readdir(dir)).filter((f) => f.endsWith('.mjs')).sort()
+    .map((f) => ({ name: `src/subjects/${f}`, at: path.join(dir, f) }));
+  // The compiled readers, by the path each is served from, so a rename shows up
+  // as a different digest rather than as the same run measured twice.
+  for (const name of [
+    'readers/go/main.go',
+    'readers/ingest/main.go',
+    'readers/rust/src/main.rs',
+    'adapters/wallet-backend/harness.go',
+  ]) files.push({ name, at: path.join(root, ...name.split('/')) });
+
+  const h = createHash('sha256');
+  for (const { name, at } of files) {
+    h.update(name);
+    h.update(await readFile(at));
+  }
+  return h.digest('hex').slice(0, 16);
 }

@@ -40,6 +40,14 @@ import { fileURLToPath } from 'node:url';
 const exec = promisify(execFile);
 const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+// The close time this run is attested at, read rather than written down. A
+// guard that hardcodes a value the project republishes stops being able to
+// plant its own defect the next time that value moves, and reports itself as
+// untestable, which is how this one spent its first re-attestation.
+const ATTESTED_AT = JSON.parse(
+  await fs.readFile(path.join(source, 'corpus', 'attestation.json'), 'utf8'),
+).closed_at;
+
 const args = process.argv.slice(2);
 const listOnly = args.includes('--list');
 const filter = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--for');
@@ -139,6 +147,35 @@ const GUARDS = [
     catches: ['node', 'generate/attest.mjs', '--verify'],
   },
   {
+    // Real, and found by the check above it: eight measured files were edited
+    // in one sitting and the mutation page went on publishing the same total.
+    // The record carries a digest of each file as it stood when it was last
+    // measured, and its own note says that is there so a figure cannot outlive
+    // the code it describes; nothing compared them. The only test over this
+    // record asks whether the page renders it faithfully, and it did -- it
+    // faithfully rendered a measurement of code that no longer existed.
+    name: 'mutation: a figure that outlived the code it describes',
+    plant: {
+      file: 'corpus/mutation.json',
+      replace: ['"of_file": "', '"of_file": "0'],
+    },
+    catches: ['node', 'scripts/check-mutation-record.mjs', '--require'],
+  },
+  {
+    // Real: the adapter digest covered src/subjects/ and nothing else, so the
+    // four readers that are separate programs could be changed without moving
+    // the run id. Teaching readers/go a field it had never extracted changed
+    // eight cells and left the id identical, and the contract was then asked
+    // to hold one id over two different results. A reader's source is part of
+    // what was measured, so it is part of what identifies the run.
+    name: 'attestation: a reader changed without moving the run id',
+    plant: {
+      file: 'readers/go/main.go',
+      replace: ['"called": called,', '"called": called, // planted'],
+    },
+    catches: ['node', 'scripts/check-attestation.mjs', '--require'],
+  },
+  {
     // Real, and all three in one day: the submission said horizon 37 and
     // wallet-backend 7 while the run said 35 and 4, and the README said
     // wallet-backend answers seven shapes. The totals and the hashes were all
@@ -158,7 +195,7 @@ const GUARDS = [
     name: 'claims: an attestation close time left at the previous run',
     plant: {
       file: 'README.md',
-      replace: ['2026-12-21T18:36:02Z', '2026-12-20T20:52:51Z'],
+      replace: [ATTESTED_AT, '2026-12-20T20:52:51Z'],
     },
     catches: ['node', 'scripts/check-claims.mjs', '--require'],
   },

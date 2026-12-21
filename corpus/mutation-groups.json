@@ -124,6 +124,7 @@
         "scripts/check-hashes.mjs",
         "scripts/check-interactions.mjs",
         "scripts/check-language.mjs",
+        "scripts/check-mutation-record.mjs",
         "scripts/check-layout.mjs",
         "scripts/check-preview.mjs",
         "scripts/check-roundtrip.mjs",

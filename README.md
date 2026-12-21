@@ -23,7 +23,7 @@ key, which is the point: a conformance claim nobody can check is a claim nobody 
 | What | Where |
 | --- | --- |
 | The attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
-| The run it holds | result hash `d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60`, written at ledger 6370901, 2026-12-21T18:36:02Z |
+| The run it holds | result hash `68e17928cf384920b1c6c25646d7815c9fe5d25c903d66984807bc74ff5cc097`, written at ledger 6373545, 2026-12-21T22:16:22Z |
 | The code at that address | `1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6`, which the source in [`contract/`](contract/src/lib.rs) rebuilds to, byte for byte |
 | A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer that shape D7 is built from |
 | Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the Stellar Asset Contract `trust()` call behind shape G6 |
@@ -406,13 +406,17 @@ recorded with the other limits rather than left implied.
 `wallet-backend` is the one that is not a library at all but a service, and it is the audience
 this kit's hardening guide is addressed to. It is driven through the two processors its
 ingestion calls on every transaction, so it needs no database, no RPC endpoint and no
-credentials. wallet-backend answers four shapes here and declines the rest with a reason, which is the
-adapter reports what wallet-backend itself derives rather than stretching to produce an answer.
+credentials. wallet-backend answers five shapes here and declines the rest with a reason, which
+is the point: the adapter reports what wallet-backend itself derives rather than stretching to
+produce an answer.
 An earlier draft of that adapter did stretch, and reported amounts exactly twice the truth,
 which is why every shape it keeps was checked against the canonical answer afterwards. On the
-seven it reaches, including an amount that exists only in the transaction result and a clawback
-that lands nowhere, it agrees with the ledger. Build it with `npm run build:wallet-backend`,
-which clones wallet-backend at a pinned revision and builds `adapters/wallet-backend/harness.go`
+five it reaches, including an amount that exists only in the transaction result and the
+transfers it derives from a contract event, it agrees with the ledger. On two more it answers
+half the question and says so: it reports how much moved but keeps one balance book, so it
+cannot place a movement on either side of the classic and contract seam, and it has no reserve
+or sponsorship state change, so it cannot say whether the reserve accounting moved. Build it
+with `npm run build:wallet-backend`, which clones wallet-backend at a pinned revision and builds `adapters/wallet-backend/harness.go`
 from inside that checkout, because Go refuses an import of another module's internal packages.
 
 `ingest-sdk` is the one between the two. The four above it read XDR and report what the
@@ -488,8 +492,8 @@ hardening guide and not on a defect report. The one finding this kit carried lon
 Throwing is the seventh thing, and it is graded as a crash.
 
 `unsupported` and `unasked` both land on not covered and they say different things. The first is
-about your software, the second about the harness. Of the 210 not-covered cells in the published
-run, 188 are this kit's own gap: adapters written for part of the corpus, or asked for a field
+about your software, the second about the harness. Of the 202 not-covered cells in the published
+run, 178 are this kit's own gap: adapters written for part of the corpus, or asked for a field
 they were never taught to extract. Marking them apart is what keeps the biggest number on the
 page from reading as a verdict on six libraries.
 
@@ -561,8 +565,12 @@ exploitable is held until it has been reported and acknowledged.
 
 A conformance claim that lives only on a web page can be edited afterwards. The result hash of a
 run can therefore be written into a contract on testnet, keyed by a run id derived from the
-corpus digest and the subject versions, and the contract refuses to overwrite a run id it
-already holds.
+corpus digest, the subject versions and a digest of every source that decides an answer, and the
+contract refuses to overwrite a run id it already holds. That last term is there because it was
+missing: the digest covered the JavaScript adapters and left out every reader that runs as a
+separate program, which is four of the six. Teaching one of them a field it had never extracted
+changed the measurement and left the id exactly where it was, and the contract was then asked to
+hold one id over two different results.
 
 Writing needs a key. Checking does not, and the two are kept apart deliberately: a verifier told
 they need a signing key to check somebody else's claim will reasonably decline, and the claim
@@ -652,6 +660,7 @@ consecutive runs. A verdict that changes shows up as a changed hash.
 ```
 node scripts/check-syntax.mjs      every JavaScript file parses
 node scripts/check-language.mjs    every shipped file is in English
+node scripts/check-mutation-record.mjs  every mutation figure describes the file as it stands
 npm test                           the kit's own tests, through scripts/run-tests.mjs
 npm run test:lint                  the Go linter's own tests
 npm run test:contract              the attestation contract's own tests
@@ -801,9 +810,9 @@ on the Stellar testnet, in a contract nobody here controls the clock of:
 |---|---|
 | Contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` |
 | Network | testnet |
-| Transaction | `0efddb368859cf8333e704869e8104570aac8ce8fc603aa80b7718f5a7db2c2f` |
-| Ledger | 6370901, closed 2026-12-21T18:36:02Z |
-| Result hash | `d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60` |
+| Transaction | `2fdef0c687e582dc6825f4338fd0c178be0f2b06bcad85b490e79a654ed082d6` |
+| Ledger | 6373545, closed 2026-12-21T22:16:22Z |
+| Result hash | `68e17928cf384920b1c6c25646d7815c9fe5d25c903d66984807bc74ff5cc097` |
 | Contract code | `1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6`, 6404 bytes |
 
 The contract's source is in `contract/`, and the record above rests on one thing it does:

@@ -25,7 +25,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { runIdFor } from '../src/runid.mjs';
+import { runIdFor, adapterDigest } from '../src/runid.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -51,14 +51,7 @@ if (!result) {
   process.exit(1);
 }
 
-const dir = path.join(root, 'src', 'subjects');
-const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.mjs')).sort();
-const h = createHash('sha256');
-for (const file of files) {
-  h.update(file);
-  h.update(await fs.readFile(path.join(dir, file)));
-}
-const adapters = h.digest('hex').slice(0, 16);
+const adapters = await adapterDigest(root);
 
 const runId = runIdFor(result, adapters);
 
