@@ -703,7 +703,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-21 18:51:31Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-21 19:28:52Z</div>
     <div class="srow"><i class="dot"></i>d3d45905efb21fdf&hellip;</div>
   </div>
 </aside>
@@ -760,7 +760,7 @@
 
 <div class="console">
   <div class="tb">
-    <span class="tt">$ readback run &middot; replaying the run of 2026-12-21 18:51:31Z, nothing is fetched now</span>
+    <span class="tt">$ readback run &middot; replaying the run of 2026-12-21 19:28:52Z, nothing is fetched now</span>
     <button class="btn" type="button" data-act="replay">&#9654; replay</button>
     <button class="btn" type="button" data-act="end">skip</button>
   </div>
@@ -879,7 +879,7 @@
 <div class="l req"><span class="ix">112</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X3 · 7d1e7734728b…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;subaccount_id&quot;:&quot;42424242&quot;,&quot;route&quot;:[&quot;liquidity_pool&quot;]}</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">113</span><span class="su">horizon</span><span class="ms">&rarr; GET /transactions/8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;,&quot;b…</span><span class="vd">ok</span></div>
 <div class="l req"><span class="ix">114</span><span class="su">js-sdk</span><span class="ms">&rarr; decode X4 · 8567e0fbf96a…</span><span class="vd"></span></div><div class="l res ok"><span class="ix"></span><span class="su"></span><span class="ms">&larr; {&quot;created_by&quot;:&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;,&quot;b…</span><span class="vd">ok</span></div>
-<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 114 measured in 7.991s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 114 &middot; wrong 0 &middot; crashed 0 &middot; not covered 210</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60</span><span class="vd"></span></div>
+<div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">54 shapes &times; 6 subjects &middot; 114 measured in 8.305s</span><span class="vd"></span></div><div class="l sys done"><span class="ix"></span><span class="su"></span><span class="ms">handled 114 &middot; wrong 0 &middot; crashed 0 &middot; not covered 210</span><span class="vd"></span></div><div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">result d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60</span><span class="vd"></span></div>
   </div>
 </div>
 <p class="figcap">Every line is a cell of the run: the question put to a reader, and what came
@@ -934,7 +934,7 @@ that second.</p>
   <div class="stat"><span class="k">Disagreements</span><span class="n ">0</span>
        <span class="s">114 agreed, 0 crashed, 210 not covered</span></div>
   <div class="stat"><span class="k">Network</span><span class="n" style="font-size:1.05rem">testnet</span>
-       <span class="s">2026-12-21 18:51:39Z</span></div>
+       <span class="s">2026-12-21 19:29:00Z</span></div>
 </div>
 
 <p style="color:var(--dim);font-size:.86rem;max-width:44rem">
@@ -1834,7 +1834,7 @@ that second.</p>
   the other reads cannot pass as two confirmations. That is the earlier claim this page rests on,
   before any verdict. It says the recording is faithful, not that the reading of it is right, and
   two SDKs agreeing is still weaker than agreement with the implementation that produced the
-  ledger. <b>This check was last run against a different corpus digest</b>, so re-run <code>npm run check:roundtrip</code> before relying on it.
+  ledger.
   <br><br>
   core goldens &nbsp; <b>866</b> files, <b>15306</b> LedgerCloseMeta records, <b>0</b> failed to decode<br>
   <br>
@@ -1857,12 +1857,12 @@ that second.</p>
   <br><br>
   <div class="sect"><h2>When each of these was measured</h2>
   <p>
-  the findings against the public network &nbsp; <b>2026-12-20 21:57Z, 21 hours ago</b><br>
-  the published defects reproduced &nbsp; <b>2026-12-20 23:45Z, 19 hours ago</b><br>
-  coverage of the schema &nbsp; <b>2026-12-20 23:45Z, 19 hours ago</b><br>
-  the stored bytes, through both decoders &nbsp; <b>2026-12-20 21:57Z, 21 hours ago</b><br>
+  the findings against the public network &nbsp; <b>2026-12-20 21:57Z, 22 hours ago</b><br>
+  the published defects reproduced &nbsp; <b>2026-12-20 23:45Z, 20 hours ago</b><br>
+  coverage of the schema &nbsp; <b>2026-12-20 23:45Z, 20 hours ago</b><br>
+  the stored bytes, through both decoders &nbsp; <b>2026-12-21 19:28Z, within the hour</b><br>
   defects reproduced before and after their fix &nbsp; <b>2026-12-15, 6 days ago</b><br>
-  stellar-core&#39;s own goldens &nbsp; <b>2026-12-20 21:58Z, 21 hours ago</b>
+  stellar-core&#39;s own goldens &nbsp; <b>2026-12-20 21:58Z, 22 hours ago</b>
   </p>
   <p>Every date above is read from the file that measurement writes, not written here. A kit
   that reports on other people's software has to say how old its own reading is, because a

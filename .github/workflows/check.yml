@@ -250,7 +250,13 @@ jobs:
           workspaces: readers/rust
       - uses: actions/setup-go@v6
         with:
-          go-version: '1.25'
+          # The version docs/readback-lint.VENDORED.md records for the
+          # published WASM. This job rebuilds it and then compares docs/ with
+          # the commit, and the binary is reproducible for one Go version
+          # rather than across versions: on 1.25 the rebuild produced different
+          # bytes and the comparison reported the published page as stale, when
+          # what differed was the compiler.
+          go-version: '1.24.7'
           cache-dependency-path: readers/go/go.sum
       - run: npm ci --ignore-scripts
       - name: The Rust reader builds
