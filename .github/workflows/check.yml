@@ -230,7 +230,7 @@ jobs:
         # fetched and executed whatever was at its tip, with the job's token.
         # This repository's own docs/adapters.md argues at length that consumers
         # must pin to a commit; its workflow did not.
-        uses: dtolnay/rust-toolchain@b3b07ba8b418998c39fb20f53e8b695cdcc8de1b  # stable, 2024-12-02
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1  # the stable branch, pinned
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: readers/rust
