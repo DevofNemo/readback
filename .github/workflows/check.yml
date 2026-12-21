@@ -250,13 +250,12 @@ jobs:
           workspaces: readers/rust
       - uses: actions/setup-go@v6
         with:
-          # The version docs/readback-lint.VENDORED.md records for the
-          # published WASM. This job rebuilds it and then compares docs/ with
-          # the commit, and the binary is reproducible for one Go version
-          # rather than across versions: on 1.25 the rebuild produced different
-          # bytes and the comparison reported the published page as stale, when
-          # what differed was the compiler.
-          go-version: '1.24.7'
+          # readers/go/go.mod requires this. The published WASM was built with
+          # an older Go and is reproducible for one version rather than across
+          # versions, so the step that rebuilds it asks for that version
+          # through GOTOOLCHAIN rather than this job pinning backwards and
+          # breaking the reader build.
+          go-version: '1.25'
           cache-dependency-path: readers/go/go.sum
       - run: npm ci --ignore-scripts
       - name: The Rust reader builds
@@ -340,6 +339,15 @@ jobs:
           npm install --no-save playwright@1.49.1
           npx playwright install --with-deps chromium
       - name: The full run and the pages it publishes
+        env:
+          # The Go that built the published WASM, as
+          # docs/readback-lint.VENDORED.md records it. build-docs rebuilds that
+          # binary and the next step compares docs/ with the commit; the binary
+          # is byte-reproducible for one Go version rather than across them, so
+          # on anything else the comparison reports the published page as stale
+          # when what differs is the compiler. Go fetches this toolchain
+          # itself, which is why this is set here rather than on the job.
+          GOTOOLCHAIN: go1.24.7
         run: |
           node sightings/run.mjs
           node src/cli.mjs report
