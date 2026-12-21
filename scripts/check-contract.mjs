@@ -149,7 +149,27 @@ if (buildRefused) {
 if (rebuilt && rebuilt !== hash) {
   problems.push(`the source here builds to ${rebuilt}`);
   problems.push(`and the ledger serves       ${hash}`);
-  problems.push('so the published source is not what produced the deployed contract.');
+  // The toolchain, before the conclusion. A contract built on a different
+  // compiler produces different bytes, and reporting that as "the published
+  // source is not what produced the deployed contract" is true of the bytes and
+  // wrong about the cause: it sends a reader to audit a source file when what
+  // differs is rustc. corpus/attestation.json records the version the deployed
+  // bytes were built with and nothing compared it until now.
+  const recorded = String(record.built_with?.rust ?? '').trim();
+  let local = '';
+  try {
+    local = (String((await run('rustc', ['--version'], { timeout: 60_000 })).stdout ?? '')
+      .match(/\b(\d+\.\d+\.\d+)\b/) ?? [])[1] ?? '';
+  } catch { /* reported as unknown below */ }
+  if (recorded && local && recorded !== local) {
+    problems.push('');
+    problems.push(`This machine has rustc ${local} and the deployed bytes were built with `
+      + `${recorded}, which is very likely the whole of the difference: the contract is built`);
+    problems.push('reproducibly for one compiler, not across compilers. Build with that version');
+    problems.push('before concluding anything about the source.');
+  } else {
+    problems.push('so the published source is not what produced the deployed contract.');
+  }
 }
 
 if (problems.length) {

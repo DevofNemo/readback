@@ -232,6 +232,13 @@ jobs:
         # must pin to a commit; its workflow did not.
         uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1  # the stable branch, pinned
         with:
+          # The version the deployed contract was built with, as recorded in
+          # corpus/attestation.json. A rebuild on a different compiler produces
+          # different bytes, which the check then reports as the published
+          # source not being what is on the ledger: true of the bytes and false
+          # about the cause. Pinning it makes the rebuild a comparison of the
+          # source rather than of the toolchain.
+          toolchain: 1.97.0
           # The contract builds for this target, and until the rebuild became a
           # required step nothing here needed it: the check reported "the source
           # was not rebuilt here" and exited 0, which is how that link went
