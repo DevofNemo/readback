@@ -177,9 +177,9 @@ not a score.
 And two fixtures end to end, each one a transaction on testnet that anyone can open:
 
 - The CAP-40 signed-payload signer behind shape D7:
-  [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a)
+  https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a
 - The SAC `trust()` call behind shape G6:
-  [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6)
+  https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6
 
 Reading the record back needs no key and no account: `npm run verify`. It falls back to a public
 address, the read is simulated rather than submitted, nothing is spent and nothing is signed. On
