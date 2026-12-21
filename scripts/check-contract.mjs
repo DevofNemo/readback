@@ -110,9 +110,16 @@ if (spec) {
 // asking first whether the toolchain is there.
 let rebuilt = null;
 let buildRefused = null;
+//
+// `rustc --print target-list` lists the targets rustc KNOWS ABOUT, not the ones
+// whose core and std are installed, and the first version of this read that
+// list: CI then reported the source as refusing to build when what was missing
+// was the target. `rustup target list --installed` is the question that was
+// meant.
 const haveToolchain = await run('stellar', ['version'], { timeout: 60_000 })
-  .then(() => run('rustc', ['--print', 'target-list'], { timeout: 60_000, maxBuffer: 4 * 1024 * 1024 })
-    .then((r) => String(r.stdout ?? r).includes('wasm32v1-none'))
+  .then(() => run('rustup', ['target', 'list', '--installed'],
+    { timeout: 60_000, maxBuffer: 4 * 1024 * 1024 })
+    .then((r) => String(r.stdout ?? r).split('\n').some((l) => l.trim() === 'wasm32v1-none'))
     .catch(() => false))
   .catch(() => false);
 
