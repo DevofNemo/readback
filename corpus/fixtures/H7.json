@@ -12,13 +12,17 @@
       "operation_kinds": [
         "liquidity_pool_withdraw"
       ],
+      "amounts_returned": [
+        "WTHDRW:GATMXIJEGN5O6L4LDSRVCKF4V4BDT7WB7TUSPIKLER26OS32FF2MRLUP:500000000",
+        "native:500000000"
+      ],
       "shares_burned": "500000000",
+      "shares_burned_in_meta": "-500000000",
       "floors_named_by_operation": {
         "min_amount_a": "10000000",
         "min_amount_b": "10000000"
       },
       "amounts_present_on_operation": false,
-      "trustline_changes": 4,
       "pool_changes": 2
     },
     "evidence": "the operation names floors it would accept, and what actually came back is only in the meta",

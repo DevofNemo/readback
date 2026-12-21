@@ -71,6 +71,11 @@ function run(command, argv, input) {
       if (code === 0) resolve({ stdout: out });
       else reject(new Error(`${command} exited ${code}: ${err.trim().split('\n').pop() ?? ''}`));
     });
+    // A child that exits before reading its input breaks this pipe. A stream
+    // error event bypasses the surrounding try/catch and takes the process down
+    // with a stack trace, in place of the handled message this code was written
+    // to produce. src/external.mjs had this handler; its five siblings did not.
+    child.stdin.on('error', () => {});
     if (input !== undefined) child.stdin.end(input);
     else child.stdin.end();
   });

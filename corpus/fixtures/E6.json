@@ -9,10 +9,12 @@
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "truth": {
     "answer": {
-      "revoked_entry": "trust_line",
-      "reserve_returns_to": "the trustline owner"
+      "revoked_entry": "trustline",
+      "trustline_owner": "GBU5LYST4TAEI3F5UWGUHLZNZUHN4CUAEM75GQZR6KUGNYTRMFZJY2EX",
+      "reserve_released_by": "GBJCCNW4KVMYKWNOEEL6VRZCAV5ZYUVJQPXT6KCHW2UAHK2LMKPMF4YN",
+      "reserve_now_held_by": "GBU5LYST4TAEI3F5UWGUHLZNZUHN4CUAEM75GQZR6KUGNYTRMFZJY2EX"
     },
-    "evidence": "the trustline does not move, its sponsor does",
+    "evidence": "the trustline does not move, its sponsor does: the owner's sponsored count falls to zero while the sponsor's sponsoring count falls with it",
     "located_at": "meta ledger entry changes -> trust_line entry sponsoring id, after revocation",
     "gap": null
   },

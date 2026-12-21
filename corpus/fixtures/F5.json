@@ -29,7 +29,7 @@
     },
     "evidence": "absent, present but empty, and a hash are three distinct states of one field",
     "located_at": "envelope.tx.memo, where absent, empty text and a hash are three distinct states",
-    "gap": null
+    "gap": "None of these three memos is present but empty: the kinds captured are none, text, hash. So the shape shows that a memo has several states and that they are distinguishable, but not the collision it is named for, which needs a memo that is present and carries no content."
   },
   "transactions": [
     {

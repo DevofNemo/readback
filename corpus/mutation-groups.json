@@ -1,7 +1,7 @@
 {
   "note": "The rows of the mutation table on docs/mutation.md, as file lists. The page used to carry the figures as prose typed in by hand, so a row could say nine check scripts while there were fourteen, and a file could be changed without its row moving. The table is generated from corpus/mutation.json against these groups now, so a row is the measurement or it is absent.",
   "unmeasured": {
-    "note": "Named on the page with the reason for each. The corpus builders wrote a corpus that is frozen; the crosscheck asks somebody else's live service; the two instruments cannot measure themselves.",
+    "note": "Named on the page with the reason for each. The corpus builders wrote a corpus that is frozen; the crosscheck asks somebody else's live service; the two instruments cannot measure themselves. scripts/rederive.mjs is left out for the same kind of reason as the corpus builders: it is the one tool here that rewrites ground truth, so a mutation of it that survived would be a mutation that had edited corpus/fixtures, and the measurement would be running the instrument it is meant to be checking over the evidence it is meant to be checking. Its own guard is that it refuses to run at all unless every stored envelope still hashes to the transaction named on it.",
     "files": [
       "generate/build.mjs",
       "generate/capture.mjs",
@@ -18,7 +18,8 @@
       "generate/shapes/x.mjs",
       "crosscheck/run.mjs",
       "scripts/mutate.mjs",
-      "scripts/check-guards.mjs"
+      "scripts/check-guards.mjs",
+      "scripts/rederive.mjs"
     ]
   },
   "groups": [
@@ -122,6 +123,7 @@
         "scripts/check-goldens.mjs",
         "scripts/check-hashes.mjs",
         "scripts/check-interactions.mjs",
+        "scripts/check-language.mjs",
         "scripts/check-layout.mjs",
         "scripts/check-preview.mjs",
         "scripts/check-roundtrip.mjs",

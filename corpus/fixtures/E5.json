@@ -10,6 +10,7 @@
   "truth": {
     "answer": {
       "predicate_depth": 3,
+      "predicate": "and(not(before_relative_time:60),or(before_absolute_time:1797370149,before_relative_time:604800))",
       "root": "and"
     },
     "evidence": "the claim condition is a recursive tree, not a flat field",

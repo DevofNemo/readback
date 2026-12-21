@@ -10,6 +10,8 @@
   "truth": {
     "answer": {
       "revoked": "ledger_entry",
+      "reserve_released_by": "GDPDFC47AU5M5NFM43KJ6QYS6D7O5ONDHXPWIBRPGE36QFJ6WUYYFVNT",
+      "reserve_now_held_by": "GDSBQN2HPCY7XUWZ3M7DWT7XTKVV7MFPMTCGOD4XA5JCFWWWA7PQGC7Z",
       "payment_present": false
     },
     "evidence": "reserve ownership changes hands with no payment in sight",

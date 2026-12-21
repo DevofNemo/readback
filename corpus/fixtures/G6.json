@@ -9,6 +9,9 @@
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "truth": {
     "answer": {
+      "assets_now_holdable": [
+        "TRUSTC:GAYVF4KTMGYOCU3SO764WIPQITQKJTVRLISXMPAT6DZLU5JBSCFXEWQY"
+      ],
       "trustlines_created": 1,
       "change_trust_operations": 0,
       "operation_kinds": [

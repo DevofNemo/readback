@@ -9,7 +9,8 @@
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "truth": {
     "answer": {
-      "operation_result": "change_trust_cannot_delete",
+      "transaction_result": "tx_failed",
+      "operation_result": "cannot_delete",
       "closable": false
     },
     "evidence": "a trustline at zero balance is refused closure because a pool share stands on it",

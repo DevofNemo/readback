@@ -12,6 +12,7 @@
       "from": "GA6AZBQW6SK4YIWVDRKOV6EWLCJIDH7MHKO44SS2BZBR4K5ZIWVR2FWD",
       "asset": "CLAWED:GDZTU57GT4UKI773AVTWHXAOXDW4RLB7QLJA64ZSQVNQ5SJX6DIC74XM",
       "amount_stroops": "200000000",
+      "fell_because": "clawback",
       "payment_present": false
     },
     "evidence": "a balance falls with no payment operation anywhere in the transaction",

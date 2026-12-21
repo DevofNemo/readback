@@ -645,7 +645,7 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &middot; Indexer hardening guide</span>
-    <span class="wmeta">corpus 0.1.0 · e5aad8fd</span>
+    <span class="wmeta">corpus 0.1.0 · b05a5bf3</span>
   </div>
   <div class="shell">
 <aside class="side" id="sitenav" tabindex="-1">
@@ -653,7 +653,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · e5aad8fd</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · b05a5bf3</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -666,9 +666,9 @@
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">126/324</b></div>
-    <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/126</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">114/324</b></div>
+    <div class="meter"><i data-meter="measured" style="width:35%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">114/114</b></div>
     <div class="meter"><i class="ok" data-meter="agreed" style="width:100%"></i></div>
   </div>
   <div class="sgroup">
@@ -703,8 +703,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-20 23:44:24Z</div>
-    <div class="srow"><i class="dot"></i>de55ba12fe3c5fb5&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-21 18:51:31Z</div>
+    <div class="srow"><i class="dot"></i>d3d45905efb21fdf&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -775,7 +775,7 @@ npm ci &amp;&amp; node src/cli.mjs run --shape D7</code></pre>
 <p><strong>One hundred operations is the ceiling, and it is reachable.</strong> A single transaction may carry the full hundred, and a reader that caps an operation list lower, or assumes a smaller practical maximum, drops real operations from one envelope. <code>F3</code></p>
 <h2>What this guide covers</h2>
 <div class="twrap"><table><thead><tr><th>section</th><th>shapes behind it</th><th>protocol changes</th></tr></thead><tbody><tr><td>Read the result, not just the operation</td><td>F1, H1, D7, G6, H7, H6, D5, H2</td><td>CAP-15, CAP-23, CAP-38, CAP-40, CAP-73, core</td></tr><tr><td>Keep amounts exact</td><td>B1, B5, G3, B3</td><td>SEP-41, core</td></tr><tr><td>Zero and one are values, not absences</td><td>B2, B4</td><td>core</td></tr><tr><td>Identity is not what it looks like</td><td>A3, A1, A2, A5, X1, X3, A6, G2, G5</td><td>CAP-15, CAP-27, CAP-38, CAP-71, CAP-84, Soroban, core</td></tr><tr><td>An asset is a code and an issuer, never a code</td><td>C3, C2, C1, C5, C4</td><td>CAP-38, core</td></tr><tr><td>Balances change without payments</td><td>D2, X2, D3, X4, E3, E4, E5, G4, E1, E2, E6</td><td>CAP-23, CAP-33, CAP-35, CAP-73</td></tr><tr><td>Authorization is a bitfield, not a boolean</td><td>D1, D4, D6, D5</td><td>CAP-18, CAP-38, core</td></tr><tr><td>The seam between the two worlds</td><td>F7, G1</td><td>SAC, Soroban</td></tr><tr><td>Things that are simply not where you expect</td><td>D1, D4, H4, H5, A4, X3, H3, F4, F5, F8, F2, F6, F3</td><td>CAP-15, CAP-18, CAP-21, CAP-27, CAP-38, CAP-88, core</td></tr></tbody></table></div>
-<p>Generated from <code>corpus/manifest.json</code> at corpus digest <code>e5aad8fd0e8bf0b9</code>. Every one of the 54 shapes in the corpus is cited by some section above, and every citation names a shape that exists; <code>npm run hardening</code> fails otherwise.</p>
+<p>Generated from <code>corpus/manifest.json</code> at corpus digest <code>b05a5bf321656733</code>. Every one of the 54 shapes in the corpus is cited by some section above, and every citation names a shape that exists; <code>npm run hardening</code> fails otherwise.</p>
 <h2>What this guide does not tell you</h2>
 <p>Nothing here is a vulnerability report. These are places where a reasonable reading of the ledger produces a wrong answer, which is a different thing from a way to steal money. If running the corpus against your own software turns up something that looks exploitable rather than merely wrong, see <a href="https://devofnemo.github.io/readback/security.html">the disclosure policy</a> before publishing it anywhere.</p>
 <p>Nothing here was measured against your indexer either. The corpus is static and the adapter is twenty lines; measuring it is cheaper than reading this page twice. <a href="https://devofnemo.github.io/readback/adapters.html">Measuring your own reader</a> is the whole of what that takes.</p>
@@ -783,11 +783,11 @@ npm ci &amp;&amp; node src/cli.mjs run --shape D7</code></pre>
   </div>
   <div class="statusbar">
     
-    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">114</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="">0</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">198</b></span>
-    <span class="chip grow">result de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381</span>
+    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">210</b></span>
+    <span class="chip grow">result d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60</span>
   </div>
 </div>
 </div>

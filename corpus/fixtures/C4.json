@@ -11,8 +11,8 @@
     "answer": {
       "asset_type": "pool_share",
       "issuer": null,
-      "asset_a": null,
-      "asset_b": null
+      "asset_a": "native",
+      "asset_b": "POOLED:GBCZ4K3NIDDR2SH7WM2QXDHB646FPN75YHGNBXQIMWUT77VJ2GX2AQPF"
     },
     "evidence": "a pool share trustline, whose asset has no issuer field at all",
     "located_at": "envelope.operations[0].body.change_trust.line -> pool_share, which carries no issuer",

@@ -2,13 +2,13 @@
   "kit": "readback",
   "tool_version": "0.1.0",
   "corpus_version": "0.1.0",
-  "corpus_digest": "e5aad8fd0e8bf0b9",
-  "adapters": "f934b63ec4ba9e31",
+  "corpus_digest": "b05a5bf321656733",
+  "adapters": "7e9d78888124ac4f",
   "shape_count": 54,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-20T23:44:24.964Z",
-  "finished": "2026-12-20T23:44:33.122Z",
+  "started": "2026-12-21T18:51:31.706Z",
+  "finished": "2026-12-21T18:51:39.697Z",
   "subjects": [
     {
       "id": "go-sdk",
@@ -49,22 +49,22 @@
   ],
   "subjects_skipped": [],
   "measurement": {
-    "frozen": 89,
-    "live": 37,
+    "frozen": 79,
+    "live": 35,
     "live_subjects": [
       "horizon"
     ],
     "note": "Frozen measurements read bytes captured once and stored in this repository; they stay true as long as the bytes do. Live measurements were taken against a running service at the time stated, and say nothing about that service afterwards."
   },
   "tally": {
-    "handled": 126,
+    "handled": 114,
     "crashed": 0,
     "wrong": 0,
-    "undefined": 198,
+    "undefined": 210,
     "unmeasured": 0,
     "adapter_fault": 0,
-    "adapter_scope": 176,
-    "measured": 126,
+    "adapter_scope": 188,
+    "measured": 114,
     "cells": 324
   },
   "cells": [
@@ -1000,7 +1000,7 @@
       "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
       "source": "frozen",
       "reproduce": "readback run --shape B4 --subject go-sdk",
-      "gap": null
+      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
     },
     {
       "shape": "B4",
@@ -1018,7 +1018,7 @@
       "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
       "source": "live",
       "reproduce": "readback run --shape B4 --subject horizon",
-      "gap": null
+      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
     },
     {
       "shape": "B4",
@@ -1033,7 +1033,7 @@
       "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
       "source": "frozen",
       "reproduce": "readback run --shape B4 --subject ingest-sdk",
-      "gap": null
+      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
     },
     {
       "shape": "B4",
@@ -1051,7 +1051,7 @@
       "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
       "source": "frozen",
       "reproduce": "readback run --shape B4 --subject js-sdk",
-      "gap": null
+      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
     },
     {
       "shape": "B4",
@@ -1066,7 +1066,7 @@
       "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
       "source": "frozen",
       "reproduce": "readback run --shape B4 --subject rust-xdr",
-      "gap": null
+      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
     },
     {
       "shape": "B4",
@@ -1081,7 +1081,7 @@
       "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
       "source": "frozen",
       "reproduce": "readback run --shape B4 --subject wallet-backend",
-      "gap": null
+      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
     },
     {
       "shape": "B5",
@@ -1312,10 +1312,12 @@
       "severity": "none",
       "expected": {
         "asset_code": "XLM",
+        "issuer": "GDVND3BEU2LH7FR3PG76DBBUREDZVXZKNQJZCAFEFUQPG4ZNOWERBJMA",
         "is_native": false
       },
       "actual": {
         "asset_code": "XLM",
+        "issuer": "GDVND3BEU2LH7FR3PG76DBBUREDZVXZKNQJZCAFEFUQPG4ZNOWERBJMA",
         "is_native": false
       },
       "evidence": "42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b",
@@ -1347,10 +1349,12 @@
       "severity": "none",
       "expected": {
         "asset_code": "XLM",
+        "issuer": "GDVND3BEU2LH7FR3PG76DBBUREDZVXZKNQJZCAFEFUQPG4ZNOWERBJMA",
         "is_native": false
       },
       "actual": {
         "asset_code": "XLM",
+        "issuer": "GDVND3BEU2LH7FR3PG76DBBUREDZVXZKNQJZCAFEFUQPG4ZNOWERBJMA",
         "is_native": false
       },
       "evidence": "42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b",
@@ -1411,12 +1415,14 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
+        "asset_count": 2,
         "distinct_assets": [
           "USD:GB22TRS2V5ZT6DHS7Q2K76SDIXRAKCGZ4GQAS5CFDESUNF634JYMLKFW",
           "USD:GAPGYTZU3YM5RUDFPKTOEPG2ZXI3YYFHUV4U5Q2ARGAAEBAHI3SK4UAJ"
         ]
       },
       "actual": {
+        "asset_count": 2,
         "distinct_assets": [
           "USD:GB22TRS2V5ZT6DHS7Q2K76SDIXRAKCGZ4GQAS5CFDESUNF634JYMLKFW",
           "USD:GAPGYTZU3YM5RUDFPKTOEPG2ZXI3YYFHUV4U5Q2ARGAAEBAHI3SK4UAJ"
@@ -1450,12 +1456,14 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
+        "asset_count": 2,
         "distinct_assets": [
           "USD:GB22TRS2V5ZT6DHS7Q2K76SDIXRAKCGZ4GQAS5CFDESUNF634JYMLKFW",
           "USD:GAPGYTZU3YM5RUDFPKTOEPG2ZXI3YYFHUV4U5Q2ARGAAEBAHI3SK4UAJ"
         ]
       },
       "actual": {
+        "asset_count": 2,
         "distinct_assets": [
           "USD:GB22TRS2V5ZT6DHS7Q2K76SDIXRAKCGZ4GQAS5CFDESUNF634JYMLKFW",
           "USD:GAPGYTZU3YM5RUDFPKTOEPG2ZXI3YYFHUV4U5Q2ARGAAEBAHI3SK4UAJ"
@@ -1516,10 +1524,15 @@
       "group": "C",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "handled",
+      "verdict": "undefined",
       "severity": "none",
+      "detail": "this kit's adapter does not extract asset_a, asset_b from this reader, so the shape was not fully put to it",
+      "adapter_scope": true,
+      "says_nothing_about_subject": true,
       "expected": {
-        "asset_type": "pool_share"
+        "asset_type": "pool_share",
+        "asset_a": "native",
+        "asset_b": "POOLED:GBCZ4K3NIDDR2SH7WM2QXDHB646FPN75YHGNBXQIMWUT77VJ2GX2AQPF"
       },
       "actual": {
         "asset_type": "pool_share"
@@ -1552,10 +1565,14 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "asset_type": "pool_share"
+        "asset_type": "pool_share",
+        "asset_a": "native",
+        "asset_b": "POOLED:GBCZ4K3NIDDR2SH7WM2QXDHB646FPN75YHGNBXQIMWUT77VJ2GX2AQPF"
       },
       "actual": {
-        "asset_type": "pool_share"
+        "asset_type": "pool_share",
+        "asset_a": "native",
+        "asset_b": "POOLED:GBCZ4K3NIDDR2SH7WM2QXDHB646FPN75YHGNBXQIMWUT77VJ2GX2AQPF"
       },
       "evidence": "0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2",
       "source": "frozen",
@@ -1814,10 +1831,11 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "amount_stroops": "200000000",
-        "payment_present": false
+        "fell_because": "clawback",
+        "amount_stroops": "200000000"
       },
       "actual": {
+        "fell_because": "clawback",
         "amount_stroops": "200000000",
         "payment_present": false
       },
@@ -1849,11 +1867,12 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "amount_stroops": "200000000",
-        "payment_present": false
+        "fell_because": "clawback",
+        "amount_stroops": "200000000"
       },
       "actual": {
         "amount_stroops": "200000000",
+        "fell_because": "clawback",
         "payment_present": false
       },
       "evidence": "abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223",
@@ -1915,9 +1934,11 @@
       "severity": "none",
       "expected": {
         "balance_id": "BAAMWFOFNDLRJTELBXSHGZRSWW5MHTVSHMDQ7EGVANFIHDIH63OXFJSGYQ",
-        "claimed": false
+        "claimed": false,
+        "clawback_succeeded": true
       },
       "actual": {
+        "clawback_succeeded": true,
         "balance_id": "BAAMWFOFNDLRJTELBXSHGZRSWW5MHTVSHMDQ7EGVANFIHDIH63OXFJSGYQ",
         "claimed": false
       },
@@ -1950,11 +1971,13 @@
       "severity": "none",
       "expected": {
         "balance_id": "BAAMWFOFNDLRJTELBXSHGZRSWW5MHTVSHMDQ7EGVANFIHDIH63OXFJSGYQ",
-        "claimed": false
+        "claimed": false,
+        "clawback_succeeded": true
       },
       "actual": {
         "balance_id": "BAAMWFOFNDLRJTELBXSHGZRSWW5MHTVSHMDQ7EGVANFIHDIH63OXFJSGYQ",
-        "claimed": false
+        "claimed": false,
+        "clawback_succeeded": true
       },
       "evidence": "47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1",
       "source": "frozen",
@@ -2116,10 +2139,14 @@
       "group": "D",
       "subject": "ingest-sdk",
       "subject_class": "pipeline",
-      "verdict": "handled",
+      "verdict": "undefined",
       "severity": "none",
+      "detail": "this kit's adapter does not extract transaction_result, operation_result from this reader, so the shape was not fully put to it",
+      "adapter_scope": true,
+      "says_nothing_about_subject": true,
       "expected": {
-        "closable": false
+        "transaction_result": "tx_failed",
+        "operation_result": "cannot_delete"
       },
       "actual": {
         "closable": false
@@ -2137,9 +2164,12 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "closable": false
+        "transaction_result": "tx_failed",
+        "operation_result": "cannot_delete"
       },
       "actual": {
+        "transaction_result": "tx_failed",
+        "operation_result": "cannot_delete",
         "closable": false
       },
       "evidence": "b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de",
@@ -2200,12 +2230,18 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "operation_order": [
-          "change_trust",
-          "set_trust_line_flags"
+        "states": [
+          "absent",
+          "unauthorized",
+          "authorized"
         ]
       },
       "actual": {
+        "states": [
+          "absent",
+          "unauthorized",
+          "authorized"
+        ],
         "operation_order": [
           "change_trust",
           "set_trust_line_flags"
@@ -2239,12 +2275,18 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "operation_order": [
-          "change_trust",
-          "set_trust_line_flags"
+        "states": [
+          "absent",
+          "unauthorized",
+          "authorized"
         ]
       },
       "actual": {
+        "states": [
+          "absent",
+          "unauthorized",
+          "authorized"
+        ],
         "operation_order": [
           "change_trust",
           "set_trust_line_flags"
@@ -2503,9 +2545,11 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "payment_present": false
+        "revoked": "ledger_entry"
       },
       "actual": {
+        "revoked": "ledger_entry",
+        "reserve_now_held_by": "GDPDFC47AU5M5NFM43KJ6QYS6D7O5ONDHXPWIBRPGE36QFJ6WUYYFVNT",
         "payment_present": false
       },
       "evidence": "81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de",
@@ -2536,9 +2580,11 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "payment_present": false
+        "revoked": "ledger_entry"
       },
       "actual": {
+        "revoked": "ledger_entry",
+        "reserve_now_held_by": "GDSBQN2HPCY7XUWZ3M7DWT7XTKVV7MFPMTCGOD4XA5JCFWWWA7PQGC7Z",
         "payment_present": false
       },
       "evidence": "81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de",
@@ -2600,9 +2646,13 @@
       "severity": "none",
       "expected": {
         "claimant_count": 2,
-        "predicates": [
-          "before_relative_time",
-          "not"
+        "claimants": [
+          "GC7BXS4MBOYVLFGYXC2WABH2C5PQUOASALVJ73CPYLGOFCXTOAKJFBUO",
+          "GCWGQSZ2III6QVOV44B22M3BVNSCC42XXDIWWIHWRO4XUA3OE7POICKF"
+        ],
+        "conditions": [
+          "before_relative_time:3600",
+          "not(before_absolute_time:1797287313)"
         ]
       },
       "actual": {
@@ -2610,6 +2660,14 @@
         "predicates": [
           "before_relative_time",
           "not"
+        ],
+        "claimants": [
+          "GC7BXS4MBOYVLFGYXC2WABH2C5PQUOASALVJ73CPYLGOFCXTOAKJFBUO",
+          "GCWGQSZ2III6QVOV44B22M3BVNSCC42XXDIWWIHWRO4XUA3OE7POICKF"
+        ],
+        "conditions": [
+          "before_relative_time:3600",
+          "not(before_absolute_time:1797287313)"
         ]
       },
       "evidence": "be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c",
@@ -2641,13 +2699,25 @@
       "severity": "none",
       "expected": {
         "claimant_count": 2,
-        "predicates": [
-          "before_relative_time",
-          "not"
+        "claimants": [
+          "GC7BXS4MBOYVLFGYXC2WABH2C5PQUOASALVJ73CPYLGOFCXTOAKJFBUO",
+          "GCWGQSZ2III6QVOV44B22M3BVNSCC42XXDIWWIHWRO4XUA3OE7POICKF"
+        ],
+        "conditions": [
+          "before_relative_time:3600",
+          "not(before_absolute_time:1797287313)"
         ]
       },
       "actual": {
         "claimant_count": 2,
+        "claimants": [
+          "GC7BXS4MBOYVLFGYXC2WABH2C5PQUOASALVJ73CPYLGOFCXTOAKJFBUO",
+          "GCWGQSZ2III6QVOV44B22M3BVNSCC42XXDIWWIHWRO4XUA3OE7POICKF"
+        ],
+        "conditions": [
+          "before_relative_time:3600",
+          "not(before_absolute_time:1797287313)"
+        ],
         "predicates": [
           "before_relative_time",
           "not"
@@ -2711,10 +2781,12 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
+        "claimed_by": "GBKD7VWDB66SK7CMPXMY7VIBH4UENNDO5IITKU6Z6UC4HAWLZB3YXBEP",
         "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534"
       },
       "actual": {
-        "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534"
+        "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534",
+        "claimed_by": "GBKD7VWDB66SK7CMPXMY7VIBH4UENNDO5IITKU6Z6UC4HAWLZB3YXBEP"
       },
       "evidence": "f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d",
       "source": "live",
@@ -2744,10 +2816,12 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
+        "claimed_by": "GBKD7VWDB66SK7CMPXMY7VIBH4UENNDO5IITKU6Z6UC4HAWLZB3YXBEP",
         "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534"
       },
       "actual": {
-        "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534"
+        "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534",
+        "claimed_by": "GBKD7VWDB66SK7CMPXMY7VIBH4UENNDO5IITKU6Z6UC4HAWLZB3YXBEP"
       },
       "evidence": "f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d",
       "source": "frozen",
@@ -2807,10 +2881,11 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "predicate_depth": 3
+        "predicate": "and(not(before_relative_time:60),or(before_absolute_time:1797370149,before_relative_time:604800))"
       },
       "actual": {
-        "predicate_depth": 3
+        "predicate_depth": 3,
+        "predicate": "and(not(before_relative_time:60),or(before_absolute_time:1797370149,before_relative_time:604800))"
       },
       "evidence": "5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999",
       "source": "live",
@@ -2840,10 +2915,11 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "predicate_depth": 3
+        "predicate": "and(not(before_relative_time:60),or(before_absolute_time:1797370149,before_relative_time:604800))"
       },
       "actual": {
-        "predicate_depth": 3
+        "predicate_depth": 3,
+        "predicate": "and(not(before_relative_time:60),or(before_absolute_time:1797370149,before_relative_time:604800))"
       },
       "evidence": "5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999",
       "source": "frozen",
@@ -2903,10 +2979,12 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "revoked_entry": "trust_line"
+        "revoked_entry": "trustline",
+        "reserve_now_held_by": "GBU5LYST4TAEI3F5UWGUHLZNZUHN4CUAEM75GQZR6KUGNYTRMFZJY2EX"
       },
       "actual": {
-        "revoked_entry": "trust_line"
+        "revoked_entry": "trustline",
+        "reserve_now_held_by": "GBU5LYST4TAEI3F5UWGUHLZNZUHN4CUAEM75GQZR6KUGNYTRMFZJY2EX"
       },
       "evidence": "7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f",
       "source": "live",
@@ -2936,10 +3014,12 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "revoked_entry": "trust_line"
+        "revoked_entry": "trustline",
+        "reserve_now_held_by": "GBU5LYST4TAEI3F5UWGUHLZNZUHN4CUAEM75GQZR6KUGNYTRMFZJY2EX"
       },
       "actual": {
-        "revoked_entry": "trust_line"
+        "revoked_entry": "trustline",
+        "reserve_now_held_by": "GBU5LYST4TAEI3F5UWGUHLZNZUHN4CUAEM75GQZR6KUGNYTRMFZJY2EX"
       },
       "evidence": "7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f",
       "source": "frozen",
@@ -2996,11 +3076,14 @@
       "group": "F",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "handled",
+      "verdict": "undefined",
       "severity": "none",
+      "detail": "this kit's adapter does not extract failure_arm from this reader, so the shape was not fully put to it",
+      "adapter_scope": true,
+      "says_nothing_about_subject": true,
       "expected": {
         "succeeded": false,
-        "fee_charged_stroops": "100"
+        "failure_arm": "tx_failed"
       },
       "actual": {
         "succeeded": false,
@@ -3035,10 +3118,11 @@
       "severity": "none",
       "expected": {
         "succeeded": false,
-        "fee_charged_stroops": "100"
+        "failure_arm": "tx_failed"
       },
       "actual": {
         "succeeded": false,
+        "failure_arm": "tx_failed",
         "fee_charged_stroops": "100"
       },
       "evidence": "611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340",
@@ -3101,12 +3185,16 @@
       "expected": {
         "min_seq_age": "0",
         "min_seq_ledger_gap": 1,
-        "extra_signers": 1
+        "extra_signers": [
+          "GD4KLGWSDGD3ARRVXHK7Z237T76QKGDD7GELTWTROWZPV3VX4CJOP5EL"
+        ]
       },
       "actual": {
         "min_seq_age": "0",
         "min_seq_ledger_gap": 1,
-        "extra_signers": 1
+        "extra_signers": [
+          "GD4KLGWSDGD3ARRVXHK7Z237T76QKGDD7GELTWTROWZPV3VX4CJOP5EL"
+        ]
       },
       "evidence": "be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478",
       "source": "live",
@@ -3138,12 +3226,16 @@
       "expected": {
         "min_seq_age": "0",
         "min_seq_ledger_gap": 1,
-        "extra_signers": 1
+        "extra_signers": [
+          "GD4KLGWSDGD3ARRVXHK7Z237T76QKGDD7GELTWTROWZPV3VX4CJOP5EL"
+        ]
       },
       "actual": {
         "min_seq_age": "0",
         "min_seq_ledger_gap": 1,
-        "extra_signers": 1
+        "extra_signers": [
+          "GD4KLGWSDGD3ARRVXHK7Z237T76QKGDD7GELTWTROWZPV3VX4CJOP5EL"
+        ]
       },
       "evidence": "be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478",
       "source": "frozen",
@@ -3388,7 +3480,7 @@
       "evidence": "525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375",
       "source": "frozen",
       "reproduce": "readback run --shape F5 --subject go-sdk",
-      "gap": null
+      "gap": "None of these three memos is present but empty: the kinds captured are none, text, hash. So the shape shows that a memo has several states and that they are distinguishable, but not the collision it is named for, which needs a memo that is present and carries no content."
     },
     {
       "shape": "F5",
@@ -3438,7 +3530,7 @@
       "evidence": "525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375",
       "source": "live",
       "reproduce": "readback run --shape F5 --subject horizon",
-      "gap": null
+      "gap": "None of these three memos is present but empty: the kinds captured are none, text, hash. So the shape shows that a memo has several states and that they are distinguishable, but not the collision it is named for, which needs a memo that is present and carries no content."
     },
     {
       "shape": "F5",
@@ -3453,7 +3545,7 @@
       "evidence": "525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375",
       "source": "frozen",
       "reproduce": "readback run --shape F5 --subject ingest-sdk",
-      "gap": null
+      "gap": "None of these three memos is present but empty: the kinds captured are none, text, hash. So the shape shows that a memo has several states and that they are distinguishable, but not the collision it is named for, which needs a memo that is present and carries no content."
     },
     {
       "shape": "F5",
@@ -3503,7 +3595,7 @@
       "evidence": "525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375",
       "source": "frozen",
       "reproduce": "readback run --shape F5 --subject js-sdk",
-      "gap": null
+      "gap": "None of these three memos is present but empty: the kinds captured are none, text, hash. So the shape shows that a memo has several states and that they are distinguishable, but not the collision it is named for, which needs a memo that is present and carries no content."
     },
     {
       "shape": "F5",
@@ -3518,7 +3610,7 @@
       "evidence": "525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375",
       "source": "frozen",
       "reproduce": "readback run --shape F5 --subject rust-xdr",
-      "gap": null
+      "gap": "None of these three memos is present but empty: the kinds captured are none, text, hash. So the shape shows that a memo has several states and that they are distinguishable, but not the collision it is named for, which needs a memo that is present and carries no content."
     },
     {
       "shape": "F5",
@@ -3533,7 +3625,7 @@
       "evidence": "525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375",
       "source": "frozen",
       "reproduce": "readback run --shape F5 --subject wallet-backend",
-      "gap": null
+      "gap": "None of these three memos is present but empty: the kinds captured are none, text, hash. So the shape shows that a memo has several states and that they are distinguishable, but not the collision it is named for, which needs a memo that is present and carries no content."
     },
     {
       "shape": "F6",
@@ -3654,10 +3746,15 @@
       "group": "F",
       "subject": "ingest-sdk",
       "subject_class": "pipeline",
-      "verdict": "handled",
+      "verdict": "undefined",
       "severity": "none",
+      "detail": "this kit's adapter does not extract transfers from this reader, so the shape was not fully put to it",
+      "adapter_scope": true,
+      "says_nothing_about_subject": true,
       "expected": {
-        "transfer_events": 1
+        "transfers": [
+          "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
+        ]
       },
       "actual": {
         "transfer_events": 1
@@ -3675,9 +3772,14 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "transfer_events": 1
+        "transfers": [
+          "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
+        ]
       },
       "actual": {
+        "transfers": [
+          "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
+        ],
         "transfer_events": 1
       },
       "evidence": "562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56",
@@ -3705,10 +3807,15 @@
       "group": "F",
       "subject": "wallet-backend",
       "subject_class": "indexer",
-      "verdict": "handled",
+      "verdict": "undefined",
       "severity": "none",
+      "detail": "this kit's adapter does not extract transfers from this reader, so the shape was not fully put to it",
+      "adapter_scope": true,
+      "says_nothing_about_subject": true,
       "expected": {
-        "transfer_events": 1
+        "transfers": [
+          "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
+        ]
       },
       "actual": {
         "transfer_events": 1
@@ -3827,7 +3934,7 @@
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
       "source": "frozen",
       "reproduce": "readback run --shape G1 --subject go-sdk",
-      "gap": null
+      "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
     },
     {
       "shape": "G1",
@@ -3840,17 +3947,21 @@
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
       "source": "live",
       "reproduce": "readback run --shape G1 --subject horizon",
-      "gap": null
+      "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
     },
     {
       "shape": "G1",
       "group": "G",
       "subject": "ingest-sdk",
       "subject_class": "pipeline",
-      "verdict": "handled",
+      "verdict": "undefined",
       "severity": "none",
+      "detail": "this kit's adapter does not extract total_movement, contract_movement from this reader, so the shape was not fully put to it",
+      "adapter_scope": true,
+      "says_nothing_about_subject": true,
       "expected": {
-        "transfer_events": 1
+        "total_movement": "2500000000",
+        "contract_movement": "2500000000"
       },
       "actual": {
         "transfer_events": 1
@@ -3858,7 +3969,7 @@
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
       "source": "frozen",
       "reproduce": "readback run --shape G1 --subject ingest-sdk",
-      "gap": null
+      "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
     },
     {
       "shape": "G1",
@@ -3868,15 +3979,19 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "transfer_events": 1
+        "total_movement": "2500000000",
+        "contract_movement": "2500000000"
       },
       "actual": {
+        "total_movement": "2500000000",
+        "contract_movement": "2500000000",
+        "classic_movement": "0",
         "transfer_events": 1
       },
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
       "source": "frozen",
       "reproduce": "readback run --shape G1 --subject js-sdk",
-      "gap": null
+      "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
     },
     {
       "shape": "G1",
@@ -3891,17 +4006,21 @@
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
       "source": "frozen",
       "reproduce": "readback run --shape G1 --subject rust-xdr",
-      "gap": null
+      "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
     },
     {
       "shape": "G1",
       "group": "G",
       "subject": "wallet-backend",
       "subject_class": "indexer",
-      "verdict": "handled",
+      "verdict": "undefined",
       "severity": "none",
+      "detail": "this kit's adapter does not extract total_movement, contract_movement from this reader, so the shape was not fully put to it",
+      "adapter_scope": true,
+      "says_nothing_about_subject": true,
       "expected": {
-        "transfer_events": 1
+        "total_movement": "2500000000",
+        "contract_movement": "2500000000"
       },
       "actual": {
         "transfer_events": 1
@@ -3909,7 +4028,7 @@
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
       "source": "frozen",
       "reproduce": "readback run --shape G1 --subject wallet-backend",
-      "gap": null
+      "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
     },
     {
       "shape": "G2",
@@ -4007,10 +4126,14 @@
       "group": "G",
       "subject": "go-sdk",
       "subject_class": "sdk",
-      "verdict": "handled",
+      "verdict": "undefined",
       "severity": "none",
+      "detail": "this kit's adapter does not extract called from this reader, so the shape was not fully put to it",
+      "adapter_scope": true,
+      "says_nothing_about_subject": true,
       "expected": {
-        "amount": "9223372036854776807"
+        "amount": "9223372036854776807",
+        "called": "mint"
       },
       "actual": {
         "amount": "9223372036854776807"
@@ -4018,7 +4141,7 @@
       "evidence": "5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a",
       "source": "frozen",
       "reproduce": "readback run --shape G3 --subject go-sdk",
-      "gap": null
+      "gap": "This amount is above the int64 ceiling but below 2^64, so its high word is zero and a reader that read only the low 64 bits answers it correctly. The shape demonstrates that the classic ceiling is exceeded; it does not yet discriminate a reader that truncates to 64 bits, which needs a capture at or above 2^64."
     },
     {
       "shape": "G3",
@@ -4031,7 +4154,7 @@
       "evidence": "5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a",
       "source": "live",
       "reproduce": "readback run --shape G3 --subject horizon",
-      "gap": null
+      "gap": "This amount is above the int64 ceiling but below 2^64, so its high word is zero and a reader that read only the low 64 bits answers it correctly. The shape demonstrates that the classic ceiling is exceeded; it does not yet discriminate a reader that truncates to 64 bits, which needs a capture at or above 2^64."
     },
     {
       "shape": "G3",
@@ -4046,7 +4169,7 @@
       "evidence": "5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a",
       "source": "frozen",
       "reproduce": "readback run --shape G3 --subject ingest-sdk",
-      "gap": null
+      "gap": "This amount is above the int64 ceiling but below 2^64, so its high word is zero and a reader that read only the low 64 bits answers it correctly. The shape demonstrates that the classic ceiling is exceeded; it does not yet discriminate a reader that truncates to 64 bits, which needs a capture at or above 2^64."
     },
     {
       "shape": "G3",
@@ -4056,25 +4179,31 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "amount": "9223372036854776807"
+        "amount": "9223372036854776807",
+        "called": "mint"
       },
       "actual": {
-        "amount": "9223372036854776807"
+        "amount": "9223372036854776807",
+        "called": "mint"
       },
       "evidence": "5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a",
       "source": "frozen",
       "reproduce": "readback run --shape G3 --subject js-sdk",
-      "gap": null
+      "gap": "This amount is above the int64 ceiling but below 2^64, so its high word is zero and a reader that read only the low 64 bits answers it correctly. The shape demonstrates that the classic ceiling is exceeded; it does not yet discriminate a reader that truncates to 64 bits, which needs a capture at or above 2^64."
     },
     {
       "shape": "G3",
       "group": "G",
       "subject": "rust-xdr",
       "subject_class": "sdk",
-      "verdict": "handled",
+      "verdict": "undefined",
       "severity": "none",
+      "detail": "this kit's adapter does not extract called from this reader, so the shape was not fully put to it",
+      "adapter_scope": true,
+      "says_nothing_about_subject": true,
       "expected": {
-        "amount": "9223372036854776807"
+        "amount": "9223372036854776807",
+        "called": "mint"
       },
       "actual": {
         "amount": "9223372036854776807"
@@ -4082,7 +4211,7 @@
       "evidence": "5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a",
       "source": "frozen",
       "reproduce": "readback run --shape G3 --subject rust-xdr",
-      "gap": null
+      "gap": "This amount is above the int64 ceiling but below 2^64, so its high word is zero and a reader that read only the low 64 bits answers it correctly. The shape demonstrates that the classic ceiling is exceeded; it does not yet discriminate a reader that truncates to 64 bits, which needs a capture at or above 2^64."
     },
     {
       "shape": "G3",
@@ -4097,7 +4226,7 @@
       "evidence": "5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a",
       "source": "frozen",
       "reproduce": "readback run --shape G3 --subject wallet-backend",
-      "gap": null
+      "gap": "This amount is above the int64 ceiling but below 2^64, so its high word is zero and a reader that read only the low 64 bits answers it correctly. The shape demonstrates that the classic ceiling is exceeded; it does not yet discriminate a reader that truncates to 64 bits, which needs a capture at or above 2^64."
     },
     {
       "shape": "G4",
@@ -4150,10 +4279,15 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "entries_created": 1
+        "created_entries": [
+          "GC75PBEERJV5WUJC2DIP3VRFLNLRTDA5QDX2L3STEX52UPWDRFNS4YGD:native:50000000"
+        ]
       },
       "actual": {
-        "entries_created": 1
+        "entries_created": 1,
+        "created_entries": [
+          "GC75PBEERJV5WUJC2DIP3VRFLNLRTDA5QDX2L3STEX52UPWDRFNS4YGD:native:50000000"
+        ]
       },
       "evidence": "4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db",
       "source": "frozen",
@@ -4378,8 +4512,7 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "trustlines_created": 1,
-        "change_trust_operations": 0
+        "trustlines_created": 1
       },
       "actual": {
         "change_trust_operations": 0,
@@ -4603,10 +4736,16 @@
       "group": "H",
       "subject": "go-sdk",
       "subject_class": "sdk",
-      "verdict": "handled",
+      "verdict": "undefined",
       "severity": "none",
+      "detail": "this kit's adapter does not extract fills from this reader, so the shape was not fully put to it",
+      "adapter_scope": true,
+      "says_nothing_about_subject": true,
       "expected": {
-        "trade_count": 2
+        "fills": [
+          "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
+          "liquidity_pool:LAOVV2BRKBLXL27PWM72RQPINTPHN6DW6XEXEBRILF6PGYZVDIYVFZMW:HOPTWO:GAX7QCVRG25QH5HVUC5UMVFIDP6ANAXSASR7K2F6HP3MO6CZ4BOEJ6FQ:191752894"
+        ]
       },
       "actual": {
         "trade_count": 2
@@ -4652,10 +4791,17 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "trade_count": 2
+        "fills": [
+          "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
+          "liquidity_pool:LAOVV2BRKBLXL27PWM72RQPINTPHN6DW6XEXEBRILF6PGYZVDIYVFZMW:HOPTWO:GAX7QCVRG25QH5HVUC5UMVFIDP6ANAXSASR7K2F6HP3MO6CZ4BOEJ6FQ:191752894"
+        ]
       },
       "actual": {
-        "trade_count": 2
+        "trade_count": 2,
+        "fills": [
+          "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
+          "liquidity_pool:LAOVV2BRKBLXL27PWM72RQPINTPHN6DW6XEXEBRILF6PGYZVDIYVFZMW:HOPTWO:GAX7QCVRG25QH5HVUC5UMVFIDP6ANAXSASR7K2F6HP3MO6CZ4BOEJ6FQ:191752894"
+        ]
       },
       "evidence": "f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c",
       "source": "frozen",
@@ -4667,10 +4813,16 @@
       "group": "H",
       "subject": "rust-xdr",
       "subject_class": "sdk",
-      "verdict": "handled",
+      "verdict": "undefined",
       "severity": "none",
+      "detail": "this kit's adapter does not extract fills from this reader, so the shape was not fully put to it",
+      "adapter_scope": true,
+      "says_nothing_about_subject": true,
       "expected": {
-        "trade_count": 2
+        "fills": [
+          "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
+          "liquidity_pool:LAOVV2BRKBLXL27PWM72RQPINTPHN6DW6XEXEBRILF6PGYZVDIYVFZMW:HOPTWO:GAX7QCVRG25QH5HVUC5UMVFIDP6ANAXSASR7K2F6HP3MO6CZ4BOEJ6FQ:191752894"
+        ]
       },
       "actual": {
         "trade_count": 2
@@ -4744,10 +4896,19 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "trustline_changes": 4
+        "balances_moved": [
+          "DEPOST:GCS6RJISXILPMAVGOK3KFLMNV2Y2GURFUJ3GA7HAR4W3XYPW5TA6YQA6:-1000000000",
+          "native:-1000000000",
+          "pool_share:1000000000"
+        ]
       },
       "actual": {
-        "trustline_changes": 4
+        "balances_moved": [
+          "DEPOST:GCS6RJISXILPMAVGOK3KFLMNV2Y2GURFUJ3GA7HAR4W3XYPW5TA6YQA6:-1000000000",
+          "native:-1000000000",
+          "pool_share:1000000000"
+        ],
+        "trustline_entries_changed": 2
       },
       "evidence": "723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543",
       "source": "frozen",
@@ -5042,10 +5203,16 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "shares_burned": "500000000",
-        "amounts_present_on_operation": false
+        "amounts_returned": [
+          "WTHDRW:GATMXIJEGN5O6L4LDSRVCKF4V4BDT7WB7TUSPIKLER26OS32FF2MRLUP:500000000",
+          "native:500000000"
+        ]
       },
       "actual": {
+        "amounts_returned": [
+          "WTHDRW:GATMXIJEGN5O6L4LDSRVCKF4V4BDT7WB7TUSPIKLER26OS32FF2MRLUP:500000000",
+          "native:500000000"
+        ],
         "shares_burned": "500000000",
         "amounts_present_on_operation": false
       },
@@ -5199,7 +5366,7 @@
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "frozen",
       "reproduce": "readback run --shape X2 --subject go-sdk",
-      "gap": null
+      "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
     },
     {
       "shape": "X2",
@@ -5209,15 +5376,17 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "amount_stroops": "150000000"
+        "amount_stroops": "150000000",
+        "reserve_accounting_changed": false
       },
       "actual": {
-        "amount_stroops": "150000000"
+        "amount_stroops": "150000000",
+        "reserve_accounting_changed": false
       },
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "live",
       "reproduce": "readback run --shape X2 --subject horizon",
-      "gap": null
+      "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
     },
     {
       "shape": "X2",
@@ -5232,7 +5401,7 @@
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "frozen",
       "reproduce": "readback run --shape X2 --subject ingest-sdk",
-      "gap": null
+      "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
     },
     {
       "shape": "X2",
@@ -5242,15 +5411,17 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "amount_stroops": "150000000"
+        "amount_stroops": "150000000",
+        "reserve_accounting_changed": false
       },
       "actual": {
-        "amount_stroops": "150000000"
+        "amount_stroops": "150000000",
+        "reserve_accounting_changed": false
       },
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "frozen",
       "reproduce": "readback run --shape X2 --subject js-sdk",
-      "gap": null
+      "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
     },
     {
       "shape": "X2",
@@ -5265,17 +5436,21 @@
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "frozen",
       "reproduce": "readback run --shape X2 --subject rust-xdr",
-      "gap": null
+      "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
     },
     {
       "shape": "X2",
       "group": "X",
       "subject": "wallet-backend",
       "subject_class": "indexer",
-      "verdict": "handled",
+      "verdict": "undefined",
       "severity": "none",
+      "detail": "this kit's adapter does not extract reserve_accounting_changed from this reader, so the shape was not fully put to it",
+      "adapter_scope": true,
+      "says_nothing_about_subject": true,
       "expected": {
-        "amount_stroops": "150000000"
+        "amount_stroops": "150000000",
+        "reserve_accounting_changed": false
       },
       "actual": {
         "amount_stroops": "150000000"
@@ -5283,7 +5458,7 @@
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "frozen",
       "reproduce": "readback run --shape X2 --subject wallet-backend",
-      "gap": null
+      "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
     },
     {
       "shape": "X3",
@@ -5414,10 +5589,12 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
+        "balance_id": "BAAD7JLJOPVMNAYRT57NVZTMPDMR35UAJYGQ5S4HA2CPPXDD4FJWYPMPD4",
         "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5"
       },
       "actual": {
-        "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5"
+        "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5",
+        "balance_id": "BAAD7JLJOPVMNAYRT57NVZTMPDMR35UAJYGQ5S4HA2CPPXDD4FJWYPMPD4"
       },
       "evidence": "8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd",
       "source": "live",
@@ -5447,10 +5624,12 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
+        "balance_id": "BAAD7JLJOPVMNAYRT57NVZTMPDMR35UAJYGQ5S4HA2CPPXDD4FJWYPMPD4",
         "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5"
       },
       "actual": {
-        "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5"
+        "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5",
+        "balance_id": "BAAD7JLJOPVMNAYRT57NVZTMPDMR35UAJYGQ5S4HA2CPPXDD4FJWYPMPD4"
       },
       "evidence": "8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd",
       "source": "frozen",
@@ -5488,5 +5667,5 @@
       "gap": null
     }
   ],
-  "result_hash": "de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381"
+  "result_hash": "d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60"
 }

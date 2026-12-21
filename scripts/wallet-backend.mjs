@@ -25,7 +25,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Pinned so that a run is repeatable and so that a result can be attributed to
 // a revision rather than to whatever the default branch happened to be.
 const REPO = 'https://github.com/stellar/wallet-backend';
-const REVISION = 'b6676f8';
+// The full 40 characters. A 7-character abbreviation is 28 bits, which `git
+// checkout` would refuse as ambiguous rather than resolve wrongly, so the
+// realistic failure was breakage rather than substitution -- but a pin should
+// be a pin.
+const REVISION = 'b6676f8fc32e523ac4bf3b6f469f25abcb18b169';
 const CHECKOUT = process.env.READBACK_WALLET_BACKEND ?? path.join(root, '.wallet-backend');
 const HARNESS = path.join(root, 'adapters', 'wallet-backend', 'harness.go');
 const BINARY = path.join(root, 'adapters', 'wallet-backend', 'readback-wallet-backend');
@@ -38,6 +42,17 @@ function run(cmd, args, opts = {}) {
     child.on('close', (code) => (code === 0
       ? resolve()
       : reject(new Error(`${cmd} exited ${code}`))));
+  });
+}
+
+/** A command's stdout, for the few places that need to read it. */
+function capture(cmd, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.on('error', reject);
+    child.on('close', () => resolve(out));
   });
 }
 
@@ -55,6 +70,20 @@ async function main() {
     console.log(`cloning ${REPO} into ${path.relative(root, CHECKOUT)}`);
     await mkdir(path.dirname(CHECKOUT), { recursive: true });
     await run('git', ['clone', '--filter=blob:none', REPO, CHECKOUT]);
+  } else {
+    // The remote is checked when the checkout already exists. It was not: if
+    // the directory was there the clone was skipped and nothing compared
+    // `origin` with REPO, so a pre-existing or re-pointed .wallet-backend was
+    // built from as-is. READBACK_WALLET_BACKEND can also name that directory,
+    // and `go build` runs inside it.
+    const remote = (await capture('git', ['-C', CHECKOUT, 'remote', 'get-url', 'origin'])).trim();
+    const same = remote === REPO || remote === `${REPO}.git`;
+    if (!same) {
+      console.error(`${path.relative(root, CHECKOUT)} is a checkout of ${remote || '(no origin)'},`);
+      console.error(`not of ${REPO}. Nothing was built: this script compiles code from that`);
+      console.error('directory, so it has to be the repository it says it is.');
+      process.exit(2);
+    }
   }
   await run('git', ['-C', CHECKOUT, 'checkout', '--quiet', REVISION]);
 
@@ -88,6 +117,17 @@ async function main() {
     child.on('error', reject);
     child.on('close', () => resolve(out.trim()));
   })) || REVISION;
+
+  // The pin is a constraint, not a label. This recorded whatever was actually
+  // built, so a build against the wrong revision relabelled itself instead of
+  // failing: the file said what happened rather than what was meant to happen,
+  // which is the one thing a pin exists not to do.
+  if (!REVISION.startsWith(sha) && !sha.startsWith(REVISION.slice(0, sha.length))) {
+    console.error(`the checkout built from ${sha}, but this script pins ${REVISION.slice(0, 12)}.`);
+    console.error('Nothing was recorded. Either the checkout moved under the build or the pin is');
+    console.error('out of date; both are decisions for a person, not for this script.');
+    process.exit(2);
+  }
 
   // The revision and the binary's own digest, on two lines. The revision alone
   // was a label with nothing tying it to the file beside it: editing REVISION

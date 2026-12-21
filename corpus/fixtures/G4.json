@@ -12,6 +12,9 @@
       "operation_kinds": [
         "invoke_host_function"
       ],
+      "created_entries": [
+        "GC75PBEERJV5WUJC2DIP3VRFLNLRTDA5QDX2L3STEX52UPWDRFNS4YGD:native:50000000"
+      ],
       "entries_created": 1,
       "classic_setup_operations": 0
     },

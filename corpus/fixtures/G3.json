@@ -10,12 +10,13 @@
   "truth": {
     "answer": {
       "amount": "9223372036854776807",
+      "called": "mint",
       "int64_max": "9223372036854775807",
       "width": "i128"
     },
     "evidence": "a contract amount sits above the ceiling the classic ledger can represent",
     "located_at": "invoke_contract.args[2] as i128, above the int64 ceiling",
-    "gap": null
+    "gap": "This amount is above the int64 ceiling but below 2^64, so its high word is zero and a reader that read only the low 64 bits answers it correctly. The shape demonstrates that the classic ceiling is exceeded; it does not yet discriminate a reader that truncates to 64 bits, which needs a capture at or above 2^64."
   },
   "transactions": [
     {

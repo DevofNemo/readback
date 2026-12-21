@@ -43,6 +43,50 @@ const root = path.resolve(here, '..');
  * on ground truth that was true a moment earlier and would be true a moment
  * later. A killed run would have left the falsified fixture behind.
  */
+/**
+ * An optional corpus record: absent is absent, damaged is a fault.
+ *
+ * These records are genuinely optional. A fresh clone has not run the goldens
+ * check or recorded a ledger attestation, and the page is supposed to say so
+ * rather than imply a result. But every one of them was read inside a
+ * `try { JSON.parse(await readFile(...)) } catch { /* not measured yet *\/ }`,
+ * which collapses two different things into one: a file that is not there, and
+ * a file that is there and will not parse.
+ *
+ * The second is how the page came to publish a positive false claim. Truncate
+ * corpus/withdrawn.json and the report replaced its record of five withdrawn
+ * findings with the sentence "Nothing published by this project has been
+ * withdrawn." Truncate corpus/limits.json and the entire "what this does not
+ * do" section vanished, fourteen limits and all, and `readback report` exited
+ * 0 without a word. For a project whose stated worst outcome is a false
+ * accusation, quietly dropping the record of the accusations it has already
+ * withdrawn is the wrong direction to fail in.
+ *
+ * So: ENOENT is absence and returns the fallback. Anything else -- a parse
+ * error, a permission error, a directory where a file should be -- is a fault
+ * that names the file.
+ */
+async function optionalRecord(file, fallback = null) {
+  let raw;
+  try {
+    raw = await fs.readFile(path.join(root, file), 'utf8');
+  } catch (e) {
+    if (e?.code === 'ENOENT') return fallback;
+    const fault = new Error(`${file} could not be read: ${e.message}`);
+    fault.corpusFault = true;
+    throw fault;
+  }
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    const fault = new Error(`${file} is present but does not parse as JSON: ${e.message}. `
+      + 'This record is optional, and a file that is there and damaged is not the same thing as '
+      + 'a measurement that was never taken, so nothing is published from it.');
+    fault.corpusFault = true;
+    throw fault;
+  }
+}
+
 export async function corpusDigest(shapes, fixtures) {
   const { createHash } = await import('node:crypto');
   const digest = createHash('sha256');
@@ -60,6 +104,18 @@ export async function corpusDigest(shapes, fixtures) {
     // moved, and would have said it had not.
     digest.update(`primary:${shape.primary.join(',')}\n`);
     digest.update(`severity:${shape.severity_if_wrong}\n`);
+    // Where in the decoded bytes the answer lives. Rewriting this points the
+    // shape at a different field, which is a different question even when the
+    // prose above it is untouched.
+    //
+    // The question's own words are deliberately NOT here. They are how the
+    // shape reads to a person, and a typo fixed in them should not cost a
+    // testnet re-attestation. What stops a reworded question from becoming a
+    // materially different one is that the reader is asked for the fields in
+    // primary, at the path in truth, over the bytes below: all three are in
+    // this digest, and a question that genuinely asks something else has to
+    // move at least one of them to be gradeable at all.
+    digest.update(`truth-path:${shape.truth ?? ''}\n`);
     digest.update(`${fx.network}\n`);
     digest.update(`${fx.derived_by}\n`);
     for (const tx of fx.transactions) {
@@ -120,30 +176,17 @@ export async function loadCorpus() {
   // corpus so that the report cannot forget them.
   let withdrawn = [];
   let disclosures = {};
-  try {
-    const raw = await fs.readFile(path.join(root, 'corpus', 'withdrawn.json'), 'utf8');
-    withdrawn = JSON.parse(raw).withdrawn ?? [];
-  } catch { /* nothing withdrawn yet */ }
-  try {
-    const raw = await fs.readFile(path.join(root, 'corpus', 'disclosures.json'), 'utf8');
-    disclosures = JSON.parse(raw).disclosures ?? {};
-  } catch { /* nothing disclosed yet */ }
+  withdrawn = (await optionalRecord('corpus/withdrawn.json', {})).withdrawn ?? [];
+  disclosures = (await optionalRecord('corpus/disclosures.json', {})).disclosures ?? {};
   // What the ledger holds about the published run, written by attest.mjs only
   // after it has read its own record back from the network. Absent until a run
   // has been recorded, and the page says so rather than guessing.
   let attestation = null;
-  try {
-    const raw = await fs.readFile(path.join(root, 'corpus', 'attestation.json'), 'utf8');
-    attestation = JSON.parse(raw);
-  } catch { /* nothing recorded on the ledger yet */ }
+  attestation = await optionalRecord('corpus/attestation.json');
   // What the byte-level check found, written by scripts/check-roundtrip.mjs
   // after it has actually decoded and re-encoded every stored blob. Absent
   // until that check has run, and the page says so rather than implying it.
-  let roundtrip = null;
-  try {
-    const raw = await fs.readFile(path.join(root, 'corpus', 'roundtrip.json'), 'utf8');
-    roundtrip = JSON.parse(raw);
-  } catch { /* the byte-level check has not been run against this corpus */ }
+  const roundtrip = await optionalRecord('corpus/roundtrip.json');
   // The linter's correction history, from the table it keeps, so the report's
   // prose about it cannot drift from the table the linter page shows.
   let linterRuns = 0; let linterFirst = 0; let linterLast = 0;
@@ -172,21 +215,11 @@ export async function loadCorpus() {
   // stellar-core's own captured goldens, written by scripts/check-goldens.mjs.
   // Absent until that check has run, and the page says so rather than letting
   // a reader assume the comparison happened.
-  let goldens = null;
-  try {
-    goldens = JSON.parse(
-      await fs.readFile(path.join(root, 'corpus', 'goldens.json'), 'utf8'),
-    );
-  } catch { /* the goldens check has not been run against this corpus */ }
+  const goldens = await optionalRecord('corpus/goldens.json');
   // Defects in a real indexer, reproduced on the commit before each fix.
   // Written by scripts/regression.mjs from runs it has just made; absent until
   // it has been run, and the page says so rather than implying the work.
-  let regressions = null;
-  try {
-    regressions = JSON.parse(
-      await fs.readFile(path.join(root, 'corpus', 'regressions.json'), 'utf8'),
-    );
-  } catch { /* the regression runs have not been made in this checkout */ }
+  const regressions = await optionalRecord('corpus/regressions.json');
   // When each kind of evidence was last measured. Read from the files the
   // measurements themselves write, so the page reports freshness it can show
   // rather than a date somebody typed. A missing file means that measurement
@@ -200,18 +233,15 @@ export async function loadCorpus() {
     ['defects reproduced before and after their fix', 'corpus/regressions.json'],
     ["stellar-core's own goldens", 'corpus/goldens.json'],
   ]) {
-    try {
-      const d = JSON.parse(await fs.readFile(path.join(root, file), 'utf8'));
-      measured[name] = d.measured_at ?? d.checked_at ?? null;
-    } catch { measured[name] = null; }
+    // A damaged file here would otherwise print as "not measured in this
+    // checkout", which is a claim about when something was last done, made out
+    // of a file nobody could read.
+    const d = await optionalRecord(file);
+    measured[name] = d ? (d.measured_at ?? d.checked_at ?? null) : null;
   }
   // What this project does not do, kept as data so that the published page and
   // the repository cannot drift apart.
-  let limits = [];
-  try {
-    const raw = await fs.readFile(path.join(root, 'corpus', 'limits.json'), 'utf8');
-    limits = JSON.parse(raw).limits ?? [];
-  } catch { /* the page simply makes no claim about its own limits */ }
+  const limits = (await optionalRecord('corpus/limits.json', {})).limits ?? [];
   // The permanent register of finding identifiers. Kept out of the report's
   // hands on purpose: an identifier counted off the page moves whenever a
   // finding above it is fixed, and a reader who cited the old number is left
@@ -283,13 +313,68 @@ export async function loadCorpus() {
 export async function loadSubjects(names) {
   const dir = path.join(root, 'src', 'subjects');
   const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.mjs') && f !== 'index.mjs');
+
+  // Which files to import, decided BEFORE importing any of them, so that
+  // --subject is a containment boundary and not only a display filter.
+  //
+  // The import ran first and the name test came three lines later, so every
+  // .mjs in src/subjects/ had its top-level code executed on every run,
+  // whatever --subject said. Any file dropped into that directory ran.
+  //
+  // A subject's id lives inside its module, so a filter cannot read it without
+  // loading the file. What it can read is the file name, and every adapter here
+  // is named for its id. So: when the caller names subjects, import the files
+  // whose names match, and fall back to importing the rest only if some
+  // requested name was not found that way. An unrelated file is then never
+  // loaded for a filtered run, and an adapter whose file name differs from its
+  // id still resolves.
+  const wanted = new Set(
+    names?.length
+      ? files.filter((f) => names.includes(f.replace(/\.mjs$/, '')))
+      : files,
+  );
+  if (names?.length) {
+    const found = new Set([...wanted].map((f) => f.replace(/\.mjs$/, '')));
+    if (names.some((n) => !found.has(n))) for (const f of files) wanted.add(f);
+  }
+
   const loaded = [];
   const skipped = [];
   for (const file of files) {
+    if (!wanted.has(file)) continue;
     // An absolute path has to be a file URL, or this fails on Windows.
-    const mod = await import(pathToFileURL(path.join(dir, file)).href);
+    //
+    // Wrapped, because an adapter that throws while loading took every command
+    // down with a raw stack trace out of node's internals: `run`, `report` and
+    // `subjects` all died with exit 1, measured nothing for the readers that
+    // work, and named no adapter as the cause. Exit 1 is this CLI's code for
+    // "a reader disagrees with the ledger", so a broken adapter in this kit was
+    // reported in the register reserved for a defect in somebody else's
+    // software. The twenty lines below are careful to skip an unavailable
+    // subject honestly; this line was not.
+    let mod;
+    try {
+      mod = await import(pathToFileURL(path.join(dir, file)).href);
+    } catch (e) {
+      skipped.push({
+        id: file.replace(/\.mjs$/, ''),
+        reason: `this adapter could not be loaded: ${String(e?.message ?? e).split('\n')[0]}`,
+      });
+      continue;
+    }
     const subject = mod.default;
-    if (!subject?.id) continue;
+    // Recorded rather than dropped. A file in src/subjects/ that exports no id
+    // is a broken adapter, and it used to leave the matrix without a word: the
+    // run reported five readers where six were installed and nothing said
+    // which one went missing or why.
+    if (!subject?.id) {
+      skipped.push({
+        id: file.replace(/\.mjs$/, ''),
+        reason: 'this file is in src/subjects/ and exports no subject with an id, so it was '
+          + 'not run; see docs/adapters.md for the shape of one',
+      });
+      continue;
+    }
     if (names?.length && !names.includes(subject.id)) continue;
 
     // A subject may need something that is not there, such as a binary that
@@ -346,7 +431,18 @@ async function adapterDigest() {
 // slower one still. The live reader has its own, shorter, inside fetch.mjs.
 // Read when it is used rather than when this file loads, so setting it takes
 // effect for the next run instead of for the next process.
-const answerTimeoutMs = () => Number(process.env.READBACK_ANSWER_TIMEOUT_MS ?? 120000);
+// A value that is not a number is the default, not no limit at all. This read
+// Number() straight through, so READBACK_ANSWER_TIMEOUT_MS=banana or a negative
+// number took the no-race path and restored the hang this file calls the worst
+// failure a measuring tool can have, silently, from a typo. Only an explicit 0
+// removes the limit, which is what the documents promise.
+const answerTimeoutMs = () => {
+  const raw = process.env.READBACK_ANSWER_TIMEOUT_MS;
+  if (raw === undefined || raw.trim() === '') return 120000;
+  if (raw.trim() === '0') return 0;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 120000;
+};
 
 /**
  * A subject's answer, or a reply saying it did not give one in time.
@@ -358,7 +454,7 @@ const answerTimeoutMs = () => Number(process.env.READBACK_ANSWER_TIMEOUT_MS ?? 1
  */
 async function answerWithin(subject, shape, fixture) {
   const limit = answerTimeoutMs();
-  if (!Number.isFinite(limit) || limit <= 0) {
+  if (limit === 0) {
     return subject.answer(shape, fixture);
   }
   let timer;
@@ -551,6 +647,22 @@ export async function resultHash(result) {
   // happened to say, and holding it would make the hash change when a wording
   // changes without any claim changing. Everything a reader could check
   // against the ledger is in.
+  // Each field is length-prefixed, and that is not decoration. The fields used
+  // to be joined with tabs and the rows with newlines, and neither separator
+  // was escaped: severity comes from corpus/shapes.json and disclosure from
+  // corpus/disclosures.json, both of them text somebody writes. A severity of
+  // "high\t-\tfrozen\te\tnone\t-\t-\nB1\ts\thandled\tnone" makes one row
+  // encode as two, so a two-cell result and a one-cell result with a crafted
+  // severity hash identically. That means a cell can be deleted from a
+  // published result while the hash recorded on the ledger still verifies,
+  // which is the single thing the attestation exists to prevent.
+  //
+  // With a length in front of every field there is exactly one way to read the
+  // encoding back, so no field's contents can imitate the structure around it.
+  const field = (v) => {
+    const t = v === undefined || v === null ? '-' : String(v);
+    return `${t.length}:${t}`;
+  };
   const canonical = result.cells
     .map((c) => [
       c.shape,
@@ -561,13 +673,31 @@ export async function resultHash(result) {
       c.source ?? '-',
       c.evidence ?? '-',
       c.disclosure ?? '-',
+      // The three marks that say whose gap a not-covered cell is and whether a
+      // reader handed the answer over in another form. verdict.mjs calls these
+      // distinctions the whole point of the file and the page publishes
+      // adapter_scope as its largest figure, and all three sat outside the
+      // hash: every unsupported cell could be relabelled unasked, moving the
+      // reader's gap onto this kit or the reverse, without the attestation
+      // noticing.
+      c.adapter_scope ? 'kit-scope' : '-',
+      c.served_elsewhere ? 'elsewhere' : '-',
+      c.says_nothing_about_subject ? 'no-claim' : '-',
       stableJson(c.expected),
       stableJson(c.actual),
-    ].join('\t'))
+    ].map(field).join('\t'))
     .sort()
     .join('\n');
+  // A run over an incomplete corpus has no digest, and the prefix used to fold
+  // in the literal string "null" when that happened: any two partial corpora
+  // with the same cells then hashed identically, and the result still said
+  // shape_count 54. Nothing refused to record that on the ledger. A hash that
+  // binds a result to no corpus at all is not a hash worth attesting, so it
+  // says what it is and the attester can refuse it.
+  const corpus = result.corpus_digest
+    ?? `incomplete:${result.cells.length}:${new Set(result.cells.map((c) => c.shape)).size}`;
   return createHash('sha256')
-    .update(`readback/2/${result.corpus_version}/${result.corpus_digest}\n${canonical}\n`)
+    .update(`readback/3/${result.corpus_version}/${corpus}\n${canonical}\n`)
     .digest('hex');
 }
 
@@ -579,13 +709,33 @@ export async function resultHash(result) {
  */
 function stableJson(v) {
   if (v === undefined) return '-';
+  // A seen set, because a subject that answers correctly with a
+  // self-referential object had its answer stored whole as `actual`, and this
+  // walk then recursed until the stack ran out. The matrix was complete by
+  // then, so the whole measurement was thrown away at the last step by a
+  // reader that was right. A cycle is marked rather than followed, and the
+  // mark is a value no answer can produce.
+  const seen = new WeakSet();
   const order = (x) => {
-    if (Array.isArray(x)) return x.map(order);
+    if (Array.isArray(x)) {
+      if (seen.has(x)) return '[readback:cycle]';
+      seen.add(x);
+      return x.map(order);
+    }
     if (x && typeof x === 'object') {
+      if (seen.has(x)) return '[readback:cycle]';
+      seen.add(x);
       return Object.fromEntries(Object.keys(x).sort().map((k) => [k, order(x[k])]));
     }
     if (typeof x === 'bigint') return String(x);
+    // JSON.stringify drops a function and a symbol from an object and turns
+    // one at the top into undefined, which would make two different answers
+    // encode the same. Named instead.
+    if (typeof x === 'function') return '[readback:function]';
+    if (typeof x === 'symbol') return `[readback:symbol:${String(x.description ?? '')}]`;
+    if (typeof x === 'number' && !Number.isFinite(x)) return `[readback:${String(x)}]`;
     return x;
   };
-  return JSON.stringify(order(v));
+  const out = JSON.stringify(order(v));
+  return out === undefined ? '[readback:unencodable]' : out;
 }

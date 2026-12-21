@@ -11,7 +11,8 @@
     "answer": {
       "action_owner": "GAIKHAWGUIJZ2X5CUVVMHCTJC2HZ2UC64WSI4KXB7T3RM2TFVXSRA3ZQ",
       "signature_count": 1,
-      "signature_hint": "ecb02ba5"
+      "signature_hint": "ecb02ba5",
+      "hint_matches_source": false
     },
     "evidence": "one signature, whose hint does not derive from the source account key",
     "located_at": "envelope.tx.source_account, independent of which key signed",

@@ -73,6 +73,11 @@ function ask(binary, request) {
     child.on('close', (code) => (code === 0
       ? resolve(out)
       : reject(new Error(`the adapter exited ${code}: ${err.trim()}`))));
+    // A child that exits before reading its input breaks this pipe. A stream
+    // error event bypasses the surrounding try/catch and takes the process down
+    // with a stack trace, in place of the handled message this code was written
+    // to produce. src/external.mjs had this handler; its five siblings did not.
+    child.stdin.on('error', () => {});
     child.stdin.end(JSON.stringify(request));
   });
 }

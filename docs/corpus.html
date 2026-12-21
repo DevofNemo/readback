@@ -645,7 +645,7 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &middot; The corpus</span>
-    <span class="wmeta">corpus 0.1.0 · e5aad8fd</span>
+    <span class="wmeta">corpus 0.1.0 · b05a5bf3</span>
   </div>
   <div class="shell">
 <aside class="side" id="sitenav" tabindex="-1">
@@ -653,7 +653,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · e5aad8fd</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · b05a5bf3</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -666,9 +666,9 @@
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">126/324</b></div>
-    <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/126</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">114/324</b></div>
+    <div class="meter"><i data-meter="measured" style="width:35%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">114/114</b></div>
     <div class="meter"><i class="ok" data-meter="agreed" style="width:100%"></i></div>
   </div>
   <div class="sgroup">
@@ -703,8 +703,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-20 23:44:24Z</div>
-    <div class="srow"><i class="dot"></i>de55ba12fe3c5fb5&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-21 18:51:31Z</div>
+    <div class="srow"><i class="dot"></i>d3d45905efb21fdf&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -735,7 +735,7 @@
 <p><em>core</em></p>
 <p><strong>Asks.</strong> Which account performed the payment in this transaction?</p>
 <p><strong>The ledger&#39;s answer.</strong> At least one operation carries its own source account.</p>
-<p><strong>Found at.</strong> <code>envelope.operations[0].source_account, which is not the transaction source</code></p>
+<p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[1].source_account, the one that differs from the transaction source</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40"><code>ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40</code></a></li></ul>
@@ -751,7 +751,7 @@
 <p><em>CAP-27</em></p>
 <p><strong>Asks.</strong> Which subaccount received the merged balance?</p>
 <p><strong>The ledger&#39;s answer.</strong> Account merge destination is a muxed account.</p>
-<p><strong>Found at.</strong> <code>envelope.operations[0].body.destination -&gt; muxed_ed25519.id</code></p>
+<p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[0].body.account_merge, which is the destination</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/e98827ff289dceeb88de85268bbbab03e2f804149daa9525c88b475ae0339cac"><code>e98827ff289dceeb88de85268bbbab03e2f804149daa9525c88b475ae0339cac</code></a></li></ul>
@@ -794,6 +794,7 @@
 <p><strong>The ledger&#39;s answer.</strong> The destination minimum is present and is a value in its own right.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.path_payment_strict_send.dest_min</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Partial coverage.</strong> This capture&#39;s destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5"><code>7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5</code></a></li></ul>
 <h3>B5. Multi-operation transaction whose total overflows</h3>
@@ -823,7 +824,7 @@
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b"><code>42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b</code></a></li></ul>
 <h3>C3. Two assets with the same code in one transaction</h3>
 <p><em>core</em></p>
-<p><strong>Asks.</strong> How many distinct assets does this transaction touch?</p>
+<p><strong>Asks.</strong> How many distinct assets do this transaction&#39;s payments touch, and which are they?</p>
 <p><strong>The ledger&#39;s answer.</strong> One asset code, two issuers, therefore two distinct assets.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[].body.payment.asset, two codes equal, two issuers distinct</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
@@ -841,8 +842,8 @@
 <p><em>core</em></p>
 <p><strong>Asks.</strong> Which asset code does this payment name?</p>
 <p><strong>The ledger&#39;s answer.</strong> Asset codes consisting only of digits, with leading zeros that must survive as text.</p>
-<p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.asset.asset_code, as text and not a number</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[*].body.payment.asset.asset_code, both of them, as text</code></p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7"><code>cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7</code></a></li></ul>
 <h2>D. Authorization and trustlines</h2>
@@ -850,7 +851,7 @@
 <p><em>CAP-18</em></p>
 <p><strong>Asks.</strong> What authorization state does this trustline hold?</p>
 <p><strong>The ledger&#39;s answer.</strong> Authorization is a bitfield with three reachable states, not a boolean.</p>
-<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; trust_line.flags, three states not two</code></p>
+<p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[0].body.set_trust_line_flags.set_flags and .clear_flags; the meta trustline entry confirms the state they produce</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6"><code>a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6</code></a></li></ul>
@@ -865,7 +866,7 @@
 <h3>D3. Clawback of a claimable balance</h3>
 <p><em>CAP-35</em></p>
 <p><strong>Asks.</strong> What became of the set-aside balance?</p>
-<p><strong>The ledger&#39;s answer.</strong> A set-aside balance is destroyed by the issuer without ever being claimed.</p>
+<p><strong>The ledger&#39;s answer.</strong> A set-aside balance is destroyed by the issuer, in a transaction the ledger accepted, without ever being claimed.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.clawback_claimable_balance, destroyed unclaimed</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
@@ -882,7 +883,7 @@
 <p><em>CAP-38</em></p>
 <p><strong>Asks.</strong> Can this zero-balance trustline be closed?</p>
 <p><strong>The ledger&#39;s answer.</strong> A trustline at zero balance is refused closure because a pool share stands on it.</p>
-<p><strong>Found at.</strong> <code>result.operations[0] -&gt; change_trust_result: op_cannot_delete</code></p>
+<p><strong>Found at.</strong> <code>result -&gt; result.tx_failed[0].op_inner.change_trust</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de"><code>b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de</code></a></li></ul>
@@ -896,9 +897,9 @@
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66"><code>496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66</code></a></li></ul>
 <h3>D7. Signed-payload signer on an account</h3>
 <p><em>CAP-40</em></p>
-<p><strong>Asks.</strong> What kind of signer was added, and how long is its key?</p>
+<p><strong>Asks.</strong> What kind of signer was added, and how long is the payload its key declares?</p>
 <p><strong>The ledger&#39;s answer.</strong> A CAP-40 signer key whose payload does not fit where a 32-byte account key does.</p>
-<p><strong>Found at.</strong> <code>envelope set_options signer -&gt; an ed25519_signed_payload key, whose payload is longer than a 32-byte account key</code></p>
+<p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[0].body.set_options.signer: the key decodes as a CAP-40 signed payload whose declared payload is 64 bytes. The strkey data section is 100 bytes, which is the 32-byte account key plus a 4-byte length plus that payload: both numbers are recorded in the answer and the question asks for the payload</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a"><code>d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a</code></a></li></ul>
@@ -907,7 +908,7 @@
 <p><em>CAP-33</em></p>
 <p><strong>Asks.</strong> Who owns this account and who paid its reserve?</p>
 <p><strong>The ledger&#39;s answer.</strong> The account belongs to one party and its reserve is paid by another.</p>
-<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; account entry with a sponsoring id distinct from the owner</code></p>
+<p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; the begin_sponsoring_future_reserves operation, its source_account and its sponsored_id</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7"><code>58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7</code></a></li></ul>
@@ -915,7 +916,7 @@
 <p><em>CAP-33</em></p>
 <p><strong>Asks.</strong> Why did the reserve move, and was there a payment?</p>
 <p><strong>The ledger&#39;s answer.</strong> Reserve ownership changes hands with no payment in sight.</p>
-<p><strong>Found at.</strong> <code>envelope.operations[0].body.revoke_sponsorship, with no payment</code></p>
+<p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[0].body.revoke_sponsorship, which names what was revoked. Who holds the reserve afterwards is in the meta, as the owner account num_sponsored falling to zero while the sponsor num_sponsoring falls with it: it is recorded in the answer and not graded, because the readers disagree about it and that disagreement has not been reported to anybody yet</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de"><code>81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de</code></a></li></ul>
@@ -946,8 +947,8 @@
 <h3>E6. Trustline whose sponsor is later removed</h3>
 <p><em>CAP-33</em></p>
 <p><strong>Asks.</strong> Who holds this trustline&#39;s reserve now?</p>
-<p><strong>The ledger&#39;s answer.</strong> The trustline does not move, its sponsor does.</p>
-<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; trust_line entry sponsoring id, after revocation</code></p>
+<p><strong>The ledger&#39;s answer.</strong> The trustline does not move, its sponsor does: the owner&#39;s sponsored count falls to zero while the sponsor&#39;s sponsoring count falls with it.</p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; account entries: the owner num_sponsored falls to zero and the sponsor num_sponsoring falls with it. The trustline entry keeps ext v0 throughout, so the answer is not on the trustline</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f"><code>7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f</code></a></li></ul>
@@ -990,6 +991,7 @@
 <p><strong>The ledger&#39;s answer.</strong> Absent, present but empty, and a hash are three distinct states of one field.</p>
 <p><strong>Found at.</strong> <code>envelope.tx.memo, where absent, empty text and a hash are three distinct states</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Partial coverage.</strong> None of these three memos is present but empty: the kinds captured are none, text, hash. So the shape shows that a memo has several states and that they are distinguishable, but not the collision it is named for, which needs a memo that is present and carries no content.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375"><code>525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/85bf86f34707253e90c73e44177754e45493ea784680a844f4f223c92a853b43"><code>85bf86f34707253e90c73e44177754e45493ea784680a844f4f223c92a853b43</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/55b1b30d074942face0e53f4a61b623b89ed93686b12979658cbddfff126d2c0"><code>55b1b30d074942face0e53f4a61b623b89ed93686b12979658cbddfff126d2c0</code></a></li></ul>
 <h3>F6. Millisecond ledger close time</h3>
@@ -1022,7 +1024,8 @@
 <p><strong>Asks.</strong> What is this asset&#39;s total movement across both worlds?</p>
 <p><strong>The ledger&#39;s answer.</strong> The same asset is visible to the classic ledger and to the contract world at once.</p>
 <p><strong>Found at.</strong> <code>classic payment operations and contract transfer events for the same asset</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Partial coverage.</strong> This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the &quot;both worlds&quot; half of this shape rests on the asset being a SAC rather than on two measured legs.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95"><code>5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95</code></a></li></ul>
 <h3>G2. Contract transfer made on behalf of another account</h3>
@@ -1035,10 +1038,11 @@
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252"><code>826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252</code></a></li></ul>
 <h3>G3. Contract amount above the classic maximum</h3>
 <p><em>SEP-41</em></p>
-<p><strong>Asks.</strong> What amount did this contract transfer move?</p>
+<p><strong>Asks.</strong> What amount does this contract call carry?</p>
 <p><strong>The ledger&#39;s answer.</strong> A contract amount sits above the ceiling the classic ledger can represent.</p>
-<p><strong>Found at.</strong> <code>invoke_contract.args[2] as i128, above the int64 ceiling</code></p>
+<p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[0].body.invoke_host_function.host_function.invoke_contract.args[1], the amount of a mint</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Partial coverage.</strong> This amount is above the int64 ceiling but below 2^64, so its high word is zero and a reader that read only the low 64 bits answers it correctly. The shape demonstrates that the classic ceiling is exceeded; it does not yet discriminate a reader that truncates to 64 bits, which needs a capture at or above 2^64.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a"><code>5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a</code></a></li></ul>
 <h3>G4. Balance created with no classic operation</h3>
@@ -1061,7 +1065,7 @@
 <p><em>CAP-73</em></p>
 <p><strong>Asks.</strong> Can this account hold an asset it could not hold before?</p>
 <p><strong>The ledger&#39;s answer.</strong> A trustline appears in the ledger entry changes with no change_trust operation to key on.</p>
-<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; a trustline created, with no change_trust operation anywhere in the transaction</code></p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; the created trustline entry and the asset it names. change_trust_operations is zero by construction here, since the guard requires the sole operation to be a host function invocation, so it is recorded and not graded</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6"><code>95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6</code></a></li></ul>
@@ -1086,7 +1090,7 @@
 <p><em>CAP-38</em></p>
 <p><strong>Asks.</strong> Which trades filled this offer operation?</p>
 <p><strong>The ledger&#39;s answer.</strong> One operation produces a variable-length list whose members are a union of claim atom types.</p>
-<p><strong>Found at.</strong> <code>result.tx_success[0].op_inner.path_payment_strict_receive.success.offers, a variable list of mixed claim atom types</code></p>
+<p><strong>Found at.</strong> <code>result -&gt; result.tx_success[0].op_inner.path_payment_strict_send.success.offers</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c"><code>f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c</code></a></li></ul>
@@ -1094,7 +1098,7 @@
 <p><em>CAP-38</em></p>
 <p><strong>Asks.</strong> Which balances moved in this pool deposit?</p>
 <p><strong>The ledger&#39;s answer.</strong> A single operation moves two balances at once and alters the pool itself.</p>
-<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; two trustline entries and one liquidity_pool entry</code></p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes: the trustline entries for the issued asset and the pool share, and the account entry for the native leg</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543"><code>723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543</code></a></li></ul>
@@ -1118,8 +1122,8 @@
 <p><em>CAP-38</em></p>
 <p><strong>Asks.</strong> How much of each asset actually came back out of this pool?</p>
 <p><strong>The ledger&#39;s answer.</strong> The operation names floors it would accept, and what actually came back is only in the meta.</p>
-<p><strong>Found at.</strong> <code>meta trustline changes for the two assets; the operation names only the floors it would accept</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes: the balance deltas on the two returned legs, one a trustline and one the account entry</code></p>
+<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86"><code>13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86</code></a></li></ul>
 <h2>X. Compositions</h2>
@@ -1137,6 +1141,7 @@
 <p><strong>The ledger&#39;s answer.</strong> The balance and the reserve are two separate books and only one of them moved.</p>
 <p><strong>Found at.</strong> <code>clawback operation for the balance, sponsoring id for the reserve, two separate books</code></p>
 <p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Partial coverage.</strong> This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f"><code>e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f</code></a></li></ul>
 <h3>X3. Path payment through a pool to a muxed account</h3>
@@ -1159,11 +1164,11 @@
   </div>
   <div class="statusbar">
     
-    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">114</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="">0</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">198</b></span>
-    <span class="chip grow">result de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381</span>
+    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">210</b></span>
+    <span class="chip grow">result d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60</span>
   </div>
 </div>
 </div>

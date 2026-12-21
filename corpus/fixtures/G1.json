@@ -12,6 +12,9 @@
       "operation_kinds": [
         "invoke_host_function"
       ],
+      "total_movement": "2500000000",
+      "contract_movement": "2500000000",
+      "classic_movement": "0",
       "transfer_events": 1,
       "event_names": [
         "fee",
@@ -20,7 +23,7 @@
     },
     "evidence": "the same asset is visible to the classic ledger and to the contract world at once",
     "located_at": "classic payment operations and contract transfer events for the same asset",
-    "gap": null
+    "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
   },
   "transactions": [
     {

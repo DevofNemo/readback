@@ -44,7 +44,20 @@ child.stdout.on('data', (chunk) => {
   seen = `${seen}${chunk}`.slice(-4096);
 });
 
-const code = await new Promise((resolve) => child.on('close', resolve));
+// Both, because the exit code alone is not enough. `close` yields a null code
+// when the child died by signal, and process.exit(null) is process.exit(0): a
+// test run killed by SIGKILL, including by the out-of-memory killer, reported
+// success. `npm run release` chains this with &&, so the whole chain carried on
+// as though the suite had passed.
+const [code, signal] = await new Promise((resolve) => {
+  child.on('close', (c, s) => resolve([c, s]));
+});
+
+if (signal) {
+  console.error(`\nthe test run was killed by ${signal}, so the suite did not finish and`);
+  console.error('nothing is known about whether it would have passed.');
+  process.exit(1);
+}
 
 const figure = (name) => {
   const m = new RegExp(`^# ${name} (\\d+)$`, 'm').exec(seen);
@@ -64,9 +77,10 @@ if (summary.tests === null) {
   // suite's own result still stands; only the count is unavailable, and a
   // figure nobody can measure is better absent than guessed.
   console.error('the test summary could not be read, so no count was recorded');
-  process.exit(code);
+  process.exit(code ?? 1);
 }
 
 await fs.mkdir(path.join(root, 'out'), { recursive: true });
 await fs.writeFile(path.join(root, 'out', 'tests.json'), `${JSON.stringify(summary, null, 2)}\n`);
-process.exit(code);
+// `?? 1` for the same reason: an exit code this never saw is not a pass.
+process.exit(code ?? 1);

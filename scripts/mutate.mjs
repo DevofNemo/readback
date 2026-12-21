@@ -52,10 +52,37 @@ const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 //
 // A copy costs a few seconds and makes the repository untouchable.
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'readback-mutate-'));
-process.on('exit', () => {
+let restoreOnSignal = null;
+const cleanUp = () => {
+  // The mutated file first. A signal between writing a mutation and restoring
+  // it left the copy carrying the mutation, which is the state the whole
+  // measurement exists to be sure it is not in.
+  if (restoreOnSignal) {
+    try { restoreOnSignal(); } catch { /* best effort, we are leaving */ }
+    restoreOnSignal = null;
+  }
   // rmSync, not the promise API: an exit handler gets no await.
   try { rmSync(root, { recursive: true, force: true }); } catch { /* going anyway */ }
-});
+};
+process.on('exit', cleanUp);
+
+// SIGINT and SIGTERM too, because an `exit` handler does not run for either.
+// Ctrl-C left the whole copy on disk, and in the nested, in-place case it left
+// a planted defect in the tree itself: a fixture rewritten to name a hash the
+// transaction does not have, or a source file still carrying the planted line,
+// with every other check passing over it. The window between planting and
+// restoring is where this matters, and a signal is exactly when a person is
+// most likely to be in it.
+//
+// Re-raising after cleanup, rather than exiting 0, so a caller still sees that
+// the run was interrupted.
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  process.on(signal, () => {
+    cleanUp();
+    process.exit(130);
+  });
+}
+
 // node_modules is linked rather than copied: it is the largest thing in the
 // tree by far, nothing mutates it, and copying it for every run made starting
 // up cost more than the first twenty mutations.
@@ -235,7 +262,18 @@ const run = (cmd, cmdArgs, extraEnv = null, opts = {}) => new Promise((resolve) 
   const settle = (code) => {
     clearTimeout(timer);
     stop();
-    resolve({ ok: code === 0 && !timedOut, out, timedOut });
+    // `code` is returned as well as `ok`. Four of the quick oracles below read
+    // `.code`, which this did not carry: `built.code !== 0` was
+    // `undefined !== 0`, which is always true. So three oracles returned a
+    // constant string -- "the command-line tests failed", "the drift test
+    // failed", "the browser build failed" -- whatever the underlying command
+    // did. Baseline and mutant then always agreed, so no mutation in
+    // src/cli.mjs, generate/lib/drift.mjs or linter/wasm.go was ever caught by
+    // its own oracle, and the page comparison and the browser check the
+    // oracles exist to reach were unreachable code behind them.
+    //
+    // A code of null means the child died by signal, which is not a pass.
+    resolve({ ok: code === 0 && !timedOut, code: code ?? -1, out, timedOut });
   };
   child.on('close', settle);
   child.on('error', () => settle(-1));
@@ -653,9 +691,24 @@ const ran = killedByHash + killedBySuite + survived.length;
         + 'figure cannot outlive the code it describes. The page quotes these by group.',
       files: {},
     };
+    // Absence is the first run; damage is not. This record accumulates sixty
+    // files' measurements over weeks, and a file that would not parse was
+    // silently replaced by a record holding only the file just measured. A run
+    // over one file printed "recorded in corpus/mutation.json", exited 0, and
+    // left fifty-nine measurements gone with no mention that the previous
+    // record could not be read.
     try {
       record = { ...record, ...JSON.parse(await fs.readFile(at, 'utf8')) };
-    } catch { /* the first run writes it */ }
+    } catch (e) {
+      if (e?.code !== 'ENOENT') {
+        console.error(`\ncorpus/mutation.json is present but could not be read: ${e.message}`);
+        console.error('');
+        console.error('It holds every file measured so far, and writing this run over it would');
+        console.error('replace all of them with the one just measured. Nothing was written.');
+        console.error('Restore the file (git checkout corpus/mutation.json) and run this again.');
+        process.exit(2);
+      }
+    }
     const when = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
     const { createHash } = await import('node:crypto');
     for (const rel of files) {

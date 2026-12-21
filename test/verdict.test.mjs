@@ -306,12 +306,34 @@ test('an answer that is not a document is the adapter\'s fault, not the subject\
     assert.match(r.detail, /x, y/, `${what} does not say which keys were expected`);
   }
 
-  // An object that is missing the keys is a different thing and stays graded:
-  // a reader that serves this record and leaves the field out is answering,
-  // and answering wrongly.
+  // An object that is missing the keys used to be graded wrong, on the
+  // reasoning that a reader which serves a record and leaves a field out is
+  // answering, and answering wrongly. Measurement showed that reasoning puts
+  // the blame in the wrong place.
+  //
+  // The adapter is this kit's own code. It decides which fields to pull out of
+  // the reader and put in the reply, so a graded key absent from the reply says
+  // that the adapter never extracted it, and says nothing about whether the
+  // reader could have answered. When the questions in corpus/shapes.json were
+  // widened to ask what they claimed to ask, 48 cells turned wrong overnight,
+  // every one of them because an adapter here had not been taught the new
+  // field. Publishing those would have been 48 false accusations.
+  //
+  // So the contract is explicit: a reader's own silence is reported by the
+  // adapter as `absent`, which is graded wrong below, and a value document that
+  // simply lacks a graded key is adapter_scope.
   const empty = grade(shape, truth, { value: {} });
-  assert.equal(empty.verdict, 'wrong');
-  assert.ok(!empty.adapter_fault);
+  assert.equal(empty.verdict, 'undefined');
+  assert.equal(empty.adapter_scope, true);
+  assert.equal(empty.severity, 'none');
+  assert.ok(!empty.adapter_fault, 'a field this kit never asked for is not a crash');
+  assert.match(empty.detail, /does not extract x, y/);
+
+  // And a reader that WAS asked and had nothing to say is still graded wrong,
+  // which is the distinction the two carry between them.
+  const silent = grade(shape, truth, { absent: 'the record carries no such field' });
+  assert.equal(silent.verdict, 'wrong');
+  assert.equal(silent.severity, 'critical');
 
   // And an object that carries them is still graded as before.
   assert.equal(grade(shape, truth, { value: { x: 1, y: 2 } }).verdict, 'handled');

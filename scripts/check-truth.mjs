@@ -146,6 +146,13 @@ for (let i = 0; i < shapes.length; i += WIDTH) {
   await Promise.all(shapes.slice(i, i + WIDTH).map(checkShape));
 }
 
+// Sorted into corpus order. The shapes are measured WIDTH at a time, and each
+// one pushes as its own decoder returns, so the list came out in completion
+// order: a different order on every run, which made two CI logs of the same
+// failure impossible to diff.
+const shapeOrder = new Map(shapesDoc.shapes.map((s, i) => [s.id, i]));
+mismatches.sort((a, b) => (shapeOrder.get(a.shape) ?? 1e9) - (shapeOrder.get(b.shape) ?? 1e9));
+
 if (mismatches.length) {
   console.error('stored answers that do not follow from their stored bytes:\n');
   for (const m of mismatches) {

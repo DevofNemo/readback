@@ -152,7 +152,14 @@ try {
   // release wrote a 4 MB diff into the history for a file whose behaviour had
   // not changed. Two builds of the same source now produce the same bytes,
   // which also means a reviewer can rebuild the published WASM and compare.
-  await run('go', ['build', '-trimpath', '-ldflags=-buildid=',
+  //
+  // -buildvcs=false, because neither of those two flags suppresses Go's VCS
+  // stamp. The published binary recorded `vcs.modified=true` at a commit that
+  // is not in the history, so a reviewer who rebuilt it got different bytes and
+  // the reproducibility claim above could not actually be exercised by anyone.
+  // The generated code was identical; only the stamp differed. Without the
+  // stamp the output depends on the source and nothing else.
+  await run('go', ['build', '-trimpath', '-buildvcs=false', '-ldflags=-buildid=',
     '-o', path.join(docs, 'readback-lint.wasm'), '.'], {
     cwd: path.join(root, 'linter'),
     env: { ...process.env, GOOS: 'js', GOARCH: 'wasm' },

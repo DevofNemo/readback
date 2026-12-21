@@ -56,6 +56,15 @@ runs:
         repository: DevofNemo/readback
         ref: ${{ inputs.ref }}
         path: .readback
+        # actions/checkout writes the job's token into .git/config as an
+        # http.extraheader by default. The adapter is then copied into
+        # .readback/src/subjects/ and imported into readback's own Node process,
+        # so adapter code could read that file. In a pipeline triggered on
+        # pull_request the adapter comes from the PR branch, which means a fork
+        # contributor's JavaScript could lift the base job's token.
+        #
+        # Nothing here needs to push, so the credential is not kept.
+        persist-credentials: false
 
     - name: Node
       uses: actions/setup-node@v5
@@ -88,12 +97,32 @@ runs:
           name="$(basename "$READBACK_ADAPTER")"
           name="${name%.*}"
         fi
-        # The name becomes a file name and a command-line argument, so it is
-        # held to what a subject id may be rather than trusted.
-        if ! printf '%s' "$name" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]*$'; then
-          echo "readback: subject name \"$name\" is not a plain identifier" >&2
-          exit 2
-        fi
+        # The name becomes a file name, a command-line argument and a line in
+        # $GITHUB_ENV, so it is held to what a subject id may be rather than
+        # trusted.
+        #
+        # The case test, not grep. grep matches per LINE, so a value of
+        # "js-sdk\nNODE_OPTIONS=--require /tmp/x.js" passed the pattern on its
+        # first line and the write below then put two lines into $GITHUB_ENV.
+        # GitHub parses every line there as NAME=VALUE, so that set arbitrary
+        # environment variables for every later step in the consumer's job, and
+        # the very next step runs node: NODE_OPTIONS=--require alone is
+        # arbitrary code execution. Passing the inputs through env: closed the
+        # shell-injection hole and left this one, because $GITHUB_ENV is a
+        # second sink the same check did not cover.
+        #
+        # A case pattern matches the whole string, newline included, so a value
+        # spanning two lines cannot satisfy it.
+        case "$name" in
+          ''|*[!A-Za-z0-9_-]*)
+            echo "readback: subject name is not a plain identifier" >&2
+            exit 2
+            ;;
+          [!A-Za-z0-9]*)
+            echo "readback: subject name must start with a letter or a digit" >&2
+            exit 2
+            ;;
+        esac
         cp "$READBACK_ADAPTER" ".readback/src/subjects/${name}.mjs"
         echo "subject=${name}" >> "$GITHUB_ENV"
 

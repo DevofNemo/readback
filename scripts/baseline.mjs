@@ -118,7 +118,15 @@ if (args.command === 'write') {
   // path through a directory that is not there, arrived as a raw EISDIR or
   // ENOENT out of fs/promises.
   try {
-    await fs.writeFile(file, `${JSON.stringify(doc, null, 2)}\n`);
+    // Staged and renamed, not written in place. The baseline is the record a
+    // later run compares against to say whether anything moved, and a write
+    // interrupted partway replaced it with half a document: `check` then
+    // reports "cannot read ... Unexpected end of JSON input" followed by
+    // "record one first", which reads as an absence rather than as damage.
+    // A rename is atomic, so the previous baseline survives a failed write.
+    const staged = `${file}.${process.pid}.tmp`;
+    await fs.writeFile(staged, `${JSON.stringify(doc, null, 2)}\n`);
+    await fs.rename(staged, file);
   } catch (e) {
     const why = e?.code === 'EISDIR' ? 'it is a directory, not a file'
       : e?.code === 'ENOENT' ? 'the directory it is in does not exist'

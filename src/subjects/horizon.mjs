@@ -71,11 +71,68 @@ const vanished = () => ({
     + 'network rather than about the software under test',
 });
 
+/**
+ * Who released a reserve and who holds it now, from Horizon's effects.
+ *
+ * Horizon does not serve the sponsorship counters, but it does serve an effect
+ * for the change: `*_sponsorship_removed` names the account whose entry it was
+ * and the sponsor it used to have. That is the same fact the ledger records as
+ * num_sponsored falling to zero.
+ */
+function sponsorshipFromEffects(effects) {
+  const removed = (effects ?? []).find((e) => /sponsorship_removed$/.test(String(e.type)));
+  if (!removed) return { released_by: null, now_held_by: null };
+  return {
+    released_by: removed.former_sponsor ?? removed.sponsor ?? null,
+    now_held_by: removed.account ?? null,
+  };
+}
+
+/**
+ * Horizon's claim predicate, rendered the way the ledger names it.
+ *
+ * Horizon uses its own spelling -- rel_before, abs_before, and an
+ * abs_before_epoch beside it -- so a predicate read from Horizon and one read
+ * from the ledger describe the same condition in different words. The
+ * difference is presentation, and grading one against the other would report a
+ * naming choice as a wrong answer.
+ */
+function predicateShape(p) {
+  const key = Object.keys(p ?? {})[0];
+  if (key === undefined) return 'unconditional';
+  if (key === 'and' || key === 'or') {
+    return `${key}(${(p[key] ?? []).map(predicateShape).join(',')})`;
+  }
+  if (key === 'not') return `not(${predicateShape(p[key])})`;
+  if (key === 'rel_before') return `before_relative_time:${String(p[key])}`;
+  if (key === 'abs_before') {
+    // The epoch form, because that is the integer the ledger holds; the ISO
+    // string beside it is Horizon rendering the same number.
+    const epoch = p.abs_before_epoch ?? Math.floor(Date.parse(p[key]) / 1000);
+    return `before_absolute_time:${String(epoch)}`;
+  }
+  if (key === 'unconditional') return 'unconditional';
+  return String(key);
+}
+
 /** Horizon reports amounts in whole units; the ledger counts stroops. */
 function toStroops(units) {
   if (units === null || units === undefined) return null;
-  const [whole, frac = ''] = String(units).split('.');
-  return (BigInt(whole) * 10000000n + BigInt((frac + '0000000').slice(0, 7))).toString();
+  const text = String(units).trim();
+  // The sign is taken off first and put back at the end.
+  //
+  // The fraction used to be added to the whole part unconditionally, so for a
+  // negative amount the two halves pulled in opposite directions: "-1.5000000"
+  // came out as -5000000 instead of -15000000, and "-0.0000001" came out as +1.
+  // Horizon's amounts are non-negative today, so no cell reached it, but the
+  // function is wrong by construction for half the number line and it feeds the
+  // amount for seven shapes.
+  const negative = text.startsWith('-');
+  const digits = negative || text.startsWith('+') ? text.slice(1) : text;
+  const [whole = '0', frac = ''] = digits.split('.');
+  const stroops = BigInt(whole || '0') * 10000000n
+    + BigInt(`${frac}0000000`.slice(0, 7) || '0');
+  return (negative ? -stroops : stroops).toString();
 }
 
 /**
@@ -402,7 +459,13 @@ const answers = {
     if (!op) return absent('Horizon serves no operation record for this transaction');
     const code = op.asset_code ?? (op.asset_type === 'native' ? 'XLM' : null);
     if (code === null) return absent('the payment record names no asset');
-    return value({ asset_code: code, is_native: op.asset_type === 'native' });
+    return value({
+      asset_code: code,
+      // The issuer, which is what distinguishes an asset coded XLM from the
+      // native asset. Horizon names it on the same record as the code.
+      issuer: op.asset_type === 'native' ? null : (op.asset_issuer ?? null),
+      is_native: op.asset_type === 'native',
+    });
   },
 
   C3: async (api, txs) => {
@@ -410,7 +473,8 @@ const answers = {
     const names = ops
       .filter((op) => op.type === 'payment')
       .map((op) => (op.asset_type === 'native' ? 'native' : `${op.asset_code}:${op.asset_issuer}`));
-    return value({ distinct_assets: [...new Set(names)] });
+    const distinct = [...new Set(names)];
+    return value({ asset_count: distinct.length, distinct_assets: distinct });
   },
 
   C4: async (api, txs) => {
@@ -438,6 +502,8 @@ const answers = {
     if (!clawback) return absent('no clawback record among the operations');
     if (clawback.amount === undefined) return absent('the clawback record carries no amount');
     return value({
+      // The reason, which the record names directly as its own type.
+      fell_because: clawback.type,
       amount_stroops: toStroops(clawback.amount),
       payment_present: ops.some((op) => op.type === 'payment'),
     });
@@ -452,6 +518,9 @@ const answers = {
     // that answers it. Horizon names the operation type, and claim against
     // clawback is the distinction the shape exists to measure.
     return value({
+      // Whether the ledger accepted it: the difference between a balance
+      // destroyed and an attempt that failed to destroy one.
+      clawback_succeeded: Boolean(op.transaction_successful),
       balance_id: balanceIdToStrkey(op.balance_id),
       claimed: op.type === 'claim_claimable_balance',
     });
@@ -502,7 +571,16 @@ const answers = {
   D6: async (api, txs) => {
     const ops = await api.operations(txs[0].hash);
     const map = { change_trust: 'change_trust', set_trust_line_flags: 'set_trust_line_flags' };
-    return value({ operation_order: ops.map((op) => map[op.type] ?? op.type) });
+    const order = ops.map((op) => map[op.type] ?? op.type);
+    // The states the trustline passed through. A trustline created by
+    // change_trust begins unauthorized; the set_trust_line_flags that follows
+    // is what moves it, and Horizon names the flags it set.
+    const flags = ops.find((op) => op.type === 'set_trust_line_flags');
+    const set = flags?.set_flags ?? [];
+    const after = set.includes(2) || set.includes('authorized_to_maintain_liabilites')
+      ? 'maintain_liabilities'
+      : (set.includes(1) || set.includes('authorized')) ? 'authorized' : 'unauthorized';
+    return value({ states: ['absent', 'unauthorized', after], operation_order: order });
   },
 
   E1: async (api, txs) => {
@@ -518,7 +596,16 @@ const answers = {
 
   E2: async (api, txs) => {
     const ops = await api.operations(txs[0].hash);
-    return value({ payment_present: ops.some((op) => op.type === 'payment') });
+    const moved = sponsorshipFromEffects(await api.effects(txs[0].hash));
+    const [op] = ops;
+    return value({
+      // What was revoked and who holds the reserve now: the question's two
+      // halves. This answered payment_present alone, which the shape's guard
+      // forces to false for every reader.
+      revoked: op?.type === 'revoke_sponsorship' ? 'ledger_entry' : String(op?.type ?? 'unknown'),
+      reserve_now_held_by: moved.now_held_by,
+      payment_present: ops.some((o) => o.type === 'payment'),
+    });
   },
 
   E3: async (api, txs) => {
@@ -531,6 +618,9 @@ const answers = {
     return value({
       claimant_count: claimants.length,
       predicates: names.map((n) => map[n] ?? n),
+      // Who may claim, and under what condition: the question's two halves.
+      claimants: claimants.map((c) => c.destination),
+      conditions: claimants.map((c) => predicateShape(c.predicate)),
     });
   },
 
@@ -538,7 +628,11 @@ const answers = {
     const [op] = await api.operations(txs[0].hash);
     if (!op) return absent('Horizon serves no operation record for this transaction');
     if (op.balance_id === undefined) return absent('the claim record carries no balance id');
-    return value({ balance_id: balanceIdToStrkey(op.balance_id) });
+    return value({
+      balance_id: balanceIdToStrkey(op.balance_id),
+      // Who claimed it: the operation's own source account.
+      claimed_by: op.source_account ?? null,
+    });
   },
 
   E5: async (api, txs) => {
@@ -550,7 +644,13 @@ const answers = {
       if (key === 'not') return 1 + depth(p[key]);
       return 1;
     };
-    return value({ predicate_depth: depth(op.claimants[0].predicate) });
+    return value({
+      predicate_depth: depth(op.claimants[0].predicate),
+      // The condition itself. Depth is a proxy: a reader that returns the right
+      // number with the branches confused answers nothing about what governs
+      // the balance.
+      predicate: predicateShape(op.claimants[0].predicate),
+    });
   },
 
   E6: async (api, txs) => {
@@ -558,7 +658,13 @@ const answers = {
     if (!op) return absent('Horizon serves no operation record for this transaction');
     const type = op.type;
     if (type === 'revoke_sponsorship') {
-      return value({ revoked_entry: op.trustline_account_id ? 'trust_line' : String(op.trustline_asset ? 'trust_line' : 'unknown') });
+      const moved = sponsorshipFromEffects(await api.effects(txs[0].hash));
+      return value({
+        // The decoder's own spelling, which is `trustline`. This said
+        // `trust_line`, matching neither the ledger nor the shape.
+        revoked_entry: (op.trustline_account_id || op.trustline_asset) ? 'trustline' : 'unknown',
+        reserve_now_held_by: moved.now_held_by,
+      });
     }
     return absent(`the operation is served as ${type}`);
   },
@@ -568,6 +674,19 @@ const answers = {
     if (tx.notFound) return vanished();
     return value({
       succeeded: Boolean(tx.successful),
+      // failure_arm is deliberately absent.
+      //
+      // Horizon's transaction record says that a transaction failed and does
+      // not say how: there is no result_codes field on this record, and the
+      // only thing carrying the failure arm is result_xdr, which is the raw
+      // bytes. Decoding those here would be this kit answering the question and
+      // then crediting Horizon with the answer.
+      //
+      // Left out, so the cell reports that this kit does not extract the field
+      // from this reader rather than accusing Horizon of getting it wrong.
+      ...(tx.result_codes?.transaction
+        ? { failure_arm: String(tx.result_codes.transaction) }
+        : {}),
       fee_charged_stroops: String(tx.fee_charged),
     });
   },
@@ -583,7 +702,9 @@ const answers = {
     return value({
       min_seq_age: String(p.min_account_sequence_age ?? '0'),
       min_seq_ledger_gap: Number(p.min_account_sequence_ledger_gap ?? 0),
-      extra_signers: (p.extra_signers ?? []).length,
+      // The signers, not how many: the field is a list of keys and the corpus holds
+      // the list. A count answers a question nobody asked.
+      extra_signers: (p.extra_signers ?? []).map((k) => String(k)),
     });
   },
 
@@ -746,7 +867,16 @@ const answers = {
     const clawback = ops.find((op) => op.type === 'clawback');
     if (!clawback) return absent('no clawback record among the operations');
     if (clawback.amount === undefined) return absent('the clawback record carries no amount');
-    return value({ amount_stroops: toStroops(clawback.amount) });
+    // Whether the reserve accounting moved. Horizon serves an effect when a
+    // sponsorship changes, so no such effect among this transaction's effects
+    // is Horizon saying it did not: an absence that is an answer rather than a
+    // silence.
+    const effects = await api.effects(txs[0].hash);
+    const sponsorshipEffects = (effects ?? []).filter((e) => /sponsorship/.test(String(e.type)));
+    return value({
+      amount_stroops: toStroops(clawback.amount),
+      reserve_accounting_changed: sponsorshipEffects.length > 0,
+    });
   },
 
   X3: async (api, txs) => {
@@ -798,6 +928,14 @@ const answers = {
     if (create.source_account === undefined) {
       return absent('the record carries no operation source account');
     }
-    return value({ created_by: create.source_account });
+    // The balance itself, from the effect that names it, so that the two
+    // transactions can be shown to be about the same one. Horizon renders the
+    // id as hex and the ledger names it by strkey.
+    const effects = await api.effects(txs[0].hash);
+    const made = (effects ?? []).find((e) => e.type === 'claimable_balance_created');
+    return value({
+      created_by: create.source_account,
+      balance_id: made?.balance_id ? balanceIdToStrkey(made.balance_id) : null,
+    });
   },
 };

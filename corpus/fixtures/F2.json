@@ -12,7 +12,10 @@
       "form": "v2",
       "min_seq_age": "0",
       "min_seq_ledger_gap": 1,
-      "extra_signers": 1
+      "extra_signers": [
+        "GD4KLGWSDGD3ARRVXHK7Z237T76QKGDD7GELTWTROWZPV3VX4CJOP5EL"
+      ],
+      "extra_signer_count": 1
     },
     "evidence": "the transaction carries v2 preconditions that most readers never surface",
     "located_at": "envelope.tx.cond -> v2 {min_seq_age, min_seq_ledger_gap, extra_signers}",

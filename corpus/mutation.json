@@ -10,13 +10,13 @@
       "of_file": "2cec18c9ac3018c8"
     },
     "src/report.mjs": {
-      "sites": 264,
+      "sites": 265,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "5dc048cc61451cbf",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "1002496b9c17d4dc",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "src/shell.mjs": {
       "sites": 12,
@@ -28,31 +28,31 @@
       "measured_at": "2026-12-20T20:46:53Z"
     },
     "src/cli.mjs": {
-      "sites": 103,
+      "sites": 110,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "5acbe99ecbd6625c",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "18266817f1ce5a37",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "corpus/checks.mjs": {
-      "sites": 254,
+      "sites": 379,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "3ba9076f6d24cb14",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "c149c61fcf769a43",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "src/verdict.mjs": {
-      "sites": 75,
+      "sites": 88,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "3e623cf76d052ff5",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "821cc3931e8ee572",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "src/subjects/go-sdk.mjs": {
       "sites": 1,
@@ -64,13 +64,13 @@
       "measured_at": "2026-12-19T20:18:42Z"
     },
     "src/subjects/horizon.mjs": {
-      "sites": 118,
+      "sites": 143,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "eb9ab99a2651f9e6",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "43ff7de4da0c76e5",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "src/subjects/ingest-sdk.mjs": {
       "sites": 1,
@@ -82,13 +82,13 @@
       "measured_at": "2026-12-19T20:18:42Z"
     },
     "src/subjects/js-sdk.mjs": {
-      "sites": 110,
+      "sites": 202,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "f0e851287116333e",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "c34ac3285f9cbdad",
+      "measured_at": "2026-12-21T18:50:26Z"
     },
     "src/subjects/rust-xdr.mjs": {
       "sites": 1,
@@ -127,13 +127,13 @@
       "measured_at": "2026-12-19T20:27:46Z"
     },
     "scripts/protocol-diff.mjs": {
-      "sites": 68,
+      "sites": 74,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "b0e8a3c960e1eb47",
-      "measured_at": "2026-12-19T20:27:46Z"
+      "of_file": "b3c62b8999b208c2",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "scripts/hardening-check.mjs": {
       "sites": 17,
@@ -159,17 +159,17 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "b0164c82239b68df",
-      "measured_at": "2026-12-20T09:37:11Z"
+      "of_file": "353cba652d51b90f",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "src/compare.mjs": {
-      "sites": 25,
+      "sites": 53,
       "sampled": 4,
       "run": 3,
       "set_aside": 1,
       "unnoticed": 0,
-      "of_file": "505a3955c34e57aa",
-      "measured_at": "2026-12-20T09:37:11Z"
+      "of_file": "3b2a17766c554224",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "src/validate.mjs": {
       "sites": 14,
@@ -181,40 +181,40 @@
       "measured_at": "2026-12-20T20:46:53Z"
     },
     "src/xdrpath.mjs": {
-      "sites": 48,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "53f4d82c83b85f55",
-      "measured_at": "2026-12-20T09:37:11Z"
-    },
-    "src/external.mjs": {
-      "sites": 16,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "3711cae4c0c461bd",
-      "measured_at": "2026-12-20T20:46:53Z"
-    },
-    "scripts/build-docs.mjs": {
-      "sites": 41,
+      "sites": 52,
       "sampled": 4,
       "run": 3,
       "set_aside": 1,
       "unnoticed": 0,
-      "of_file": "5a3d87e175be879b",
-      "measured_at": "2026-12-19T20:38:43Z"
+      "of_file": "8cfea375129a452e",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
-    "scripts/build-try.mjs": {
-      "sites": 7,
+    "src/external.mjs": {
+      "sites": 22,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "222e106256801083",
-      "measured_at": "2026-12-19T20:38:43Z"
+      "of_file": "c9d2f47e31664be1",
+      "measured_at": "2026-12-21T18:12:34Z"
+    },
+    "scripts/build-docs.mjs": {
+      "sites": 44,
+      "sampled": 4,
+      "run": 3,
+      "set_aside": 1,
+      "unnoticed": 0,
+      "of_file": "b98bb205307b82fe",
+      "measured_at": "2026-12-21T18:12:34Z"
+    },
+    "scripts/build-try.mjs": {
+      "sites": 8,
+      "sampled": 4,
+      "run": 4,
+      "set_aside": 0,
+      "unnoticed": 0,
+      "of_file": "de8d5e03f78f08dc",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "scripts/markdown.mjs": {
       "sites": 37,
@@ -244,13 +244,13 @@
       "measured_at": "2026-12-19T20:43:52Z"
     },
     "src/runid.mjs": {
-      "sites": 0,
-      "sampled": 0,
-      "run": 0,
+      "sites": 7,
+      "sampled": 4,
+      "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "f999c9ed0af35e07",
-      "measured_at": "2026-12-19T20:43:52Z"
+      "of_file": "2459f29e9dd1da77",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "src/serve.mjs": {
       "sites": 89,
@@ -262,22 +262,22 @@
       "measured_at": "2026-12-20T20:46:53Z"
     },
     "src/runner.mjs": {
-      "sites": 60,
+      "sites": 84,
       "sampled": 4,
-      "run": 3,
-      "set_aside": 1,
+      "run": 4,
+      "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "fba8d73bd01e4d8b",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "977fb761ec500354",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "linter/checks.go": {
-      "sites": 178,
+      "sites": 202,
       "sampled": 4,
       "run": 3,
       "set_aside": 1,
       "unnoticed": 0,
-      "of_file": "5213fa9f3d2ead29",
-      "measured_at": "2026-12-19T20:48:17Z"
+      "of_file": "64ef0538ee9acbf0",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "linter/main.go": {
       "sites": 39,
@@ -303,8 +303,8 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "8ff48068d6c02eef",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "1a9ca525001955e7",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "scripts/build-readers.mjs": {
       "sites": 0,
@@ -321,8 +321,8 @@
       "run": 3,
       "set_aside": 1,
       "unnoticed": 0,
-      "of_file": "4cdc53b9281b6b0b",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "cf4dcd2a53f0a5bd",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "scripts/run-tests.mjs": {
       "sites": 4,
@@ -330,8 +330,8 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "2ba71768f2f6a4a9",
-      "measured_at": "2026-12-19T21:29:34Z"
+      "of_file": "300eccecc52ed3b9",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "scripts/stamp-attestation.mjs": {
       "sites": 14,
@@ -343,13 +343,13 @@
       "measured_at": "2026-12-19T21:29:34Z"
     },
     "scripts/wallet-backend.mjs": {
-      "sites": 6,
+      "sites": 12,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "b6f4c5f92d7306d4",
-      "measured_at": "2026-12-19T21:29:34Z"
+      "of_file": "fed8385dcc537424",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "sightings/index.mjs": {
       "sites": 12,
@@ -370,13 +370,13 @@
       "measured_at": "2026-12-19T21:32:39Z"
     },
     "generate/attest.mjs": {
-      "sites": 36,
+      "sites": 55,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "363562011f31418d",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "3b989d17124c0d3e",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "linter/wasm.go": {
       "sites": 8,
@@ -406,13 +406,13 @@
       "measured_at": "2026-12-20T20:46:53Z"
     },
     "scripts/check-built.mjs": {
-      "sites": 13,
+      "sites": 14,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "e36d86e2ed1959fd",
-      "measured_at": "2026-12-19T22:05:22Z"
+      "of_file": "7a23395120b63149",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "scripts/check-claims.mjs": {
       "sites": 124,
@@ -420,17 +420,17 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "3f544793d0b84b2b",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "f82912cb02df7907",
+      "measured_at": "2026-12-21T18:50:26Z"
     },
     "scripts/check-contract.mjs": {
-      "sites": 15,
+      "sites": 18,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "52f1296df755e24a",
-      "measured_at": "2026-12-19T22:05:22Z"
+      "of_file": "0d3fac62455f3c17",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "scripts/check-corpus.mjs": {
       "sites": 48,
@@ -456,8 +456,8 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "66a1598175b42191",
-      "measured_at": "2026-12-19T22:05:22Z"
+      "of_file": "0482d91979576e91",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "scripts/check-layout.mjs": {
       "sites": 21,
@@ -483,8 +483,8 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "e4b4b02a4a597cf8",
-      "measured_at": "2026-12-19T22:05:22Z"
+      "of_file": "2d49aea9f494273a",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "scripts/check-syntax.mjs": {
       "sites": 6,
@@ -501,17 +501,17 @@
       "run": 3,
       "set_aside": 1,
       "unnoticed": 0,
-      "of_file": "56c17af4cd5b3903",
-      "measured_at": "2026-12-19T22:05:22Z"
+      "of_file": "bcb95991fa589076",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "scripts/check-cold.mjs": {
-      "sites": 64,
+      "sites": 67,
       "sampled": 4,
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "2080b91d8c7907c5",
-      "measured_at": "2026-12-20T13:35:15Z"
+      "of_file": "3010540919a749f8",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "generate/rehearse.mjs": {
       "sites": 54,
@@ -523,13 +523,13 @@
       "measured_at": "2026-12-20T20:46:53Z"
     },
     "scripts/check-guards.mjs": {
-      "sites": 52,
+      "sites": 54,
       "sampled": 4,
       "run": 3,
       "set_aside": 1,
       "unnoticed": 0,
-      "of_file": "6435b3a64f4782db",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "66170b31313ce78e",
+      "measured_at": "2026-12-21T18:12:34Z"
     },
     "scripts/check-hashes.mjs": {
       "sites": 22,
@@ -537,9 +537,9 @@
       "run": 4,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "21f76fb25c657047",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "5e7c8833c9279d85",
+      "measured_at": "2026-12-21T18:12:34Z"
     }
   },
-  "measured_at": "2026-12-20T20:46:53Z"
+  "measured_at": "2026-12-21T18:50:26Z"
 }

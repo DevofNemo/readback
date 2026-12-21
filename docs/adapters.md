@@ -108,6 +108,24 @@ what this project exists to measure. `absent` is an accusation and is published 
 hardening guide and not on a defect report. The one finding this kit carried longest was graded
 `absent` and should have been `elsewhere`, and it was withdrawn for exactly that.
 
+There is an eighth case, and it is the one to get right if you are extending an adapter rather
+than writing one: **a `value` document that does not mention one of the shape's compared keys is
+graded as this kit's gap, not as a wrong answer.** You are this kit's code. You decide which
+fields to pull out of the reader, so a key missing from your reply says that you did not extract
+it and says nothing about whether the reader could have answered. The cell comes out as not
+covered, marked `adapter_scope`, naming the keys you left out.
+
+That rule exists because of a measurement. When the questions in `corpus/shapes.json` were
+widened to ask what they claimed to ask -- twenty of them had been comparing a count where the
+question asked which, or a hand-written sentence where it asked who -- 48 cells turned wrong
+overnight, every one of them because an adapter here had not been taught the new field. Grading
+those would have been 48 false accusations, which is the one outcome this project treats as
+worse than measuring nothing.
+
+So if your reader really was asked and really has nothing to say, use `absent` and say so: that
+is the accusation, and it is graded as one. Leaving the key out is the other statement, and it
+is about you.
+
 Throwing is the seventh thing, and it is graded as a crash.
 
 `unsupported` and `unasked` both land on not covered and they say different things. The first is

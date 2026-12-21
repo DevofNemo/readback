@@ -10,6 +10,7 @@
   "truth": {
     "answer": {
       "succeeded": false,
+      "failure_arm": "tx_failed",
       "fee_charged_stroops": "100"
     },
     "evidence": "the transaction failed and the fee was taken all the same",

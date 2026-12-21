@@ -20,6 +20,7 @@
 
 import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -101,20 +102,51 @@ for (const id of selected) {
   doc.sources[id] = hashes;
   await fs.writeFile(SOURCES, `${JSON.stringify(doc, null, 2)}\n`);
 
+  // Put back on ANY exit from here, not only on a refusal.
+  //
+  // The rollback lived in the catch alone, and the capture in between talks to
+  // the network, so it can take minutes. A signal during it -- Ctrl-C, a CI
+  // timeout -- left corpus/sources.json naming transaction hashes for a shape
+  // whose fixture was never written, and nothing cross-checks the two: putting
+  // an invented hash in that file leaves check-corpus, check-hashes,
+  // check-truth and check-roundtrip all passing, while the report counts
+  // provenance from it. The comment above promises a half-built shape never
+  // half-replaces a working one, and a finally is what keeps that promise.
+  const restoreSources = async () => {
+    const back = JSON.parse(await fs.readFile(SOURCES, 'utf8'));
+    if (previous === undefined) delete back.sources[id];
+    else back.sources[id] = previous;
+    await fs.writeFile(SOURCES, `${JSON.stringify(back, null, 2)}\n`);
+  };
+  let keep = false;
+  const onSignal = () => {
+    // Synchronous, because a handler on the way out gets no await: the file is
+    // small and a blocking write here is the difference between a corpus that
+    // describes itself and one that does not.
+    try {
+      const back = JSON.parse(readFileSync(SOURCES, 'utf8'));
+      if (previous === undefined) delete back.sources[id];
+      else back.sources[id] = previous;
+      writeFileSync(SOURCES, `${JSON.stringify(back, null, 2)}\n`);
+    } catch { /* leaving anyway */ }
+    process.exit(130);
+  };
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, onSignal);
+
   try {
     const { stdout } = await exec('node', [path.join(here, 'capture.mjs'), id, '--quiet'],
       { cwd: root, maxBuffer: 16 * 1024 * 1024 });
     const tail = stdout.trim().split('\n').pop() ?? '';
     console.log(`    captured: ${tail}\n`);
     built.push({ id, hashes });
+    keep = true;
   } catch (e) {
     const why = String(e.stdout || e.stderr || e.message).trim().split('\n').slice(-3).join(' ');
     console.log(`    capture refused it: ${why}\n`);
-    const back = JSON.parse(await fs.readFile(SOURCES, 'utf8'));
-    if (previous === undefined) delete back.sources[id];
-    else back.sources[id] = previous;
-    await fs.writeFile(SOURCES, `${JSON.stringify(back, null, 2)}\n`);
     failed.push({ id, stage: 'capture', why });
+  } finally {
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.off(signal, onSignal);
+    if (!keep) await restoreSources();
   }
 }
 

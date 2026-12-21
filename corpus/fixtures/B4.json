@@ -13,7 +13,7 @@
     },
     "evidence": "the destination minimum is present and is a value in its own right",
     "located_at": "envelope.operations[0].body.path_payment_strict_send.dest_min",
-    "gap": null
+    "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
   },
   "transactions": [
     {

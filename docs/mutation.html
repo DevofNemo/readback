@@ -645,7 +645,7 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &middot; Whether the checks would notice</span>
-    <span class="wmeta">corpus 0.1.0 · e5aad8fd</span>
+    <span class="wmeta">corpus 0.1.0 · b05a5bf3</span>
   </div>
   <div class="shell">
 <aside class="side" id="sitenav" tabindex="-1">
@@ -653,7 +653,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · e5aad8fd</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · b05a5bf3</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -666,9 +666,9 @@
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">126/324</b></div>
-    <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/126</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">114/324</b></div>
+    <div class="meter"><i data-meter="measured" style="width:35%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">114/114</b></div>
     <div class="meter"><i class="ok" data-meter="agreed" style="width:100%"></i></div>
   </div>
   <div class="sgroup">
@@ -703,8 +703,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-20 23:44:24Z</div>
-    <div class="srow"><i class="dot"></i>de55ba12fe3c5fb5&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-21 18:51:31Z</div>
+    <div class="srow"><i class="dot"></i>d3d45905efb21fdf&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -712,7 +712,7 @@
 <h1>Whether the checks would notice</h1>
 <blockquote><p>The figures and the table on this page are filled in when the site is built, from what <code>scripts/mutate.mjs</code> wrote, so the markdown here reads with gaps where they go. The page with them in it is at https://devofnemo.github.io/readback/mutation.html</p></blockquote>
 <p>Every other document here answers whether this kit measures correctly. None of them answers whether the checks would catch it if it stopped. A suite can pass on a hundred and forty assertions and be blind to the line that decides a verdict, and the only way to find out is to break that line on purpose and see whether anything says so.</p>
-<p>This is the one measurement here that the release chain does not run, because a full sweep takes hours. So it is the likeliest of them to be stale, and it was the only one carrying no date at all while this project&#39;s front page promises that its measurements age visibly. Every run now writes what it measured and when into <code>corpus/mutation.json</code>. The most recent run was on 2026-12-20; that file says, per file, when each of the figures it covers was taken, and a figure it does not cover was measured before it started keeping the record.</p>
+<p>This is the one measurement here that the release chain does not run, because a full sweep takes hours. So it is the likeliest of them to be stale, and it was the only one carrying no date at all while this project&#39;s front page promises that its measurements age visibly. Every run now writes what it measured and when into <code>corpus/mutation.json</code>. The most recent run was on 2026-12-21; that file says, per file, when each of the figures it covers was taken, and a figure it does not cover was measured before it started keeping the record.</p>
 <p><code>node scripts/mutate.mjs</code> changes one operator or one literal in the measuring code, re-runs the measurement, and reports what nothing noticed. It works in a copy of the repository rather than in the repository itself, because the first version mutated the tree in place, and a test being written at the time reported a function throwing on every input, which was the mutation and not the function.</p>
 <p>A mutation is caught in one of three ways, tried in order so that the cheap check runs first:</p>
 <div class="twrap"><table><thead><tr><th>stage</th><th>what it is</th><th>cost</th></tr></thead><tbody><tr><td>the fingerprint</td><td>the run hash, the re-derived ground truth and the coverage counts</td><td>about thirteen seconds</td></tr><tr><td>the module&#39;s own test file</td><td><code>test/&lt;module&gt;.test.mjs</code>, when there is one</td><td>about one second</td></tr><tr><td>the full suite</td><td>everything in <code>test/</code></td><td>about nineteen seconds</td></tr></tbody></table></div>
@@ -746,8 +746,8 @@
 <p>These are the code that puts the corpus to each reader, so a mistake in one is an accusation against software this project does not own. The run hash is the right question for all six: a mutation changes what that reader answers, which changes a cell.</p>
 <div class="twrap"><table><thead><tr><th>files</th><th>mutations run</th><th>not noticed</th></tr></thead><tbody><tr><td><code>js-sdk</code>, <code>rust-xdr</code>, <code>go-sdk</code></td><td>6</td><td>0</td></tr><tr><td><code>horizon</code>, <code>ingest-sdk</code>, <code>wallet-backend</code></td><td>9</td><td>0</td></tr></tbody></table></div>
 <h2>The report and the pages</h2>
-<div class="twrap"><table><thead><tr><th>files</th><th>mutations run</th><th>not noticed</th></tr></thead><tbody><tr><td>the report, the shell and the command line</td><td>12, before changes to src/report.mjs, src/cli.mjs</td><td>0, then</td></tr><tr><td><code>corpus/checks.mjs</code>, where every expected answer is derived</td><td>4 sampled, of 254</td><td>0</td></tr><tr><td>the six subject adapters</td><td>15 sampled, of 235</td><td>0</td></tr><tr><td>the four figure-producing scripts</td><td>16 sampled, of 133</td><td>0</td></tr><tr><td><code>strkey</code>, <code>canonical</code>, <code>compare</code>, <code>validate</code>, <code>xdrpath</code>, <code>external</code></td><td>23, before changes to src/compare.mjs, src/xdrpath.mjs</td><td>0, then</td></tr><tr><td><code>src/verdict.mjs</code>, which decides what a verdict is</td><td>4 sampled, of 75</td><td>0</td></tr><tr><td>the three page builders</td><td>11, before a change to scripts/build-docs.mjs</td><td>0, then</td></tr><tr><td><code>src/arms.mjs</code>, which derives the coverage denominator</td><td>3 sampled, of 53</td><td>0</td></tr><tr><td><code>fetch</code>, <code>runid</code>, <code>serve</code></td><td>8 sampled, of 99</td><td>0</td></tr><tr><td><code>src/runner.mjs</code>, which puts the corpus to each reader</td><td>3, before a change to src/runner.mjs</td><td>0, then</td></tr><tr><td>the Go linter</td><td>10, before a change to linter/checks.go</td><td>0, then</td></tr><tr><td>the check scripts the release chain runs</td><td>59, before changes to scripts/check-built.mjs, scripts/check-interactions.mjs</td><td>0, then</td></tr><tr><td>the remaining scripts and tools</td><td>19 sampled, of 108</td><td>0</td></tr><tr><td>the sightings and the attestation</td><td>16 sampled, of 128</td><td>0</td></tr><tr><td><code>generate/lib/drift.mjs</code>, which reads what a re-capture changed</td><td>12</td><td>0</td></tr><tr><td><code>linter/wasm.go</code>, the linter&#39;s browser entry point</td><td>3 sampled, of 8</td><td>0</td></tr></tbody></table></div>
-<p>Every file in <code>src/</code> is in that list. 100 mutations, none of them unnoticed. 9 of the rows that have been taken are samples: mutations spread across the files the row names rather than one at every site in them. 6 further rows were measured before a file in them changed, and their figures are left out of the total above until the measurement is taken again.</p>
+<div class="twrap"><table><thead><tr><th>files</th><th>mutations run</th><th>not noticed</th></tr></thead><tbody><tr><td>the report, the shell and the command line</td><td>12 sampled, of 387</td><td>0</td></tr><tr><td><code>corpus/checks.mjs</code>, where every expected answer is derived</td><td>4 sampled, of 379</td><td>0</td></tr><tr><td>the six subject adapters</td><td>15 sampled, of 352</td><td>0</td></tr><tr><td>the four figure-producing scripts</td><td>16 sampled, of 139</td><td>0</td></tr><tr><td><code>strkey</code>, <code>canonical</code>, <code>compare</code>, <code>validate</code>, <code>xdrpath</code>, <code>external</code></td><td>22 sampled, of 187</td><td>0</td></tr><tr><td><code>src/verdict.mjs</code>, which decides what a verdict is</td><td>4 sampled, of 88</td><td>0</td></tr><tr><td>the three page builders</td><td>11 sampled, of 89</td><td>0</td></tr><tr><td><code>src/arms.mjs</code>, which derives the coverage denominator</td><td>3 sampled, of 53</td><td>0</td></tr><tr><td><code>fetch</code>, <code>runid</code>, <code>serve</code></td><td>12 sampled, of 106</td><td>0</td></tr><tr><td><code>src/runner.mjs</code>, which puts the corpus to each reader</td><td>4 sampled, of 84</td><td>0</td></tr><tr><td>the Go linter</td><td>10 sampled, of 245</td><td>0</td></tr><tr><td>the check scripts the release chain runs</td><td>not measured yet</td><td>not taken</td></tr><tr><td>the remaining scripts and tools</td><td>19 sampled, of 114</td><td>0</td></tr><tr><td>the sightings and the attestation</td><td>16 sampled, of 147</td><td>0</td></tr><tr><td><code>generate/lib/drift.mjs</code>, which reads what a re-capture changed</td><td>12</td><td>0</td></tr><tr><td><code>linter/wasm.go</code>, the linter&#39;s browser entry point</td><td>3 sampled, of 8</td><td>0</td></tr></tbody></table></div>
+<p>Every file in <code>src/</code> is in that list. 163 mutations across what has been measured so far, 0 of them unnoticed, with 1 row of the table not yet taken. 14 of the rows that have been taken are samples: mutations spread across the files the row names rather than one at every site in them.</p>
 <p>For most of this page&#39;s history the last two rows read nine and eleven, and the twenty were described here as boundary conditions in the two parts that walk something: reading one character past the end of a file, popping a nesting stack on <code>&lt;</code> where <code>&lt;=</code> would do, optional chains guarding values the real input never leaves empty. The argument was that each was a change that could not alter the result on any input this kit has, and that killing them with tests written to the mutation rather than to the schema would raise the number and measure nothing.</p>
 <p>They are gone, and not because the argument was acted on. Nothing was written for them. What happened is that the instruments grew for other reasons: the fingerprint gained the re-derived ground truth and the coverage counts, those two files got test files of their own, and the suite roughly doubled. Measured again against all of that, every one of the twenty is caught. The argument that they could not matter was wrong, or at least unprovable, and the honest conclusion is that a survivor is a question that has not been asked yet rather than a line that does not matter.</p>
 <h2>The Go linter</h2>
@@ -759,7 +759,7 @@
 <p>A check cannot be measured by running itself after mutating it: that is a question with no fixed point. It can be measured by running every defect it is supposed to catch. Each check has two or three planted defects of different kinds in <code>scripts/check-guards.mjs</code>, so a weakening has to leave all of them caught rather than one.</p>
 <p>The figure for them is in the table above. Of the mutations measured when this was first run, seventy-nine were caught by a guard that stopped firing, which is the question nothing was asking before, and the rest by the suite.</p>
 <h2>What is not measured this way</h2>
-<p>Sixteen files are outside it, and naming them is part of the number meaning anything.</p>
+<p>Seventeen files are outside it, and naming them is part of the number meaning anything.</p>
 <p>Most are the corpus builders under <code>generate/</code>. Not everything under that directory is exempt: <code>generate/lib/drift.mjs</code> decides what a re-capture reports about a difference, it is a function of two fixtures and nothing else, and it is in the table above.</p>
 <p>Those builders wrote the corpus once. It is frozen into this repository and every published figure is measured against the stored bytes, so a mutation in the code that produced them cannot change a figure: there is nothing for it to move. Re-running them would write a different corpus, which is a different question from whether this one is measured correctly. <code>generate/attest.mjs</code> is the exception and is in the table above, because it is also what verifies the attestation, and that half can be measured without spending a ledger write. The half that writes a record cannot be, and is not claimed to be.</p>
 <p><code>crosscheck/run.mjs</code> asks the public network whether the findings still reproduce. Its answer depends on somebody else&#39;s live service, so a difference between two runs is not evidence about this code.</p>
@@ -783,11 +783,11 @@ node scripts/mutate.mjs --verbose            print each fingerprint as it goes</
   </div>
   <div class="statusbar">
     
-    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">114</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="">0</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">198</b></span>
-    <span class="chip grow">result de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381</span>
+    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">210</b></span>
+    <span class="chip grow">result d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60</span>
   </div>
 </div>
 </div>

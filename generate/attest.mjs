@@ -22,6 +22,7 @@ import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { hexDigest } from '../src/validate.mjs';
 import { runIdFor } from '../src/runid.mjs';
+import { resultHash } from '../src/runner.mjs';
 
 const run = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -36,6 +37,29 @@ const NETWORK = process.env.READBACK_NETWORK ?? 'testnet';
 // signing key to check somebody else's claim will reasonably decline, and the
 // claim then goes unchecked, which defeats the point of recording it.
 const SOURCE = process.env.READBACK_ATTEST_SOURCE ?? null;
+
+// This value is handed to the Stellar CLI as a command-line argument, and
+// argv is world-readable on every platform this runs on (/proc/<pid>/cmdline,
+// `ps -eo args`). That is fine for an identity name, which is what README
+// documents and what the CLI resolves against its own key store. It is not
+// fine for a raw seed, which the CLI also accepts in the same position, so the
+// documented safe path and the unsafe one looked identical to anyone setting
+// the variable.
+//
+// A seed is refused rather than used, because by the time it has been passed
+// once it has already been exposed.
+if (SOURCE && /^S[A-Z2-7]{55}$/.test(SOURCE.trim())) {
+  console.error('READBACK_ATTEST_SOURCE holds a raw secret seed.');
+  console.error('');
+  console.error('This value is passed to the Stellar CLI on its command line, where any other');
+  console.error('process on this machine can read it, and it can reach a release log. Nothing');
+  console.error('has been done with it.');
+  console.error('');
+  console.error('Add the key to the CLI\'s own store and name it here instead:');
+  console.error('  stellar keys add <name>');
+  console.error('  READBACK_ATTEST_SOURCE=<name> node generate/attest.mjs out/result.json');
+  process.exit(1);
+}
 // Any account that exists on the network will do, because the read is
 // simulated rather than submitted: no key, no signature, nothing spent. But
 // "any" still means the reader has to have one, and a judge following the
@@ -65,6 +89,7 @@ const USAGE = `generate/attest.mjs - record a run's result hash on the ledger, o
   node generate/attest.mjs                 record this run (needs READBACK_ATTEST_SOURCE)
   node generate/attest.mjs --verify        read the record back and compare, no key needed
   node generate/attest.mjs --holdings      what the contract holds, with no account at all
+  node generate/attest.mjs --extend [N]    pay rent on the record, so it does not expire
   node generate/attest.mjs <file>          work from a result file rather than this run
 
   --help                                   this text
@@ -73,8 +98,11 @@ READBACK_ATTEST_READER sets the address a read is simulated from; the one the
 record was written with is used when it is unset.
 `;
 
-const KNOWN = ['--verify', '--holdings', '--help', '-h'];
-const unknown = args.filter((a) => a.startsWith('-') && !KNOWN.includes(a));
+const KNOWN = ['--verify', '--holdings', '--extend', '--help', '-h'];
+const extendAt = args.indexOf('--extend');
+// The ledger count after --extend is its argument, not a file to read.
+const positionalSkip = extendAt >= 0 ? extendAt + 1 : -1;
+const unknown = args.filter((a, i) => a.startsWith('-') && !KNOWN.includes(a) && i !== positionalSkip);
 if (unknown.length) {
   console.error(`attest: unknown option ${unknown.join(', ')}\n`);
   process.stderr.write(USAGE);
@@ -131,6 +159,55 @@ if (loaded.origin !== 'your own latest run') {
     console.log('own run instead: node src/cli.mjs run && node src/cli.mjs report');
   }
 }
+// A result measured over an incomplete corpus is not a result to record. The
+// digest is null when a fixture is missing or unreadable, the run narrows the
+// matrix without saying so, and the document still reports shape_count 54. A
+// record on the ledger is supposed to bind figures to the corpus that produced
+// them, and there is no such corpus here.
+if (result.corpus_digest === null || result.corpus_digest === undefined) {
+  console.error('this result was measured over an incomplete corpus, so it has no corpus digest');
+  console.error('and nothing to bind a ledger record to. Rebuild the corpus and measure again:');
+  console.error('  node generate/build.mjs --all');
+  process.exit(2);
+}
+
+// The document's declared hash, recomputed from the figures the document
+// actually holds.
+//
+// This was the hole the whole attestation sat over. Verification compared the
+// string written in result.result_hash against the string on the ledger, and
+// nothing anywhere recomputed the hash from result.cells. So a cell could be
+// edited in a published result, the declared hash left alone, and `npm run
+// verify` would print "the report matches what the ledger recorded" and exit 0.
+// The record on the ledger established that a string existed at a close. It
+// established nothing whatever about the figures beside it, which is the one
+// thing README offers it for.
+//
+// Recomputing here is cheap and it closes that: a document whose declared hash
+// does not follow from its own contents is refused before it is compared with
+// anything, in both directions, recording and verifying.
+async function refuseIfDocumentDisagreesWithItself() {
+  let recomputed;
+  try {
+    recomputed = await resultHash(result);
+  } catch (e) {
+    console.error(`\nthis result document cannot be hashed: ${e.message}`);
+    console.error('so there is nothing to compare with the ledger. Re-run `readback report`.');
+    process.exit(2);
+  }
+  if (recomputed === result.result_hash) return;
+  console.error('\nthis result document does not hash to the value written inside it.');
+  console.error(`  it declares   ${result.result_hash}`);
+  console.error(`  it hashes to  ${recomputed}`);
+  console.error('');
+  console.error('Either the figures were edited after the hash was written, or the hash was.');
+  console.error('Nothing is compared with the ledger and nothing is written, because a record');
+  console.error('that matched this document would be vouching for a figure nobody measured.');
+  console.error('Re-run `readback report` over the corpus to produce a document and a hash that');
+  console.error('agree.');
+  process.exit(2);
+}
+
 if (!result.result_hash) {
   console.error('this result carries no result_hash; run `readback report` first');
   process.exit(1);
@@ -187,6 +264,22 @@ console.log(`result hash  ${result.result_hash}`);
 console.log(`contract     ${CONTRACT}`);
 console.log(`network      ${NETWORK}`);
 
+/**
+ * An error's text, with the signing identity taken out of it.
+ *
+ * Several paths fall back to e.message when the CLI wrote nothing to stderr,
+ * and Node builds that message out of the whole argv, which carries
+ * --source-account. Rather than audit each path for whether its fallback can
+ * be reached, every one of them goes through here.
+ */
+function said(e, limit = 240) {
+  let text = String(e?.stderr ?? '').trim() || String(e?.message ?? e ?? '').trim();
+  for (const secret of [SOURCE, process.env.READBACK_ATTEST_READER]) {
+    if (secret && secret.length >= 4) text = text.split(secret).join('<identity>');
+  }
+  return text.split('\n').pop()?.slice(0, limit) ?? '';
+}
+
 async function stellar(argv, input) {
   // execFile has no `input` option: passing one is accepted and ignored, and
   // the child then waits on a stdin nobody closes. Anything that feeds the
@@ -201,6 +294,11 @@ async function stellar(argv, input) {
       child.on('close', (code) => (code === 0
         ? resolve((out || err).trim())
         : reject(new Error(`stellar exited ${code}: ${err.trim().split('\n').pop() ?? ''}`))));
+      // A child that exits before reading its input breaks this pipe. A stream
+      // error event bypasses the surrounding try/catch and takes the process down
+      // with a stack trace, in place of the handled message this code was written
+      // to produce. src/external.mjs had this handler; its five siblings did not.
+      child.stdin.on('error', () => {});
       child.stdin.end(input);
     });
   }
@@ -323,7 +421,12 @@ async function locate() {
       why: `no recent transaction by the signing account invoked ${CONTRACT.slice(0, 12)}…`,
     };
   } catch (e) {
-    return { why: `the lookup failed: ${e.message}` };
+    // e.stderr, never e.message: Node sets `message` to "Command failed: " plus
+    // the whole argv, which includes --source-account and therefore whatever
+    // READBACK_ATTEST_SOURCE holds. This `why` is printed to stdout, so that
+    // line put the signing identity into any log the release chain was tee'd
+    // into. Every other catch in this file already preferred stderr.
+    return { why: `the lookup failed: ${said(e, 200) || 'the CLI said nothing'}` };
   }
 }
 
@@ -390,7 +493,7 @@ async function read() {
       '--', 'get', '--run_id', runId,
     ]);
   } catch (e) {
-    const detail = String(e.stderr ?? e.message ?? e).trim().split('\n').pop() ?? '';
+    const detail = said(e, 1024);
     // The contract answers NotFound with its own error code, which is an
     // answer. Anything else is a failure to ask.
     if (/#2\b|NotFound/i.test(detail)) return { found: false };
@@ -441,6 +544,82 @@ async function read() {
  * is a question the contract answers itself, through --verify, which needs a
  * public address and no key.
  */
+/**
+ * The ledger key the record sits under, as base64 XDR.
+ *
+ * The contract keys records by the bare 32-byte run id, so the key is
+ * ScVal::Bytes(run_id) wrapped in LedgerKey::ContractData. The CLI's own
+ * encoder builds it, rather than this assembling XDR by hand.
+ */
+async function recordKeyXdr() {
+  const scval = await stellar(
+    ['xdr', 'encode', '--type', 'ScVal', '--output', 'single-base64'],
+    JSON.stringify({ bytes: runId }));
+  return scval.trim();
+}
+
+/**
+ * Renew the record's time to live, and the contract instance's with it.
+ *
+ * A persistent entry is granted the network minimum when it is written, which
+ * on testnet is about seven days. Nothing in this project renewed it, so the
+ * strongest claim on the page had a shelf life of a week and the page would
+ * then report an absence rather than a match: the claim going quiet rather
+ * than failing, which is worse, because a reader cannot tell a record that
+ * expired from a record that never existed.
+ *
+ * The entry does not need the contract to extend itself, and it does not need
+ * the key that wrote it. Any account can pay the rent on any entry, which is
+ * what this does.
+ */
+async function extendRecord(ledgers) {
+  const key = await recordKeyXdr();
+  const out = [];
+  for (const target of [
+    { what: 'the record', args: ['--key-xdr', key, '--durability', 'persistent'] },
+    { what: 'the contract instance', args: [] },
+  ]) {
+    try {
+      const said = await stellar([
+        'contract', 'extend', '--id', CONTRACT, '--network', NETWORK,
+        '--source-account', SOURCE, '--ledgers-to-extend', String(ledgers),
+        ...target.args,
+      ]);
+      // The CLI prints the new TTL ledger on its own line when it prints
+      // anything at all; on success it may print only the transaction. Either
+      // way the entry is read back below rather than parsed out of this.
+      const ttl = said.match(/^\s*(\d{6,})\s*$/m)?.[1];
+      out.push({ what: target.what, ok: true, until: ttl ?? 'extended' });
+    } catch (e) {
+      out.push({
+        what: target.what,
+        ok: false,
+        why: said(e, 200),
+      });
+    }
+  }
+  return out;
+}
+
+if (args.includes('--extend')) {
+  if (!SOURCE) {
+    console.error('\nset READBACK_ATTEST_SOURCE to an account that can pay the rent.');
+    console.error('Extending an entry needs a signature and a fee; it does not need the key');
+    console.error('that wrote the record, because anyone may pay rent on anyone\'s entry.');
+    process.exit(1);
+  }
+  // The network caps how far ahead an entry may live, and asking for more than
+  // the cap is refused outright rather than clamped: 3110400 ledgers, about a
+  // year, came back as TxFailed(ExtendFootprintTtl(...)). Testnet's cap is
+  // about 2000000 ledgers, roughly 116 days, which is what this asks for.
+  const want = Number(args[args.indexOf('--extend') + 1]) || 2000000;
+  console.log(`\nextending by up to ${want} ledgers (about ${Math.round(want / 17280)} days)`);
+  for (const r of await extendRecord(want)) {
+    console.log(r.ok ? `  ${r.what}: now lives until ledger ${r.until}` : `  ${r.what}: ${r.why}`);
+  }
+  process.exit(0);
+}
+
 async function holdings() {
   try {
     const out = await stellar([
@@ -451,7 +630,7 @@ async function holdings() {
     const instance = lines.find((l) => l.startsWith('LedgerKeyContractInstance'));
     return { exists: Boolean(instance), instance: instance ?? null };
   } catch (e) {
-    return { error: String(e.stderr ?? e.message ?? e).trim().split('\n').pop()?.slice(0, 240) };
+    return { error: said(e) };
   }
 }
 
@@ -468,17 +647,28 @@ if (args.includes('--holdings')) {
   }
   console.log(`\ncontract instance  ${h.instance}`);
   console.log('');
-  console.log('That is the whole of what can be read here without an account: the contract is');
-  console.log('deployed, with that code hash, at that ledger. Its records sit under keys this');
-  console.log('read cannot name, and the CLI cannot list a contract\'s storage without them.');
+  console.log('That is what a keyless read lists: the contract is deployed, with that code');
+  console.log('hash, at that ledger. The CLI cannot enumerate a contract\'s storage, so the');
+  console.log('records are not in that list.');
   console.log('');
-  console.log('To ask whether this run is recorded, use --verify with any public address:');
+  console.log('They are still readable without an account, because the key is published. This');
+  console.log('used to say the records sat under keys a keyless read could not name, which was');
+  console.log('wrong, and wrong in this project\'s favour: it told a sceptic that the easiest');
+  console.log('check available to them was unavailable. The run id in corpus/attestation.json');
+  console.log('is the key, and it reads out with no account at all:');
+  console.log(`  stellar contract read --network ${NETWORK} --id ${CONTRACT} \\`);
+  console.log('    --durability persistent --key-xdr "$(stellar xdr encode --type ScVal \\');
+  console.log(`      --output single-base64 <<< '{"bytes":"${runId}"}')"`);
+  console.log('');
+  console.log('Or, for the same answer with the run id computed from a result document rather');
+  console.log('than read from the repository, use --verify with any public address:');
   console.log('  READBACK_ATTEST_READER=G... node generate/attest.mjs --verify');
   console.log('The read is simulated, not submitted, so no key and no signature are involved.');
   process.exit(0);
 }
 
 if (verifyOnly) {
+  await refuseIfDocumentDisagreesWithItself();
   const answer = await read();
   if (answer.error) {
     console.log(`\ncould not ask the contract: ${answer.error}`);
@@ -494,7 +684,14 @@ if (verifyOnly) {
     // The contract stores a Unix timestamp, which is what the ledger gave it.
     // Printed on its own it tells a reader checking this nothing they can act
     // on, so the date it stands for is printed beside it.
-    const when = new Date(Number(stored.recorded_at) * 1000).toISOString().replace(/\.\d+Z$/, 'Z');
+    // A contract at READBACK_ATTEST_CONTRACT that answers with a timestamp
+    // Date cannot represent threw a RangeError here, out of the middle of the
+    // verification path and before the match was ever reported.
+    let when = 'not a representable time';
+    try {
+      const d = new Date(Number(stored.recorded_at) * 1000);
+      if (!Number.isNaN(d.getTime())) when = d.toISOString().replace(/\.\d+Z$/, 'Z');
+    } catch { /* keep the fallback */ }
     console.log(`recorded at  ${stored.recorded_at}  (${when})`);
     console.log(matches
       ? 'the report matches what the ledger recorded'
@@ -510,6 +707,8 @@ if (!SOURCE) {
   console.error('run with --verify and a reader address, or --holdings with nothing at all.');
   process.exit(1);
 }
+
+await refuseIfDocumentDisagreesWithItself();
 
 const existing = await read();
 if (existing.error) {
@@ -530,11 +729,25 @@ if (existing.found) {
   process.exit(matches ? 0 : 1);
 }
 
-const out = await stellar([
-  'contract', 'invoke', '--id', CONTRACT, '--network', NETWORK,
-  '--source-account', SOURCE,
-  '--', 'record', '--run_id', runId, '--result_hash', result.result_hash,
-]);
+// The one call that signs. It had no catch, so a refusal printed Node's own
+// message, which is "Command failed: " plus the whole argv, which carries
+// --source-account and therefore the signing identity. The one failure most
+// likely to be pasted into an issue was the one that published it.
+let out;
+try {
+  out = await stellar([
+    'contract', 'invoke', '--id', CONTRACT, '--network', NETWORK,
+    '--source-account', SOURCE,
+    '--', 'record', '--run_id', runId, '--result_hash', result.result_hash,
+  ]);
+} catch (e) {
+  console.error(`\nthe write was refused: ${said(e, 400)}`);
+  console.error('');
+  console.error('Nothing was recorded. A refusal here is usually one of three things: the');
+  console.error('account is not funded on this network, the contract already holds this run id,');
+  console.error('or the identity named in READBACK_ATTEST_SOURCE is not in the CLI\'s key store.');
+  process.exit(1);
+}
 console.log(`\n${out}`);
 
 const check = await read();

@@ -645,7 +645,7 @@
   <div class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &middot; Measuring your own reader</span>
-    <span class="wmeta">corpus 0.1.0 · e5aad8fd</span>
+    <span class="wmeta">corpus 0.1.0 · b05a5bf3</span>
   </div>
   <div class="shell">
 <aside class="side" id="sitenav" tabindex="-1">
@@ -653,7 +653,7 @@
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · e5aad8fd</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · b05a5bf3</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
@@ -666,9 +666,9 @@
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">126/324</b></div>
-    <div class="meter"><i data-meter="measured" style="width:39%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">126/126</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">114/324</b></div>
+    <div class="meter"><i data-meter="measured" style="width:35%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">114/114</b></div>
     <div class="meter"><i class="ok" data-meter="agreed" style="width:100%"></i></div>
   </div>
   <div class="sgroup">
@@ -703,8 +703,8 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-20 23:44:24Z</div>
-    <div class="srow"><i class="dot"></i>de55ba12fe3c5fb5&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-21 18:51:31Z</div>
+    <div class="srow"><i class="dot"></i>d3d45905efb21fdf&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
@@ -749,6 +749,9 @@ node src/cli.mjs list              # the 54 shapes and what each one asks</code>
 <p>Six replies, and which one you choose is the whole of this kit&#39;s judgment:</p>
 <div class="twrap"><table><thead><tr><th>reply</th><th>what it means</th><th>how it is graded</th></tr></thead><tbody><tr><td><code>{ value: { ... } }</code></td><td>your reader answered</td><td>handled, or wrong if it disagrees with the ledger</td></tr><tr><td><code>{ absent: &#39;reason&#39; }</code></td><td>your reader serves a record here, the field belongs in it, and it is not there</td><td><strong>wrong</strong>, because the omission is silent</td></tr><tr><td><code>{ elsewhere: &#39;reason&#39; }</code></td><td>the answer is in what you serve, in a form that costs a decode to read</td><td>not covered, because a representation that hands over bytes is not a wrong answer</td></tr><tr><td><code>{ unsupported: &#39;reason&#39; }</code></td><td>your reader has no surface for this question at all</td><td>not covered</td></tr><tr><td><code>{ unasked: &#39;reason&#39; }</code></td><td>this kit&#39;s adapter does not put this question to your reader</td><td>not covered, and marked as this kit&#39;s gap rather than yours</td></tr><tr><td><code>{ unmeasured: &#39;reason&#39; }</code></td><td>the question could not be put: a service was down, a build was missing</td><td>unmeasured, and it counts against nobody</td></tr></tbody></table></div>
 <p><code>absent</code> and <code>elsewhere</code> are the two to think hardest about, and the difference between them is what this project exists to measure. <code>absent</code> is an accusation and is published as one. <code>elsewhere</code> says the answer is reachable and reading it costs something, which belongs in a hardening guide and not on a defect report. The one finding this kit carried longest was graded <code>absent</code> and should have been <code>elsewhere</code>, and it was withdrawn for exactly that.</p>
+<p>There is an eighth case, and it is the one to get right if you are extending an adapter rather than writing one: <strong>a <code>value</code> document that does not mention one of the shape&#39;s compared keys is graded as this kit&#39;s gap, not as a wrong answer.</strong> You are this kit&#39;s code. You decide which fields to pull out of the reader, so a key missing from your reply says that you did not extract it and says nothing about whether the reader could have answered. The cell comes out as not covered, marked <code>adapter_scope</code>, naming the keys you left out.</p>
+<p>That rule exists because of a measurement. When the questions in <code>corpus/shapes.json</code> were widened to ask what they claimed to ask -- twenty of them had been comparing a count where the question asked which, or a hand-written sentence where it asked who -- 48 cells turned wrong overnight, every one of them because an adapter here had not been taught the new field. Grading those would have been 48 false accusations, which is the one outcome this project treats as worse than measuring nothing.</p>
+<p>So if your reader really was asked and really has nothing to say, use <code>absent</code> and say so: that is the accusation, and it is graded as one. Leaving the key out is the other statement, and it is about you.</p>
 <p>Throwing is the seventh thing, and it is graded as a crash.</p>
 <p><code>unsupported</code> and <code>unasked</code> both land on not covered and they say different things. The first is about your software, the second about the harness. Of the 198 not-covered cells in the published run, 176 are <code>unasked</code>: adapters written for part of the corpus. Marking them apart is what keeps the biggest number on the page from reading as a verdict on six libraries.</p>
 <p>Start with one shape. A subject that answers one question honestly is worth more than a subject that answers all of them by guessing.</p>
@@ -807,11 +810,11 @@ node scripts/baseline.mjs check --subject my-indexer --file my-baseline.json</co
   </div>
   <div class="statusbar">
     
-    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">126</b></span>
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">114</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="">0</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">198</b></span>
-    <span class="chip grow">result de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381</span>
+    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">210</b></span>
+    <span class="chip grow">result d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60</span>
   </div>
 </div>
 </div>

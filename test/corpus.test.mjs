@@ -220,8 +220,15 @@ test('the corpus digest moves when what is measured moves', async () => {
   assert.notEqual(await digestOf(regraded), base,
     'a shape graded at another severity left the digest unchanged');
 
+  const repathed = doc.shapes.map((s) => (
+    s.id === 'A4' ? { ...s, truth: 'somewhere else entirely' } : s));
+  assert.notEqual(await digestOf(repathed), base,
+    'a shape pointed at another field of the bytes left the digest unchanged');
+
   // And the things that do not change what was measured leave it alone, so a
-  // typo fixed in a question does not invalidate an attestation.
+  // typo fixed in a question does not invalidate an attestation. A question
+  // cannot be reworded into a different question without also moving primary,
+  // truth or the bytes, each of which is in the digest and asserted above.
   const reworded = doc.shapes.map((s) => (
     s.id === 'A4' ? { ...s, question: `${s.question} (reworded)`, name: 'another name' } : s));
   assert.equal(await digestOf(reworded), base,

@@ -9,7 +9,8 @@
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "truth": {
     "answer": {
-      "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534"
+      "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534",
+      "claimed_by": "GBKD7VWDB66SK7CMPXMY7VIBH4UENNDO5IITKU6Z6UC4HAWLZB3YXBEP"
     },
     "evidence": "the balance is claimed by a party other than its creator",
     "located_at": "envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by the second claimant",

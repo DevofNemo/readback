@@ -442,7 +442,34 @@ if (args.json) {
 if (args.command === 'report') {
   const outDir = path.resolve(args.out ?? path.join(root, 'out'));
   await fs.mkdir(outDir, { recursive: true });
-  await fs.writeFile(path.join(outDir, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
+  // The two files this writes, result.json and index.html, are a pair: the page
+  // asks a reader to check its hash against the ledger, and that hash is the
+  // hash of the document beside it. They were written straight to their final
+  // names, tens of milliseconds apart, with nothing serialising two reports
+  // into one directory. Two overlapping runs could leave an index.html from one
+  // and a result.json from the other, both exiting 0, with the page describing
+  // figures the document does not hold.
+  //
+  // Written to a temporary name and renamed, so the pair swaps in at once per
+  // file and a run that dies halfway leaves the previous pair intact rather
+  // than half of a new one. The temporary name carries the pid, so two reports
+  // cannot collide on it.
+  const staged = [];
+  const stage = async (name, contents) => {
+    const tmp = path.join(outDir, `.${name}.${process.pid}.tmp`);
+    await fs.writeFile(tmp, contents);
+    staged.push([tmp, path.join(outDir, name)]);
+  };
+  const commit = async () => {
+    for (const [tmp, final] of staged) await fs.rename(tmp, final);
+    staged.length = 0;
+  };
+  const discard = async () => {
+    for (const [tmp] of staged) await fs.rm(tmp, { force: true });
+    staged.length = 0;
+  };
+
+  await stage('result.json', `${JSON.stringify(result, null, 2)}\n`);
   // The sightings are run separately, because they are about SDK builds rather
   // than about the corpus. If a run exists, the report shows it.
   let sightings = null;
@@ -462,10 +489,15 @@ if (args.command === 'report') {
     html = buildReport(result, corpus, sightings, crosscheck);
   } catch (e) {
     if (!e?.reportFault) throw e;
+    // The staged result.json goes too: a report that could not build its page
+    // should leave the directory as it found it, not a fresh document beside a
+    // stale page.
+    await discard();
     console.error(`readback: ${e.message}`);
     process.exit(2);
   }
-  await fs.writeFile(path.join(outDir, 'index.html'), html);
+  await stage('index.html', html);
+  await commit();
   // To stderr when the document has gone to stdout, or the document stops
   // being parseable: --json is documented as printing the result document,
   // and it printed the document followed by two sentences, so piping it into

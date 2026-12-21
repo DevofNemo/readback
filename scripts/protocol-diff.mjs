@@ -54,11 +54,30 @@ function parse(argv) {
 const args = parse(process.argv.slice(2));
 
 /** A tag's .x files, cloned once and kept. */
+// How many .x files a complete schema has. Taken from the copy in this
+// repository, which protocol-diff --verify itself checks against upstream file
+// by file, so the two cannot drift.
+const SCHEMA_FILES = (await fs.readdir(path.join(root, 'schema-xdr')))
+  .filter((f) => f.endsWith('.x')).length;
+
 async function schemaFor(tag) {
   const dir = path.join(CACHE, tag);
   try {
     const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.x'));
-    if (files.length) return dir;
+    // A count, not merely "at least one". An interrupted clone leaves some .x
+    // files in place, and any number of them counted as a complete cache: with
+    // 3 of 13 files present this reported "382 union arms before, 583 after,
+    // 201 arms added, 111 of them reachable" against the true "581 before, 583
+    // after, 2 added", exit 0, and --write put those figures into the published
+    // page. The missing files can only make the older side look smaller, so the
+    // error is always in the direction of claiming more new protocol surface
+    // than exists.
+    if (files.length >= SCHEMA_FILES) return dir;
+    if (files.length) {
+      console.error(`the cached schema for ${tag} holds ${files.length} of ${SCHEMA_FILES} files, `
+        + 'so it is a partial clone; re-fetching it');
+      await fs.rm(dir, { recursive: true, force: true });
+    }
   } catch { /* not cached yet */ }
 
   await fs.mkdir(CACHE, { recursive: true });

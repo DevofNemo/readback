@@ -62,6 +62,11 @@ export async function decodeStdin(type, base64) {
       }
       try { resolve(JSON.parse(out)); } catch (e) { reject(e); }
     });
+    // A child that exits before reading its input breaks this pipe. A stream
+    // error event bypasses the surrounding try/catch and takes the process down
+    // with a stack trace, in place of the handled message this code was written
+    // to produce. src/external.mjs had this handler; its five siblings did not.
+    child.stdin.on('error', () => {});
     child.stdin.end(base64);
   });
 }
@@ -100,6 +105,11 @@ export async function decodeFramedFile(type, bytes) {
         resolve(out.split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l)));
       } catch (e) { reject(e); }
     });
+    // A child that exits before reading its input breaks this pipe. A stream
+    // error event bypasses the surrounding try/catch and takes the process down
+    // with a stack trace, in place of the handled message this code was written
+    // to produce. src/external.mjs had this handler; its five siblings did not.
+    child.stdin.on('error', () => {});
     child.stdin.end(bytes);
   });
 }

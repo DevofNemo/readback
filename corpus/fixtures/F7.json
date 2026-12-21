@@ -12,6 +12,9 @@
       "operation_kinds": [
         "invoke_host_function"
       ],
+      "transfers": [
+        "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
+      ],
       "transfer_events": 1,
       "classic_payments": 0
     },

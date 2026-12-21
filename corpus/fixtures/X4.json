@@ -9,6 +9,7 @@
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "truth": {
     "answer": {
+      "balance_id": "BAAD7JLJOPVMNAYRT57NVZTMPDMR35UAJYGQ5S4HA2CPPXDD4FJWYPMPD4",
       "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5",
       "transaction_sent_by": "GCKHY6T6OBV5ZKB5E54RSVURV54ACQUQDL7MCOIHBPBZWBLX4RP2HGOA",
       "fate": "clawed back without ever being claimed"

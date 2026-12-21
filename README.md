@@ -23,7 +23,7 @@ key, which is the point: a conformance claim nobody can check is a claim nobody 
 | What | Where |
 | --- | --- |
 | The attestation contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` on testnet |
-| The run it holds | result hash `de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381`, written at ledger 6355263, 2026-12-20T20:52:51Z |
+| The run it holds | result hash `d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60`, written at ledger 6370901, 2026-12-20T20:52:51Z |
 | The code at that address | `1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6`, which the source in [`contract/`](contract/src/lib.rs) rebuilds to, byte for byte |
 | A fixture, end to end | [`d0e3338d…`](https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a), the CAP-40 signed-payload signer that shape D7 is built from |
 | Another | [`95401d6b…`](https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6), the Stellar Asset Contract `trust()` call behind shape G6 |
@@ -650,6 +650,7 @@ consecutive runs. A verdict that changes shows up as a changed hash.
 
 ```
 node scripts/check-syntax.mjs      every JavaScript file parses
+node scripts/check-language.mjs    every shipped file is in English
 npm test                           the kit's own tests, through scripts/run-tests.mjs
 npm run test:lint                  the Go linter's own tests
 npm run test:contract              the attestation contract's own tests
@@ -799,9 +800,9 @@ on the Stellar testnet, in a contract nobody here controls the clock of:
 |---|---|
 | Contract | `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN` |
 | Network | testnet |
-| Transaction | `fa39de1995a68a959a0a867547604d3f51f3c7e37f11cd3548c9d6425366f113` |
-| Ledger | 6355263, closed 2026-12-20T20:52:51Z |
-| Result hash | `de55ba12fe3c5fb51e134b369e3faf81b8489099478bf2f0f13a97de599f1381` |
+| Transaction | `0efddb368859cf8333e704869e8104570aac8ce8fc603aa80b7718f5a7db2c2f` |
+| Ledger | 6370901, closed 2026-12-20T20:52:51Z |
+| Result hash | `d3d45905efb21fdf3c5893481b2a2e9551be6d9b49c56e390e1a65ac35131f60` |
 | Contract code | `1e3f13dea29886cc1164f76e5310be5f1186e9f3fa2d64ddd94146c7b9ff5be6`, 6404 bytes |
 
 The contract's source is in `contract/`, and the record above rests on one thing it does:
@@ -815,9 +816,23 @@ tests, `npm run test:contract`, record a run id and then try to record it again,
 
 That ledger close is a timestamp issued by the network, not by this project. It cannot be
 moved, and the record cannot be overwritten, because the contract refuses to write twice under
-one run id. Anybody can read it back with `npm run verify`, with no account and no key. So the
-question "who measured this, and when" has an answer that does not depend on trusting the
-repository, the site, or anybody's word.
+one run id. Anybody can read it back with `npm run verify`, with no account and no key.
+
+What that establishes, and what it does not. It establishes WHEN: a hash of these figures
+existed at that close, and `npm run verify` recomputes the hash from the figures in the document
+rather than reading the hash the document declares, so a figure edited afterwards no longer
+matches. It does not establish WHO. The contract takes a write from any account, without
+authorization of any kind, so the record proves that somebody recorded this hash and not that
+this project did. The only thing tying the record to an author is the transaction named in
+`corpus/attestation.json`, which is a file in this repository: exactly the thing the record is
+supposed to let you check without trusting. An earlier version of this section claimed the
+question "who measured this" had an answer that did not depend on anybody's word. That was
+wrong, and it is recorded as a limit rather than quietly dropped.
+
+The run id is also derived from public inputs, so anyone who can compute it before a release
+does can record something else under it first and deny this project the key. That is cheap to
+do and permanent, and the recovery is to change an adapter byte and record a new run id.
 
 If you find this work republished without the notices in `NOTICE`, or under the name Readback
-by someone else, the record above is what distinguishes the original from the copy.
+by someone else, the record above says only that this hash was recorded at that close: a copier
+inherits `corpus/attestation.json` and `npm run verify` passes in the copy too.

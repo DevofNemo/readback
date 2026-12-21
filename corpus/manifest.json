@@ -1,5 +1,5 @@
 {
-  "corpus_digest": "e5aad8fd0e8bf0b9",
+  "corpus_digest": "b05a5bf321656733",
   "generated_from": "corpus/caps.json, corpus/shapes.json, corpus/fixtures, out/coverage.json",
   "schema": "schema-xdr, pinned to the release scripts/protocol-diff.mjs verifies",
   "changes": {
@@ -473,7 +473,8 @@
       "expected": {
         "action_owner": "GAIKHAWGUIJZ2X5CUVVMHCTJC2HZ2UC64WSI4KXB7T3RM2TFVXSRA3ZQ",
         "signature_count": 1,
-        "signature_hint": "ecb02ba5"
+        "signature_hint": "ecb02ba5",
+        "hint_matches_source": false
       },
       "located_at": "envelope.tx.source_account, independent of which key signed",
       "provenance": {
@@ -677,6 +678,7 @@
       "severity_if_wrong": "critical",
       "fields_asked_for": [
         "asset_code",
+        "issuer",
         "is_native"
       ],
       "expected": {
@@ -701,15 +703,17 @@
       "shape": "C3",
       "group": "C",
       "name": "Two assets with the same code in one transaction",
-      "question": "How many distinct assets does this transaction touch?",
+      "question": "How many distinct assets do this transaction's payments touch, and which are they?",
       "rests_on": [
         "core"
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
+        "asset_count",
         "distinct_assets"
       ],
       "expected": {
+        "asset_count": 2,
         "distinct_assets": [
           "USD:GB22TRS2V5ZT6DHS7Q2K76SDIXRAKCGZ4GQAS5CFDESUNF634JYMLKFW",
           "USD:GAPGYTZU3YM5RUDFPKTOEPG2ZXI3YYFHUV4U5Q2ARGAAEBAHI3SK4UAJ"
@@ -739,13 +743,15 @@
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
-        "asset_type"
+        "asset_type",
+        "asset_a",
+        "asset_b"
       ],
       "expected": {
         "asset_type": "pool_share",
         "issuer": null,
-        "asset_a": null,
-        "asset_b": null
+        "asset_a": "native",
+        "asset_b": "POOLED:GBCZ4K3NIDDR2SH7WM2QXDHB646FPN75YHGNBXQIMWUT77VJ2GX2AQPF"
       },
       "located_at": "envelope.operations[0].body.change_trust.line -> pool_share, which carries no issuer",
       "provenance": {
@@ -768,7 +774,7 @@
       "rests_on": [
         "core"
       ],
-      "severity_if_wrong": "medium",
+      "severity_if_wrong": "high",
       "fields_asked_for": [
         "asset_codes"
       ],
@@ -831,13 +837,14 @@
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
-        "amount_stroops",
-        "payment_present"
+        "fell_because",
+        "amount_stroops"
       ],
       "expected": {
         "from": "GA6AZBQW6SK4YIWVDRKOV6EWLCJIDH7MHKO44SS2BZBR4K5ZIWVR2FWD",
         "asset": "CLAWED:GDZTU57GT4UKI773AVTWHXAOXDW4RLB7QLJA64ZSQVNQ5SJX6DIC74XM",
         "amount_stroops": "200000000",
+        "fell_because": "clawback",
         "payment_present": false
       },
       "located_at": "envelope.operations[0].body.clawback, with no payment anywhere",
@@ -864,11 +871,13 @@
       "severity_if_wrong": "high",
       "fields_asked_for": [
         "balance_id",
-        "claimed"
+        "claimed",
+        "clawback_succeeded"
       ],
       "expected": {
         "balance_id": "BAAMWFOFNDLRJTELBXSHGZRSWW5MHTVSHMDQ7EGVANFIHDIH63OXFJSGYQ",
-        "claimed": false
+        "claimed": false,
+        "clawback_succeeded": true
       },
       "located_at": "envelope.operations[0].body.clawback_claimable_balance, destroyed unclaimed",
       "provenance": {
@@ -923,10 +932,12 @@
       ],
       "severity_if_wrong": "medium",
       "fields_asked_for": [
-        "closable"
+        "transaction_result",
+        "operation_result"
       ],
       "expected": {
-        "operation_result": "change_trust_cannot_delete",
+        "transaction_result": "tx_failed",
+        "operation_result": "cannot_delete",
         "closable": false
       },
       "located_at": "result.operations[0] -> change_trust_result: op_cannot_delete",
@@ -952,9 +963,14 @@
       ],
       "severity_if_wrong": "medium",
       "fields_asked_for": [
-        "operation_order"
+        "states"
       ],
       "expected": {
+        "states": [
+          "absent",
+          "unauthorized",
+          "authorized"
+        ],
         "operation_order": [
           "change_trust",
           "set_trust_line_flags"
@@ -978,7 +994,7 @@
       "shape": "D7",
       "group": "D",
       "name": "Signed-payload signer on an account",
-      "question": "What kind of signer was added, and how long is its key?",
+      "question": "What kind of signer was added, and how long is the payload its key declares?",
       "rests_on": [
         "CAP-40"
       ],
@@ -1046,10 +1062,12 @@
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
-        "payment_present"
+        "revoked"
       ],
       "expected": {
         "revoked": "ledger_entry",
+        "reserve_released_by": "GDPDFC47AU5M5NFM43KJ6QYS6D7O5ONDHXPWIBRPGE36QFJ6WUYYFVNT",
+        "reserve_now_held_by": "GDSBQN2HPCY7XUWZ3M7DWT7XTKVV7MFPMTCGOD4XA5JCFWWWA7PQGC7Z",
         "payment_present": false
       },
       "located_at": "envelope.operations[0].body.revoke_sponsorship, with no payment",
@@ -1076,13 +1094,22 @@
       "severity_if_wrong": "high",
       "fields_asked_for": [
         "claimant_count",
-        "predicates"
+        "claimants",
+        "conditions"
       ],
       "expected": {
         "claimant_count": 2,
+        "claimants": [
+          "GC7BXS4MBOYVLFGYXC2WABH2C5PQUOASALVJ73CPYLGOFCXTOAKJFBUO",
+          "GCWGQSZ2III6QVOV44B22M3BVNSCC42XXDIWWIHWRO4XUA3OE7POICKF"
+        ],
         "predicates": [
           "before_relative_time",
           "not"
+        ],
+        "conditions": [
+          "before_relative_time:3600",
+          "not(before_absolute_time:1797287313)"
         ],
         "asset": "native",
         "amount_stroops": "250000000"
@@ -1110,10 +1137,12 @@
       ],
       "severity_if_wrong": "medium",
       "fields_asked_for": [
+        "claimed_by",
         "balance_id"
       ],
       "expected": {
-        "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534"
+        "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534",
+        "claimed_by": "GBKD7VWDB66SK7CMPXMY7VIBH4UENNDO5IITKU6Z6UC4HAWLZB3YXBEP"
       },
       "located_at": "envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by the second claimant",
       "provenance": {
@@ -1138,10 +1167,11 @@
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
-        "predicate_depth"
+        "predicate"
       ],
       "expected": {
         "predicate_depth": 3,
+        "predicate": "and(not(before_relative_time:60),or(before_absolute_time:1797370149,before_relative_time:604800))",
         "root": "and"
       },
       "located_at": "claimants[0].v0.predicate, a recursive tree of and/or/not",
@@ -1167,11 +1197,14 @@
       ],
       "severity_if_wrong": "medium",
       "fields_asked_for": [
-        "revoked_entry"
+        "revoked_entry",
+        "reserve_now_held_by"
       ],
       "expected": {
-        "revoked_entry": "trust_line",
-        "reserve_returns_to": "the trustline owner"
+        "revoked_entry": "trustline",
+        "trustline_owner": "GBU5LYST4TAEI3F5UWGUHLZNZUHN4CUAEM75GQZR6KUGNYTRMFZJY2EX",
+        "reserve_released_by": "GBJCCNW4KVMYKWNOEEL6VRZCAV5ZYUVJQPXT6KCHW2UAHK2LMKPMF4YN",
+        "reserve_now_held_by": "GBU5LYST4TAEI3F5UWGUHLZNZUHN4CUAEM75GQZR6KUGNYTRMFZJY2EX"
       },
       "located_at": "meta ledger entry changes -> trust_line entry sponsoring id, after revocation",
       "provenance": {
@@ -1197,10 +1230,11 @@
       "severity_if_wrong": "critical",
       "fields_asked_for": [
         "succeeded",
-        "fee_charged_stroops"
+        "failure_arm"
       ],
       "expected": {
         "succeeded": false,
+        "failure_arm": "tx_failed",
         "fee_charged_stroops": "100"
       },
       "located_at": "result.fee_charged together with result.result -> tx_failed",
@@ -1234,7 +1268,10 @@
         "form": "v2",
         "min_seq_age": "0",
         "min_seq_ledger_gap": 1,
-        "extra_signers": 1
+        "extra_signers": [
+          "GD4KLGWSDGD3ARRVXHK7Z237T76QKGDD7GELTWTROWZPV3VX4CJOP5EL"
+        ],
+        "extra_signer_count": 1
       },
       "located_at": "envelope.tx.cond -> v2 {min_seq_age, min_seq_ledger_gap, extra_signers}",
       "provenance": {
@@ -1401,11 +1438,14 @@
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
-        "transfer_events"
+        "transfers"
       ],
       "expected": {
         "operation_kinds": [
           "invoke_host_function"
+        ],
+        "transfers": [
+          "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
         ],
         "transfer_events": 1,
         "classic_payments": 0
@@ -1461,14 +1501,18 @@
       "rests_on": [
         "SAC"
       ],
-      "severity_if_wrong": "high",
+      "severity_if_wrong": "critical",
       "fields_asked_for": [
-        "transfer_events"
+        "total_movement",
+        "contract_movement"
       ],
       "expected": {
         "operation_kinds": [
           "invoke_host_function"
         ],
+        "total_movement": "2500000000",
+        "contract_movement": "2500000000",
+        "classic_movement": "0",
         "transfer_events": 1,
         "event_names": [
           "fee",
@@ -1522,16 +1566,18 @@
       "shape": "G3",
       "group": "G",
       "name": "Contract amount above the classic maximum",
-      "question": "What amount did this contract transfer move?",
+      "question": "What amount does this contract call carry?",
       "rests_on": [
         "SEP-41"
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
-        "amount"
+        "amount",
+        "called"
       ],
       "expected": {
         "amount": "9223372036854776807",
+        "called": "mint",
         "int64_max": "9223372036854775807",
         "width": "i128"
       },
@@ -1558,11 +1604,14 @@
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
-        "entries_created"
+        "created_entries"
       ],
       "expected": {
         "operation_kinds": [
           "invoke_host_function"
+        ],
+        "created_entries": [
+          "GC75PBEERJV5WUJC2DIP3VRFLNLRTDA5QDX2L3STEX52UPWDRFNS4YGD:native:50000000"
         ],
         "entries_created": 1,
         "classic_setup_operations": 0
@@ -1627,10 +1676,12 @@
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
-        "trustlines_created",
-        "change_trust_operations"
+        "trustlines_created"
       ],
       "expected": {
+        "assets_now_holdable": [
+          "TRUSTC:GAYVF4KTMGYOCU3SO764WIPQITQKJTVRLISXMPAT6DZLU5JBSCFXEWQY"
+        ],
         "trustlines_created": 1,
         "change_trust_operations": 0,
         "operation_kinds": [
@@ -1719,9 +1770,13 @@
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
-        "trade_count"
+        "fills"
       ],
       "expected": {
+        "fills": [
+          "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
+          "liquidity_pool:LAOVV2BRKBLXL27PWM72RQPINTPHN6DW6XEXEBRILF6PGYZVDIYVFZMW:HOPTWO:GAX7QCVRG25QH5HVUC5UMVFIDP6ANAXSASR7K2F6HP3MO6CZ4BOEJ6FQ:191752894"
+        ],
         "trade_count": 2,
         "atom_types": [
           "order_book",
@@ -1753,13 +1808,18 @@
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
-        "trustline_changes"
+        "balances_moved"
       ],
       "expected": {
         "operation_kinds": [
           "liquidity_pool_deposit"
         ],
-        "trustline_changes": 4,
+        "balances_moved": [
+          "DEPOST:GCS6RJISXILPMAVGOK3KFLMNV2Y2GURFUJ3GA7HAR4W3XYPW5TA6YQA6:-1000000000",
+          "native:-1000000000",
+          "pool_share:1000000000"
+        ],
+        "trustline_entries_changed": 2,
         "pool_changes": 2
       },
       "located_at": "meta ledger entry changes -> two trustline entries and one liquidity_pool entry",
@@ -1848,22 +1908,25 @@
       "rests_on": [
         "CAP-38"
       ],
-      "severity_if_wrong": "high",
+      "severity_if_wrong": "critical",
       "fields_asked_for": [
-        "shares_burned",
-        "amounts_present_on_operation"
+        "amounts_returned"
       ],
       "expected": {
         "operation_kinds": [
           "liquidity_pool_withdraw"
         ],
+        "amounts_returned": [
+          "WTHDRW:GATMXIJEGN5O6L4LDSRVCKF4V4BDT7WB7TUSPIKLER26OS32FF2MRLUP:500000000",
+          "native:500000000"
+        ],
         "shares_burned": "500000000",
+        "shares_burned_in_meta": "-500000000",
         "floors_named_by_operation": {
           "min_amount_a": "10000000",
           "min_amount_b": "10000000"
         },
         "amounts_present_on_operation": false,
-        "trustline_changes": 4,
         "pool_changes": 2
       },
       "located_at": "meta trustline changes for the two assets; the operation names only the floors it would accept",
@@ -1927,13 +1990,14 @@
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
-        "amount_stroops"
+        "amount_stroops",
+        "reserve_accounting_changed"
       ],
       "expected": {
         "from": "GABZJENRNWSXWYLBCQPXYTDMZ7P2V6JIR57TLYNUNZ4IKDR3HBY5YHCL",
         "asset": "SPCLAW:GAMIGM33XNC7H3JQ5ZTOODZTKHEG5ZBCCGHPSNNOGDAW6KSH3UOOUKTZ",
         "amount_stroops": "150000000",
-        "reserve_holder": "unchanged, still the sponsor"
+        "reserve_accounting_changed": false
       },
       "located_at": "clawback operation for the balance, sponsoring id for the reserve, two separate books",
       "provenance": {
@@ -1993,9 +2057,11 @@
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
+        "balance_id",
         "created_by"
       ],
       "expected": {
+        "balance_id": "BAAD7JLJOPVMNAYRT57NVZTMPDMR35UAJYGQ5S4HA2CPPXDD4FJWYPMPD4",
         "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5",
         "transaction_sent_by": "GCKHY6T6OBV5ZKB5E54RSVURV54ACQUQDL7MCOIHBPBZWBLX4RP2HGOA",
         "fate": "clawed back without ever being claimed"

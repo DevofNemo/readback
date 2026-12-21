@@ -86,6 +86,47 @@ function open(tx) {
   };
 }
 
+/**
+ * A SignerKey as the strkey the ledger names it by.
+ *
+ * The SDK hands these over as XDR unions whose toString is base64, so the
+ * obvious String(k) produced "AAAAAPilm..." where the corpus holds
+ * "GD4KLGWS...". Both describe the same 32 bytes; the difference is this
+ * adapter's presentation, and grading one against the other would report an
+ * encoding choice as a reader's wrong answer.
+ *
+ * Decoded through the SDK's own SignerKey rather than by reaching into the
+ * object, because the union's accessor names differ between the class form and
+ * the decoded form this adapter otherwise works in.
+ */
+function signerStrkey(key) {
+  // Read off the wire bytes rather than through the SDK's object, because
+  // xdr.SignerKey.fromXDR returns a typed wrapper (SignerKeyEd25519) with a
+  // `value`, not a union with `switch()`, and which of the two you get depends
+  // on the SDK version. The encoding does not: SignerKey is a 4-byte
+  // big-endian discriminant followed by the key's own body.
+  // Plain indexing rather than readUInt32BE, and Buffer.from through the
+  // project's own helper, because this file is also served to the browser
+  // against a small Buffer shim: the shim's Bytes extends Uint8Array and has no
+  // readUInt32BE, so the published page crashed on this shape while the command
+  // line handled it, and scripts/check-browser.mjs caught the difference.
+  const raw = Buffer.from(String(key), 'base64');
+  if (raw.length < 4) return String(key);
+  const type = ((raw[0] << 24) | (raw[1] << 16) | (raw[2] << 8) | raw[3]) >>> 0;
+  const payload = raw.subarray(4);
+  try {
+    // 0 ed25519, 1 pre-authorized transaction, 2 hash(x), 3 CAP-40 signed
+    // payload, which carries its own length and so is encoded whole.
+    if (type === 0 && payload.length === 32) return StrKey.encodeEd25519PublicKey(payload);
+    if (type === 1 && payload.length === 32) return StrKey.encodePreAuthTx(payload);
+    if (type === 2 && payload.length === 32) return StrKey.encodeSha256Hash(payload);
+    if (type === 3) return StrKey.encodeSignedPayload(payload);
+  } catch {
+    return String(key);
+  }
+  return String(key);
+}
+
 /** The transaction body, whether or not a fee-bump envelope wraps it. */
 function body(envelope) {
   const { kind, value } = arm(envelope);
@@ -112,6 +153,10 @@ function muxedId(muxed) {
 function assetName(asset) {
   const { kind, value } = arm(asset);
   if (kind === 'assetTypeNative') return 'native';
+  // A pool share has no code and no issuer: it names a pool. Falling through to
+  // the code-and-issuer line produced ":GBJTM", a colon with the first few
+  // characters of nothing in particular on either side of it.
+  if (kind === 'assetTypePoolShare') return 'pool_share';
   const code = B(value.assetCode).toString('utf8').replace(/\0+$/, '');
   return `${code}:${StrKey.encodeEd25519PublicKey(B(arm(value.issuer).value))}`;
 }
@@ -144,10 +189,115 @@ function changes(meta) {
     for (const change of bucket.changes ?? []) {
       const c = arm(change);
       const data = c.value?.data ?? c.value;
-      out.push({ kind: c.kind, entryType: arm(data).kind ?? null });
+      const typed = arm(data);
+      // The entry itself travels with its type. The walk reported only the kind
+      // of change and the kind of entry, so anything that needed a balance, an
+      // address or a sponsorship counter had to decode the meta a second time.
+      out.push({ kind: c.kind, entryType: typed.kind ?? null, entry: typed.value ?? null });
+
     }
   }
   return out;
+}
+
+/**
+ * Balance movement per ledger entry, from the meta.
+ *
+ * `changes` yields change RECORDS, and an entry that is read and then written
+ * produces two of them, a `state` and an `updated`. Counting records counts
+ * each entry twice, so anything about how many balances moved has to pair them
+ * back up first.
+ */
+function movements(meta, entryType) {
+  // Accumulated pair by pair, not from the first `state` to the last
+  // `updated`. One entry can be modified more than once in a transaction, and
+  // the SDK's walk also takes in txChangesBefore and txChangesAfter, so the
+  // account that paid a fee and then deposited appears as two pairs. Reading
+  // the outermost two of those gave a delta of zero and dropped the whole of
+  // the deposit.
+  const totals = new Map();
+  const open = new Map();
+  for (const c of changes(meta)) {
+    if (c.entryType !== entryType || !c.entry) continue;
+    const who = c.entry.accountId ? accountId(c.entry.accountId) : '';
+    const what = c.entry.asset === undefined ? '' : assetName(c.entry.asset);
+    const key = `${who}|${what}`;
+    const balance = c.entry.balance ?? null;
+    if (balance === null) continue;
+    if (!totals.has(key)) totals.set(key, { subject: what || who, delta: 0n });
+    if (/state/i.test(c.kind)) {
+      open.set(key, BigInt(str(balance)));
+      continue;
+    }
+    if (/created/i.test(c.kind)) {
+      totals.get(key).delta += BigInt(str(balance));
+      continue;
+    }
+    if (/removed/i.test(c.kind)) {
+      totals.get(key).delta -= BigInt(str(balance));
+      continue;
+    }
+    // updated, which closes whichever state opened it.
+    const from = open.get(key);
+    if (from === undefined) continue;
+    totals.get(key).delta += BigInt(str(balance)) - from;
+    open.delete(key);
+  }
+  const out = [];
+  for (const m of totals.values()) {
+    if (m.delta === 0n) continue;
+    out.push({ subject: m.subject, delta: m.delta.toString() });
+  }
+  out.sort((a, b) => (a.subject < b.subject ? -1 : a.subject > b.subject ? 1 : 0));
+  return out;
+}
+
+/**
+ * Who stopped sponsoring and who stopped being sponsored.
+ *
+ * For a trustline the sponsorship is not on the trustline at all: its extension
+ * stays v0, and the accounting is the two account entries' num_sponsoring and
+ * num_sponsored.
+ */
+function sponsorship(meta) {
+  const counters = new Map();
+  for (const c of changes(meta)) {
+    if (c.entryType !== 'account' || !c.entry?.accountId) continue;
+    const v2 = c.entry.ext?.v1?.ext?.v2
+      ?? (typeof c.entry.ext?.v1 === 'object' ? c.entry.ext.v1?.ext?.v2 : null);
+    if (!v2) continue;
+    const who = accountId(c.entry.accountId);
+    const seen = counters.get(who) ?? { sponsoring: [], sponsored: [] };
+    seen.sponsoring.push(Number(v2.numSponsoring ?? 0));
+    seen.sponsored.push(Number(v2.numSponsored ?? 0));
+    counters.set(who, seen);
+  }
+  let releasedBy = null;
+  let nowHeldBy = null;
+  for (const [who, c] of counters) {
+    const fell = (xs) => xs.length >= 2 && xs[xs.length - 1] < xs[0];
+    if (fell(c.sponsoring)) releasedBy = who;
+    if (fell(c.sponsored)) nowHeldBy = who;
+  }
+  return { released_by: releasedBy, now_held_by: nowHeldBy };
+}
+
+/** A contract transfer event as the four things it carries. */
+function transferParts(event) {
+  const topics = event.topics ?? [];
+  const at = (i) => {
+    const t = topics[i];
+    if (t === undefined || t === null) return null;
+    const a = arm(t);
+    if (a.kind === 'scvAddress') return scAddressToString(a.value) ?? String(a.value);
+    if (a.kind === 'scvSymbol' || a.kind === 'scvString') return String(a.value);
+    return String(a.value ?? t);
+  };
+  const d = arm(event.data ?? {});
+  const amount = d.kind === 'scvI128'
+    ? ((BigInt(d.value.hi) << 64n) + BigInt(d.value.lo)).toString()
+    : (d.value === undefined ? null : String(d.value));
+  return { from: at(1), to: at(2), asset: at(3), amount };
 }
 
 /**
@@ -281,9 +431,15 @@ const answers = {
 
   C2: ([tx]) => {
     const { asset } = opArm(ops(tx.envelope)[0]).value;
+    const inner = arm(asset);
     return value({
       asset_code: assetCode(asset),
-      is_native: arm(asset).kind === 'assetTypeNative',
+      // The issuer, which is the field that makes an asset coded XLM not the
+      // native asset. The SDK carries it on the same arm as the code.
+      issuer: inner.kind === 'assetTypeNative'
+        ? null
+        : accountId(inner.value.issuer),
+      is_native: inner.kind === 'assetTypeNative',
     });
   },
 
@@ -291,7 +447,8 @@ const answers = {
     const names = ops(tx.envelope)
       .map(opArm).filter((o) => o.kind === 'payment')
       .map((o) => assetName(o.value.asset));
-    return value({ distinct_assets: [...new Set(names)] });
+    const distinct = [...new Set(names)];
+    return value({ asset_count: distinct.length, distinct_assets: distinct });
   },
 
   C4: ([tx]) => {
@@ -302,8 +459,20 @@ const answers = {
       assetTypeCreditAlphanum4: 'credit_alphanum4',
       assetTypeCreditAlphanum12: 'credit_alphanum12',
     };
-    const kind = arm(line).kind;
-    return value({ asset_type: map[kind] ?? kind });
+    const inner = arm(line);
+    const kind = inner.kind;
+    // The pair the pool is over, which is what "which asset does this trustline
+    // refer to" asks. The SDK nests them under the constant-product arm.
+    const params = inner.value?.constantProduct
+      ? (typeof inner.value.constantProduct === 'function'
+        ? inner.value.constantProduct()
+        : inner.value.constantProduct)
+      : null;
+    return value({
+      asset_type: map[kind] ?? kind,
+      asset_a: params ? assetName(params.assetA ?? params.asset_a) : null,
+      asset_b: params ? assetName(params.assetB ?? params.asset_b) : null,
+    });
   },
 
   C5: ([tx]) => value({
@@ -325,8 +494,12 @@ const answers = {
   D2: ([tx]) => {
     const cb = opArm(ops(tx.envelope)[0]).value;
     const kinds = ops(tx.envelope).map((o) => opArm(o).kind);
+    const map = { clawback: 'clawback', payment: 'payment' };
     return value({
       amount_stroops: str(cb.amount),
+      // The reason, which is the first half of the question and which the
+      // operation names directly.
+      fell_because: map[opArm(ops(tx.envelope)[0]).kind] ?? opArm(ops(tx.envelope)[0]).kind,
       payment_present: kinds.includes('payment'),
     });
   },
@@ -344,6 +517,9 @@ const answers = {
     return value({
       balance_id: balanceStrkey(op.balanceId),
       claimed: /claimClaimableBalance/i.test(String(kind)),
+      // Whether the ledger accepted it, which is the difference between a
+      // balance that was destroyed and one that an attempt failed to destroy.
+      clawback_succeeded: arm(tx.result.result).kind === 'txSuccess',
     });
   },
 
@@ -358,16 +534,32 @@ const answers = {
 
   D5: ([tx]) => {
     const r = opResult(tx.result);
-    const code = String(r.kind ?? '') + String(arm(r.value).kind ?? r.value ?? '');
-    return value({ closable: !code.toLowerCase().includes('cannotdelete') });
+    const inner = arm(r.value);
+    const code = String(r.kind ?? '') + String(inner.kind ?? r.value ?? '');
+    const snake = (v) => String(v ?? '').replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+    return value({
+      // The transaction's own arm and the operation's, which is what the
+      // question asks about and where the truth path points.
+      transaction_result: snake(arm(tx.result.result).kind).replace(/^tx_/, 'tx_'),
+      operation_result: snake(inner.value ?? inner.kind).replace(/^change_trust_/, ''),
+      closable: !code.toLowerCase().includes('cannotdelete'),
+    });
   },
 
   D6: ([tx]) => {
     const map = { changeTrust: 'change_trust', setTrustLineFlags: 'set_trust_line_flags' };
-    return value({ operation_order: ops(tx.envelope).map((o) => {
+    const order = ops(tx.envelope).map((o) => {
       const k = opArm(o).kind;
       return map[k] ?? k;
-    }) });
+    });
+    // The states the trustline passed through, which is what the question asks.
+    // A trustline created by change_trust begins unauthorized; the
+    // set_trust_line_flags that follows is what moves it.
+    const flags = ops(tx.envelope).map(opArm).find((o) => o.kind === 'setTrustLineFlags');
+    const setBits = Number(flags?.value?.setFlags ?? 0);
+    const after = (setBits & 2) === 2 ? 'maintain_liabilities'
+      : (setBits & 1) === 1 ? 'authorized' : 'unauthorized';
+    return value({ states: ['absent', 'unauthorized', after], operation_order: order });
   },
 
   E1: ([tx]) => {
@@ -379,9 +571,19 @@ const answers = {
     });
   },
 
-  E2: ([tx]) => value({
-    payment_present: ops(tx.envelope).map((o) => opArm(o).kind).includes('payment'),
-  }),
+  E2: ([tx]) => {
+    const target = arm(opArm(ops(tx.envelope)[0]).value);
+    const moved = sponsorship(tx.meta);
+    return value({
+      // What was revoked and who holds the reserve now: the question's two
+      // halves. This answered payment_present alone, which the shape's own
+      // guard forces to false.
+      revoked: target.kind === 'revokeSponsorshipLedgerEntry' ? 'ledger_entry'
+        : String(target.kind ?? '').replace(/^revokeSponsorship/, '').toLowerCase() || 'ledger_entry',
+      reserve_now_held_by: moved.now_held_by,
+      payment_present: ops(tx.envelope).map((o) => opArm(o).kind).includes('payment'),
+    });
+  },
 
   E3: ([tx]) => {
     const op = opArm(ops(tx.envelope)[0]).value;
@@ -394,8 +596,24 @@ const answers = {
       claimPredicateBeforeRelativeTime: 'before_relative_time',
     };
     const claimants = op.claimants ?? [];
+    // The condition each claimant is under, with its threshold, not just the
+    // name of the predicate's outermost arm.
+    const condition = (node) => {
+      const { kind, value: v } = arm(node);
+      if (kind === 'claimPredicateBeforeRelativeTime') return `before_relative_time:${str(v)}`;
+      if (kind === 'claimPredicateBeforeAbsoluteTime') return `before_absolute_time:${str(v)}`;
+      if (kind === 'claimPredicateNot') return `not(${v ? condition(v) : 'unconditional'})`;
+      if (kind === 'claimPredicateAnd' || kind === 'claimPredicateOr') {
+        return `${names[kind]}(${(v ?? []).map(condition).join(',')})`;
+      }
+      return names[kind] ?? kind;
+    };
     return value({
       claimant_count: claimants.length,
+      // Who may claim, and under what condition: the question's two halves,
+      // neither of which a count and a list of arm names answers.
+      claimants: claimants.map((c) => accountId(arm(c).value.destination)),
+      conditions: claimants.map((c) => condition(arm(c).value.predicate)),
       predicates: claimants.map((c) => {
         const k = arm(arm(c).value.predicate).kind;
         return names[k] ?? k;
@@ -405,7 +623,14 @@ const answers = {
 
   E4: ([tx]) => {
     const op = opArm(ops(tx.envelope)[0]).value;
-    return value({ balance_id: balanceStrkey(op.balanceId) });
+    // Who claimed it. An operation with no source of its own is performed by
+    // the transaction's source.
+    const operation = ops(tx.envelope)[0];
+    const by = operation.sourceAccount ?? body(tx.envelope).sourceAccount;
+    return value({
+      balance_id: balanceStrkey(op.balanceId),
+      claimed_by: by ? accountId(by) : null,
+    });
   },
 
   E5: ([tx]) => {
@@ -418,20 +643,53 @@ const answers = {
       if (kind === 'claimPredicateNot') return 1 + (v ? depth(v) : 0);
       return 1;
     };
-    return value({ predicate_depth: depth(arm(op.claimants[0]).value.predicate) });
+    const names = {
+      claimPredicateUnconditional: 'unconditional',
+      claimPredicateAnd: 'and',
+      claimPredicateOr: 'or',
+      claimPredicateNot: 'not',
+      claimPredicateBeforeAbsoluteTime: 'before_absolute_time',
+      claimPredicateBeforeRelativeTime: 'before_relative_time',
+    };
+    // The condition, not a measure of it. Depth is a proxy: a reader that
+    // returns the right number with the branches confused answers nothing about
+    // what governs the balance.
+    const shape_ = (p) => {
+      const { kind, value: v } = arm(p);
+      if (kind === 'claimPredicateAnd' || kind === 'claimPredicateOr') {
+        return `${names[kind]}(${(v ?? []).map(shape_).join(',')})`;
+      }
+      if (kind === 'claimPredicateNot') return `not(${v ? shape_(v) : 'unconditional'})`;
+      if (kind === 'claimPredicateBeforeRelativeTime') return `before_relative_time:${str(v)}`;
+      if (kind === 'claimPredicateBeforeAbsoluteTime') return `before_absolute_time:${str(v)}`;
+      return names[kind] ?? kind;
+    };
+    const root = arm(op.claimants[0]).value.predicate;
+    return value({ predicate_depth: depth(root), predicate: shape_(root) });
   },
 
   E6: ([tx]) => {
     const op = opArm(ops(tx.envelope)[0]).value;
     const target = arm(op);
     const entry = arm(target.value?.ledgerKey ?? target.value);
-    return value({ revoked_entry: entry.kind === 'trustline' ? 'trust_line' : String(entry.kind) });
+    const moved = sponsorship(tx.meta);
+    return value({
+      // The decoder's own spelling. This reported `trust_line`, which matches
+      // neither the decoder nor the shape.
+      revoked_entry: String(entry.kind),
+      reserve_now_held_by: moved.now_held_by,
+    });
   },
 
-  F1: ([tx]) => value({
-    succeeded: arm(tx.result.result).kind === 'txSuccess',
-    fee_charged_stroops: str(tx.result.feeCharged),
-  }),
+  F1: ([tx]) => {
+    const outcome = arm(tx.result.result).kind;
+    return value({
+      succeeded: outcome === 'txSuccess',
+      // Which failure, not merely that there was one.
+      failure_arm: String(outcome).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase(),
+      fee_charged_stroops: str(tx.result.feeCharged),
+    });
+  },
 
   F2: ([tx]) => {
     const cond = arm(body(tx.envelope).cond);
@@ -441,7 +699,15 @@ const answers = {
     return value({
       min_seq_age: str(cond.value.minSeqAge),
       min_seq_ledger_gap: Number(cond.value.minSeqLedgerGap),
-      extra_signers: (cond.value.extraSigners ?? []).length,
+      // The signers, not how many: the field is a list of keys and the corpus
+      // holds the list. A count answers a question nobody asked.
+      //
+      // Rendered as strkeys, which is how the ledger names an account, because
+      // the SDK hands these over as SignerKey unions. The difference between
+      // "G..." and the base64 of the same bytes is this adapter's presentation,
+      // not the reader's answer, and grading one against the other would report
+      // an encoding choice as a wrong answer.
+      extra_signers: (cond.value.extraSigners ?? []).map(signerStrkey),
     });
   },
 
@@ -469,19 +735,37 @@ const answers = {
     'the millisecond close time lives in the ledger header, which this library '
     + 'does not expose through any transaction-level type'),
 
-  F7: ([tx]) => (tx.meta
-    ? value({
-      transfer_events: contractEvents(tx.meta).filter((e) => eventName(e) === 'transfer').length,
-    })
-    : unsupported('no meta in this fixture')),
+  F7: ([tx]) => {
+    if (!tx.meta) return unsupported('no meta in this fixture');
+    const transfers = contractEvents(tx.meta).filter((e) => eventName(e) === 'transfer');
+    return value({
+      // Which transfers, which is what the question asks; the count said how
+      // many and left the parties and the amount in the bytes.
+      transfers: transfers.map(transferParts).map((d) => `${d.from}->${d.to}:${d.amount}`),
+      transfer_events: transfers.length,
+    });
+  },
 
   F8: ([tx]) => value({ bytes_hex: hex(opArm(ops(tx.envelope)[0]).value.dataValue) }),
 
-  G1: ([tx]) => (tx.meta
-    ? value({
-      transfer_events: contractEvents(tx.meta).filter((e) => eventName(e) === 'transfer').length,
-    })
-    : unsupported('no meta in this fixture')),
+  G1: ([tx]) => {
+    if (!tx.meta) return unsupported('no meta in this fixture');
+    const transfers = contractEvents(tx.meta).filter((e) => eventName(e) === 'transfer');
+    // The total the question asks for, summed in BigInt because an i128 does
+    // not fit anywhere else, with the classic side alongside it.
+    const contractTotal = transfers
+      .map(transferParts)
+      .reduce((n, d) => n + BigInt(d.amount ?? 0), 0n);
+    const classicTotal = ops(tx.envelope)
+      .map(opArm).filter((o) => o.kind === 'payment')
+      .reduce((n, o) => n + BigInt(o.value.amount ?? 0), 0n);
+    return value({
+      total_movement: (contractTotal + classicTotal).toString(),
+      contract_movement: contractTotal.toString(),
+      classic_movement: classicTotal.toString(),
+      transfer_events: transfers.length,
+    });
+  },
 
   G2: ([tx]) => {
     const invoke = opArm(ops(tx.envelope)[0]).value;
@@ -501,9 +785,14 @@ const answers = {
     const args = arm(invoke.hostFunction).value.args ?? [];
     const found = args.map(arm).find((a) => a.kind === 'scvI128');
     if (!found) return absent('no i128 argument in this contract call');
+    // The function, because the amount's position depends on it, and because a
+    // mint and a transfer are not the same event.
+    // The function name is on the invokeContract arm, not on the operation:
+    // reading it off `invoke` gave the empty string for every call.
+    const called = String(arm(invoke.hostFunction).value?.functionName ?? '');
     const { hi, lo } = found.value;
     const amount = (BigInt(hi) << 64n) + BigInt(lo);
-    return value({ amount: amount.toString() });
+    return value({ amount: amount.toString(), called });
   },
 
   G4: ([tx]) => {
@@ -511,7 +800,16 @@ const answers = {
     const created = changes(tx.meta).filter(
       (c) => c.kind === 'ledgerEntryCreated'
         && (c.entryType === 'account' || c.entryType === 'trustline'));
-    return value({ entries_created: created.length });
+    return value({
+      entries_created: created.length,
+      // Which entry, and holding what: a count cannot answer a question about
+      // where a balance came from.
+      created_entries: created.map((c) => {
+        const who = c.entry?.accountId ? accountId(c.entry.accountId) : '(unnamed)';
+        const what = c.entry?.asset === undefined ? 'native' : assetName(c.entry.asset);
+        return `${who}:${what}:${str(c.entry?.balance ?? '0')}`;
+      }).sort(),
+    });
   },
 
   G5: ([tx]) => {
@@ -558,14 +856,43 @@ const answers = {
     if (!Array.isArray(claimed)) {
       return absent(`the result arm ${r.kind} exposes no claimed-trade list`);
     }
-    return value({ trade_count: claimed.length });
+    return value({
+      trade_count: claimed.length,
+      // Which trades, which is what the question asks. Each atom names its
+      // counterparty differently: a seller and an offer id, or a pool id.
+      fills: claimed.map((atom) => {
+        const { kind, value: a } = arm(atom);
+        // A pool is named by its L-strkey, the way the ledger names it, not by
+        // the hex of the same 32 bytes: the difference is this adapter's
+        // rendering, not the reader's answer.
+        const who = a.sellerId ? accountId(a.sellerId)
+          : a.liquidityPoolId ? StrKey.encodeLiquidityPool(B(a.liquidityPoolId)) : '(unnamed)';
+        const sold = a.assetSold === undefined ? 'native' : assetName(a.assetSold);
+        const snake = kind === 'claimAtomTypeOrderBook' ? 'order_book'
+          : kind === 'claimAtomTypeLiquidityPool' ? 'liquidity_pool' : kind;
+        return `${snake}:${who}:${sold}:${str(a.amountSold ?? '')}`;
+      }),
+    });
   },
 
-  H4: ([tx]) => (tx.meta
-    ? value({
-      trustline_changes: changes(tx.meta).filter((c) => c.entryType === 'trustline').length,
-    })
-    : unsupported('no meta in this fixture')),
+  H4: ([tx]) => {
+    if (!tx.meta) return unsupported('no meta in this fixture');
+    // The movements, paired back into entries. Counting change records counted
+    // each entry twice, and the native leg of a pool deposit is in the account
+    // entry rather than in a trustline, so half the deposit was never read.
+    const moved = [
+      ...movements(tx.meta, 'trustline'),
+      ...movements(tx.meta, 'account').map((m) => ({ ...m, subject: 'native' })),
+    ].sort((a, b) => (a.subject < b.subject ? -1 : 1));
+
+    return value({
+      balances_moved: moved.map((m) => `${m.subject}:${m.delta}`),
+      trustline_entries_changed: new Set(
+        changes(tx.meta).filter((c) => c.entryType === 'trustline')
+          .map((c) => (c.entry?.asset === undefined ? 'native' : assetName(c.entry.asset))),
+      ).size,
+    });
+  },
 
   // The shape asks what actually came back out of the pool, and this reader is
   // answering from the operation and the meta, not from the floors. Reporting
@@ -585,7 +912,16 @@ const answers = {
     // rather than an outcome, and that is the distinction worth measuring.
     const carriesAmounts = ['amount_a', 'amountA', 'amount_b', 'amountB']
       .some((k) => withdraw[k] !== undefined && withdraw[k] !== null);
+    // What actually came back, which is what the question asks. The two
+    // returned legs are a balance rise each: one a trustline, one the account
+    // entry when the leg is native.
+    const back = [
+      ...movements(tx.meta, 'trustline'),
+      ...movements(tx.meta, 'account').map((m) => ({ ...m, subject: 'native' })),
+    ].filter((m) => m.subject !== 'pool_share' && BigInt(m.delta) > 0n)
+      .sort((a, b) => (a.subject < b.subject ? -1 : 1));
     return value({
+      amounts_returned: back.map((m) => `${m.subject}:${m.delta}`),
       shares_burned: String(withdraw.amount),
       amounts_present_on_operation: carriesAmounts,
     });
@@ -616,7 +952,15 @@ const answers = {
     });
   },
 
-  X2: ([tx]) => value({ amount_stroops: str(opArm(ops(tx.envelope)[0]).value.amount) }),
+  X2: ([tx]) => {
+    const moved = sponsorship(tx.meta);
+    return value({
+      amount_stroops: str(opArm(ops(tx.envelope)[0]).value.amount),
+      // Whether the reserve accounting moved at all, which is the other half of
+      // this composition. It used to be a sentence asserting a sponsor.
+      reserve_accounting_changed: moved.released_by !== null || moved.now_held_by !== null,
+    });
+  },
 
   X3: ([tx]) => {
     const pp = opArm(ops(tx.envelope)[0]).value;
@@ -637,6 +981,23 @@ const answers = {
     const creating = ops(created.envelope).find((o) => opArm(o).kind === 'createClaimableBalance');
     if (!creating) return absent('no claimable balance creation in this transaction');
     if (!creating.sourceAccount) return absent('the creating operation reports no source of its own');
-    return value({ created_by: accountId(creating.sourceAccount) });
+    // The creating operation's own result, by index. opResult defaults to the
+    // first, and this transaction's first operation is the payment: the
+    // creation is the second, so the default read the wrong arm entirely.
+    const at = ops(created.envelope).findIndex((o) => opArm(o).kind === 'createClaimableBalance');
+    let id = null;
+    try {
+      const made = opResult(created.result, at < 0 ? 0 : at);
+      // One more union level: the operation result is itself a union whose
+      // success arm carries the balance id.
+      const success = arm(made?.value ?? {});
+      id = success.value ? balanceStrkey(success.value) : null;
+    } catch { id = null; }
+    return value({
+      created_by: accountId(creating.sourceAccount),
+      // The balance itself, so that the two transactions can be shown to be
+      // about the same one.
+      balance_id: id,
+    });
   },
 };

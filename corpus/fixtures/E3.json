@@ -10,9 +10,17 @@
   "truth": {
     "answer": {
       "claimant_count": 2,
+      "claimants": [
+        "GC7BXS4MBOYVLFGYXC2WABH2C5PQUOASALVJ73CPYLGOFCXTOAKJFBUO",
+        "GCWGQSZ2III6QVOV44B22M3BVNSCC42XXDIWWIHWRO4XUA3OE7POICKF"
+      ],
       "predicates": [
         "before_relative_time",
         "not"
+      ],
+      "conditions": [
+        "before_relative_time:3600",
+        "not(before_absolute_time:1797287313)"
       ],
       "asset": "native",
       "amount_stroops": "250000000"

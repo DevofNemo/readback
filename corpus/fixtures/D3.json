@@ -10,9 +10,10 @@
   "truth": {
     "answer": {
       "balance_id": "BAAMWFOFNDLRJTELBXSHGZRSWW5MHTVSHMDQ7EGVANFIHDIH63OXFJSGYQ",
-      "claimed": false
+      "claimed": false,
+      "clawback_succeeded": true
     },
-    "evidence": "a set-aside balance is destroyed by the issuer without ever being claimed",
+    "evidence": "a set-aside balance is destroyed by the issuer, in a transaction the ledger accepted, without ever being claimed",
     "located_at": "envelope.operations[0].body.clawback_claimable_balance, destroyed unclaimed",
     "gap": null
   },

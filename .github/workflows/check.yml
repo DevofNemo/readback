@@ -8,6 +8,16 @@
 # every push rather than asserted once.
 name: check
 
+# Least privilege for every job in this file. There was no permissions block at
+# all, so each job took the repository or organisation default, and every job
+# that executes third-party code -- cargo build scripts, the cached decoder
+# binary, the downloaded chromium, a third-party action -- held whatever that
+# default allowed. Nothing here writes to the repository: Pages serves docs/
+# from the branch, and no step references a secret.
+permissions:
+  contents: read
+
+
 on:
   push:
   pull_request:
@@ -37,7 +47,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.cargo/bin/stellar
-          key: stellar-cli-30-${{ runner.os }}
+          key: stellar-cli-30.0.1-${{ runner.os }}
       - name: Install the canonical decoder
         if: steps.decoder-cache.outputs.cache-hit != 'true'
         # Prefer the published binary. Building from source takes about twenty
@@ -47,17 +57,19 @@ jobs:
         # binary for this target, and installs that package first so it can.
         run: |
           set -o pipefail
-          if cargo binstall --no-confirm --locked stellar-cli --version '^30'; then
+          if cargo binstall --no-confirm --locked stellar-cli --version '=30.0.1'; then
             echo "installed the published binary"
           else
             echo "no published binary for this target; building from source"
             sudo apt-get update
             sudo apt-get install -y libdbus-1-dev pkg-config
-            cargo install --locked stellar-cli --version '^30'
+            cargo install --locked stellar-cli --version '=30.0.1'
           fi
           stellar version
       - name: Every JavaScript file parses
         run: node scripts/check-syntax.mjs
+      - name: Every shipped file is in English
+        run: node scripts/check-language.mjs --require
       - name: Tests
         run: npm test
       - name: The corpus is complete and self-consistent
@@ -214,7 +226,11 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - uses: dtolnay/rust-toolchain@stable
+      - # Pinned to a commit, not to the `stable` branch. A branch means every run
+        # fetched and executed whatever was at its tip, with the job's token.
+        # This repository's own docs/adapters.md argues at length that consumers
+        # must pin to a commit; its workflow did not.
+        uses: dtolnay/rust-toolchain@b3b07ba8b418998c39fb20f53e8b695cdcc8de1b  # stable, 2024-12-02
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: readers/rust
@@ -224,7 +240,7 @@ jobs:
           cache-dependency-path: readers/go/go.sum
       - run: npm ci --ignore-scripts
       - name: The Rust reader builds
-        run: cargo build --release
+        run: cargo build --release --locked
         working-directory: readers/rust
       - name: The Go reader builds
         run: go build -o readback-go .
@@ -260,17 +276,17 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.cargo/bin/stellar
-          key: stellar-cli-30-${{ runner.os }}
+          key: stellar-cli-30.0.1-${{ runner.os }}
       - name: Install the canonical decoder
         if: steps.decoder-cache.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
-          if cargo binstall --no-confirm --locked stellar-cli --version '^30'; then
+          if cargo binstall --no-confirm --locked stellar-cli --version '=30.0.1'; then
             echo "installed the published binary"
           else
             sudo apt-get update
             sudo apt-get install -y libdbus-1-dev pkg-config
-            cargo install --locked stellar-cli --version '^30'
+            cargo install --locked stellar-cli --version '=30.0.1'
           fi
           stellar version
       # The second half of the RFP's first acceptance check: the corpus against
@@ -346,6 +362,11 @@ jobs:
           set -o pipefail
           node scripts/check-contract.mjs --require | tee /tmp/contract.txt
           grep -q 'the deployed contract is the one published here' /tmp/contract.txt
+          # And that the rebuild actually happened. The grep above passes on a
+          # machine that never built the source, which is how the third of the
+          # three links went unchecked by anything: this job installs the CLI
+          # and the wasm target, so here a skipped rebuild is a failure.
+          grep -q 'rebuilds to those same bytes' /tmp/contract.txt
       # Last of all, because it plants a defect for every other check and needs
       # them working first. A check that has quietly stopped checking looks
       # exactly like a check with nothing to complain about, and two of them
@@ -417,7 +438,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.cargo/bin/stellar
-          key: stellar-cli-30-${{ runner.os }}
+          key: stellar-cli-30.0.1-${{ runner.os }}
       - name: Install the canonical decoder
         if: steps.decoder-cache.outputs.cache-hit != 'true'
         # Prefer the published binary. Building from source takes about twenty
@@ -427,13 +448,13 @@ jobs:
         # binary for this target, and installs that package first so it can.
         run: |
           set -o pipefail
-          if cargo binstall --no-confirm --locked stellar-cli --version '^30'; then
+          if cargo binstall --no-confirm --locked stellar-cli --version '=30.0.1'; then
             echo "installed the published binary"
           else
             echo "no published binary for this target; building from source"
             sudo apt-get update
             sudo apt-get install -y libdbus-1-dev pkg-config
-            cargo install --locked stellar-cli --version '^30'
+            cargo install --locked stellar-cli --version '=30.0.1'
           fi
           stellar version
       - name: Do the findings still hold on the public network

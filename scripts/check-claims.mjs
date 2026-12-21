@@ -147,8 +147,11 @@ const FACTS = [
     unit: /^\s*(?:rare but [a-z ]+ )?(?:transaction )?shapes?\b/i,
     scope: /^\s*shapes? (?:in \w+ groups|over HTTP|and what each)/i,
     // "all seven shapes it reaches" is one adapter's coverage, not the corpus.
+    // "answers" too: the limit was reworded to say what the adapter answers
+    // rather than what it reaches, because the two stopped being the same
+    // number once the questions were widened.
     // It has its own check in the test suite, against that subject's cells.
-    skip: /^\s*shapes? (?:it reaches|this corpus|that no)/i,
+    skip: /^\s*shapes? (?:it reaches|it answers|this corpus|that no)/i,
   },
   cells.length && {
     name: 'readers', value: new Set(cells.map((c) => c.subject)).size,

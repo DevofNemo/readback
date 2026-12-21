@@ -138,7 +138,7 @@ export function grade(shape, truth, reply) {
   // with no adapter_fault beside it: on the subject's row, in the tally, in
   // the result hash and on the page. The guard belongs ahead of every line
   // that touches the field it checks.
-  if (!shape?.primary?.length) {
+  if (!Array.isArray(shape?.primary) || !shape.primary.length) {
     return {
       verdict: 'crashed',
       severity: 'none',
@@ -256,6 +256,46 @@ export function grade(shape, truth, reply) {
     };
   }
 
+  // A key the corpus does not answer cannot grade anybody. pick() fills a
+  // missing key with null, and a null never equals a real answer, so a fixture
+  // with no ground truth graded every reader wrong on it: deleting one
+  // fixture's answer produced five wrong verdicts at critical severity, each
+  // rendered as a finding against somebody else's software with a transaction
+  // link and a reproduction line beside it. docs/adapters.md calls a false
+  // accusation the most serious defect this project can produce, and the only
+  // guard against it ran in a separate script that the measuring commands do
+  // not call.
+  //
+  // It sits above the two branches that grade rather than between them. It
+  // used to run after the absent branch had already returned, so a reader
+  // replying `absent` against a fixture with no answer was still published as
+  // wrong at the shape's full severity, which is the accusation this guard
+  // exists to stop. A stored null counts as no answer too, because null is how
+  // JSON says "nothing" and a verdict derived from it rendered as wrong with
+  // its own expected and actual printed identically.
+  //
+  // This is the kit failing, not the reader, so it is reported the way every
+  // other kit fault is.
+  // `in` throws on a primitive, and `reply ?? {}` only catches null and
+  // undefined: a reader that answered with a bare string or a number reached
+  // this line and took the measurement down with a TypeError.
+  const replyIsObject = typeof reply === 'object' && reply !== null;
+  if (reply?.absent !== undefined || (replyIsObject && 'value' in reply)) {
+    const ungraded = shape.primary.filter((k) => {
+      const v = has(truth, k) ? truth[k] : undefined;
+      return v === undefined || v === null;
+    });
+    if (ungraded.length) {
+      return {
+        verdict: 'crashed',
+        severity: 'none',
+        detail: `the corpus has no answer for ${ungraded.join(', ')}, so this shape cannot grade `
+          + 'anybody; re-capture the fixture',
+        adapter_fault: true,
+      };
+    }
+  }
+
   if (reply?.absent) {
     return {
       verdict: 'wrong',
@@ -275,40 +315,48 @@ export function grade(shape, truth, reply) {
       verdict: 'crashed',
       severity: 'low',
       detail: 'the adapter returned a reply naming none of value, absent, elsewhere, '
-        + 'unsupported, unasked or unmeasured: '
-        + `${JSON.stringify(reply)?.slice(0, 120)}`,
+        + `unsupported, unasked or unmeasured: ${describe(reply)}`,
       adapter_fault: true,
     };
   }
 
   const expected = pick(truth, shape.primary);
 
-  // A key the corpus does not answer cannot grade anybody. pick() fills a
-  // missing key with null, and a null never equals a real answer, so a fixture
-  // with no ground truth graded every reader wrong on it: deleting one
-  // fixture's answer produced five wrong verdicts at critical severity, each
-  // rendered as a finding against somebody else's software with a transaction
-  // link and a reproduction line beside it. docs/adapters.md calls a false
-  // accusation the most serious defect this project can produce, and the only
-  // guard against it ran in a separate script that the measuring commands do
-  // not call.
+  const actual = reply.value ?? {};
+
+  // A key the reply does not mention at all is a key this kit did not ask for.
   //
-  // This is the kit failing, not the reader, so it is reported the way every
-  // other kit fault is.
-  const ungraded = shape.primary.filter((k) => truth?.[k] === undefined);
-  if (ungraded.length) {
+  // The adapter is OUR code. It decides which fields to pull out of the reader
+  // and put in the reply, so a primary key absent from the reply says that the
+  // adapter never extracted it: it says nothing about whether the reader could
+  // have answered. Comparing an absent key against the corpus and calling the
+  // difference a wrong answer publishes this kit's gap as a defect in somebody
+  // else's software, which is the one outcome this project treats as worse than
+  // measuring nothing.
+  //
+  // This is the same distinction as `unasked`, reached a different way: there
+  // the adapter says outright that it did not put the question, here it answers
+  // some of the question and is silent on the rest. Both are adapter_scope.
+  //
+  // A reader's own silence is not this: an adapter reports that as `absent`,
+  // which is graded wrong above, because a reader that was asked and had
+  // nothing to say is a reader that failed to answer.
+  const unaddressed = shape.primary.filter((k) => !has(actual, k));
+  if (unaddressed.length) {
     return {
-      verdict: 'crashed',
+      verdict: 'undefined',
       severity: 'none',
-      detail: `the corpus has no answer for ${ungraded.join(', ')}, so this shape cannot grade `
-        + 'anybody; re-capture the fixture',
-      adapter_fault: true,
+      detail: `this kit's adapter does not extract ${unaddressed.join(', ')} from this reader, `
+        + 'so the shape was not fully put to it',
+      adapter_scope: true,
+      says_nothing_about_subject: true,
+      expected,
+      actual,
     };
   }
 
-
-  const actual = reply.value ?? {};
-  const disagreements = shape.primary.filter((k) => !sameValue(expected[k], actual[k]));
+  const disagreements = shape.primary.filter(
+    (k) => !sameValue(expected[k], has(actual, k) ? actual[k] : null));
 
   if (disagreements.length === 0) {
     return { verdict: 'handled', severity: 'none', expected, actual };
@@ -319,7 +367,8 @@ export function grade(shape, truth, reply) {
     severity: shape.severity_if_wrong,
     detail: `disagrees on ${disagreements.join(', ')}`,
     expected,
-    actual: Object.fromEntries(shape.primary.map((k) => [k, actual[k] ?? null])),
+    actual: Object.fromEntries(
+      shape.primary.map((k) => [k, (has(actual, k) ? actual[k] : null) ?? null])),
   };
 }
 
@@ -338,5 +387,38 @@ export function crashed(error) {
 }
 
 function pick(answer, keys) {
-  return Object.fromEntries(keys.map((k) => [k, answer?.[k] ?? null]));
+  return Object.fromEntries(keys.map((k) => [k, (has(answer, k) ? answer[k] : null) ?? null]));
+}
+
+/**
+ * Whether an object carries a key itself, rather than inheriting it.
+ *
+ * Grading used to read through the prototype chain, which handed out two
+ * different wrong verdicts. A shape comparing on `toString` or `constructor`
+ * graded an empty answer as correct, because every object inherits those. And
+ * any code in this process that writes to Object.prototype, which the adapters
+ * cannot rule out since they load third-party SDKs into it, could give every
+ * reader an answer it never produced: setting Object.prototype.subaccount_id
+ * turned a wrong cell into a handled one. An answer is what a reader put in
+ * the object, not what JavaScript left there.
+ */
+function has(o, k) {
+  return o !== null && o !== undefined && Object.hasOwn(Object(o), k);
+}
+
+/**
+ * A reply as a short string, for a message, whatever it holds.
+ *
+ * JSON.stringify throws on a BigInt and on a cycle. It was called inside the
+ * branch that reports an unreadable reply as this kit's fault, so a reply
+ * holding either threw out of grade() instead, and the runner recorded that as
+ * the subject crashing, with no adapter_fault on it: the kit's own failure, on
+ * somebody else's row, counted as a measurement.
+ */
+function describe(reply) {
+  try {
+    return String(JSON.stringify(reply)).slice(0, 120);
+  } catch {
+    return `a ${typeof reply} this kit could not render`;
+  }
 }

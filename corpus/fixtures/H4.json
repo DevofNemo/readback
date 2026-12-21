@@ -12,7 +12,12 @@
       "operation_kinds": [
         "liquidity_pool_deposit"
       ],
-      "trustline_changes": 4,
+      "balances_moved": [
+        "DEPOST:GCS6RJISXILPMAVGOK3KFLMNV2Y2GURFUJ3GA7HAR4W3XYPW5TA6YQA6:-1000000000",
+        "native:-1000000000",
+        "pool_share:1000000000"
+      ],
+      "trustline_entries_changed": 2,
       "pool_changes": 2
     },
     "evidence": "a single operation moves two balances at once and alters the pool itself",

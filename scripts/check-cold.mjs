@@ -88,9 +88,21 @@ const sizeOf = async (rel) => {
   return sizes.get(rel);
 };
 
+// A profile V8 could not finish writing, which is what a killed run leaves
+// behind, used to be skipped with `continue` and still counted in `processes`.
+// Truncating one profile took the published figure from "72 lines never run" to
+// "0 lines of this project were never run by anything it runs", exit 0 even
+// under --require, and overwrote corpus/cold.json with that. The record this
+// replaced held 1152 lines across 2382 processes.
+const unreadable = [];
 for (const name of profiles) {
   let doc;
-  try { doc = JSON.parse(await fs.readFile(path.join(dir, name), 'utf8')); } catch { continue; }
+  try {
+    doc = JSON.parse(await fs.readFile(path.join(dir, name), 'utf8'));
+  } catch (e) {
+    unreadable.push(`${name}: ${e.message.split('\n')[0]}`);
+    continue;
+  }
 
   for (const entry of doc.result ?? []) {
     if (!entry.url.startsWith('file://')) continue;
@@ -209,6 +221,21 @@ if (only) {
   process.exit(0);
 }
 
+// Refused rather than reported. A measurement taken over profiles that could
+// not all be read is not a measurement of what was run, and the direction it
+// fails in is the dangerous one: fewer readable profiles means fewer lines seen
+// as run, which means fewer lines reported as cold, which reads as a better
+// result. The record on disk is overwritten with it.
+if (unreadable.length) {
+  console.log(`${unreadable.length} of ${profiles.length} coverage profiles could not be read:\n`);
+  for (const u of unreadable.slice(0, 10)) console.log(`  ${u}`);
+  console.log('\nA partial set of profiles makes fewer lines look reached and so reports fewer');
+  console.log('cold lines, which looks like an improvement. Nothing is reported and');
+  console.log('corpus/cold.json is left as it was. Re-run the measurement:');
+  console.log('  rm -rf .cold && NODE_V8_COVERAGE=.cold npm run release');
+  process.exit(require_ ? 1 : 0);
+}
+
 const total = files.reduce((a, f) => a + f.cold, 0);
 console.log(`${total} lines of this project were never run by anything it runs`);
 console.log(`  across ${files.length} files, from ${profiles.length} processes\n`);
@@ -266,7 +293,7 @@ const named = async (name, home) => {
         if (call.test(rest) || thrown.test(rest)) return true;
         continue;
       }
-      if (call.test(text) || imported.test(text) || thrown.test(text)) { if (name==='decode') console.log('  EŞLEŞTİ:', rel, call.test(text), imported.test(text), thrown.test(text)); return true; }
+      if (call.test(text) || imported.test(text) || thrown.test(text)) return true;
     }
   }
   return false;

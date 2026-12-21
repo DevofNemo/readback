@@ -40,8 +40,13 @@ try {
   const { stdout } = await run('git', ['status', '--porcelain', '--', 'docs/']);
   changed = stdout.split('\n').map((l) => l.slice(3).trim()).filter(Boolean);
 } catch {
-  console.log('not a git checkout, so the published pages were not compared with the commit');
-  process.exit(0);
+  // Through fail(), like every other exit in this file. This one went straight
+  // to exit 0, so under READBACK_REQUIRE_BUILT=1 the single check that compares
+  // the published pages with their sources announced success on a tree it could
+  // not read. scripts/mutate.mjs copies the tree without .git, so every check
+  // it runs in its copy takes exactly this path.
+  fail(['not a git checkout, so the published pages were not compared with the commit',
+    'and nothing here establishes that docs/ is what its sources produce.']);
 }
 
 if (!changed.length) {
@@ -93,6 +98,16 @@ for (const file of changed) {
     // Untracked, or a binary the diff does not print. A page that is new here
     // is a page the commit did not have.
     stale.push(`${file}: not in the commit, or changed in a way git will not print`);
+    continue;
+  }
+  // A changed binary makes git print `Binary files ... differ` and no +/- lines
+  // at all, so this filter yielded nothing and the file was reported as
+  // unchanged. docs/readback-lint.wasm is 4 MB and runs in every visitor's
+  // browser; docs/social.png and docs/logo.png are served from the same place.
+  // All three could be swapped while this printed "every published page is what
+  // its sources produce".
+  if (/^Binary files .* differ$/m.test(diff) || /^GIT binary patch$/m.test(diff)) {
+    stale.push(`${file} (a binary file, changed)`);
     continue;
   }
   const lines = diff.split('\n').filter((l) => /^[-+]/.test(l) && !/^(\+\+\+|---)/.test(l));

@@ -29,8 +29,10 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"os"
 	"reflect"
+	"strings"
 
 	"github.com/stellar/go-stellar-sdk/ingest"
 	"github.com/stellar/go-stellar-sdk/xdr"
@@ -352,18 +354,18 @@ func answer(req request) reply {
 			return reply{Value: map[string]any{"transfer_events": len(received)}}
 		}
 
-		var total int64
+		total := new(big.Int)
 		var seen bool
 		for _, c := range moved {
 			if n, ok := amountStroops(c); ok {
-				total += n
+				total.Add(total, n)
 				seen = true
 			}
 		}
 		if !seen {
 			return reply{Absent: "the token transfer processor reported no amount landing or leaving for this transaction"}
 		}
-		return reply{Value: map[string]any{"amount_stroops": fmt.Sprintf("%d", total)}}
+		return reply{Value: map[string]any{"amount_stroops": total.String()}}
 
 	// The defect this kit can measure before and after its fix.
 	//
@@ -471,10 +473,22 @@ func answer(req request) reply {
 // The amount on a state change, as an integer number of stroops. Kept in one
 // place because the field is a decimal string in a wrapper type, and parsing it
 // in several branches is how a reader starts disagreeing with itself.
-func amountStroops(c wbtypes.StateChange) (int64, bool) {
-	var n int64
-	if _, err := fmt.Sscanf(c.Amount.String, "%d", &n); err != nil {
-		return 0, false
+func amountStroops(c wbtypes.StateChange) (*big.Int, bool) {
+	// big.Int, not int64. StateChange.Amount is a decimal string, and the token
+	// transfer processor fills it from contract events, where the amount is an
+	// i128. An amount above the int64 ceiling made ParseInt return "value out of
+	// range", this returned false, the caller then found nothing and replied
+	// `absent`, and src/verdict.mjs turns `absent` into verdict WRONG at the
+	// shape's severity: a published defect against wallet-backend for a value it
+	// had handed over correctly.
+	//
+	// The sum had the same problem from the other side: int64 addition wraps, so
+	// a total above the ceiling came back negative. The corpus holds exactly
+	// that sum in B5, and the sibling readers use big.Int and i128 for the same
+	// reason.
+	n, ok := new(big.Int).SetString(strings.TrimSpace(c.Amount.String), 10)
+	if !ok {
+		return nil, false
 	}
 	return n, true
 }

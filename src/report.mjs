@@ -177,7 +177,13 @@ ${(() => {
       if (c.verdict === 'handled') said = short(summarise(c.shape, c.actual));
       else if (c.verdict === 'wrong') said = short(c.detail ?? 'does not match the ledger');
       else said = short(c.detail ?? c.verdict);
-      return { u: c.subject, v: c.verdict, q: ask, a: said, k: `${c.shape}-${c.subject}` };
+      return {
+        u: c.subject, v: c.verdict, q: ask, a: said, k: `${c.shape}-${c.subject}`,
+        // Whether this cell is the kit's own fault rather than the subject's,
+        // so the replay's "measured" tally can exclude it the way
+        // runner.isMeasurement does.
+        ...(c.adapter_fault ? { f: 1 } : {}),
+      };
     });
 
   const TONE = { handled: 'ok', wrong: 'no', crashed: 'hi', unmeasured: 'hi' };
@@ -882,7 +888,7 @@ ${findings.length === 0
 ${(corpus.withdrawn ?? []).length === 0
     ? '<p>Nothing published by this project has been withdrawn.</p>'
     : `<p>A finding this project published and then withdrew stays here rather than being deleted.
-       A false accusation against somebody else\u2019s software is the worst thing this kit can
+       A false accusation against somebody else's software is the worst thing this kit can
        produce, and hiding one is worse than making it.</p>\n${(corpus.withdrawn ?? []).map((w) => `<div class="finding">
   <div class="top">
     <span class="fid">${esc(w.id)}</span>
@@ -1216,6 +1222,9 @@ ${shellClose(panelState(result))}
     agreed: document.querySelector('[data-meter-label="agreed"]'),
   };
   var totalCells = ${result.tally.cells};
+  // The published not-covered figure. The replay has no rows of this verdict to
+  // count, so it holds this rather than counting up from zero.
+  var notCovered = ${result.tally.undefined ?? 0};
   var lines = Array.prototype.slice.call(out.children);
   var perRow = 2;
   var tail = lines.slice(rows.length * perRow);
@@ -1234,7 +1243,18 @@ ${shellClose(panelState(result))}
   }
 
   function setCounts(n) {
-    var tallied = { handled: 0, wrong: 0, crashed: 0, undefined: 0 };
+    // The undefined chip starts at its published total rather than at zero,
+    // because the runlog cannot count up to it: the rows are built with a
+    // filter that drops that verdict, so no row in this replay ever carries
+    // it. Starting it at zero and writing every key back
+    // counted the chip DOWN to zero as the animation ran, which erased the
+    // largest figure on the page: 198 not-covered cells became 0 the moment
+    // the replay finished or was skipped, while the static chip beside it
+    // still said 198. (That filter is on the server side, in this file.)
+    //
+    // A chip the replay has nothing to say about keeps the figure the
+    // measurement put there.
+    var tallied = { handled: 0, wrong: 0, crashed: 0, undefined: notCovered };
     // A cell nothing could be asked about is not a measurement. The runner
     // says so in its own comment, and the replay counted them anyway: after a
     // testnet reset it would have moved the sidebar from 89/324 to 140/324
@@ -1244,7 +1264,11 @@ ${shellClose(panelState(result))}
     var measured = 0;
     for (var i = 0; i < n; i++) {
       if (tallied[rows[i].v] !== undefined) tallied[rows[i].v]++;
-      if (rows[i].v !== 'unmeasured') measured++;
+      // Matches runner.isMeasurement, which excludes an adapter fault as well:
+      // a cell this kit broke on is not something the subject was measured on.
+      // This tested the verdict alone, so the sidebar and the static label
+      // disagreed by the number of kit-fault cells.
+      if (rows[i].v !== 'unmeasured' && !rows[i].f) measured++;
     }
     Object.keys(counts).forEach(function (k) {
       if (counts[k]) counts[k].textContent = tallied[k];

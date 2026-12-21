@@ -100,14 +100,44 @@ if (spec) {
 // repository records is the source anyone can read. Without both, a reader is
 // still trusting one step. The toolchain is not a dependency of this kit, so a
 // clone without it gets the first link and a line saying so.
+//
+// The catch here used to swallow everything, so a source file that does not
+// compile at all was indistinguishable from a machine with no Rust on it: the
+// script printed "the source was not rebuilt here, which needs the Stellar CLI
+// and the wasm target", exited 0, and CI's grep for the success line passed.
+// The third of the three links the README offers was therefore required by
+// nothing. A missing toolchain and a refused build are now told apart by
+// asking first whether the toolchain is there.
 let rebuilt = null;
-try {
-  await run('stellar', ['contract', 'build'],
-    { cwd: path.join(root, 'contract'), timeout: 900_000, maxBuffer: 16 * 1024 * 1024 });
-  const built = path.join(root, 'contract/target/wasm32v1-none/release/attest.wasm');
-  const bytes = await fs.readFile(built);
-  rebuilt = createHash('sha256').update(bytes).digest('hex');
-} catch { /* no toolchain here, or the build refused */ }
+let buildRefused = null;
+const haveToolchain = await run('stellar', ['version'], { timeout: 60_000 })
+  .then(() => run('rustc', ['--print', 'target-list'], { timeout: 60_000, maxBuffer: 4 * 1024 * 1024 })
+    .then((r) => String(r.stdout ?? r).includes('wasm32v1-none'))
+    .catch(() => false))
+  .catch(() => false);
+
+if (haveToolchain) {
+  try {
+    await run('stellar', ['contract', 'build'],
+      { cwd: path.join(root, 'contract'), timeout: 900_000, maxBuffer: 16 * 1024 * 1024 });
+    const built = path.join(root, 'contract/target/wasm32v1-none/release/attest.wasm');
+    const bytes = await fs.readFile(built);
+    rebuilt = createHash('sha256').update(bytes).digest('hex');
+  } catch (e) {
+    // The toolchain is here and the build still failed, so this is the source,
+    // not the machine.
+    buildRefused = String(e.stderr ?? e.message ?? e).trim().split('\n')
+      .filter((l) => /error|cannot|failed/i.test(l)).slice(0, 4).join('\n    ')
+      || String(e.message ?? e).slice(0, 200);
+  }
+}
+
+if (buildRefused) {
+  problems.push('the contract source in this repository does not build, on a machine that has');
+  problems.push('the toolchain to build it:');
+  problems.push(`    ${buildRefused}`);
+  problems.push('so nothing here can show that the published source is what is on the ledger.');
+}
 
 if (rebuilt && rebuilt !== hash) {
   problems.push(`the source here builds to ${rebuilt}`);
@@ -126,7 +156,14 @@ if (problems.length) {
 
 console.log(`the deployed contract is the one published here `
   + `(${wasm.length} bytes, ${hash.slice(0, 16)}\u2026, on ${network})`);
-console.log('it declares both entry points and refuses a run id it already holds');
+// What the interface check establishes is that the entry points and the error
+// codes are declared, which is what reading an interface can establish. It
+// used to say the contract "refuses a run id it already holds", which is a
+// claim about a code path, from a regex over `contract info interface` that
+// only matched the declaration of AlreadyRecorded. The refusal is real and
+// contract/src/lib.rs's own tests exercise it; this line was not the thing
+// showing it.
+console.log('it declares both entry points, and an AlreadyRecorded code for a run id it holds');
 console.log(rebuilt
   ? 'and the source in contract/ rebuilds to those same bytes'
-  : 'the source was not rebuilt here, which needs the Stellar CLI and the wasm target');
+  : 'the source was not rebuilt here: this machine has no Stellar CLI or no wasm target');

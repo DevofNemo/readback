@@ -12,11 +12,11 @@
       "from": "GABZJENRNWSXWYLBCQPXYTDMZ7P2V6JIR57TLYNUNZ4IKDR3HBY5YHCL",
       "asset": "SPCLAW:GAMIGM33XNC7H3JQ5ZTOODZTKHEG5ZBCCGHPSNNOGDAW6KSH3UOOUKTZ",
       "amount_stroops": "150000000",
-      "reserve_holder": "unchanged, still the sponsor"
+      "reserve_accounting_changed": false
     },
     "evidence": "the balance and the reserve are two separate books and only one of them moved",
     "located_at": "clawback operation for the balance, sponsoring id for the reserve, two separate books",
-    "gap": null
+    "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
   },
   "transactions": [
     {

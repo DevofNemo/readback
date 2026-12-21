@@ -9,6 +9,11 @@
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
   "truth": {
     "answer": {
+      "states": [
+        "absent",
+        "unauthorized",
+        "authorized"
+      ],
       "operation_order": [
         "change_trust",
         "set_trust_line_flags"

@@ -17,20 +17,55 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 8911;
-const base = `http://127.0.0.1:${PORT}`;
+/**
+ * A port nothing else on this machine is listening on.
+ *
+ * This was the constant 8911. The port does not depend on which copy of the
+ * tree the suite runs in, and scripts/check-guards.mjs runs the whole suite
+ * inside a fresh copy for every guard, so two guards at once, or a guard suite
+ * beside a maintainer's own `npm test`, broke each other: the loser stalled ten
+ * seconds and failed with "the server did not start", which names neither the
+ * port nor the collision. serve.mjs prints a clear "port N is already in use"
+ * and exits 2, and withServer watched only stdout for the success line, so both
+ * were discarded.
+ */
+async function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.on('error', reject);
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+let base = '';
 
 async function withServer(run) {
-  const child = spawn('node', [path.join(root, 'src', 'serve.mjs'), '--port', String(PORT)], {
+  const port = await freePort();
+  base = `http://127.0.0.1:${port}`;
+  const child = spawn('node', [path.join(root, 'src', 'serve.mjs'), '--port', String(port)], {
     cwd: root, stdio: ['ignore', 'pipe', 'pipe'],
   });
+  let said = '';
+  child.stderr.on('data', (chunk) => { said += chunk; });
   try {
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('the server did not start')), 10000);
+      const timer = setTimeout(
+        () => reject(new Error(`the server did not start on port ${port}: ${said.trim() || 'it said nothing'}`)),
+        10000);
+      // Cleared on this path too. It was left running when the spawn itself
+      // failed, which held the test process open for the rest of the timeout.
+      child.on('error', (e) => { clearTimeout(timer); reject(e); });
+      child.on('exit', (code) => {
+        if (code === null) return;
+        clearTimeout(timer);
+        reject(new Error(`the server exited ${code} before serving: ${said.trim() || 'it said nothing'}`));
+      });
       child.stdout.on('data', (chunk) => {
         if (String(chunk).includes('being served')) { clearTimeout(timer); resolve(); }
       });
-      child.on('error', reject);
     });
     await run();
   } finally {
@@ -103,7 +138,7 @@ test('anything not in the corpus is a 404 and says why', async () => {
 test('a malformed request path is a 400 and the server survives it', async () => {
   await withServer(async () => {
     const malformed = await new Promise((resolve, reject) => {
-      const socket = net.connect(PORT, '127.0.0.1', () => {
+      const socket = net.connect(Number(new URL(base).port), '127.0.0.1', () => {
         socket.write('GET /%ZZ HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n');
       });
       let data = '';

@@ -27,7 +27,7 @@ import { createHash } from 'node:crypto';
  * meaning under the id of the old run. It refused, correctly. Anyone comparing
  * the two would have been comparing two different claims.
  */
-export const HASH_FORMAT = 2;
+export const HASH_FORMAT = 3;
 
 /**
  * The run id for a result document and an adapter digest.
@@ -36,14 +36,34 @@ export const HASH_FORMAT = 2;
  * @param {string} adapters  the digest of the adapter sources
  */
 export function runIdFor(result, adapters) {
+  if (!Array.isArray(result?.subjects)) {
+    throw new TypeError('this result document names no subjects, so it has no run id');
+  }
+  // Length-prefixed, for the reason resultHash is: joining these with newlines
+  // let a field's own contents imitate the structure around it. A subject
+  // whose version read `1\nsubject:b@2` produced the same id as two subjects
+  // a@1 and b@2, so two different runs claimed one record on the ledger. The
+  // same collision sat between a null version and the literal string
+  // "unversioned" (the published run has horizon at version null), and between
+  // a missing corpus digest and the literal string "undefined".
+  //
+  // A length cannot be imitated by the text it counts, so there is exactly one
+  // way to read the encoding back. Absence is its own marker rather than a
+  // stand-in word, so it can no longer collide with a value that spells that
+  // word out.
+  const field = (v) => {
+    if (v === undefined || v === null) return '-:';
+    const t = String(v);
+    return `${t.length}:${t}`;
+  };
   return createHash('sha256')
     .update([
-      `corpus:${result.corpus_version}`,
-      `digest:${result.corpus_digest}`,
-      `network:${result.network}`,
-      `adapters:${adapters}`,
-      `hash-format:${HASH_FORMAT}`,
-      ...result.subjects.map((s) => `subject:${s.id}@${s.version ?? 'unversioned'}`),
+      `corpus:${field(result.corpus_version)}`,
+      `digest:${field(result.corpus_digest)}`,
+      `network:${field(result.network)}`,
+      `adapters:${field(adapters)}`,
+      `hash-format:${field(HASH_FORMAT)}`,
+      ...result.subjects.map((s) => `subject:${field(s?.id)}@${field(s?.version)}`),
     ].sort().join('\n'))
     .digest('hex');
 }

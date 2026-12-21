@@ -52,9 +52,11 @@ Five defects somebody else confirmed, reproduced here rather than described. Eac
 
 Against the six readers wired up here, on the fifty-four shapes, it found nothing wrong. That is the result and it is worth reading in full rather than past.
 
-54 shapes put to 6 readers: go-sdk, horizon, ingest-sdk, js-sdk, rust-xdr and wallet-backend. 324 cells, 126 answers agreed with the ledger, none disagreed, none crashed, 198 are not covered by the reader in question.
+54 shapes put to 6 readers: go-sdk, horizon, ingest-sdk, js-sdk, rust-xdr and wallet-backend. 324 cells, 114 answers agreed with the ledger, none disagreed, none crashed, 210 are not covered by the reader in question.
 
-That last figure is most of the matrix, and the honest thing to say about it is that 176 of those 198 cells are this kit's gap and not the reader's. The adapters were written for part of the corpus and have never put the other questions; only 22 cells are a reader that genuinely has no surface for what was asked. The run document marks the difference per cell, and the page states it under the matrix, because a sparse column under a library's name reads as a sparse library and most of these libraries can answer more than this kit asks them.
+That last figure is most of the matrix, and the honest thing to say about it is that 188 of those 210 cells are this kit's gap and not the reader's. The adapters were written for part of the corpus and have never put the other questions; only 22 cells are a reader that genuinely has no surface for what was asked.
+
+The agreed figure went down rather than up in the last round of work, and that is worth saying plainly. An audit of all 54 shapes found that in twenty of them the key being compared was not the answer to the question printed above it: a shape that asked which transfers happened compared a count of them, one that asked who holds a reserve compared a hand-written sentence, and one that asked how much came back out of a pool compared the shares that went in. Two stored answers were false outright. Those questions now ask what they say and the answers are derived from the bytes, which meant the adapters had to be taught fields they had never extracted. Where that has been done the cell still agrees; where it has not, the cell is marked as this kit's gap rather than counted as agreement. A smaller number that measures what it claims is worth more than a larger one that does not. The run document marks the difference per cell, and the page states it under the matrix, because a sparse column under a library's name reads as a sparse library and most of these libraries can answer more than this kit asks them.
 
 The spread: js-sdk answers 51 of 54, horizon 37, go-sdk and rust-xdr 11 each, ingest-sdk 9, wallet-backend 7.
 
@@ -123,7 +125,7 @@ A fresh clone measures `horizon` and `js-sdk`, which need nothing built; the oth
 
 Everything above is computed and republished by a release chain that runs 222 tests, both decoders, the goldens, the regressions, coverage, the manifest, the layout at three screen widths, every internal link, and every control on every published page.
 
-The page carries what the kit does not do, as data rather than prose: shapes no subject answers, shapes captured only in part, and 14 recorded limits, including the plainest one, that this kit has not yet found a defect in any of the six readers it measures. Measurements carry the time they were taken, so they age visibly.
+The page carries what the kit does not do, as data rather than prose: shapes no subject answers, shapes captured only in part, and 15 recorded limits, including the plainest one, that this kit has not yet found a defect in any of the six readers it measures. Measurements carry the time they were taken, so they age visibly.
 
 The limits say so plainly. stellar-core's goldens are its own test scenarios, not captures of the exact testnet ledgers this corpus names, so they establish that the decoder agrees with the implementation that produced them, not that these particular fixtures were verified by core. A run recorded on a ledger is a run that has not been edited, not a run that is right.
 

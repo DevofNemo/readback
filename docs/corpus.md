@@ -66,7 +66,7 @@ happens rather than writing it in quietly.
 
 **The ledger's answer.** At least one operation carries its own source account.
 
-**Found at.** `envelope.operations[0].source_account, which is not the transaction source`
+**Found at.** `envelope -> tx -> operations[1].source_account, the one that differs from the transaction source`
 
 **If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
@@ -99,7 +99,7 @@ happens rather than writing it in quietly.
 
 **The ledger's answer.** Account merge destination is a muxed account.
 
-**Found at.** `envelope.operations[0].body.destination -> muxed_ed25519.id`
+**Found at.** `envelope -> tx -> operations[0].body.account_merge, which is the destination`
 
 **If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
@@ -185,6 +185,8 @@ happens rather than writing it in quietly.
 
 **If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
 
+**Partial coverage.** This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured.
+
 **Captured from.**
 
 - [`7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5`](https://horizon-testnet.stellar.org/transactions/7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5)
@@ -243,7 +245,7 @@ happens rather than writing it in quietly.
 
 *core*
 
-**Asks.** How many distinct assets does this transaction touch?
+**Asks.** How many distinct assets do this transaction's payments touch, and which are they?
 
 **The ledger's answer.** One asset code, two issuers, therefore two distinct assets.
 
@@ -279,9 +281,9 @@ happens rather than writing it in quietly.
 
 **The ledger's answer.** Asset codes consisting only of digits, with leading zeros that must survive as text.
 
-**Found at.** `envelope.operations[0].body.payment.asset.asset_code, as text and not a number`
+**Found at.** `envelope -> tx -> operations[*].body.payment.asset.asset_code, both of them, as text`
 
-**If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
+**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
 **Captured from.**
 
@@ -297,7 +299,7 @@ happens rather than writing it in quietly.
 
 **The ledger's answer.** Authorization is a bitfield with three reachable states, not a boolean.
 
-**Found at.** `meta ledger entry changes -> trust_line.flags, three states not two`
+**Found at.** `envelope -> tx -> operations[0].body.set_trust_line_flags.set_flags and .clear_flags; the meta trustline entry confirms the state they produce`
 
 **If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
@@ -327,7 +329,7 @@ happens rather than writing it in quietly.
 
 **Asks.** What became of the set-aside balance?
 
-**The ledger's answer.** A set-aside balance is destroyed by the issuer without ever being claimed.
+**The ledger's answer.** A set-aside balance is destroyed by the issuer, in a transaction the ledger accepted, without ever being claimed.
 
 **Found at.** `envelope.operations[0].body.clawback_claimable_balance, destroyed unclaimed`
 
@@ -361,7 +363,7 @@ happens rather than writing it in quietly.
 
 **The ledger's answer.** A trustline at zero balance is refused closure because a pool share stands on it.
 
-**Found at.** `result.operations[0] -> change_trust_result: op_cannot_delete`
+**Found at.** `result -> result.tx_failed[0].op_inner.change_trust`
 
 **If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
 
@@ -389,11 +391,11 @@ happens rather than writing it in quietly.
 
 *CAP-40*
 
-**Asks.** What kind of signer was added, and how long is its key?
+**Asks.** What kind of signer was added, and how long is the payload its key declares?
 
 **The ledger's answer.** A CAP-40 signer key whose payload does not fit where a 32-byte account key does.
 
-**Found at.** `envelope set_options signer -> an ed25519_signed_payload key, whose payload is longer than a 32-byte account key`
+**Found at.** `envelope -> tx -> operations[0].body.set_options.signer: the key decodes as a CAP-40 signed payload whose declared payload is 64 bytes. The strkey data section is 100 bytes, which is the 32-byte account key plus a 4-byte length plus that payload: both numbers are recorded in the answer and the question asks for the payload`
 
 **If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
@@ -411,7 +413,7 @@ happens rather than writing it in quietly.
 
 **The ledger's answer.** The account belongs to one party and its reserve is paid by another.
 
-**Found at.** `meta ledger entry changes -> account entry with a sponsoring id distinct from the owner`
+**Found at.** `envelope -> tx -> the begin_sponsoring_future_reserves operation, its source_account and its sponsored_id`
 
 **If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
@@ -427,7 +429,7 @@ happens rather than writing it in quietly.
 
 **The ledger's answer.** Reserve ownership changes hands with no payment in sight.
 
-**Found at.** `envelope.operations[0].body.revoke_sponsorship, with no payment`
+**Found at.** `envelope -> tx -> operations[0].body.revoke_sponsorship, which names what was revoked. Who holds the reserve afterwards is in the meta, as the owner account num_sponsored falling to zero while the sponsor num_sponsoring falls with it: it is recorded in the answer and not graded, because the readers disagree about it and that disagreement has not been reported to anybody yet`
 
 **If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
@@ -489,9 +491,9 @@ happens rather than writing it in quietly.
 
 **Asks.** Who holds this trustline's reserve now?
 
-**The ledger's answer.** The trustline does not move, its sponsor does.
+**The ledger's answer.** The trustline does not move, its sponsor does: the owner's sponsored count falls to zero while the sponsor's sponsoring count falls with it.
 
-**Found at.** `meta ledger entry changes -> trust_line entry sponsoring id, after revocation`
+**Found at.** `meta ledger entry changes -> account entries: the owner num_sponsored falls to zero and the sponsor num_sponsoring falls with it. The trustline entry keeps ext v0 throughout, so the answer is not on the trustline`
 
 **If a reader gets this wrong.** A wrong answer here misleads a user or a downstream report.
 
@@ -577,6 +579,8 @@ happens rather than writing it in quietly.
 
 **If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
+**Partial coverage.** None of these three memos is present but empty: the kinds captured are none, text, hash. So the shape shows that a memo has several states and that they are distinguishable, but not the collision it is named for, which needs a memo that is present and carries no content.
+
 **Captured from.**
 
 - [`525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375`](https://horizon-testnet.stellar.org/transactions/525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375)
@@ -643,7 +647,9 @@ happens rather than writing it in quietly.
 
 **Found at.** `classic payment operations and contract transfer events for the same asset`
 
-**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
+
+**Partial coverage.** This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the "both worlds" half of this shape rests on the asset being a SAC rather than on two measured legs.
 
 **Captured from.**
 
@@ -669,13 +675,15 @@ happens rather than writing it in quietly.
 
 *SEP-41*
 
-**Asks.** What amount did this contract transfer move?
+**Asks.** What amount does this contract call carry?
 
 **The ledger's answer.** A contract amount sits above the ceiling the classic ledger can represent.
 
-**Found at.** `invoke_contract.args[2] as i128, above the int64 ceiling`
+**Found at.** `envelope -> tx -> operations[0].body.invoke_host_function.host_function.invoke_contract.args[1], the amount of a mint`
 
 **If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
+
+**Partial coverage.** This amount is above the int64 ceiling but below 2^64, so its high word is zero and a reader that read only the low 64 bits answers it correctly. The shape demonstrates that the classic ceiling is exceeded; it does not yet discriminate a reader that truncates to 64 bits, which needs a capture at or above 2^64.
 
 **Captured from.**
 
@@ -721,7 +729,7 @@ happens rather than writing it in quietly.
 
 **The ledger's answer.** A trustline appears in the ledger entry changes with no change_trust operation to key on.
 
-**Found at.** `meta ledger entry changes -> a trustline created, with no change_trust operation anywhere in the transaction`
+**Found at.** `meta ledger entry changes -> the created trustline entry and the asset it names. change_trust_operations is zero by construction here, since the guard requires the sole operation to be a host function invocation, so it is recorded and not graded`
 
 **If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
@@ -771,7 +779,7 @@ happens rather than writing it in quietly.
 
 **The ledger's answer.** One operation produces a variable-length list whose members are a union of claim atom types.
 
-**Found at.** `result.tx_success[0].op_inner.path_payment_strict_receive.success.offers, a variable list of mixed claim atom types`
+**Found at.** `result -> result.tx_success[0].op_inner.path_payment_strict_send.success.offers`
 
 **If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
@@ -787,7 +795,7 @@ happens rather than writing it in quietly.
 
 **The ledger's answer.** A single operation moves two balances at once and alters the pool itself.
 
-**Found at.** `meta ledger entry changes -> two trustline entries and one liquidity_pool entry`
+**Found at.** `meta ledger entry changes: the trustline entries for the issued asset and the pool share, and the account entry for the native leg`
 
 **If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
 
@@ -836,9 +844,9 @@ happens rather than writing it in quietly.
 
 **The ledger's answer.** The operation names floors it would accept, and what actually came back is only in the meta.
 
-**Found at.** `meta trustline changes for the two assets; the operation names only the floors it would accept`
+**Found at.** `meta ledger entry changes: the balance deltas on the two returned legs, one a trustline and one the account entry`
 
-**If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
+**If a reader gets this wrong.** A wrong answer here moves money to the wrong place or reports the wrong balance.
 
 **Captured from.**
 
@@ -874,6 +882,8 @@ happens rather than writing it in quietly.
 **Found at.** `clawback operation for the balance, sponsoring id for the reserve, two separate books`
 
 **If a reader gets this wrong.** A wrong answer here misattributes an action or loses a field that identifies one.
+
+**Partial coverage.** This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured.
 
 **Captured from.**
 

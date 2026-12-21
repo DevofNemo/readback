@@ -139,6 +139,34 @@ const GUARDS = [
     catches: ['node', 'generate/attest.mjs', '--verify'],
   },
   {
+    // Real, and pushed: a debug line printing a word in the author's own
+    // language sat in a release-chain script across several commits. It was
+    // the only non-English string in the tree, and nothing was looking for it.
+    name: 'language: a string in a language the project does not ship in',
+    plant: { file: 'src/verdict.mjs', append: '\n// olculen \u015fey: gozden kacti\n' },
+    catches: ['node', 'scripts/check-language.mjs', '--require'],
+  },
+  {
+    // The inverse of the guard above, and the one that mattered: that one
+    // changes the hash and leaves the figures, which verification caught. This
+    // one changes a figure and leaves the hash, which it did not. Verification
+    // compared the declared string against the ledger and never recomputed the
+    // hash from the cells, so an edited result verified, printed "the report
+    // matches what the ledger recorded", and exited 0. The record established
+    // that a string existed at a close, which is not what it is published for.
+    name: 'attestation: a figure edited under a hash the ledger does hold',
+    plant: {
+      json: ['out/result.json', (r) => {
+        const cells = r.cells.map((c) => c);
+        const i = cells.findIndex((c) => c.verdict === 'handled');
+        if (i < 0) throw new Error('no handled cell to flip');
+        cells[i] = { ...cells[i], verdict: 'undefined' };
+        return { ...r, cells };
+      }],
+    },
+    catches: ['node', 'generate/attest.mjs', '--verify'],
+  },
+  {
     // Real: the attestation rested on a promise about a contract whose source
     // was not published, so neither the promise nor the identity of the code
     // making it could be checked from the repository.
@@ -393,10 +421,39 @@ if (listOnly) {
 // deleted afterwards either way.
 const nested = process.env.READBACK_GUARDS_NESTED === '1';
 const root = nested ? source : await fs.mkdtemp(path.join(os.tmpdir(), 'readback-guards-'));
-process.on('exit', () => {
+// Named, so that the signal handlers below can run exactly the same cleanup.
+// `restoreOnSignal` is filled in by the guard loop while a defect is planted,
+// and cleared when it has been put back.
+let restoreOnSignal = null;
+const cleanUp = () => {
+  // The planted defect first: in a nested run it is in the tree itself, and
+  // leaving it behind is worse than leaving a temporary directory behind.
+  if (restoreOnSignal) {
+    try { restoreOnSignal(); } catch { /* best effort, we are leaving */ }
+    restoreOnSignal = null;
+  }
   if (nested) return;
   try { rmSync(root, { recursive: true, force: true }); } catch { /* going anyway */ }
-});
+};
+process.on('exit', cleanUp);
+
+// SIGINT and SIGTERM too, because an `exit` handler does not run for either.
+// Ctrl-C left the whole copy on disk, and in the nested, in-place case it left
+// a planted defect in the tree itself: a fixture rewritten to name a hash the
+// transaction does not have, or a source file still carrying the planted line,
+// with every other check passing over it. The window between planting and
+// restoring is where this matters, and a signal is exactly when a person is
+// most likely to be in it.
+//
+// Re-raising after cleanup, rather than exiting 0, so a caller still sees that
+// the run was interrupted.
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  process.on(signal, () => {
+    cleanUp();
+    process.exit(130);
+  });
+}
+
 // .git comes along, and only node_modules is linked.
 //
 // Leaving .git out broke two things at once. The licence-header check asks git
@@ -601,14 +658,39 @@ for (const guard of chosen) {
   let caught;
   try {
     restore = await plant(guard.plant);
-    if (guard.rebuild && !nested) {
-      await run('node', ['src/cli.mjs', 'report'], env);
-      await run('node', ['scripts/build-docs.mjs'], env);
-    } else if (guard.rebuild) {
-      // Nested, so only the pages, from the report the outer run already made.
-      await run('node', ['scripts/build-docs.mjs'], env);
+    // Handed to the signal handler, so that Ctrl-C between here and the finally
+    // below puts the defect back instead of leaving it in the tree.
+    restoreOnSignal = () => { restore?.(); };
+    // Checked, not fired and forgotten. If the rebuild fails in the copy, the
+    // page guards below are measured against the pages the repository shipped
+    // rather than the ones this copy built from the planted defect, and the
+    // suite used to say nothing at all about that.
+    if (guard.rebuild) {
+      const steps = nested
+        // Nested, so only the pages, from the report the outer run already made.
+        ? [['node', ['scripts/build-docs.mjs']]]
+        : [['node', ['src/cli.mjs', 'report']], ['node', ['scripts/build-docs.mjs']]];
+      for (const [cmd, argv] of steps) {
+        const built = await run(cmd, argv, env);
+        if (!built.ok) {
+          throw new Error(`${argv.join(' ')} failed in the copy, so this guard would have been `
+            + `measured against pages it did not build: ${String(built.out).trim().split('\n').pop()}`);
+        }
+      }
     }
     const after = await run(guard.catches[0], guard.catches.slice(1), env);
+
+    // A check killed at the command timeout never answered, so it cannot be
+    // counted as one that caught the defect. This read `!after.ok` alone, and a
+    // timed-out check is not ok, so a check that stalled and was killed was
+    // reported as "ok <guard name>" and counted among the guards that fired.
+    // The suite then printed "every check fails on the defect it exists to
+    // catch" on the strength of a check that had said nothing. mutate.mjs is
+    // careful about exactly this; this line was not.
+    if (after.timedOut) {
+      throw new Error('the check did not finish within the time limit, so it never answered: '
+        + 'nothing is established about whether it catches this defect');
+    }
     caught = !after.ok;
   } catch (e) {
     failures.push(`${guard.name}: could not plant the defect: ${e.message}`);
@@ -616,7 +698,16 @@ for (const guard of chosen) {
     continue;
   } finally {
     if (restore) {
-      await restore();
+      // Wrapped, because this sits in a finally with no try of its own: a
+      // restore that threw replaced the guard's outcome with an unhandled
+      // rejection, skipped the verification two lines down, and never reached
+      // the unrestored report it exists to populate.
+      try {
+        await restore();
+      } catch (e) {
+        failures.push(`${guard.name}: the planted defect could not be put back: ${e.message}`);
+      }
+      restoreOnSignal = null;
       // Checked here and not at the end of the run. Some defects are planted
       // in built pages, and a later guard that rebuilds the pages rewrites
       // them, so a comparison made at the end reports a file as unrestored

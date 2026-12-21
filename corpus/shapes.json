@@ -47,7 +47,7 @@
       "name": "Operation source differs from transaction source",
       "basis": "core",
       "question": "Which account performed the payment in this transaction?",
-      "truth": "envelope.operations[0].source_account, which is not the transaction source",
+      "truth": "envelope -> tx -> operations[1].source_account, the one that differs from the transaction source",
       "severity_if_wrong": "high",
       "primary": [
         "operation_sources"
@@ -74,7 +74,7 @@
       "name": "Account merge into a muxed account",
       "basis": "CAP-27",
       "question": "Which subaccount received the merged balance?",
-      "truth": "envelope.operations[0].body.destination -> muxed_ed25519.id",
+      "truth": "envelope -> tx -> operations[0].body.account_merge, which is the destination",
       "severity_if_wrong": "high",
       "primary": [
         "subaccount_id"
@@ -184,6 +184,7 @@
       "severity_if_wrong": "critical",
       "primary": [
         "asset_code",
+        "issuer",
         "is_native"
       ]
     },
@@ -193,10 +194,11 @@
       "group_name": "Asset identity",
       "name": "Two assets with the same code in one transaction",
       "basis": "core",
-      "question": "How many distinct assets does this transaction touch?",
+      "question": "How many distinct assets do this transaction's payments touch, and which are they?",
       "truth": "envelope.operations[].body.payment.asset, two codes equal, two issuers distinct",
       "severity_if_wrong": "critical",
       "primary": [
+        "asset_count",
         "distinct_assets"
       ]
     },
@@ -210,7 +212,9 @@
       "truth": "envelope.operations[0].body.change_trust.line -> pool_share, which carries no issuer",
       "severity_if_wrong": "high",
       "primary": [
-        "asset_type"
+        "asset_type",
+        "asset_a",
+        "asset_b"
       ]
     },
     {
@@ -220,8 +224,8 @@
       "name": "Asset code of digits only",
       "basis": "core",
       "question": "Which asset code does this payment name?",
-      "truth": "envelope.operations[0].body.payment.asset.asset_code, as text and not a number",
-      "severity_if_wrong": "medium",
+      "truth": "envelope -> tx -> operations[*].body.payment.asset.asset_code, both of them, as text",
+      "severity_if_wrong": "high",
       "primary": [
         "asset_codes"
       ]
@@ -233,7 +237,7 @@
       "name": "Half-authorized trustline",
       "basis": "CAP-18",
       "question": "What authorization state does this trustline hold?",
-      "truth": "meta ledger entry changes -> trust_line.flags, three states not two",
+      "truth": "envelope -> tx -> operations[0].body.set_trust_line_flags.set_flags and .clear_flags; the meta trustline entry confirms the state they produce",
       "severity_if_wrong": "critical",
       "primary": [
         "state"
@@ -249,8 +253,8 @@
       "truth": "envelope.operations[0].body.clawback, with no payment anywhere",
       "severity_if_wrong": "critical",
       "primary": [
-        "amount_stroops",
-        "payment_present"
+        "fell_because",
+        "amount_stroops"
       ]
     },
     {
@@ -264,7 +268,8 @@
       "severity_if_wrong": "high",
       "primary": [
         "balance_id",
-        "claimed"
+        "claimed",
+        "clawback_succeeded"
       ]
     },
     {
@@ -287,10 +292,11 @@
       "name": "Trustline that cannot be closed because a pool references it",
       "basis": "CAP-38",
       "question": "Can this zero-balance trustline be closed?",
-      "truth": "result.operations[0] -> change_trust_result: op_cannot_delete",
+      "truth": "result -> result.tx_failed[0].op_inner.change_trust",
       "severity_if_wrong": "medium",
       "primary": [
-        "closable"
+        "transaction_result",
+        "operation_result"
       ]
     },
     {
@@ -303,7 +309,7 @@
       "truth": "envelope.operations in order: change_trust then set_trust_line_flags",
       "severity_if_wrong": "medium",
       "primary": [
-        "operation_order"
+        "states"
       ]
     },
     {
@@ -312,8 +318,8 @@
       "group_name": "Authorization and trustlines",
       "name": "Signed-payload signer on an account",
       "basis": "CAP-40",
-      "question": "What kind of signer was added, and how long is its key?",
-      "truth": "envelope set_options signer -> an ed25519_signed_payload key, whose payload is longer than a 32-byte account key",
+      "question": "What kind of signer was added, and how long is the payload its key declares?",
+      "truth": "envelope -> tx -> operations[0].body.set_options.signer: the key decodes as a CAP-40 signed payload whose declared payload is 64 bytes. The strkey data section is 100 bytes, which is the 32-byte account key plus a 4-byte length plus that payload: both numbers are recorded in the answer and the question asks for the payload",
       "severity_if_wrong": "critical",
       "primary": [
         "signer_kind",
@@ -327,7 +333,7 @@
       "name": "Sponsored account creation",
       "basis": "CAP-33",
       "question": "Who owns this account and who paid its reserve?",
-      "truth": "meta ledger entry changes -> account entry with a sponsoring id distinct from the owner",
+      "truth": "envelope -> tx -> the begin_sponsoring_future_reserves operation, its source_account and its sponsored_id",
       "severity_if_wrong": "high",
       "primary": [
         "owner",
@@ -341,10 +347,10 @@
       "name": "Sponsorship revoked",
       "basis": "CAP-33",
       "question": "Why did the reserve move, and was there a payment?",
-      "truth": "envelope.operations[0].body.revoke_sponsorship, with no payment",
+      "truth": "envelope -> tx -> operations[0].body.revoke_sponsorship, which names what was revoked. Who holds the reserve afterwards is in the meta, as the owner account num_sponsored falling to zero while the sponsor num_sponsoring falls with it: it is recorded in the answer and not graded, because the readers disagree about it and that disagreement has not been reported to anybody yet",
       "severity_if_wrong": "high",
       "primary": [
-        "payment_present"
+        "revoked"
       ]
     },
     {
@@ -358,7 +364,8 @@
       "severity_if_wrong": "high",
       "primary": [
         "claimant_count",
-        "predicates"
+        "claimants",
+        "conditions"
       ]
     },
     {
@@ -371,6 +378,7 @@
       "truth": "envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by the second claimant",
       "severity_if_wrong": "medium",
       "primary": [
+        "claimed_by",
         "balance_id"
       ]
     },
@@ -384,7 +392,7 @@
       "truth": "claimants[0].v0.predicate, a recursive tree of and/or/not",
       "severity_if_wrong": "high",
       "primary": [
-        "predicate_depth"
+        "predicate"
       ]
     },
     {
@@ -394,10 +402,11 @@
       "name": "Trustline whose sponsor is later removed",
       "basis": "CAP-33",
       "question": "Who holds this trustline's reserve now?",
-      "truth": "meta ledger entry changes -> trust_line entry sponsoring id, after revocation",
+      "truth": "meta ledger entry changes -> account entries: the owner num_sponsored falls to zero and the sponsor num_sponsoring falls with it. The trustline entry keeps ext v0 throughout, so the answer is not on the trustline",
       "severity_if_wrong": "medium",
       "primary": [
-        "revoked_entry"
+        "revoked_entry",
+        "reserve_now_held_by"
       ]
     },
     {
@@ -411,7 +420,7 @@
       "severity_if_wrong": "critical",
       "primary": [
         "succeeded",
-        "fee_charged_stroops"
+        "failure_arm"
       ]
     },
     {
@@ -491,7 +500,7 @@
       "truth": "meta contract events -> transfer, with no classic operation to match it",
       "severity_if_wrong": "critical",
       "primary": [
-        "transfer_events"
+        "transfers"
       ]
     },
     {
@@ -515,9 +524,10 @@
       "basis": "SAC",
       "question": "What is this asset's total movement across both worlds?",
       "truth": "classic payment operations and contract transfer events for the same asset",
-      "severity_if_wrong": "high",
+      "severity_if_wrong": "critical",
       "primary": [
-        "transfer_events"
+        "total_movement",
+        "contract_movement"
       ]
     },
     {
@@ -539,11 +549,12 @@
       "group_name": "The Soroban seam",
       "name": "Contract amount above the classic maximum",
       "basis": "SEP-41",
-      "question": "What amount did this contract transfer move?",
-      "truth": "invoke_contract.args[2] as i128, above the int64 ceiling",
+      "question": "What amount does this contract call carry?",
+      "truth": "envelope -> tx -> operations[0].body.invoke_host_function.host_function.invoke_contract.args[1], the amount of a mint",
       "severity_if_wrong": "critical",
       "primary": [
-        "amount"
+        "amount",
+        "called"
       ]
     },
     {
@@ -556,7 +567,7 @@
       "truth": "meta ledger entry changes -> an account entry created, with no classic operation",
       "severity_if_wrong": "critical",
       "primary": [
-        "entries_created"
+        "created_entries"
       ]
     },
     {
@@ -580,11 +591,10 @@
       "name": "Trustline created by a contract, with no operation to key on",
       "basis": "CAP-73",
       "question": "Can this account hold an asset it could not hold before?",
-      "truth": "meta ledger entry changes -> a trustline created, with no change_trust operation anywhere in the transaction",
+      "truth": "meta ledger entry changes -> the created trustline entry and the asset it names. change_trust_operations is zero by construction here, since the guard requires the sole operation to be a host function invocation, so it is recorded and not graded",
       "severity_if_wrong": "critical",
       "primary": [
-        "trustlines_created",
-        "change_trust_operations"
+        "trustlines_created"
       ]
     },
     {
@@ -620,10 +630,10 @@
       "name": "One offer operation, many trades of mixed types",
       "basis": "CAP-38",
       "question": "Which trades filled this offer operation?",
-      "truth": "result.tx_success[0].op_inner.path_payment_strict_receive.success.offers, a variable list of mixed claim atom types",
+      "truth": "result -> result.tx_success[0].op_inner.path_payment_strict_send.success.offers",
       "severity_if_wrong": "high",
       "primary": [
-        "trade_count"
+        "fills"
       ]
     },
     {
@@ -633,10 +643,10 @@
       "name": "Pool deposit that moves two balances at once",
       "basis": "CAP-38",
       "question": "Which balances moved in this pool deposit?",
-      "truth": "meta ledger entry changes -> two trustline entries and one liquidity_pool entry",
+      "truth": "meta ledger entry changes: the trustline entries for the issued asset and the pool share, and the account entry for the native leg",
       "severity_if_wrong": "high",
       "primary": [
-        "trustline_changes"
+        "balances_moved"
       ]
     },
     {
@@ -673,11 +683,10 @@
       "name": "Pool withdrawal whose amounts are only in the meta",
       "basis": "CAP-38",
       "question": "How much of each asset actually came back out of this pool?",
-      "truth": "meta trustline changes for the two assets; the operation names only the floors it would accept",
-      "severity_if_wrong": "high",
+      "truth": "meta ledger entry changes: the balance deltas on the two returned legs, one a trustline and one the account entry",
+      "severity_if_wrong": "critical",
       "primary": [
-        "shares_burned",
-        "amounts_present_on_operation"
+        "amounts_returned"
       ]
     },
     {
@@ -705,7 +714,8 @@
       "truth": "clawback operation for the balance, sponsoring id for the reserve, two separate books",
       "severity_if_wrong": "high",
       "primary": [
-        "amount_stroops"
+        "amount_stroops",
+        "reserve_accounting_changed"
       ]
     },
     {
@@ -732,6 +742,7 @@
       "truth": "the creating operation's own source_account, then clawback_claimable_balance",
       "severity_if_wrong": "high",
       "primary": [
+        "balance_id",
         "created_by"
       ]
     }

@@ -32,5 +32,18 @@
       "shape": "X3",
       "reason": "A path payment filled through a liquidity pool and addressed to a muxed account is not a combination this project found on the public network, and nothing here scans for it: there is no scanner in this repository, so no count of operations searched is claimed. The shape was constructed on testnet precisely because it is rare, and no public-network case is claimed for it."
     }
+  ],
+  "observed_not_reported": [
+    {
+      "shape": "E2",
+      "subject": "horizon",
+      "hash": "81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de",
+      "asks": "After a data-entry sponsorship is revoked, which account holds the reserve?",
+      "ledger_answer": "GDSBQN2HPCY7XUWZ3M7DWT7XTKVV7MFPMTCGOD4XA5JCFWWWA7PQGC7Z, the account that owns the data entry: its num_sponsored falls from 1 to 0 in the meta, while the sponsor GDPDFC47AU5M5NFM43KJ6QYS6D7O5ONDHXPWIBRPGE36QFJ6WUYYFVNT has num_sponsoring fall from 1 to 0.",
+      "horizon_answer": "One effect, data_sponsorship_removed, with account and former_sponsor both set to GDPDFC47AU5M..., the sponsor. The owner GDSBQN2H appears in no effect and in no operation record for this transaction, so a reader following Horizon attributes the released reserve to the wrong account, and is told the entry was sponsored by its own owner.",
+      "contrast": "E6 is the same revocation against a trustline rather than a data entry, and Horizon gets that one right: trustline_sponsorship_removed names account=GBU5LYST4T, the owner, and former_sponsor=GBJCCNW4KV, the sponsor. The asymmetry between the two is why this looks like a defect rather than a modelling choice.",
+      "status": "observed here, NOT reported to anyone, and therefore NOT published as a finding",
+      "why_not_published": "SECURITY.md promises that a finding is reported to the people who maintain the software before this project publishes it. That has not happened, so E2 does not grade this key and no cell accuses Horizon of it. Someone has to report it upstream first."
+    }
   ]
 }

@@ -304,7 +304,7 @@ maximum, drops real operations from one envelope. `F3`
 | The seam between the two worlds | F7, G1 | SAC, Soroban |
 | Things that are simply not where you expect | D1, D4, H4, H5, A4, X3, H3, F4, F5, F8, F2, F6, F3 | CAP-15, CAP-18, CAP-21, CAP-27, CAP-38, CAP-88, core |
 
-Generated from `corpus/manifest.json` at corpus digest `e5aad8fd0e8bf0b9`.
+Generated from `corpus/manifest.json` at corpus digest `b05a5bf321656733`.
 Every one of the 54 shapes in the corpus is cited by some section above,
 and every citation names a shape that exists; `npm run hardening` fails otherwise.
 <!-- end generated -->

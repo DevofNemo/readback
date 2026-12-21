@@ -72,8 +72,14 @@ export function requestFor(shape, fixture) {
  * as documented.
  */
 const answerTimeoutMs = () => {
-  const n = Number(process.env.READBACK_ANSWER_TIMEOUT_MS ?? 120000);
-  return Number.isFinite(n) && n >= 0 ? n : 120000;
+  const raw = process.env.READBACK_ANSWER_TIMEOUT_MS;
+  if (raw === undefined || raw.trim() === '') return 120000;
+  // Only an explicit 0 removes the limit. A negative number used to pass the
+  // >= 0 test and a non-number fell back correctly, which meant the two kinds
+  // of typo behaved differently and one of them took the guard off.
+  if (raw.trim() === '0') return 0;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 120000;
 };
 
 /**
@@ -81,9 +87,40 @@ const answerTimeoutMs = () => {
  * Rejects on a non-zero exit or on unreadable output, which the runner records
  * as a crash.
  */
+/**
+ * Kill a reader and anything it started.
+ *
+ * The negative pid addresses the process group, which exists because the
+ * child was spawned detached. If the group is already gone the kill throws
+ * ESRCH, which is the outcome we wanted, and the fallback covers a platform
+ * where group signalling is not available.
+ */
+function killGroup(child) {
+  try {
+    process.kill(-child.pid, 'SIGKILL');
+  } catch {
+    try { child.kill('SIGKILL'); } catch { /* already gone */ }
+  }
+}
+
 export function ask(binaryPath, request, { timeoutMs = answerTimeoutMs() } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(binaryPath, [], { stdio: ['pipe', 'pipe', 'pipe'] });
+    let settled = false;
+    // detached, so the reader gets a process group of its own and the kill
+    // below can reach its children.
+    //
+    // An adapter is invited to be "a separate program in any language", which
+    // in practice means a wrapper script. SIGKILL to the wrapper alone left
+    // its child holding the inherited stdout and stderr pipes, so those
+    // handles never closed and the whole run hung after printing its result:
+    // the cell was graded, the summary and the result hash printed, and the
+    // process then sat there until CI killed the job. A timeout that turns a
+    // slow reader into a hung run is worse than no timeout, because it is the
+    // failure this kit exists to measure, in this kit.
+    //
+    // scripts/check-guards.mjs and scripts/mutate.mjs had both already hit
+    // this and fixed it the same way; this file was never updated.
+    const child = spawn(binaryPath, [], { stdio: ['pipe', 'pipe', 'pipe'], detached: true });
     let out = '';
     let err = '';
     // Answered, not crashed: a reader this side cut off has not been measured,
@@ -95,7 +132,12 @@ export function ask(binaryPath, request, { timeoutMs = answerTimeoutMs() } = {})
     // so passing it straight through would have killed the reader at once:
     // exactly backwards from "0 removes the limit".
     const timer = timeoutMs > 0 ? setTimeout(() => {
-      child.kill('SIGKILL');
+      if (settled) return;
+      // Marked settled here. This branch was the one path that resolved
+      // without setting the flag, so the close handler ran afterwards and
+      // called reject on an already-resolved promise.
+      settled = true;
+      killGroup(child);
       resolve({ unmeasured: `the reader did not answer within ${timeoutMs}ms` });
     }, timeoutMs) : null;
 
@@ -119,7 +161,6 @@ export function ask(binaryPath, request, { timeoutMs = answerTimeoutMs() } = {})
     // is the child's problem and is reported by its exit code, not by an
     // unhandled error event here.
     child.stdin.on('error', () => {});
-    let settled = false;
     child.on('close', (code) => {
       if (settled) return;
       settled = true;
