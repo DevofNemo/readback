@@ -7,13 +7,14 @@ A conformance test kit for software that reads the Stellar ledger.
 - **Ninety seconds of it running:** https://www.youtube.com/watch?v=MAmKS79Iu5A
 - **The run, on testnet:** contract `CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN`
 
-Three things a judge can check in five minutes, from a clone, with no account and no key:
+Three things a judge can check in five minutes, from a clone, with no account and no key. Clone
+the repository linked above, then, inside it:
 
 ```
-git clone https://github.com/DevofNemo/readback && cd readback && npm ci
-npm run verify              # the ledger's copy of this run's hash
+npm ci
+npm run verify                  # the ledger's copy of this run's hash
 node scripts/check-claims.mjs   # every published figure against the file that measured it
-npm test                    # the kit's own tests
+npm test                        # the kit's own tests
 ```
 
 ## The problem
@@ -196,8 +197,10 @@ measurements write, and published from the repository.
 
 ## Run it
 
+Clone the repository, then, inside it:
+
 ```
-git clone https://github.com/DevofNemo/readback && cd readback && npm ci
+npm ci
 npm run list      # the 54 shapes
 npm run run       # every subject over every shape
 npm run report    # run, then write the page
