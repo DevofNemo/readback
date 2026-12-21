@@ -47,7 +47,43 @@ The distinction that matters is between "this reader answered wrongly" and "this
 claim to answer". The second is not a defect, and a kit that conflates them floods maintainers
 with noise.
 
-## What this run found
+## What it catches
+
+Five defects somebody else confirmed, reproduced here rather than described. Each one runs
+against the release that carried it and against the fix, with the same bytes fed to both, so
+the difference between the two builds is shown and not asserted.
+
+**Three published JavaScript SDK defects**, against four separate pinned versions: asset issuers
+ordered as text rather than as the network orders them, and two others. `npm run sightings`
+reproduces 3 of 3.
+
+**Two real wallet-backend defects**, reproduced on the commit before their fix and shown to pass
+on the fix: `stellar/wallet-backend#716` and `#729` through shape D7, `#731` through shape G6.
+The same adapter is built against both revisions and fed the same bytes, so the defect is shown
+rather than described.
+
+**A static linter** for the pattern behind most of these defects: reading a union arm without
+testing its discriminant. It follows call sites and guard clauses, because most of what it first
+reported was correct code whose guard it could not see. Against wallet-backend's 219 Go files it
+has been corrected eight times, and every correction is documented with what it got wrong. The
+eighth came from pointing it at three repositories that are not wallet-backend: all 32 findings
+in stellar/stellar-rpc were one idiom the check could not see, and recognising it took that
+repository to zero while changing nothing in the other three.
+
+**A replay server.** `npm run serve` serves the frozen corpus over HTTP the way Horizon serves
+it, so you can point your own indexer at it, let it ingest, and compare your tables with what the
+ledger recorded.
+
+**A documented adapter interface.** One file in `src/subjects/`, four replies, and your reader is
+on the matrix beside the other six. `docs/adapters.md` is the page, and it is the point of the
+project: the six readers here are a demonstration, not the audience.
+
+**A composite GitHub action**, so the corpus runs in your own CI against your own baseline.
+
+## What this run found, and what it did not
+
+Against the six readers wired up here, on the fifty-four shapes, it found nothing wrong. That
+is the result and it is worth reading in full rather than past.
 
 54 shapes put to 6 readers: go-sdk, horizon, ingest-sdk, js-sdk, rust-xdr and wallet-backend.
 324 cells, 126 answers agreed with the ledger, none disagreed, none crashed, 198 are not covered
@@ -80,35 +116,6 @@ So the report order has been reversed, and enforced rather than promised: a cell
 has to name a finding whose disclosure status is something other than "not reported", and the
 page refuses to be built if it does not. The next finding this kit raises cannot reach a web page
 ahead of the people who maintain the software it names.
-
-## What it does catch
-
-**Defects somebody else confirmed.** Three published JavaScript SDK defects are reproduced on the
-release before each fix and shown to pass on the fix itself, against four separate pinned
-versions: asset issuers ordered as text rather than as the network orders them, and two others.
-`npm run sightings` reproduces 3 of 3.
-
-**Two real wallet-backend defects**, reproduced on the commit before their fix and shown to pass
-on the fix: `stellar/wallet-backend#716` and `#729` through shape D7, `#731` through shape G6.
-The same adapter is built against both revisions and fed the same bytes, so the defect is shown
-rather than described.
-
-**A static linter** for the pattern behind most of these defects: reading a union arm without
-testing its discriminant. It follows call sites and guard clauses, because most of what it first
-reported was correct code whose guard it could not see. Against wallet-backend's 219 Go files it
-has been corrected eight times, and every correction is documented with what it got wrong,
-including the one where three of the rules turned out to be going silent on the cases they were
-written for.
-
-**A replay server.** `npm run serve` serves the frozen corpus over HTTP the way Horizon serves
-it, so you can point your own indexer at it, let it ingest, and compare your tables with what the
-ledger recorded.
-
-**A documented adapter interface.** One file in `src/subjects/`, four replies, and your reader is
-on the matrix beside the other six. `docs/adapters.md` is the page, and it is the point of the
-project: the six readers here are a demonstration, not the audience.
-
-**A composite GitHub action**, so the corpus runs in your own CI against your own baseline.
 
 ## The corpus and what backs it
 
