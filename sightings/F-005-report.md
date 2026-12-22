@@ -1,6 +1,19 @@
-# Operation result codes are served on the submit path but not on the read path
+# WITHDRAWN: Operation result codes are served on the submit path but not on the read path
 
-**Where to file:** https://github.com/stellar/stellar-horizon/issues
+**Do not file this.** This finding was withdrawn on 20 December 2026 and the withdrawal is
+recorded in `corpus/withdrawn.json` as F-005. The claim is about what reading the record costs,
+not about a wrong or missing answer: Horizon serves `result_xdr` on the read path and the reason
+is in it. A decode is a cost, and a cost is not a defect. This kit grades the difference between
+a reader that answers wrongly and a reader that does not claim to answer, and this was the
+second.
+
+The text is kept because the withdrawal is part of the record and deleting the claim would hide
+what was claimed. It is not a report waiting to be sent. Everything below this line is the
+finding as it stood before it was withdrawn.
+
+---
+
+**Where it would have been filed:** https://github.com/stellar/stellar-horizon/issues
 
 Not `stellar/go`. That monorepo was archived on 16 December 2025 and is read-only, and Horizon
 was removed from it before the archive; `stellar-deprecated/horizon` points back at the

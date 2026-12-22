@@ -61,9 +61,27 @@ for (const [name, entry] of Object.entries(record.files)) {
   else stale.push({ name, was: entry?.of_file ?? '(no digest recorded)', now });
 }
 
+// The other half of the same gap. The check above validates entries that exist
+// and says nothing about a file listed for measurement that has no entry at
+// all, so a newly added check script could sit in the groups table, be rendered
+// as part of a row, and never have been measured. "Measured nothing" is as
+// invisible as "measured stale code", and two new check scripts were in exactly
+// that state when this was written.
+//
+// Files the groups table names as deliberately unmeasured, each with its reason
+// on the page, are not a gap: that is a stated exclusion, not an omission.
+const groups = JSON.parse(
+  await fs.readFile(path.join(root, 'corpus', 'mutation-groups.json'), 'utf8'),
+);
+const excused = new Set(
+  Object.values(groups.unmeasured ?? {}).flatMap((v) => (Array.isArray(v) ? v : [])),
+);
+const listed = Object.values(groups.groups ?? {}).flatMap((g) => (Array.isArray(g) ? g : g?.files ?? []));
+const never = listed.filter((f) => !record.files[f] && !excused.has(f));
+
 const total = Object.keys(record.files).length;
 
-if (!stale.length && !gone.length) {
+if (!stale.length && !gone.length && !never.length) {
   // `run` is the figure the page publishes; `sites` is how many places could
   // have been mutated, which is a larger number and a different claim. Printing
   // the larger one as "mutations" invites exactly the drift this check exists
@@ -72,6 +90,16 @@ if (!stale.length && !gone.length) {
   console.log(`every mutation figure describes the file as it stands (${total} files, `
     + `${sum('run')} mutations run of ${sum('sites')} possible, ${sum('unnoticed')} unnoticed)`);
   process.exit(0);
+}
+
+if (never.length) {
+  console.log(`${never.length} file${never.length === 1 ? '' : 's'} the groups table lists for `
+    + `measurement ${never.length === 1 ? 'has' : 'have'} never been measured:\n`);
+  for (const name of never) console.log(`  ${name}`);
+  console.log('');
+  console.log('Measure each with `node scripts/mutate.mjs <file>`, or name it under');
+  console.log('`unmeasured` in corpus/mutation-groups.json with the reason it is left out.');
+  console.log('');
 }
 
 if (gone.length) {

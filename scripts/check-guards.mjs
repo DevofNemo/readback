@@ -147,6 +147,20 @@ const GUARDS = [
     catches: ['node', 'generate/attest.mjs', '--verify'],
   },
   {
+    // Real, and nearly acted on: F-005 was withdrawn on 20 December because its
+    // claim was about what a decode costs rather than about a wrong answer, and
+    // its write-up stayed in sightings/ for two days looking exactly like a
+    // report waiting to be sent, down to a "Where to file" line pointing at a
+    // live issue tracker. SECURITY.md forbids keeping a finding in the report
+    // after it has been shown wrong, and nothing enforced that for the text.
+    name: 'sightings: a withdrawn finding that still reads as ready to file',
+    plant: {
+      file: 'sightings/F-005-report.md',
+      replace: ['# WITHDRAWN: Operation result', '# Operation result'],
+    },
+    catches: ['node', 'scripts/check-sightings.mjs', '--require'],
+  },
+  {
     // Real, and found by the check above it: eight measured files were edited
     // in one sitting and the mutation page went on publishing the same total.
     // The record carries a digest of each file as it stood when it was last

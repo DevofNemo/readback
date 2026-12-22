@@ -73,6 +73,9 @@ jobs:
 
       - name: every mutation figure describes the file as it stands
         run: node scripts/check-mutation-record.mjs --require
+
+      - name: no withdrawn finding reads as ready to file
+        run: node scripts/check-sightings.mjs --require
       - name: Tests
         run: npm test
       - name: The corpus is complete and self-consistent

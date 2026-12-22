@@ -661,6 +661,7 @@ consecutive runs. A verdict that changes shows up as a changed hash.
 node scripts/check-syntax.mjs      every JavaScript file parses
 node scripts/check-language.mjs    every shipped file is in English
 node scripts/check-mutation-record.mjs  every mutation figure describes the file as it stands
+node scripts/check-sightings.mjs   no withdrawn finding reads as ready to file
 npm test                           the kit's own tests, through scripts/run-tests.mjs
 npm run test:lint                  the Go linter's own tests
 npm run test:contract              the attestation contract's own tests
