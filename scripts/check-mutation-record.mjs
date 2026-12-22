@@ -64,10 +64,13 @@ for (const [name, entry] of Object.entries(record.files)) {
 const total = Object.keys(record.files).length;
 
 if (!stale.length && !gone.length) {
-  const sites = Object.values(record.files).reduce((n, f) => n + (f.sites ?? 0), 0);
-  const unnoticed = Object.values(record.files).reduce((n, f) => n + (f.unnoticed ?? 0), 0);
+  // `run` is the figure the page publishes; `sites` is how many places could
+  // have been mutated, which is a larger number and a different claim. Printing
+  // the larger one as "mutations" invites exactly the drift this check exists
+  // to catch, one sentence away from catching it.
+  const sum = (key) => Object.values(record.files).reduce((n, f) => n + (f[key] ?? 0), 0);
   console.log(`every mutation figure describes the file as it stands (${total} files, `
-    + `${sites} mutations, ${unnoticed} unnoticed)`);
+    + `${sum('run')} mutations run of ${sum('sites')} possible, ${sum('unnoticed')} unnoticed)`);
   process.exit(0);
 }
 

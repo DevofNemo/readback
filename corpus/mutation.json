@@ -10,13 +10,12 @@
       "of_file": "2cec18c9ac3018c8"
     },
     "src/report.mjs": {
-      "sites": 265,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
+      "sites": 266,
+      "run": 264,
+      "set_aside": 2,
       "unnoticed": 0,
-      "of_file": "1002496b9c17d4dc",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "of_file": "211e13a56db54196",
+      "measured_at": "2026-12-21T23:16:29Z"
     },
     "src/shell.mjs": {
       "sites": 12,
@@ -245,12 +244,11 @@
     },
     "src/runid.mjs": {
       "sites": 7,
-      "sampled": 4,
-      "run": 4,
+      "run": 7,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "2459f29e9dd1da77",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "of_file": "ac15de3b38a8c5ab",
+      "measured_at": "2026-12-21T23:26:17Z"
     },
     "src/serve.mjs": {
       "sites": 89,
@@ -263,12 +261,11 @@
     },
     "src/runner.mjs": {
       "sites": 84,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
+      "run": 81,
+      "set_aside": 3,
       "unnoticed": 0,
-      "of_file": "977fb761ec500354",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "of_file": "5ba1ea9b37d16505",
+      "measured_at": "2026-12-22T00:20:57Z"
     },
     "linter/checks.go": {
       "sites": 202,
@@ -370,13 +367,12 @@
       "measured_at": "2026-12-19T21:32:39Z"
     },
     "generate/attest.mjs": {
-      "sites": 55,
-      "sampled": 4,
-      "run": 4,
+      "sites": 56,
+      "run": 56,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "3b989d17124c0d3e",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "of_file": "c385286cf928af8f",
+      "measured_at": "2026-12-22T01:19:22Z"
     },
     "linter/wasm.go": {
       "sites": 8,
@@ -389,12 +385,11 @@
     },
     "scripts/check-attestation.mjs": {
       "sites": 6,
-      "sampled": 4,
-      "run": 4,
+      "run": 6,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "e15c3b1fe6a17fc1",
-      "measured_at": "2026-12-19T22:05:22Z"
+      "of_file": "e530a7b128b484cf",
+      "measured_at": "2026-12-22T01:23:43Z"
     },
     "scripts/check-browser.mjs": {
       "sites": 24,
@@ -415,22 +410,20 @@
       "measured_at": "2026-12-21T18:12:34Z"
     },
     "scripts/check-claims.mjs": {
-      "sites": 124,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
+      "sites": 125,
+      "run": 123,
+      "set_aside": 2,
       "unnoticed": 0,
-      "of_file": "f82912cb02df7907",
-      "measured_at": "2026-12-21T18:50:26Z"
+      "of_file": "737665d0bd0cccde",
+      "measured_at": "2026-12-22T04:11:45Z"
     },
     "scripts/check-contract.mjs": {
-      "sites": 18,
-      "sampled": 4,
-      "run": 4,
+      "sites": 23,
+      "run": 23,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "0d3fac62455f3c17",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "of_file": "27e2ea7a40aad041",
+      "measured_at": "2026-12-22T04:41:21Z"
     },
     "scripts/check-corpus.mjs": {
       "sites": 48,
@@ -524,12 +517,11 @@
     },
     "scripts/check-guards.mjs": {
       "sites": 54,
-      "sampled": 4,
-      "run": 3,
-      "set_aside": 1,
+      "run": 52,
+      "set_aside": 2,
       "unnoticed": 0,
-      "of_file": "66170b31313ce78e",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "of_file": "2f31da4d09e4aaea",
+      "measured_at": "2026-12-22T05:45:42Z"
     },
     "scripts/check-hashes.mjs": {
       "sites": 22,
@@ -541,5 +533,5 @@
       "measured_at": "2026-12-21T18:12:34Z"
     }
   },
-  "measured_at": "2026-12-21T18:50:26Z"
+  "measured_at": "2026-12-22T05:45:42Z"
 }
