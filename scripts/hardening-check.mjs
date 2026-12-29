@@ -24,6 +24,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCorpus } from '../src/runner.mjs';
+import { writeWhole } from '../src/write.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GUIDE = path.join(root, 'docs', 'hardening.md');
@@ -145,8 +146,8 @@ async function main() {
       '> **Not yet reviewed, and not ready for the Stellar developer documentation.**',
       '>',
       '> This guide is written to be published on developers.stellar.org, and it should not be',
-      '> until someone who works on stellar-core or the platform has read it. Nobody has. Every',
-      '> claim below cites the shape that produced it and every shape has a transaction on the',
+      '> until someone who works on stellar-core or the platform has read it. Nobody has. Each',
+      '> lesson below cites the shape that shows it and every shape has a transaction on the',
       '> ledger, so each one is checkable, but checkable is not the same as checked by the people',
       '> who maintain the implementation. Treat it as a reading of the corpus, not as guidance',
       '> from the protocol team. `npm run hardening -- --export` refuses to produce a submission',
@@ -165,7 +166,7 @@ async function main() {
     process.exit(2);
   }
 
-  if (next !== guide) await fs.writeFile(GUIDE, next);
+  if (next !== guide) await writeWhole(GUIDE, next);
 
   console.log(`guide: ${sections.filter((s) => s.shapes.length).length} sections, `
     + `${cited.size} shapes cited, all ${byShape.size} corpus shapes covered`);
@@ -188,7 +189,7 @@ async function main() {
 
   const out = path.join(root, 'out', 'hardening-submission.md');
   await fs.mkdir(path.dirname(out), { recursive: true });
-  await fs.writeFile(out, next);
+  await writeWhole(out, next);
   console.log(`wrote ${path.relative(root, out)} for submission`);
 }
 

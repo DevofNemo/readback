@@ -31,7 +31,9 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { checks } from '../corpus/checks.mjs';
-import { decodeStdin, CanonicalDecoderMissing } from '../src/canonical.mjs';
+import { CanonicalDecoderMissing } from '../src/canonical.mjs';
+import { writeJson } from '../src/write.mjs';
+import { contextOf } from '../generate/lib/context.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const write = process.argv.includes('--write');
@@ -116,28 +118,7 @@ for (const shape of shapes) {
 
   let ctx;
   try {
-    const txs = [];
-    for (const t of fixture.transactions) {
-      txs.push({
-        hash: t.hash,
-        ledger: t.ledger,
-        successful: t.successful,
-        created_at: t.created_at,
-        raw: { ...t.xdr, meta_source: t.meta_source },
-        envelope: await decodeStdin('TransactionEnvelope', t.xdr.envelope),
-        result: await decodeStdin('TransactionResult', t.xdr.result),
-        meta: t.xdr.meta ? await decodeStdin('TransactionMeta', t.xdr.meta) : null,
-      });
-    }
-    let ledger = null;
-    if (fixture.ledger_header) {
-      ledger = {
-        sequence: fixture.ledger_header.sequence,
-        raw: fixture.ledger_header.xdr,
-        header: await decodeStdin('LedgerHeaderHistoryEntry', fixture.ledger_header.xdr),
-      };
-    }
-    ctx = { txs, ledger };
+    ctx = await contextOf(fixture);
   } catch (e) {
     if (e instanceof CanonicalDecoderMissing) {
       console.error('the canonical decoder (stellar CLI) is not installed, so nothing can be');
@@ -176,7 +157,7 @@ for (const shape of shapes) {
     // Written whenever the check has an opinion about it, including when that
     // opinion is null: a gap that has been closed has to be able to go away.
     if ('gap' in derived) fixture.truth.gap = derived.gap ?? null;
-    await fs.writeFile(path.join(root, rel), `${JSON.stringify(fixture, null, 2)}\n`);
+    await writeJson(path.join(root, rel), fixture);
   }
 }
 

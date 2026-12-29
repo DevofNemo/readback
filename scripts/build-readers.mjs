@@ -9,9 +9,11 @@
 // breakage in this repository.
 
 import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
 import { promisify } from 'node:util';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { READER_SOURCES, filesDigest } from '../src/runid.mjs';
 
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -22,18 +24,21 @@ const READERS = [
     tool: 'go',
     cwd: path.join(root, 'readers', 'go'),
     args: ['build', '-o', 'readback-go', '.'],
+    binary: 'readback-go',
   },
   {
     name: 'ingest',
     tool: 'go',
     cwd: path.join(root, 'readers', 'ingest'),
     args: ['build', '-o', 'readback-ingest', '.'],
+    binary: 'readback-ingest',
   },
   {
     name: 'rust',
     tool: 'cargo',
     cwd: path.join(root, 'readers', 'rust'),
     args: ['build', '--release'],
+    binary: 'target/release/readback-rust',
   },
 ];
 
@@ -48,7 +53,14 @@ for (const reader of READERS) {
     continue;
   }
   try {
+    // Taken before the build, so an edit made while it runs cannot be missed.
+    const dir = `readers/${reader.name}`;
+    const sources = await filesDigest(root, READER_SOURCES[dir].map((f) => `${dir}/${f}`));
     await run(reader.tool, reader.args, { cwd: reader.cwd, maxBuffer: 32 * 1024 * 1024 });
+    // What this binary was built from, beside it. src/external.mjs refuses a
+    // binary whose sources have changed since.
+    await fs.writeFile(path.join(reader.cwd, `${reader.binary}.built`),
+      `${JSON.stringify({ reader: dir, sources })}\n`);
     console.log(`built ${reader.name}`);
     built += 1;
   } catch (e) {

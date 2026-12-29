@@ -18,6 +18,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeWhole } from '../src/write.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const att = JSON.parse(
@@ -89,7 +90,7 @@ for (const stamp of stamps) {
 if (failed) process.exit(1);
 
 if (text !== before) {
-  await fs.writeFile(readme, text);
+  await writeWhole(readme, text);
   console.log(`stamped ${changed.join(', ')} from corpus/attestation.json`);
 } else {
   console.log('README already names the attested run');
@@ -110,7 +111,7 @@ for (const { file, required } of targets.filter((t) => t.file !== 'README.md')) 
     .replace(/result hash `[0-9a-f]{64}`/g, `result hash \`${att.result_hash}\``)
     .replace(/(?<=`, )ledger \d{5,}/g, `ledger ${att.ledger}`);
   if (now !== was) {
-    await fs.writeFile(at, now);
+    await writeWhole(at, now);
     console.log(`stamped the attested run into ${file}`);
   } else {
     console.log(`${file} already names the attested run`);

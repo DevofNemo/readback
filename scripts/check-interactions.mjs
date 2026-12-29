@@ -18,47 +18,23 @@
 // check says so and exits zero, and CI makes that a failure by checking for
 // the line this prints on success.
 
-import fs from 'node:fs/promises';
-import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+import { BROWSER_REQUIRED, findChromium, serveDirectory } from './lib/browser.mjs';
 
-// A skip is a failure when the chain demands one. `npm run release` used to
-// accept three of its last four steps printing one line and exiting zero, so
-// the final verdict was the same whether the pages had been checked in a
-// browser or not. CI guarded this by grepping for each step's success line;
-// the chain had no equivalent, and the chain is what a maintainer runs.
-const REQUIRED = process.env.READBACK_REQUIRE_BROWSER === '1';
-const docs = path.join(root, 'docs');
+const docs = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), 'docs');
 
-let chromium;
-for (const where of [
-  'playwright',
-  'playwright-core',
-  ...(process.env.READBACK_PLAYWRIGHT ? [process.env.READBACK_PLAYWRIGHT] : []),
-  '/opt/npm-tools/node_modules/playwright/index.js',
-]) {
-  try {
-    const mod = await import(where);
-    chromium = (mod.default ?? mod).chromium;
-    if (chromium) break;
-  } catch { /* try the next */ }
-}
+const chromium = await findChromium();
 if (!chromium) {
-  if (REQUIRED) { console.error('playwright is required here and is not installed'); process.exit(1); }
-  console.log('playwright is not installed, so the pages were not driven');
+  if (BROWSER_REQUIRED) {
+    console.error('playwright and its Chromium are required here and were not found;\n'
+      + 'READBACK_PLAYWRIGHT can name the package');
+    process.exit(1);
+  }
+  console.log('no playwright with a Chromium was found, so the pages were not driven');
   process.exit(0);
 }
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.wasm': 'application/wasm',
-};
 
 // Pointing these checks at a deployed site rather than a local copy.
 //
@@ -76,20 +52,8 @@ const MIME = {
 // looking at instead of the repository they cloned.
 const EXTERNAL = process.env.READBACK_BASE_URL?.replace(/\/+$/, '');
 
-const server = EXTERNAL ? null : http.createServer(async (req, res) => {
-  const name = decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/^\/+/, '');
-  const file = path.join(docs, name);
-  if (!file.startsWith(docs)) { res.writeHead(403).end(); return; }
-  try {
-    const body = await fs.readFile(file);
-    res.writeHead(200, { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream' });
-    res.end(body);
-  } catch {
-    res.writeHead(404).end('not found');
-  }
-});
-if (server) await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const base = EXTERNAL ?? `http://127.0.0.1:${server.address().port}`;
+const site = EXTERNAL ? null : await serveDirectory(docs);
+const base = EXTERNAL ?? site.base;
 if (EXTERNAL) console.log(`checking the deployed site at ${EXTERNAL}`);
 
 const browser = await chromium.launch();
@@ -143,6 +107,13 @@ sections.push(['the report', async () => {
     // Every hash on the page should open the record it was measured from.
     const txLinks = await page.locator('a.hash.tx').count();
     check(txLinks > 0, 'no transaction hash on the report is a link');
+
+    // A cell of the matrix explains itself where the page has a place for it.
+    if (await page.locator('#why').count()) {
+      await page.locator('#v-F6-horizon').click();
+      check((await page.locator('#why').textContent()).includes('raw XDR only'),
+        'pressing a cell of the matrix did not say why it is not covered');
+    }
 
 }]);
 
@@ -206,6 +177,11 @@ sections.push(['the try page', async () => {
       null, { timeout: 120000 });
     check(await page.evaluate(() => window.readbackLintCount) > 0,
       'the example produced no findings');
+
+    // The button that opens the file picker, whose input is filled directly below.
+    const picker = page.waitForEvent('filechooser', { timeout: 5000 }).catch(() => null);
+    await page.locator('#pick').click();
+    check((await picker)?.isMultiple(), 'the file button did not open a picker for several files');
 
     // Several files at once, which the control invites: its input is multiple
     // and its button says files. Choosing more than one leaves the textarea
@@ -306,7 +282,7 @@ for (const [name, body] of sections) {
 }
 
 await browser.close();
-server?.close();
+site?.close();
 
 if (failures.length || crashes.length) {
   for (const f of failures) console.error(`  ${f}`);

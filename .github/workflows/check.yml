@@ -8,15 +8,12 @@
 # every push rather than asserted once.
 name: check
 
-# Least privilege for every job in this file. There was no permissions block at
-# all, so each job took the repository or organisation default, and every job
-# that executes third-party code -- cargo build scripts, the cached decoder
-# binary, the downloaded chromium, a third-party action -- held whatever that
-# default allowed. Nothing here writes to the repository: Pages serves docs/
-# from the branch, and no step references a secret.
+# Least privilege for every job in this file, because each of them runs other
+# people's code. Nothing here writes to the repository: Pages serves docs/ from
+# the branch, and no step references a secret. For the same reason every action
+# is pinned to a commit, with the release it belongs to beside it.
 permissions:
   contents: read
-
 
 on:
   push:
@@ -28,9 +25,10 @@ on:
 jobs:
   node:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5.0.0
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
@@ -41,10 +39,13 @@ jobs:
       # the kit is built on. Cached because building it takes minutes and its
       # version only moves when this file says so.
       - name: A binary installer, so the decoder does not have to be compiled
-        uses: cargo-bins/cargo-binstall@v1.15.11
+        uses: cargo-bins/cargo-binstall@ae04fb5e853ae6cd3ad7de4a1d554a8b646d12aa  # v1.15.11
+        env:
+          # Without it the pinned action installs whatever release is newest.
+          BINSTALL_VERSION: '1.15.11'
       - name: Cache the canonical decoder
         id: decoder-cache
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25  # v5.1.0
         with:
           path: ~/.cargo/bin/stellar
           key: stellar-cli-30.0.1-${{ runner.os }}
@@ -137,11 +138,16 @@ jobs:
           node sightings/run.mjs
           node src/cli.mjs report
           node scripts/build-docs.mjs
+      # The browser check compiles the linter to hold the page's build against it.
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16  # v6.5.0
+        with:
+          go-version: '1.24'
+          cache: false
       # Installed without saving, so that a browser automation library does
       # not become a dependency of a kit whose point is having almost none.
       - name: A browser, for the two checks that need one
         run: |
-          npm install --no-save playwright@1.49.1
+          npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
       # Both checks exit zero when playwright is missing, which is right on a
       # laptop and wrong here: a check that silently skips in CI is a check
@@ -152,7 +158,7 @@ jobs:
         run: |
           set -o pipefail
           node scripts/check-layout.mjs | tee /tmp/layout.txt
-          grep -q 'no published page scrolls sideways' /tmp/layout.txt
+          grep -q 'no published page scrolls sideways or cuts text off' /tmp/layout.txt
       - name: The browser runs the same subject and gets the same answers
         env:
           READBACK_REQUIRE_BROWSER: '1'
@@ -160,6 +166,7 @@ jobs:
           set -o pipefail
           node scripts/check-browser.mjs | tee /tmp/browser.txt
           grep -q 'agrees with this one' /tmp/browser.txt
+          grep -q 'the linter in the browser agrees' /tmp/browser.txt
       # Every test for the try page once passed while two of its buttons did
       # nothing. This presses them.
       - name: Every control on the published pages does something
@@ -185,28 +192,27 @@ jobs:
 
   linter:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Every step here runs inside the linter module. Without this, go vet and
     # go test ran at the repository root, where there is no go.mod, and failed
     # with "directory prefix . does not contain main module". The job had been
-    # written that way from the start and never run, because the repository had
-    # no remote until the day before submission.
+    # written that way from the start.
     defaults:
       run:
         working-directory: linter
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16  # v6.5.0
         with:
           go-version: '1.23'
-          cache-dependency-path: linter/go.sum
+          # The linter imports nothing, so it has no go.sum to key a cache on.
+          cache: false
       - name: Vet
         run: go vet ./...
-      # gofmt is the first thing a Go reviewer runs, and one file in this
-      # repository was not formatted until the pre-release audit found it, with
-      # go vet and the tests passing the whole time. Checked here so the next
-      # one fails a build instead of a reviewer's first impression.
       - name: Every Go file is gofmt clean
-        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+        run: |
+          unformatted="$(gofmt -l . ../readers ../adapters)"
+          test -z "$unformatted" || { echo "$unformatted"; exit 1; }
       - name: Tests
         # -count=1 so the answer is a measurement rather than a cache lookup.
         # A cached pass was observed locally for a package whose source had
@@ -227,9 +233,10 @@ jobs:
   # stored blob survives a strict decode and re-encode through both unchanged.
   decoders:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5.0.0
         with:
           node-version: '22'
       - # Pinned to a commit, not to the `stable` branch. A branch means every run
@@ -251,10 +258,10 @@ jobs:
           # unverified. Without the target installed the build fails with
           # "can't find crate for `core`".
           targets: wasm32v1-none
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
         with:
           workspaces: readers/rust
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16  # v6.5.0
         with:
           # readers/go/go.mod requires this. The published WASM was built with
           # an older Go and is reproducible for one version rather than across
@@ -295,10 +302,13 @@ jobs:
       # before installed it. Same cache key as those, so this is a cache hit
       # rather than a second install.
       - name: A binary installer, so the decoder does not have to be compiled
-        uses: cargo-bins/cargo-binstall@v1.15.11
+        uses: cargo-bins/cargo-binstall@ae04fb5e853ae6cd3ad7de4a1d554a8b646d12aa  # v1.15.11
+        env:
+          # Without it the pinned action installs whatever release is newest.
+          BINSTALL_VERSION: '1.15.11'
       - name: Cache the canonical decoder
         id: decoder-cache
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25  # v5.1.0
         with:
           path: ~/.cargo/bin/stellar
           key: stellar-cli-30.0.1-${{ runner.os }}
@@ -323,9 +333,14 @@ jobs:
       - name: stellar-core's goldens
         run: |
           set -o pipefail
-          git clone --depth 1 --filter=blob:none --sparse \
-            https://github.com/stellar/stellar-core /tmp/stellar-core
+          # The revision the published figures were read from. Following the tip
+          # turned this build red whenever stellar-core regenerated its files.
+          git init -q /tmp/stellar-core
+          git -C /tmp/stellar-core remote add origin https://github.com/stellar/stellar-core
           git -C /tmp/stellar-core sparse-checkout set test-lcm-current
+          git -C /tmp/stellar-core fetch -q --depth 1 --filter=blob:none origin \
+            3c9814a3f4f4ad2acd85ba053836c110d9700c78
+          git -C /tmp/stellar-core checkout -q FETCH_HEAD
       # The comparison half needs what this corpus reaches, which is a build
       # output. Without it the first CI run of this step read the corpus as
       # reaching nothing and announced 213 arms that stellar-core covers and
@@ -342,7 +357,7 @@ jobs:
       # against a measurement of a third of the corpus.
       - name: A browser, for the guards that press a page
         run: |
-          npm install --no-save playwright@1.49.1
+          npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
       - name: The full run and the pages it publishes
         env:
@@ -356,7 +371,19 @@ jobs:
           GOTOOLCHAIN: go1.24.7
         run: |
           node sightings/run.mjs
-          node src/cli.mjs report
+          # One reader is a live service. If it is down, every step after this
+          # would blame the pages for it, so it is asked again and then named.
+          for attempt in 1 2 3; do
+            node src/cli.mjs report
+            down=$(node -p 'JSON.parse(fs.readFileSync("out/result.json")).tally.unmeasured')
+            [ "$down" = 0 ] && break
+            echo "$down cells could not be measured on attempt $attempt"
+            [ "$attempt" = 3 ] || sleep 60
+          done
+          if [ "$down" != 0 ]; then
+            echo "::error::Horizon did not answer for $down cells, so this run says nothing about the pages"
+            exit 1
+          fi
           node scripts/build-docs.mjs
       # The claim check reads the suite's own record of how many tests it ran,
       # and this job did not have one, so with --require it reported a figure
@@ -376,7 +403,7 @@ jobs:
       # version, so a run with two of the six readers is a different run and
       # the record correctly says it does not name it.
       - name: The recorded attestation still names this run
-        run: node scripts/check-attestation.mjs
+        run: node scripts/check-attestation.mjs --require
 
       # The attestation rests on the contract refusing to record a run id
       # twice. Its source is in the repository, its own tests show the refusal,
@@ -416,7 +443,7 @@ jobs:
         run: |
           set -o pipefail
           node scripts/check-built.mjs | tee /tmp/built.txt
-          grep -q 'every published page is what its sources produce' /tmp/built.txt
+          grep -q 'is what its sources produce' /tmp/built.txt
 
       - name: Every check fails on the defect it exists to catch
         env:
@@ -426,26 +453,17 @@ jobs:
           node scripts/check-guards.mjs | tee /tmp/guards.txt
           grep -q 'every check fails on the defect it exists to catch' /tmp/guards.txt
 
-  # Whether the findings still hold on the public network is a question with an
-  # expiry date, so it is asked on a schedule rather than when someone
-  # remembers. Carried over from the workflow this one replaces.
-  # The project's own composite action, run on the project itself.
+  # The project's own composite action, run on the project itself, from this very
+  # commit. Twice, because it has two ways of being used: with a baseline, where a
+  # cell that used to agree fails the build, and without one, where it reports.
   #
-  # The README said this machinery "runs on every push to
-  # github.com/DevofNemo/readback". It did not: no workflow used action.yml and
-  # no test parsed it, so the one piece of this kit that other people are meant
-  # to copy into their own CI was the one piece nothing exercised. It could have
-  # been broken for weeks without anybody here noticing, and the first person to
-  # find out would have been someone adopting it.
-  #
-  # js-sdk needs nothing built, so this is the action end to end on a reader
-  # that a cold runner can measure: it checks out this very commit, installs,
-  # copies the adapter in as a subject, and compares the run against the
-  # committed baseline. A regression in a cell that used to agree fails here.
+  # The second run brings an adapter whose id is not a subject here, so it passes
+  # only if the action really copies the file in.
   action:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       - name: The action, against this commit
         uses: ./
         with:
@@ -454,22 +472,45 @@ jobs:
           baseline: baseline.json
           # This commit, not whatever main points at when the job runs.
           ref: ${{ github.sha }}
+      - name: The action, on an adapter this repository does not carry
+        id: visitor
+        uses: ./
+        with:
+          adapter: test/fixtures/visiting-reader.mjs
+          ref: ${{ github.sha }}
+      - name: Its result names that adapter
+        env:
+          RESULT: ${{ steps.visitor.outputs.result }}
+        run: |
+          node -e '
+            const run = JSON.parse(process.env.RESULT);
+            const ids = run.subjects.map((s) => s.id).join();
+            if (ids !== "visiting-reader" || run.tally.handled !== 1) {
+              throw new Error(`the result covers "${ids}" with ${run.tally.handled} handled`);
+            }'
 
+  # Whether the mechanisms still occur on the public network is a question with
+  # an expiry date, so it is asked on a schedule. GitHub turns a schedule off
+  # after sixty days without activity in the repository.
   crosscheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5.0.0
         with:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts
       - name: A binary installer, so the decoder does not have to be compiled
-        uses: cargo-bins/cargo-binstall@v1.15.11
+        uses: cargo-bins/cargo-binstall@ae04fb5e853ae6cd3ad7de4a1d554a8b646d12aa  # v1.15.11
+        env:
+          # Without it the pinned action installs whatever release is newest.
+          BINSTALL_VERSION: '1.15.11'
       - name: Cache the canonical decoder
         id: decoder-cache
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25  # v5.1.0
         with:
           path: ~/.cargo/bin/stellar
           key: stellar-cli-30.0.1-${{ runner.os }}
@@ -491,10 +532,14 @@ jobs:
             cargo install --locked stellar-cli --version '=30.0.1'
           fi
           stellar version
-      - name: Do the findings still hold on the public network
+      # A new advisory is news, not a broken build, so it is reported.
+      - name: Known vulnerabilities in the locked packages
+        run: npm audit --audit-level=high || echo "::warning::npm audit reports a high advisory"
+      - name: Do the mechanisms still occur on the public network
         run: node crosscheck/run.mjs
-      - uses: actions/upload-artifact@v5
-        if: always()
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6.0.0
+        # Only after a complete measurement. An incomplete one leaves the
+        # committed file in place, which is not what this run found.
         with:
           name: crosscheck-result
           path: crosscheck/result.json

@@ -12,13 +12,15 @@ inputs:
   adapter:
     description: >-
       Path, in your repository, to the subject file that measures your software.
+      It is loaded where it lies, so it may import your own code and the
+      packages your repository has installed; install those in an earlier step.
       See the adapter page for what one looks like; the first shape is about
       twenty lines.
     required: true
   subject:
     description: >-
       The id your subject reports. Defaults to the adapter file's name without
-      its extension, which is what most people will have used.
+      its extension, so give it whenever the two differ.
     required: false
     default: ''
   baseline:
@@ -31,15 +33,19 @@ inputs:
   strict:
     description: >-
       Also fail when your subject stops covering a shape it used to answer.
+      Recommended: a field that disappears from your output shows up as lost
+      coverage, not as a wrong answer.
     required: false
     default: 'false'
   ref:
     description: >-
       Which commit, tag or branch of readback to run. Pin it to a commit SHA,
       which is the only thing there is to pin to: this repository publishes no
-      tags yet, and the default below is deliberately not a branch. A branch
-      means every build of your pipeline fetches and runs whatever is at the tip
-      of somebody else's repository, which no CI security review should pass.
+      tags yet. There is no default, and because GitHub does not enforce
+      `required` on an action's inputs, the first step refuses anything that is
+      not a full commit SHA. A branch means every build of your pipeline
+      fetches and runs whatever is at the tip of somebody else's repository,
+      which no CI security review should pass.
     required: true
 
 outputs:
@@ -50,16 +56,25 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Require a pinned commit
+      shell: bash
+      env:
+        READBACK_REF: ${{ inputs.ref }}
+      run: |
+        case "$READBACK_REF" in
+          ''|*[!0-9a-f]*) echo "readback: ref must be a full commit SHA" >&2; exit 2 ;;
+        esac
+        [ "${#READBACK_REF}" -eq 40 ] || { echo "readback: ref must be a full commit SHA" >&2; exit 2; }
+
     - name: Fetch readback
-      uses: actions/checkout@v5
+      uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
       with:
         repository: DevofNemo/readback
         ref: ${{ inputs.ref }}
         path: .readback
         # actions/checkout writes the job's token into .git/config as an
-        # http.extraheader by default. The adapter is then copied into
-        # .readback/src/subjects/ and imported into readback's own Node process,
-        # so adapter code could read that file. In a pipeline triggered on
+        # http.extraheader by default. The adapter is then imported into
+        # readback's own Node process, so adapter code could read that file. In a pipeline triggered on
         # pull_request the adapter comes from the PR branch, which means a fork
         # contributor's JavaScript could lift the base job's token.
         #
@@ -67,9 +82,12 @@ runs:
         persist-credentials: false
 
     - name: Node
-      uses: actions/setup-node@v5
+      uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5.0.0
       with:
         node-version: '22'
+        # Off, because it reads the caller's package.json: a project that names
+        # pnpm there and has not installed it yet failed here.
+        package-manager-cache: false
 
     - name: Install
       shell: bash
@@ -123,7 +141,19 @@ runs:
             exit 2
             ;;
         esac
-        cp "$READBACK_ADAPTER" ".readback/src/subjects/${name}.mjs"
+        # Loaded from where it lies, through a one-line module, so that it finds
+        # its own imports and is measured with the package versions it ships. An
+        # adapter that does not load there is tried once as a copy inside the
+        # kit, where it finds the kit's packages and files instead.
+        url="$(node -p 'url.pathToFileURL(process.argv[1]).href' "$READBACK_ADAPTER")"
+        target=".readback/src/subjects/${name}.mjs"
+        if why="$(node --input-type=module -e 'await import(process.argv[1]); process.exit(0)' "$url" 2>&1 >/dev/null)"; then
+          URL="$url" node -p '`export { default } from ${JSON.stringify(process.env.URL)};`' > "$target"
+        else
+          echo "readback: $READBACK_ADAPTER does not load from your repository, so a copy inside the kit is used:" >&2
+          printf '%s\n' "$why" | grep -m1 'Error' >&2 || true
+          cp "$READBACK_ADAPTER" "$target"
+        fi
         echo "subject=${name}" >> "$GITHUB_ENV"
 
     - name: Readback
@@ -135,27 +165,25 @@ runs:
         READBACK_STRICT: ${{ inputs.strict }}
       run: |
         set -euo pipefail
+        # 0 is agreement and 1 is a disagreement. Anything else means nothing
+        # was measured, and that must never read as a pass.
+        verdict=0
         if [ -n "$READBACK_BASELINE" ]; then
           args=(check --subject "$subject" --file "$GITHUB_WORKSPACE/$READBACK_BASELINE")
           if [ "$READBACK_STRICT" = "true" ]; then args+=(--strict); fi
-          node scripts/baseline.mjs "${args[@]}"
+          node scripts/baseline.mjs "${args[@]}" || verdict=$?
         else
-          # No baseline: report, do not judge. The exit code is kept for the
-          # output below rather than ending the step here.
-          node src/cli.mjs run --subject "$subject" || true
+          # No baseline: report, do not judge.
+          node src/cli.mjs run --subject "$subject" || { rc=$?; [ "$rc" -eq 1 ] || exit "$rc"; }
         fi
-        # The result document, for the outputs below. Written whatever the
-        # verdicts are: `run` exits 1 on any disagreement, and under
-        # `set -e` that ended the step. So with a baseline the comparison
-        # above would pass, saying nothing had regressed, and the build would
-        # fail anyway on the next line over a finding the baseline records as
-        # known. The action's own description promises the opposite: with a
-        # baseline, a regression fails the build, and without one the run only
-        # reports. This is the file other projects copy, so it failed them in
-        # the one case it exists to handle.
-        node src/cli.mjs run --subject "$subject" --json > "$RUNNER_TEMP/result.json" || true
+        # The result document is written whatever the verdict is, a regression
+        # included, and the verdict of the comparison ends the step.
+        node src/cli.mjs run --subject "$subject" --json > "$RUNNER_TEMP/result.json" \
+          || { rc=$?; [ "$rc" -eq 1 ] || exit "$rc"; }
+        mark="READBACK_$(node -p 'crypto.randomUUID()')"
         {
-          echo 'result<<READBACK_EOF'
+          echo "result<<$mark"
           cat "$RUNNER_TEMP/result.json"
-          echo 'READBACK_EOF'
+          echo "$mark"
         } >> "$GITHUB_OUTPUT"
+        exit "$verdict"

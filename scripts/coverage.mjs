@@ -15,31 +15,18 @@
 // what it does not test.
 //
 // The arm count is measured against the XDR definitions in schema-xdr/, which
-// are the files the network is built from, not against a hand-kept list.
-// Arms are matched by the field name the decoder renders them under, which is
-// how the canonical decoder names them, so the measure is of what a reader
-// would actually meet rather than of the grammar in the abstract.
+// are the files the network is built from, not against a hand-kept list. An arm
+// counts when a stored value holds it, by type: see typed-arms.mjs.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decodeStdin } from '../src/canonical.mjs';
-import { declaredArms, snake, armId, armReached, UNREACHABLE_FILES } from '../src/arms.mjs';
+import { declaredArms, armId, UNREACHABLE_FILES } from '../src/arms.mjs';
+import { writeJson, writeWhole } from '../src/write.mjs';
+import { armReader } from './typed-arms.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCHEMA = path.join(root, 'schema-xdr');
-
-/** Every key the canonical decoder used, anywhere in a decoded value. */
-function keysIn(node, seen = new Set()) {
-  if (Array.isArray(node)) { node.forEach((n) => keysIn(n, seen)); return seen; }
-  if (node && typeof node === 'object') {
-    for (const [k, v] of Object.entries(node)) { seen.add(k); keysIn(v, seen); }
-    return seen;
-  }
-  // A void arm decodes to a bare string naming the arm.
-  if (typeof node === 'string') seen.add(node);
-  return seen;
-}
 
 const shapes = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
 
@@ -58,6 +45,7 @@ const others = [...byBasis.entries()].filter(([k]) => !k.startsWith('CAP-')).sor
 
 // ---- union-arm coverage ----------------------------------------------------
 const arms = await declaredArms(SCHEMA);
+const read = armReader(arms);
 const observed = new Set();
 for (const shape of shapes.shapes) {
   const fx = JSON.parse(await fs.readFile(
@@ -68,16 +56,15 @@ for (const shape of shapes.shapes) {
       ['TransactionResult', tx.xdr.result],
       ['TransactionMeta', tx.xdr.meta],
     ]) {
-      if (!blob) continue;
-      keysIn(await decodeStdin(type, blob), observed);
+      if (blob) read(type, Buffer.from(blob, 'base64'), observed);
     }
   }
   if (fx.ledger_header?.xdr) {
-    keysIn(await decodeStdin('LedgerHeaderHistoryEntry', fx.ledger_header.xdr), observed);
+    read('LedgerHeaderHistoryEntry', Buffer.from(fx.ledger_header.xdr, 'base64'), observed);
   }
 }
 
-const reachedArms = arms.filter((a) => armReached(a, observed));
+const reachedArms = arms.filter((a) => observed.has(armId(a)));
 
 const ledgerArms = arms.filter((a) => !UNREACHABLE_FILES.has(a.file));
 const ledgerReached = reachedArms.filter((a) => !UNREACHABLE_FILES.has(a.file));
@@ -126,18 +113,10 @@ const report = {
     // an overlay authentication message and persisted SCP state that a
     // transaction corpus cannot reach at all.
     ledger_reached_arms: ledgerReached.map(armId).sort(),
-    note: 'Arms are matched by the name the canonical decoder renders them under, which is '
-      + 'checked against two spellings because the decoder uses both: MEMO_NONE is rendered '
-      + '\"none\", with its union prefix removed, and txFEE_BUMP_INNER_SUCCESS is rendered '
-      + '\"tx_fee_bump_inner_success\", with nothing removed. This matching has two limits worth '
-      + 'knowing before the figure is used. It cannot see an arm the decoder renders as a strkey '
-      + 'string rather than a keyed union, which is why muxed accounts and muxed contracts count '
-      + 'as unreached although the corpus exercises both; corpus/caps.json names those arms and '
-      + 'why. And it matches by name rather than by union, so two arms of the same name in '
-      + 'different unions cannot be told apart. An earlier version of this matching stripped one '
-      + 'leading segment with a pattern instead of comparing a union\'s cases, and reported 115 '
-      + 'arms where 221 are reached: the figure at the top of this project\'s own page was wrong '
-      + 'by nearly half until the manifest asked it a question it could not answer. '
+    note: 'An arm is reached when a stored envelope, result, meta or ledger header holds a value '
+      + 'of that union with that arm taken. The types come from the values @stellar/stellar-sdk '
+      + 'decodes, because the JSON of the canonical decoder does not carry them, and every value is '
+      + 'matched to one declared arm or the count stops. '
       + 'The ledger figures leave out overlay, consensus, configuration and contract-spec '
       + 'definitions, which no transaction corpus can reach. A corpus of fifty-four '
       + 'transactions cannot reach most of the rest either, and the number is published so '
@@ -146,7 +125,7 @@ const report = {
 };
 
 await fs.mkdir(path.join(root, 'out'), { recursive: true });
-await fs.writeFile(path.join(root, 'out', 'coverage.json'), `${JSON.stringify(report, null, 2)}\n`);
+await writeJson(path.join(root, 'out', 'coverage.json'), report);
 
 const lines = ['# Coverage', '',
   `What this corpus of ${report.shapes} shapes reaches, measured by \`npm run coverage\`.`, '',
@@ -171,18 +150,24 @@ lines.push('', '## XDR union arms', '',
   'exercises are an honest statement of what it does not test. Fifty-four transactions cannot',
   'reach most of the protocol, and the number is published so that is visible rather than',
   'implied.', '',
-  '> Arms are matched by the field name the canonical decoder renders them under, which is how a',
-  '> reader actually meets them. The narrower figure leaves out these definitions, which',
-  `> describe things no transaction corpus can reach: ${report.union_arms.excluded_files.join(', ')}.`,
+  '> An arm counts when a stored value holds it, by type and not by name: many results have an',
+  '> arm called success, and only the one that is there counts. The types come from the values',
+  '> `@stellar/stellar-sdk` decodes, since the JSON of the canonical decoder does not carry them,',
+  '> and a value that matches no declared arm stops the count. The narrower figure leaves out these',
+  '> definitions, which describe things no transaction corpus can reach:',
+  `> ${report.union_arms.excluded_files.join(', ')}.`,
   '',
-  '> As a check on the denominator: XDRProof, a separate project answering the same request for',
+  '> As a check on the denominator: [XDRProof](https://xdrproof.dev), a separate project answering the same request for',
   '> proposals, publishes 499 union arms reachable from LedgerCloseMeta at v30.0, counted by a',
   `> parser of its own. This one counts ${report.union_arms.ledger_declared}. The two are not`,
   '> measuring quite the same thing, since that count starts at LedgerCloseMeta and this one',
   '> starts by excluding the definitions listed above, so the gap of six is not a disagreement to',
   '> be resolved. What it does say is that two parsers written independently put the reachable',
   '> protocol at roughly five hundred arms rather than three hundred or eight hundred, which is',
-  '> the only outside check available on a denominator this project computes itself.',
+  '> an outside check on a denominator this project computes itself. Other projects count',
+  '> differently: [shapecov](https://github.com/ABS-gmbh/shapecov) publishes 538 reachable cells and',
+  '> [istravex](https://github.com/hackcat29/istravex) 603, and neither has been reconciled with this',
+  '> figure.',
   '',
   `> Where the denominator comes from: the ${report.union_arms.schema_files} \`.x\` files vendored in \`schema-xdr/\`, which`,
   '> `node scripts/protocol-diff.mjs --to v30.0 --verify` compares with the tagged release,',
@@ -192,22 +177,11 @@ lines.push('', '## XDR union arms', '',
   '> to 583. A denominator taken from a directory nobody checked is a number with a story',
   '> rather than a source, so the check is now part of the release.',
   '',
-  '> The first version of this script used a regular expression that required a union to be',
-  '> named, which silently skipped every anonymous union, including the one holding every',
-  '> operation type. It reported 292 arms where there are 582. The denominator of a coverage',
-  '> number has to be right or the number is worse than no number, so it walks the braces now.',
-  '',
-  '> Walking the braces was not enough on its own. The schema puts a case and the field it',
-  '> carries on separate lines, and only the case line was read, so every arm looked like a',
-  '> void arm. An arm with no field is known by its own name, so arms that differed only by',
-  '> field collapsed onto one id: seventy-seven of the 583 shared an id with another arm, one',
-  '> file held fourteen different unions all called anonymous(int), and the protocol diff',
-  '> labelled the entire protocol void. Anonymous unions are now named for the field they are',
-  '> declared as under the definition that holds them, nesting included, which no two of them',
-  '> share and which a protocol revision does not renumber. All 583 arms now have an id of',
-  '> their own, and the reached figure moved from 245 to ' + report.union_arms.reached + '.',
+  '> A union with no name of its own is named for the field it is declared as under the definition',
+  '> that holds it, as in `Operation.body`, so every arm has an id of its own and a protocol',
+  '> revision does not renumber them.',
   '');
-await fs.writeFile(path.join(root, 'docs', 'coverage.md'), `${lines.join('\n')}\n`);
+await writeWhole(path.join(root, 'docs', 'coverage.md'), `${lines.join('\n')}\n`);
 
 console.log(`per-CAP      ${report.per_cap.caps_covered} CAPs across ${report.shapes} shapes`);
 console.log(`union arms   ${report.union_arms.ledger_reached} of ${report.union_arms.ledger_declared} reachable arms reached`);

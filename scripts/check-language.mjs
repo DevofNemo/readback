@@ -3,49 +3,28 @@
 // Copyright 2026 Readback
 // Every file this project ships is in English.
 //
-// Not a style rule. A debug line printing a word in the author's own language sat
-// in scripts/check-cold.mjs across several commits and was pushed: the only
-// non-English string in the entire tree, printed from a check that runs in the
-// release chain. Nothing noticed, because nothing was looking. Reviewers read
-// the files a change touches, and that line was in a file nobody had reason to
-// reopen.
+// Not a style rule. A reader of this repository cannot be assumed to read
+// anything but English, so a message in another language is one they cannot
+// act on.
 //
-// Two reasons it matters more than tidiness. A reader of this repository
-// cannot be assumed to read anything but the code's own language, so a message
-// in another one is a message they cannot act on. And a project published
-// without a personal name on it should not carry a stray fingerprint of who
-// wrote it in a stack trace.
-//
-// So: no character outside Latin-1 in any source, document or data file, with
-// the exceptions listed below, each of which is a character the text needs
-// rather than a language leaking in.
+// What is tested is characters: nothing outside ASCII in any tracked text file,
+// except the few listed below. A word of another language that needs no other
+// letter is not seen, and the message on success does not claim that it is.
+import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const required = process.argv.includes('--require');
 
-// Directories that hold other people's code, build output, or bytes that are
-// not text at all.
-const SKIP_DIR = new Set([
-  '.git', 'node_modules', 'target', 'out', 'film', '.cold', '.wallet-backend',
-  '.schema-cache', 'frames', 'adapters',
-  // Vendored upstream, and checked byte for byte against stellar/stellar-xdr by
-  // scripts/protocol-diff.mjs. Editing a character in one to satisfy this check
-  // would break the check that matters more.
-  'schema-xdr',
-]);
-
-const TEXT = new Set([
-  '.mjs', '.js', '.json', '.md', '.yml', '.yaml', '.html', '.css', '.go',
-  '.rs', '.toml', '.x', '.txt', '.example',
-]);
+// Upstream's files, held byte for byte to stellar-xdr by scripts/protocol-diff.mjs.
+const VENDORED = /^schema-xdr\//;
 
 // Characters a technical English document legitimately needs. Typographic
-// quotes and dashes are not here on purpose: the house rule for this project
-// is plain ASCII punctuation, and an em dash in prose is the other thing a
-// reader notices.
+// quotes and dashes are not here on purpose: the house rule is plain ASCII
+// punctuation.
 const ALLOWED = new Set([
   '\u00a0', // a non-breaking space, in places a line must not break
   '\u2713', '\u2717', // check and cross, in tables that report pass and fail
@@ -55,46 +34,46 @@ const ALLOWED = new Set([
   '\u25b8', // a small right triangle, the disclosure marker in the page's CSS
 ]);
 
+let files;
+try {
+  // What git tracks, and what it would track if it were added now.
+  const { stdout } = await promisify(execFile)('git',
+    ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+    { cwd: root, maxBuffer: 64 * 1024 * 1024 });
+  files = [...new Set(stdout.split('\0').filter(Boolean))].filter((f) => !VENDORED.test(f));
+} catch {
+  console.log('not a git checkout, so there is no list of shipped files and nothing was read');
+  process.exit(required ? 1 : 0);
+}
+
 const offenders = [];
 let scanned = 0;
-
-async function walk(dir) {
-  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      if (SKIP_DIR.has(entry.name)) continue;
-      await walk(path.join(dir, entry.name));
-      continue;
-    }
-    if (!entry.isFile()) continue;
-    const full = path.join(dir, entry.name);
-    const ext = path.extname(entry.name);
-    if (!TEXT.has(ext) && entry.name !== 'REVISION' && entry.name !== 'NOTICE') continue;
-
-    const text = await fs.readFile(full, 'utf8');
-    scanned += 1;
-    const lines = text.split('\n');
-    for (let i = 0; i < lines.length; i += 1) {
-      for (const ch of lines[i]) {
-        const code = ch.codePointAt(0);
-        if (code < 0x80 || ALLOWED.has(ch)) continue;
-        offenders.push({
-          file: path.relative(root, full),
-          line: i + 1,
-          char: ch,
-          code: `U+${code.toString(16).toUpperCase().padStart(4, '0')}`,
-          text: lines[i].trim().slice(0, 90),
-        });
-        break; // one report per line is enough to find it
-      }
-    }
+for (const file of files.sort()) {
+  // A tracked file that has just been deleted ships nothing.
+  const bytes = await fs.readFile(path.join(root, file)).catch(() => null);
+  if (!bytes || bytes.includes(0)) continue;
+  scanned += 1;
+  for (const [n, line] of bytes.toString('utf8').split('\n').entries()) {
+    // One report per line is enough to find it.
+    const ch = [...line].find((c) => c.codePointAt(0) >= 0x80 && !ALLOWED.has(c));
+    if (!ch) continue;
+    offenders.push({
+      file,
+      line: n + 1,
+      char: ch,
+      code: `U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`,
+      text: line.trim().slice(0, 90),
+    });
   }
 }
 
-await walk(root);
+if (!scanned) {
+  console.error('no text file was read, so nothing is established');
+  process.exit(1);
+}
 
 if (!offenders.length) {
-  console.log(`every shipped file is in English (${scanned} files, no character outside ASCII `
-    + 'except the few a technical document needs)');
+  console.log(`no tracked text file has a character outside the allowed set (${scanned} files)`);
   process.exit(0);
 }
 

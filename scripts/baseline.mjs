@@ -19,7 +19,7 @@
 // --strict is given: an adapter being honest about a shape it never really
 // supported is an improvement that looks like a loss. A cell that could not be
 // measured at all never fails anything, because it says nothing about the
-// subject.
+// subject. A run in which no cell was measured is not a comparison, and exits 2.
 //
 // Going the other way is printed too. A kit that only ever reports bad news
 // gets read as a complaint rather than as a measurement.
@@ -27,8 +27,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadCorpus, loadSubjects, run, resultHash } from '../src/runner.mjs';
-import { compare, failed, verdictsOf } from '../src/compare.mjs';
+import { guardProcess, loadCorpus, loadSubjects, run, resultHash } from '../src/runner.mjs';
+import { compare, failed, nothingMeasured, verdictsOf } from '../src/compare.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -66,7 +66,7 @@ const HELP = `readback baseline - notice when a reader stops agreeing with the l
   --json            machine-readable comparison
 
 check exits 1 when something that agreed with the ledger has stopped agreeing,
-2 when it could not run, and 0 otherwise.
+2 when it could not run or measured nothing, and 0 otherwise.
 `;
 
 const args = parse(process.argv.slice(2));
@@ -86,13 +86,16 @@ if (corpus.missing.length) {
   process.exit(2);
 }
 
+const runIsOver = guardProcess('baseline');
 const { subjects, skipped } = await loadSubjects(args.subjects);
 if (!subjects.length) {
   console.error('baseline: no subjects to run');
+  for (const s of skipped) console.error(`  ${s.id}: ${s.reason}`);
   process.exit(2);
 }
 
 const result = await run({ subjects, corpus, skipped });
+runIsOver();
 result.result_hash = await resultHash(result);
 
 const given = args.file;
@@ -254,9 +257,15 @@ if (args.json) {
     console.log(`${regressions.length} regression${regressions.length === 1 ? '' : 's'}.`);
   } else if (coverageLost.length && args.strict) {
     console.log(`no regressions, but ${coverageLost.length} cell${coverageLost.length === 1 ? "" : "s"} lost coverage and --strict is on.`);
-  } else {
+  } else if (!nothingMeasured(then, now)) {
     console.log('nothing that agreed with the ledger has stopped agreeing.');
   }
 }
 
+if (nothingMeasured(then, now)) {
+  console.error('baseline: nothing was measured in this run, so there is nothing to compare. '
+    + 'The first reason given:');
+  console.error(`  ${String(result.cells.find((c) => c.detail)?.detail ?? 'none').slice(0, 300)}`);
+  process.exit(2);
+}
 process.exit(failed(diff, { strict: args.strict }) ? 1 : 0);

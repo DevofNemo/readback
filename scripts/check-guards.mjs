@@ -3,41 +3,36 @@
 // Copyright 2026 Readback
 // Does each check in the release chain actually fire?
 //
-// Twenty-one checks run before anything is published, and until now the only
-// evidence that any of them works was that it had once said no to something.
-// A check that has quietly stopped checking looks exactly like a check that
-// has nothing to complain about: both print a reassuring line and exit 0. Two
-// of them had in fact stopped. The em-dash guard read the top level of six
-// directories and none of the files below them, and it tested for the literal
-// character and not the HTML entity, so five em dashes sat on the published
-// pages while it reported them clean. check-syntax had two identical branches
-// where it meant to parse browser modules under module rules, so it was
-// parsing the browser module as a script. Neither was found by reading the
-// check. Both were found by breaking what the check guards and noticing that
-// nothing happened.
+// A check that has quietly stopped checking looks exactly like a check with
+// nothing to complain about: both print a reassuring line and exit 0. So for
+// every check in the chain this plants the defect it exists to catch, asserts
+// that it fails, and that it fails saying so, restores the file, and names any
+// check that did not.
 //
-// So that is what this does, for every check, on every release. It plants the
-// defect a check exists to catch, asserts the check fails, restores, and
-// asserts it passes again. A guard that does not fail on its own defect is
-// reported by name, and the release stops.
+// Failing is not enough on its own. A check that crashes on the planted defect
+// also exits non-zero, and would go on doing so with its comparison removed, so
+// each guard states the message it expects in `expect`.
 //
 // It works in a copy of the repository. The checks write to out/ and read the
-// whole tree, and a planted defect must never be able to outlive the process
-// that planted it.
+// whole tree, and a planted defect must never outlive the process that planted it.
 //
 //   node scripts/check-guards.mjs             every guard
 //   node scripts/check-guards.mjs claims      guards whose name contains this
+//   node scripts/check-guards.mjs --for FILE  guards that run this check
 //   node scripts/check-guards.mjs --list      what would run, without running
+//   node scripts/check-guards.mjs --scripts   the checks that have a guard
 
-import { execFile, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { rmSync, statSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { promisify } from 'node:util';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const exec = promisify(execFile);
+import { copyTree } from './lib/copy-tree.mjs';
+import { startHorizonCache } from './lib/horizon-cache.mjs';
+import { runGroup, stopEverything } from './lib/run-group.mjs';
+
 const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // The close time this run is attested at, read rather than written down. A
@@ -49,14 +44,44 @@ const ATTESTED_AT = JSON.parse(
 ).closed_at;
 
 const args = process.argv.slice(2);
+
+const nested = process.env.READBACK_GUARDS_NESTED === '1';
+// Made here rather than where it is filled, because the guards name paths in it.
+const root = nested || args.some((a) => ['--list', '--scripts'].includes(a)) ? source
+  : await fs.mkdtemp(path.join(os.tmpdir(), 'readback-guards-'));
 const listOnly = args.includes('--list');
 const filter = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--for');
+
+// One test by name, rather than the whole suite: a guard about one assertion
+// should not depend on every other one passing.
+const oneTest = (name, file) => ['node', '--test', `--test-name-pattern=^${name}$`, file];
+
+const GOLDEN_SUITE = 'BumpSequenceTests';
+const GOLDENS_COPY = 'out/stellar-core';
+
+// Signed by nobody and run through no hook, whatever this machine is set to.
+const COMMIT = ['-c', 'user.name=readback', '-c', 'user.email=guards@readback.invalid',
+  '-c', 'commit.gpgsign=false', 'commit', '-q', '--no-verify', '--allow-empty', '-m'];
+
+/** Every entry of the mutation record, dated to the files as they stand. */
+const freshRecord = { json: ['corpus/mutation.json', async (record) => {
+  const { groups } = JSON.parse(
+    await fs.readFile(path.join(root, 'corpus/mutation-groups.json'), 'utf8'));
+  const files = {};
+  for (const rel of groups.flatMap((g) => g.files)) {
+    const bytes = await fs.readFile(path.join(root, rel));
+    files[rel] = { sites: 1, run: 1, set_aside: 0, unnoticed: 0, caught_by: {}, ...record.files[rel],
+      of_file: createHash('sha256').update(bytes).digest('hex').slice(0, 16) };
+  }
+  return { ...record, files };
+}] };
 
 /**
  * The guards, each as a defect and the check that must catch it.
  *
  * `plant` describes the smallest change that makes the thing the check cares
- * about untrue. `catches` is the command that has to notice. Each defect is
+ * about untrue. `catches` is the command that has to notice, and `expect` is
+ * what it has to say. `setup` is a change the clean run needs too. Each defect is
  * one this repository has actually had, or one its own documentation says is
  * impossible, so none of them is a contrivance written to make a number.
  */
@@ -67,31 +92,30 @@ const GUARDS = [
     // parsed as a script, where `with` is legal and a module rejects it.
     plant: { file: 'docs/try.js', append: '\nvar _p = { a: 1 };\nwith (_p) { void a; }\n' },
     catches: ['node', 'scripts/check-syntax.mjs'],
+    expect: /do not parse:[\s\S]*docs\/try\.js/,
   },
   {
     name: 'style: an em dash written as an HTML entity',
     // Real: the guard tested the character and not the entity, and five of
     // these were published.
     plant: { file: 'src/report.mjs', replace: ['conformance run &middot;', 'conformance run &mdash;'] },
-    catches: ['npm', 'test'],
+    catches: oneTest('published text carries no em dash', 'test/counts.test.mjs'),
+    expect: /em dash in: src\/report\.mjs/,
   },
   {
     name: 'style: an em dash in a file below the top level',
     // Real: the walk read the top level of six directories and nothing under
     // them, so the six adapters and every shape builder went unchecked.
     plant: { file: 'src/subjects/js-sdk.mjs', append: '\n// a line \u2014 with an em dash in it\n' },
-    catches: ['npm', 'test'],
+    catches: oneTest('published text carries no em dash', 'test/counts.test.mjs'),
+    expect: /em dash in: src\/subjects\/js-sdk\.mjs/,
   },
   {
     name: 'truth: a ground-truth derivation that stops agreeing with the bytes',
-    // One operator, which is what a real mistake in a derivation looks like.
-    // The mutation measure covers this file exhaustively, 249 of them with
-    // none unnoticed; this holds the one check that makes that possible.
-    // A derivation, not a filter: the first `=== 0` in the file sits in a
-    // helper that drops empty arrays from an answer, and inverting it changes
-    // no answer the corpus holds. This one decides what B1 reports.
-    plant: { file: 'corpus/checks.mjs', replace: ['const soleOp = (env) =>', 'const soleOpXX = (env) =>'] },
+    // One literal in what B1 derives, so the comparison is what has to notice.
+    plant: { file: 'corpus/checks.mjs', replace: ["units: '922337203685.4775807'", "units: '922337203685.4775808'"] },
     catches: ['node', 'scripts/check-truth.mjs', '--require'],
+    expect: /B1: the stored answer differs from the one its bytes produce/,
   },
   {
     // The builders are the largest piece of code here that nothing runs between
@@ -105,6 +129,7 @@ const GUARDS = [
         "const payer = await newAccountt('payer');"],
     },
     catches: ['node', 'generate/rehearse.mjs'],
+    expect: /newAccountt is not defined/,
     env: {
       READBACK_CAPTURE_DRY: '1',
       READBACK_CAPTURE_HORIZON: 'https://127.0.0.1:9',
@@ -122,11 +147,13 @@ const GUARDS = [
       replace: ["fixed_in: '17.2.1'", "fixed_in: '0.0.0-not-a-build'"],
     },
     catches: ['node', 'sightings/run.mjs'],
+    expect: /0\.0\.0-not-a-build/,
   },
   {
     name: 'corpus: a shape in the register with no fixture',
     plant: { rename: ['corpus/fixtures/A1.json', 'corpus/fixtures/A1.json.hidden'] },
     catches: ['node', 'scripts/check-corpus.mjs'],
+    expect: /A1 has no fixture/,
   },
   {
     name: 'roundtrip: a stored blob that is not what it says it is',
@@ -136,15 +163,23 @@ const GUARDS = [
       return f;
     }] },
     catches: ['node', 'scripts/check-roundtrip.mjs'],
+    expect: /B1/,
   },
   {
-    // The chain asked whether the record in the repository names this run and
-    // never whether the ledger holds what the record says. That half was left
-    // to a reader running `npm run verify`, so the project was checking the
-    // easier of the two questions about its own strongest claim.
+    // One verdict changed and the totals and the hash worked out again, so the
+    // document agrees with itself and only the ledger can tell.
     name: 'attestation: a result hash the ledger does not hold',
-    plant: { json: ['out/result.json', (r) => ({ ...r, result_hash: '0'.repeat(64) })] },
+    plant: { json: ['out/result.json', async (r) => {
+      const { resultHash, tallyOf, measurementSplit } = await import(pathToFileURL(path.join(root, 'src/runner.mjs')).href);
+      const at = r.cells.findIndex((c) => c.verdict === 'handled');
+      const cells = r.cells.map((c, i) => (i === at ? { ...c, verdict: 'undefined' } : c));
+      const changed = {
+        ...r, cells, tally: tallyOf(cells), measurement: { ...r.measurement, ...measurementSplit(cells) },
+      };
+      return { ...changed, result_hash: await resultHash(changed) };
+    }] },
     catches: ['node', 'generate/attest.mjs', '--verify'],
+    expect: /MISMATCH/,
   },
   {
     // Real, and nearly acted on: F-005 was withdrawn on 20 December because its
@@ -159,6 +194,7 @@ const GUARDS = [
       replace: ['# WITHDRAWN: Operation result', '# Operation result'],
     },
     catches: ['node', 'scripts/check-sightings.mjs', '--require'],
+    expect: /sightings\/F-005-report\.md/,
   },
   {
     // Real, and found by the check above it: eight measured files were edited
@@ -173,7 +209,9 @@ const GUARDS = [
       file: 'corpus/mutation.json',
       replace: ['"of_file": "', '"of_file": "0'],
     },
+    setup: freshRecord,
     catches: ['node', 'scripts/check-mutation-record.mjs', '--require'],
+    expect: /a file that has since changed/,
   },
   {
     // Real: the adapter digest covered src/subjects/ and nothing else, so the
@@ -188,6 +226,7 @@ const GUARDS = [
       replace: ['"called": called,', '"called": called, // planted'],
     },
     catches: ['node', 'scripts/check-attestation.mjs', '--require'],
+    expect: /adapters/i,
   },
   {
     // Real, and all three in one day: the submission said horizon 37 and
@@ -196,11 +235,13 @@ const GUARDS = [
     // checked and agreed; the per-reader figures were covered by nothing, in
     // the two documents a reader opens first.
     name: 'claims: a per-reader figure that disagrees with the run',
+    // Edited by pattern: the figure itself moves whenever a reader does.
     plant: {
       file: 'submission.md',
-      replace: ['horizon 35, go-sdk', 'horizon 37, go-sdk'],
+      edit: (text) => text.replace(/\bhorizon (\d+)\b/, (_, n) => `horizon ${Number(n) + 2}`),
     },
     catches: ['node', 'scripts/check-claims.mjs', '--require'],
+    expect: /horizon answers, measured \d+/,
   },
   {
     // Real: re-attesting moved the result hash and the ledger, both of which
@@ -212,14 +253,15 @@ const GUARDS = [
       replace: [ATTESTED_AT, '2026-12-20T20:52:51Z'],
     },
     catches: ['node', 'scripts/check-claims.mjs', '--require'],
+    expect: /attestation close time, measured/,
   },
   {
-    // Real, and pushed: a debug line printing a word in the author's own
-    // language sat in a release-chain script across several commits. It was
-    // the only non-English string in the tree, and nothing was looking for it.
+    // In the Go harness, which is this project's own although it sits in a
+    // directory named after somebody else's.
     name: 'language: a string in a language the project does not ship in',
-    plant: { file: 'src/verdict.mjs', append: '\n// olculen \u015fey: gozden kacti\n' },
+    plant: { file: 'adapters/wallet-backend/harness.go', append: '\n// donn\u00e9e mesur\u00e9e\n' },
     catches: ['node', 'scripts/check-language.mjs', '--require'],
+    expect: /adapters\/wallet-backend\/harness\.go:\d+/,
   },
   {
     // The inverse of the guard above, and the one that mattered: that one
@@ -240,6 +282,7 @@ const GUARDS = [
       }],
     },
     catches: ['node', 'generate/attest.mjs', '--verify'],
+    expect: /does not hash to the value written inside it/,
   },
   {
     // Real: the attestation rested on a promise about a contract whose source
@@ -248,6 +291,7 @@ const GUARDS = [
     name: 'contract: a published source that is not what is on the ledger',
     plant: { json: ['corpus/attestation.json', (r) => ({ ...r, code_hash: '0'.repeat(64) })] },
     catches: ['node', 'scripts/check-contract.mjs', '--require'],
+    expect: /the deployed code hashes to/,
   },
   {
     // Real: a source page edited and committed without rebuilding left the
@@ -258,13 +302,14 @@ const GUARDS = [
     plant: { file: 'docs/mutation.html',
       replace: ['<h1>', '<h1>Not what the source says, '] },
     catches: ['node', 'scripts/check-built.mjs'],
+    expect: /docs\/mutation\.html: \d+ lines differ/,
     env: { READBACK_REQUIRE_BUILT: '1' },
-    commitFirst: true,
   },
   {
     name: 'claims: a published figure that disagrees with what measures it',
     plant: { file: 'README.md', replace: ['54 shapes', '55 shapes'] },
     catches: ['node', 'scripts/check-claims.mjs', '--require'],
+    expect: /README\.md\n\s+says 55 shapes, measured 54/,
   },
   {
     // Real: submission.md, the document that goes to a judge, spent several
@@ -274,6 +319,7 @@ const GUARDS = [
     plant: { file: 'README.md',
       replace: ['result hash `', 'result hash `0000000000000000000000000000000000000000000000000000000000000000` `'] },
     catches: ['node', 'scripts/check-claims.mjs', '--require'],
+    expect: /result hash, measured/,
   },
   {
     // A second defect for the syntax check, of a different shape. One defect
@@ -284,6 +330,7 @@ const GUARDS = [
     name: 'syntax: a file that does not parse at all',
     plant: { file: 'src/verdict.mjs', append: '\nfunction broken( {\n' },
     catches: ['node', 'scripts/check-syntax.mjs'],
+    expect: /do not parse:[\s\S]*src\/verdict\.mjs/,
   },
   {
     name: 'corpus: a fixture whose shape the register does not name',
@@ -291,6 +338,7 @@ const GUARDS = [
       ...c, shapes: c.shapes.map((s) => (s.id === 'A1' ? { ...s, id: 'A99' } : s)),
     })] },
     catches: ['node', 'scripts/check-corpus.mjs'],
+    expect: /A99 has no fixture/,
   },
   {
     name: 'roundtrip: a blob that is not valid base64',
@@ -300,6 +348,7 @@ const GUARDS = [
       return f;
     }] },
     catches: ['node', 'scripts/check-roundtrip.mjs'],
+    expect: /A1/,
   },
   {
     // A different surface from the first claims guard and a different fact,
@@ -308,6 +357,7 @@ const GUARDS = [
     name: 'claims: a figure that disagrees on a generated page',
     plant: { file: 'docs/adapters.md', replace: ['54 shapes', '55 shapes'] },
     catches: ['node', 'scripts/check-claims.mjs', '--require'],
+    expect: /docs\/adapters\.md\n\s+says 55 shapes, measured 54/,
   },
   {
     // The rule that makes SECURITY.md's promise real: a cell graded wrong has
@@ -318,6 +368,7 @@ const GUARDS = [
     name: 'report: the rule that a wrong cell must be disclosed, weakened into passing',
     plant: { file: 'src/report.mjs', replace: ['if (undisclosed.length) {', 'if (false) {'] },
     catches: ['node', '--test', 'test/findings.test.mjs'],
+    expect: /^not ok \d+ - /m,
   },
   {
     // The bytes and the name on them, which nothing compared until this check
@@ -338,6 +389,7 @@ const GUARDS = [
       })),
     })] },
     catches: ['node', 'scripts/check-hashes.mjs'],
+    expect: /A1/,
   },
   {
     name: 'truth: a stored answer edited away from its own bytes',
@@ -345,12 +397,14 @@ const GUARDS = [
       ...f, truth: { ...f.truth, answer: { ...f.truth.answer, stroops: '1' } },
     })] },
     catches: ['node', 'scripts/check-truth.mjs', '--require'],
+    expect: /B1: the stored answer differs from the one its bytes produce/,
   },
   {
     name: 'layout: an id used twice on one page',
     plant: { file: 'docs/manifest.html',
       replace: ['</html>', '<p id="content">twice</p></html>'] },
     catches: ['node', 'scripts/check-layout.mjs'],
+    expect: /manifest\.html -> id=\"content\" is used more than once/,
   },
   {
     name: 'preview: a card that is not the size the page advertises',
@@ -358,28 +412,33 @@ const GUARDS = [
       replace: ['<meta property="og:image:width" content="1200">',
         '<meta property="og:image:width" content="1201">'] },
     catches: ['node', 'scripts/check-preview.mjs'],
+    expect: /advertises a width that is not the file's/,
     rebuild: true,
   },
   {
     name: 'hardening: a shape in the corpus that the guide cites nowhere',
-    plant: { file: 'docs/hardening.md', replace: ['`A1`', '`A1x`'] },
+    plant: { file: 'docs/hardening.md', replace: ['`D3`', '`D3x`'] },
     catches: ['node', 'scripts/hardening-check.mjs'],
+    expect: /D3/,
   },
   {
     name: 'attestation: a record whose adapters no longer match',
     plant: { json: ['corpus/attestation.json', (a) => ({ ...a, adapters: '0123456789abcdef' })] },
     catches: ['node', 'scripts/check-attestation.mjs'],
+    expect: /adapters/i,
   },
   {
     name: 'style: a licence header missing from a source file',
     plant: { file: 'src/runid.mjs',
       replace: ['// SPDX-License-Identifier: Apache-2.0\n', ''] },
-    catches: ['npm', 'test'],
+    catches: oneTest('every source file says what it is and under what terms', 'test/counts.test.mjs'),
+    expect: /src\/runid\.mjs: no licence line/,
   },
   {
     name: 'hardening: a citation to a shape that does not exist',
     plant: { file: 'docs/hardening.md', append: '\nSee `Z9` for the rest.\n' },
     catches: ['node', 'scripts/hardening-check.mjs'],
+    expect: /Z9/,
   },
   {
     name: 'layout: a dead link on a published page',
@@ -389,6 +448,7 @@ const GUARDS = [
     plant: { file: 'docs/manifest.html',
       replace: ['</html>', '<p><a href="no-such-page.html">nowhere</a></p></html>'] },
     catches: ['node', 'scripts/check-layout.mjs'],
+    expect: /manifest\.html -> no-such-page\.html \(not published\)/,
   },
   {
     name: 'preview: a link preview that names the wrong image',
@@ -397,33 +457,65 @@ const GUARDS = [
     plant: { file: 'src/shell.mjs',
       replace: ['content="${SITE}/social.png"', 'content="${SITE}/no-such-card.png"'] },
     catches: ['node', 'scripts/check-preview.mjs'],
+    expect: /no-such-card\.png, not the card/,
     rebuild: true,
   },
   {
     name: 'attestation: a record that no longer names this run',
     plant: { json: ['corpus/attestation.json', (a) => ({ ...a, run_id: 'f'.repeat(64) })] },
     catches: ['node', 'scripts/check-attestation.mjs'],
+    expect: /run/i,
   },
   {
-    name: 'goldens: a comparison replaced with nothing',
+    // One suite of the real goldens, with a file cut short. The whole set would
+    // only be slower.
+    name: 'goldens: a golden that does not decode',
+    needsGoldens: true,
+    // A repository of its own with stellar-core's address on it, because the
+    // check records which commit the goldens came from.
+    setup: { run: async () => {
+      const into = path.join(root, GOLDENS_COPY);
+      await fs.rm(into, { recursive: true, force: true });
+      await fs.cp(path.join(goldensAt, GOLDEN_SUITE), path.join(into, 'test-lcm-current', GOLDEN_SUITE),
+        { recursive: true });
+      await run('git', ['init', '-q', into]);
+      await run('git', ['-C', into, 'remote', 'add', 'origin', 'https://github.com/stellar/stellar-core']);
+      await run('git', ['-C', into, ...COMMIT, 'the goldens this guard reads']);
+    } },
+    plant: { run: async () => {
+      const suite = path.join(root, GOLDENS_COPY, 'test-lcm-current', GOLDEN_SUITE);
+      const file = path.join(suite, (await fs.readdir(suite)).filter((f) => f.endsWith('.xdr')).sort()[0]);
+      await fs.truncate(file, (await fs.stat(file)).size - 7);
+    } },
+    catches: ['node', 'scripts/check-goldens.mjs', '--require', '--goldens',
+      `${GOLDENS_COPY}/test-lcm-current`],
+    expect: /1 of stellar-core's goldens did not decode/,
+  },
+  {
+    name: 'goldens: a comparison with nothing on this side',
+    needsGoldens: true,
     plant: { remove: 'out/coverage.json' },
     catches: ['node', 'scripts/check-goldens.mjs', '--require'],
+    expect: /coverage/,
   },
   {
     name: 'protocol: a schema that changed under the recorded diff',
     plant: { file: 'schema-xdr/Stellar-ledger-entries.x', replace: ['case ACCOUNT:', 'case ACCOUNT_XX:'] },
     catches: ['node', 'scripts/protocol-diff.mjs', '--from', 'v28.0', '--to', 'v30.0', '--verify'],
+    expect: /Stellar-ledger-entries\.x/,
   },
   {
     name: 'docs: a page that stops building',
     plant: { file: 'scripts/markdown.mjs', replace: ['export function renderMarkdown', 'export function renderMarkdownXX'] },
     catches: ['node', 'scripts/build-docs.mjs'],
+    expect: /does not provide an export named 'renderMarkdown'/,
   },
   {
     name: 'interactions: the keyboard route to the navigation',
     // Real: on a phone the second tab stop was 43,322px down the document.
     plant: { file: 'src/shell.mjs', replace: ['\n<a class="skip" href="#sitenav">Skip to the navigation</a>', ''] },
     catches: ['node', 'scripts/check-interactions.mjs'],
+    expect: /the second thing a keyboard reaches is not the navigation skip link/,
     rebuild: true,
     needsBrowser: true,
   },
@@ -443,15 +535,129 @@ const GUARDS = [
     plant: { file: 'scripts/check-preview.mjs',
       replace: ['process.exit(1)', 'process.exit(0)'], all: true },
     catches: ['node', 'scripts/check-guards.mjs', '--for', 'scripts/check-preview.mjs'],
+    expect: /Guards that did not notice their own defect/,
     env: { READBACK_GUARDS_NESTED: '1' },
   },
   {
     name: 'browser: a linter in the browser that disagrees with the command line',
-    plant: { file: 'linter/checks.go', replace: ['func isDiscriminant', 'func isDiscriminantXX'] },
+    // A check id, so both builds run and only the comparison can tell. The page
+    // serves the committed WebAssembly, which still says the old name.
+    plant: { file: 'linter/checks.go', replace: ['"unvalidated-field"', '"unvalidated-fieldXX"'], all: true },
     catches: ['node', 'scripts/check-browser.mjs'],
+    expect: /command line: .*unvalidated-fieldXX/,
     needsBrowser: true,
-    // The committed wasm is served when Go cannot rebuild, so this proves the
-    // check compares the two rather than trusting either.
+  },
+  {
+    name: 'layout: text cut off by the window around it',
+    // A clipped ancestor hides the overflow, so the document itself never scrolls.
+    plant: { file: 'docs/manifest.html', replace: ['<h1>', `<p style="white-space:nowrap;overflow-wrap:normal">${'cutoff'.repeat(60)}</p><h1>`] },
+    catches: ['node', 'scripts/check-layout.mjs'],
+    expect: /manifest at 320px: \d+px of text is cut off/,
+    needsBrowser: true,
+  },
+  {
+    name: 'layout: an anchor on another page that is not there',
+    plant: { file: 'docs/manifest.html',
+      replace: ['</html>', '<p><a href="corpus.html#no-such-shape">nowhere</a></p></html>'] },
+    catches: ['node', 'scripts/check-layout.mjs'],
+    expect: /manifest\.html -> corpus\.html#no-such-shape \(no such id\)/,
+  },
+  {
+    name: 'layout: an image that is not published',
+    plant: { file: 'docs/manifest.html', replace: ['</html>', '<img src="gone.png" alt=""></html>'] },
+    catches: ['node', 'scripts/check-layout.mjs'],
+    expect: /manifest\.html -> gone\.png \(not published\)/,
+  },
+  {
+    name: 'claims: a transaction link that is no fixture of this corpus',
+    plant: { file: 'submission.md',
+      edit: (text) => text.replace(/(\/transactions\/)[0-9a-f]{8}/, '$100000000') },
+    catches: ['node', 'scripts/check-claims.mjs', '--require'],
+    expect: /submission\.md\n\s+says .*transaction link/,
+  },
+  {
+    name: 'claims: a contract address that is not the attested one',
+    plant: { file: 'submission.md', edit: (text) => text.replace(/`C[A-Z2-7]{55}`/, `\`C${'A'.repeat(55)}\``) },
+    catches: ['node', 'scripts/check-claims.mjs', '--require'],
+    expect: /submission\.md\n\s+says .*contract address/,
+  },
+  {
+    // The page comparison must not be excused by a live reader that moved: only
+    // the pages carrying its answers may differ for that reason.
+    name: 'built: a stale page on a day the live reader answered differently',
+    plant: { run: async () => {
+      const at = path.join(root, 'out', 'result.json');
+      const run = JSON.parse(await fs.readFile(at, 'utf8'));
+      const cell = run.cells.find((c) => c.subject === 'horizon' && c.verdict === 'handled');
+      cell.verdict = 'unmeasured';
+      await fs.writeFile(at, JSON.stringify(run));
+      const page = path.join(root, 'docs', 'mutation.html');
+      await fs.writeFile(page, (await fs.readFile(page, 'utf8')).replace('<h1>', '<h1>Stale, '));
+    } },
+    catches: ['node', 'scripts/check-built.mjs'],
+    expect: /docs\/mutation\.html: \d+ lines differ/,
+    env: { READBACK_REQUIRE_BUILT: '1' },
+  },
+  {
+    name: 'linter: a check that reports under another name',
+    plant: { file: 'linter/checks.go', replace: ['"unvalidated-field"', '"unvalidated-fieldXX"'], all: true },
+    catches: ['npm', 'run', 'test:lint'],
+    expect: /--- FAIL: TestEachCheckFiresOnItsMistake/,
+  },
+  {
+    // The one promise the attestation rests on.
+    name: 'contract: a second record under one run id accepted',
+    plant: { file: 'contract/src/lib.rs',
+      replace: ['if e.storage().persistent().has(&run_id) {', 'if false {'] },
+    catches: ['npm', 'run', 'test:contract'],
+    expect: /test result: FAILED/,
+  },
+  {
+    // Two real public transactions, swapped.
+    name: 'crosscheck: a case whose transaction does not show its mechanism',
+    network: true,
+    plant: { json: ['crosscheck/cases.json', (d) => ({
+      ...d, cases: d.cases.map((c, i) => (i ? c : { ...c, hash: d.cases[1].hash })),
+    })] },
+    catches: ['node', 'crosscheck/run.mjs'],
+    expect: /no successful account merge in this result/,
+  },
+  {
+    name: 'coverage: a stored blob the coverage cannot decode',
+    plant: { json: ['corpus/fixtures/A1.json', (f) => {
+      f.transactions[0].xdr.meta = f.transactions[0].xdr.meta.slice(0, 40);
+      return f;
+    }] },
+    catches: ['node', 'scripts/coverage.mjs'],
+    expect: /TransactionMeta/,
+  },
+  {
+    name: 'attestation: a ledger number the kept transaction contradicts',
+    plant: { json: ['corpus/attestation.json', (r) => ({ ...r, ledger: r.ledger + 1 })] },
+    catches: ['node', 'scripts/check-attestation.mjs', '--require'],
+    expect: /ledger: the record says/,
+  },
+  {
+    name: 'regressions: a record measured with another adapter',
+    plant: { json: ['corpus/regressions.json', (d) => ({
+      ...d, results: d.results.map((x) => ({ ...x, harness: '0123456789abcdef' })),
+    })] },
+    catches: ['node', 'scripts/regression.mjs', '--check'],
+    expect: /D7: the adapter is recorded as/,
+  },
+  {
+    name: 'manifest: a shape resting on a change nothing describes',
+    plant: { json: ['corpus/shapes.json', (d) => ({
+      ...d, shapes: d.shapes.map((x) => (x.id === 'A1' ? { ...x, basis: 'CAP-9999' } : x)),
+    })] },
+    catches: ['node', 'scripts/manifest.mjs'],
+    expect: /shape A1 rests on CAP-9999/,
+  },
+  {
+    name: 'corpus: a fixture that asks another question than the register',
+    plant: { json: ['corpus/fixtures/A1.json', (f) => ({ ...f, question: 'Something else?' })] },
+    catches: ['node', 'scripts/check-corpus.mjs'],
+    expect: /A1 asks one question in the register and another in its fixture/,
   },
 ];
 
@@ -486,343 +692,207 @@ if (listOnly) {
   process.exit(0);
 }
 
-// Already inside a disposable copy, so do not make another.
-//
-// The self-test guard below runs this file inside the copy this file made, and
-// the inner run was copying the whole tree again, .git included, before doing
-// anything. One nesting level, no recursion, and several minutes of it. When
-// the environment says the tree is already disposable, the inner run works in
-// place: the outer run restores whatever it plants, and the whole copy is
-// deleted afterwards either way.
-const nested = process.env.READBACK_GUARDS_NESTED === '1';
-const root = nested ? source : await fs.mkdtemp(path.join(os.tmpdir(), 'readback-guards-'));
-// Named, so that the signal handlers below can run exactly the same cleanup.
-// `restoreOnSignal` is filled in by the guard loop while a defect is planted,
-// and cleared when it has been put back.
-let restoreOnSignal = null;
-const cleanUp = () => {
-  // The planted defect first: in a nested run it is in the tree itself, and
-  // leaving it behind is worse than leaving a temporary directory behind.
-  if (restoreOnSignal) {
-    try { restoreOnSignal(); } catch { /* best effort, we are leaving */ }
-    restoreOnSignal = null;
+if (args.includes('--scripts')) {
+  for (const f of [...new Set(GUARDS.map((g) => g.catches[1]))].sort()) {
+    if (f.endsWith('.mjs')) console.log(f);
   }
+  process.exit(0);
+}
+
+// Run by scripts/mutate.mjs or by the self-test guard below, this file is
+// already inside a copy and works in place. Everything after a guard is undone
+// with `git reset --hard`, so anywhere else that would destroy real work.
+if (nested && !path.basename(root).startsWith('readback-')) {
+  console.error('READBACK_GUARDS_NESTED is for a throwaway copy, and this is not one');
+  process.exit(2);
+}
+const cleanUp = () => {
   if (nested) return;
   try { rmSync(root, { recursive: true, force: true }); } catch { /* going anyway */ }
 };
 process.on('exit', cleanUp);
-
-// SIGINT and SIGTERM too, because an `exit` handler does not run for either.
-// Ctrl-C left the whole copy on disk, and in the nested, in-place case it left
-// a planted defect in the tree itself: a fixture rewritten to name a hash the
-// transaction does not have, or a source file still carrying the planted line,
-// with every other check passing over it. The window between planting and
-// restoring is where this matters, and a signal is exactly when a person is
-// most likely to be in it.
-//
-// Re-raising after cleanup, rather than exiting 0, so a caller still sees that
-// the run was interrupted.
+// An exit handler does not run on a signal, and 130 tells a caller it was cut short.
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-  process.on(signal, () => {
-    cleanUp();
-    process.exit(130);
-  });
+  process.on(signal, () => { stopEverything(); cleanUp(); process.exit(130); });
 }
 
-// .git comes along, and only node_modules is linked.
-//
-// Leaving .git out broke two things at once. The licence-header check asks git
-// which files are tracked, so it died on a raw "not a git repository" rather
-// than reporting anything about licences, and that took npm test down with it,
-// which is why both em-dash guards reported their check as already failing
-// before any defect was planted. And the integrity check at the end of this
-// file runs git status in the copy, so with no repository there it quietly
-// returned nothing and the assurance that no planted defect was left behind
-// was never actually made.
-if (!nested) await exec('bash', ['-c',
-  `shopt -s dotglob && for f in "${source}"/*; do `
-  + 'case "$(basename "$f")" in node_modules) ;; '
-  + `*) cp -a "$f" "${root}/" ;; esac; done; `
-  + `ln -s "${source}/node_modules" "${root}/node_modules"`,
-], { maxBuffer: 256 * 1024 * 1024 });
+if (!nested) await copyTree(source, root);
 console.log(nested ? 'working in place, inside a copy made by the run above\n'
   : `working in a copy at ${root}\n`);
 
-const TIMEOUT_MS = 300_000;
+const TIMEOUT_MS = 600_000;
+const horizon = nested ? null : await startHorizonCache();
 
-/**
- * Run a command, and make sure nothing it started outlives it.
- *
- * Through execFile with `detached: true`, which execFile does not forward:
- * detached is a spawn option, so the child stayed in this process's own group
- * and every kill was aimed at a group id that did not exist. The same flaw in
- * the mutation script let a looping child run for thirty-four minutes at a
- * full core. Here it would mean a planted defect's process surviving the guard
- * that planted it, which is the one thing this file must never leave behind.
- */
-function run(cmd, cmdArgs, env = {}) {
-  return new Promise((resolve) => {
-    const child = spawn(cmd, cmdArgs, {
-      cwd: root,
-      detached: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, ...env },
-    });
+const run = (cmd, argv, env = {}) => runGroup(cmd, argv, {
+  cwd: root, timeout: TIMEOUT_MS,
+  env: { ...(horizon ? { READBACK_HORIZON: horizon.url } : {}), ...env },
+});
 
-    let out = '';
-    let size = 0;
-    const take = (chunk) => {
-      size += chunk.length;
-      if (size < 64 * 1024 * 1024) out += chunk;
-    };
-    child.stdout.on('data', take);
-    child.stderr.on('data', take);
-
-    let timedOut = false;
-    const stop = () => {
-      try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ }
-      try { child.kill('SIGKILL'); } catch { /* already gone */ }
-    };
-    const timer = setTimeout(() => { timedOut = true; stop(); }, TIMEOUT_MS);
-
-    const settle = (code) => {
-      clearTimeout(timer);
-      stop();
-      resolve({ ok: code === 0 && !timedOut, out, timedOut });
-    };
-    child.on('close', settle);
-    child.on('error', () => settle(-1));
-  });
-}
-
-/**
- * A restore that can say afterwards whether it worked.
- *
- * Writing the original back and assuming it took is the same shape of mistake
- * this whole script exists to find, one level up: an action with no check on
- * it. If a restore silently failed, every guard after it would be measured
- * against a tree with a deliberate defect still in it.
- */
-function withVerify(rel, file, original) {
-  const restore = async () => { await fs.writeFile(file, original); };
-  restore.file = rel;
-  restore.verify = async () => {
-    const now = await fs.readFile(file, 'utf8').catch(() => null);
-    return now === original;
-  };
-  return restore;
-}
-
-/** Plant a defect and return what restores it. */
+/** Make the change a guard describes. */
 async function plant(spec) {
-  if (spec.file) {
-    const file = path.join(root, spec.file);
-    const original = await fs.readFile(file, 'utf8');
-    let next;
-    if (spec.append) next = original + spec.append;
-    else {
-      const [from, to] = spec.replace;
-      if (!original.includes(from)) {
-        throw new Error(`${spec.file} does not contain ${JSON.stringify(from)}`);
-      }
-      // One occurrence by default, every one with `all`. Weakening a check
-      // means weakening all of its exits: check-preview has four, and
-      // replacing the first left three intact, so the check still failed and
-      // the guard that was meant to prove this file notices a sleeping check
-      // reported that it does not.
-      next = spec.all ? original.split(from).join(to) : original.replace(from, to);
-    }
-    await fs.writeFile(file, next);
-    return withVerify(spec.file, file, original);
-  }
-  if (spec.json) {
-    const [rel, edit] = spec.json;
-    const file = path.join(root, rel);
-    const original = await fs.readFile(file, 'utf8');
-    await fs.writeFile(file, `${JSON.stringify(edit(JSON.parse(original)), null, 2)}\n`);
-    return withVerify(rel, file, original);
-  }
+  if (spec.run) { await spec.run(); return; }
   if (spec.rename) {
     const [from, to] = spec.rename.map((p) => path.join(root, p));
     await fs.rename(from, to);
-    const back = async () => { await fs.rename(to, from); };
-    back.file = spec.rename[0];
-    back.verify = async () => fs.access(from).then(() => true, () => false);
-    return back;
+    return;
   }
-  if (spec.remove) {
-    const file = path.join(root, spec.remove);
-    const original = await fs.readFile(file);
-    await fs.rm(file);
-    const back = async () => { await fs.writeFile(file, original); };
-    back.file = spec.remove;
-    back.verify = async () => fs.access(file).then(() => true, () => false);
-    return back;
+  if (spec.remove) { await fs.rm(path.join(root, spec.remove)); return; }
+
+  const rel = spec.file ?? spec.json?.[0];
+  if (!rel) throw new Error('a guard with nothing to plant');
+  const file = path.join(root, rel);
+  const original = await fs.readFile(file, 'utf8');
+  let next;
+  if (spec.json) next = `${JSON.stringify(await spec.json[1](JSON.parse(original)), null, 2)}\n`;
+  else if (spec.append) next = original + spec.append;
+  else if (spec.edit) next = spec.edit(original);
+  else {
+    // One occurrence by default, every one with `all`: weakening a check means
+    // weakening each of its exits.
+    const [from, to] = spec.replace;
+    next = spec.all ? original.split(from).join(to) : original.replace(from, () => to);
   }
-  throw new Error('a guard with nothing to plant');
+  if (next === original) throw new Error(`the defect changes nothing in ${rel}`);
+  await fs.writeFile(file, next);
 }
 
-const browserEnv = { READBACK_REQUIRE_BROWSER: '1', READBACK_REQUIRE_BUILD: '1' };
+// No housekeeping in the background: it holds locks the next command needs.
+const git = (...argv) => run('git', ['-c', 'gc.auto=0', '-c', 'maintenance.auto=false', ...argv]);
 
-// stellar-core's goldens are a clone outside this repository, so a copy cannot
-// reach them by a relative path and check-goldens --require reported them
-// missing before any defect was planted. Pointing it at wherever this run found
-// them keeps the guard about the check rather than about the copy.
+/** Commit the copy as it stands, out/ included. */
+async function settle() {
+  await git('add', '-A');
+  await git('add', '-f', 'out');
+  const made = await git(...COMMIT, 'the tree as the guards found it');
+  const at = await git('rev-parse', 'HEAD');
+  if (!made.ok || !at.ok) {
+    console.error(`the copy could not be committed, so nothing could be put back:\n${made.out}`);
+    process.exit(2);
+  }
+  return at.out.trim();
+}
+
+/**
+ * Put everything back: the defect, and whatever a check wrote while it was there.
+ * Returns what stands in the way, or an empty string.
+ */
+async function restore(to) {
+  for (const argv of [['reset', '-q', '--hard', to], ['clean', '-fdq']]) {
+    const done = await git(...argv);
+    if (!done.ok) return `git ${argv[0]}: ${done.timedOut ? 'timed out' : done.out.trim()}`;
+  }
+  const left = await git('status', '--porcelain');
+  return left.ok ? left.out.trim() : `git status: ${left.out.trim()}`;
+}
+
+const browserEnv = { READBACK_REQUIRE_BROWSER: '1' };
+
+// stellar-core's goldens are a clone beside this repository, and a copy has no
+// neighbours, so the place is worked out from here.
 const goldensAt = process.env.READBACK_CORE_GOLDENS
-  ?? ['/tmp/verify/stellar-core/test-lcm-current', path.join(source, '..', 'stellar-core',
-    'test-lcm-current')].find((p) => {
+  ?? [path.join(source, '..', 'stellar-core', 'test-lcm-current')].find((p) => {
     try { return statSync(p).isDirectory(); } catch { return false; }
   });
 
-// Build once, so the page checks have pages to read.
-//
-// Skipped when nested: the run that made this copy has already built them, and
-// the report is a full measurement against a live service. Building it twice
-// took the self-test guard from seconds to six and a half minutes, all of it
-// spent producing pages that were already there.
+// Build once, so the page checks have pages to read. A nested run reads the
+// ones the run around it built.
 if (!nested) {
-  const built = await run('node', ['src/cli.mjs', 'report']);
-  if (!built.ok) {
-    console.error('the copy cannot build a report, so nothing below would mean anything');
-    console.error(built.out.split('\n').slice(-6).join('\n'));
-    process.exit(2);
+  for (const argv of [['sightings/run.mjs'], ['src/cli.mjs', 'report'],
+    ['scripts/coverage.mjs'], ['scripts/build-docs.mjs']]) {
+    const built = await run('node', argv);
+    if (!built.ok) {
+      console.error(`${argv.join(' ')} fails in the copy, so nothing below would mean anything`);
+      console.error(built.out.split('\n').slice(-6).join('\n'));
+      process.exit(2);
+    }
   }
-  await run('node', ['scripts/build-docs.mjs']);
-  await run('node', ['scripts/coverage.mjs']);
 }
+const settled = await settle();
 
 const asleep = [];
 const failures = [];
-// Any restore that did not put the file back, named with its guard.
-const unrestored = [];
+const unasked = [];
+// Two guards on one command share its clean run: the tree is the same each time.
+const cleanRuns = new Map();
+const UNREACHABLE = /fetch failed|could not be measured|-> (?:429|5\d\d)|ETIMEDOUT|ECONNRESET/;
 
 for (const guard of chosen) {
   const env = {
-    ...(guard.needsBrowser ? browserEnv : { READBACK_REQUIRE_BUILD: '1' }),
+    READBACK_REQUIRE_BUILD: '1',
+    ...(guard.needsBrowser ? browserEnv : {}),
     ...(goldensAt ? { READBACK_CORE_GOLDENS: goldensAt } : {}),
     ...(guard.env ?? {}),
   };
+  const ask = () => run(guard.catches[0], guard.catches.slice(1), env);
 
-  // Some checks ask what has changed since the last commit, and a maintainer
-  // part way through a change has plenty changed on purpose, so the check
-  // fails here before any defect is planted and the guard cannot be tested at
-  // all. That is most of the time, which makes the guard useless exactly when
-  // the suite is being run. The copy is a throwaway, so it is given a commit
-  // of its own current state first: the question the guard asks is then about
-  // the defect it plants and nothing else.
-  if (guard.commitFirst) {
-    await run('git', ['add', '-A'], env);
-    await run('git', [
-      '-c', 'user.email=guards@readback.invalid',
-      '-c', 'user.name=readback guards',
-      'commit', '-q', '-m', 'guard suite: the tree as it stood',
-      '--no-verify', '--allow-empty',
-    ], env);
-  }
-
-  // Clean first: a check that fails before anything is planted proves nothing
-  // about the defect, and would otherwise read as the guard working.
-  const before = await run(guard.catches[0], guard.catches.slice(1), env);
-  if (!before.ok) {
-    failures.push(`${guard.name}: the check already fails before the defect is planted`);
-    console.log(`  ?  ${guard.name}`);
-    continue;
-  }
-
-  let restore;
-  let caught;
   try {
-    restore = await plant(guard.plant);
-    // Handed to the signal handler, so that Ctrl-C between here and the finally
-    // below puts the defect back instead of leaving it in the tree.
-    restoreOnSignal = () => { restore?.(); };
-    // Checked, not fired and forgotten. If the rebuild fails in the copy, the
-    // page guards below are measured against the pages the repository shipped
-    // rather than the ones this copy built from the planted defect, and the
-    // suite used to say nothing at all about that.
+    if (guard.needsGoldens && !goldensAt) {
+      throw new Error('stellar-core\'s goldens are not here; set READBACK_CORE_GOLDENS');
+    }
+    // Clean first: a check that fails before anything is planted proves nothing
+    // about the defect.
+    if (guard.setup) await plant(guard.setup);
+    const key = JSON.stringify([guard.catches, env]);
+    const before = guard.setup ? await ask() : cleanRuns.get(key) ?? await ask();
+    if (!guard.setup) cleanRuns.set(key, before);
+    if (!before.ok) {
+      if (guard.network && UNREACHABLE.test(before.out)) {
+        unasked.push(guard.name);
+        console.log(`  -- ${guard.name}`);
+        continue;
+      }
+      throw new Error('the check already fails before the defect is planted: '
+        + before.out.trim().split('\n').slice(-3).join(' / ').slice(0, 300));
+    }
+
+    // Whatever the clean run wrote is part of neither question.
+    if (!guard.setup) await restore(settled);
+    await plant(guard.plant);
     if (guard.rebuild) {
-      const steps = nested
-        // Nested, so only the pages, from the report the outer run already made.
-        ? [['node', ['scripts/build-docs.mjs']]]
-        : [['node', ['src/cli.mjs', 'report']], ['node', ['scripts/build-docs.mjs']]];
-      for (const [cmd, argv] of steps) {
-        const built = await run(cmd, argv, env);
-        if (!built.ok) {
-          throw new Error(`${argv.join(' ')} failed in the copy, so this guard would have been `
-            + `measured against pages it did not build: ${String(built.out).trim().split('\n').pop()}`);
-        }
+      const built = await run('node', ['src/cli.mjs', 'report'], env);
+      const pages = built.ok ? await run('node', ['scripts/build-docs.mjs'], env) : built;
+      if (!pages.ok) {
+        throw new Error('the pages did not build with the defect in place: '
+          + pages.out.trim().split('\n').pop());
       }
     }
-    const after = await run(guard.catches[0], guard.catches.slice(1), env);
+    const after = await ask();
 
-    // A check killed at the command timeout never answered, so it cannot be
-    // counted as one that caught the defect. This read `!after.ok` alone, and a
-    // timed-out check is not ok, so a check that stalled and was killed was
-    // reported as "ok <guard name>" and counted among the guards that fired.
-    // The suite then printed "every check fails on the defect it exists to
-    // catch" on the strength of a check that had said nothing. mutate.mjs is
-    // careful about exactly this; this line was not.
     if (after.timedOut) {
-      throw new Error('the check did not finish within the time limit, so it never answered: '
-        + 'nothing is established about whether it catches this defect');
+      throw new Error('the check did not finish within the time limit, so it never answered');
     }
-    caught = !after.ok;
+    if (after.ok) {
+      asleep.push(guard.name);
+      console.log(`  NO ${guard.name}`);
+    } else if (!guard.expect.test(after.out)) {
+      // It failed, but over something else, and would do so with its
+      // comparison removed.
+      asleep.push(`${guard.name}\n    it failed without saying ${guard.expect}: `
+        + after.out.trim().split('\n').slice(-3).join(' / ').slice(0, 300));
+      console.log(`  NO ${guard.name} (failed for another reason)`);
+    } else {
+      console.log(`  ok ${guard.name}`);
+    }
   } catch (e) {
-    failures.push(`${guard.name}: could not plant the defect: ${e.message}`);
+    failures.push(`${guard.name}: ${e.message}`);
     console.log(`  ?  ${guard.name}`);
-    continue;
   } finally {
-    if (restore) {
-      // Wrapped, because this sits in a finally with no try of its own: a
-      // restore that threw replaced the guard's outcome with an unhandled
-      // rejection, skipped the verification two lines down, and never reached
-      // the unrestored report it exists to populate.
-      try {
-        await restore();
-      } catch (e) {
-        failures.push(`${guard.name}: the planted defect could not be put back: ${e.message}`);
-      }
-      restoreOnSignal = null;
-      // Checked here and not at the end of the run. Some defects are planted
-      // in built pages, and a later guard that rebuilds the pages rewrites
-      // them, so a comparison made at the end reports a file as unrestored
-      // when what actually happened is that it was restored and then
-      // regenerated. The moment after the restore is the only moment at which
-      // the question has one answer.
-      const back = await restore.verify?.();
-      if (back === false) unrestored.push(`${guard.name}: ${restore.file}`);
+    const left = await restore(settled);
+    if (left) {
+      console.error(`\n${left}\nthe copy could not be put back after "${guard.name}", so every guard`);
+      console.error('after it would be measured with a defect still in place.');
+      process.exit(2);
     }
-    if (guard.rebuild && !nested) {
-      await run('node', ['src/cli.mjs', 'report'], env);
-      await run('node', ['scripts/build-docs.mjs'], env);
-    } else if (guard.rebuild) {
-      await run('node', ['scripts/build-docs.mjs'], env);
-    }
-  }
-
-  if (caught) {
-    console.log(`  ok ${guard.name}`);
-  } else {
-    asleep.push(guard.name);
-    console.log(`  NO ${guard.name}`);
   }
 }
 
-// Every file a defect was planted in must hold exactly what it held before.
-//
-// Asking git whether the whole copy is clean was the wrong question: the checks
-// write their own outputs, so goldens.json, roundtrip.json and thirteen built
-// pages come back modified on a run where every defect was restored perfectly.
-// What matters is narrower and can be stated exactly: the files that were
-// planted into, byte for byte.
-if (unrestored.length) {
-  console.error('\na restore did not put the file back, so a planted defect may have');
-  console.error('outlived the guard that planted it:');
-  for (const rel of unrestored) console.error(`  ${rel}`);
-  process.exit(2);
-}
+console.log(`\n${chosen.length} guards, `
+  + `${chosen.length - asleep.length - failures.length - unasked.length} fired`);
 
-console.log(`\n${chosen.length} guards, ${chosen.length - asleep.length - failures.length} fired`);
+if (unasked.length) {
+  console.log('\nNot asked, because the public network did not answer:');
+  for (const u of unasked) console.log(`  ${u}`);
+}
 
 if (failures.length) {
   console.error('\nGuards that could not be tested:');
@@ -833,11 +903,9 @@ if (asleep.length) {
   console.error('\nGuards that did not notice their own defect:');
   for (const a of asleep) console.error(`  ${a}`);
   console.error('\nEach of these is a check that passes whether or not the thing it checks is');
-  console.error('true, which is worse than not having it: it reports the opposite of what it');
-  console.error('knows. Fix the check, not this list.');
-  process.exit(1);
+  console.error('true. Fix the check, not this list.');
 }
 
-if (failures.length) process.exit(1);
+if (asleep.length || failures.length) process.exit(1);
 
 console.log('every check fails on the defect it exists to catch');

@@ -25,6 +25,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { declaredArms, armId, UNREACHABLE_FILES } from '../src/arms.mjs';
+import { writeWhole } from '../src/write.mjs';
+import { isReleaseTag } from './release-tag.mjs';
 
 const exec = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,6 +43,7 @@ function parse(argv) {
     if (a === '--from' || a === '--to') {
       const v = argv[i + 1];
       if (!v || v.startsWith('--')) { console.error(`protocol-diff: ${a} needs a tag`); process.exit(2); }
+      if (!isReleaseTag(v)) { console.error(`protocol-diff: ${a} ${v} is not a release tag`); process.exit(2); }
       args[a.slice(2)] = v;
       i += 1;
       continue;
@@ -61,6 +64,7 @@ const SCHEMA_FILES = (await fs.readdir(path.join(root, 'schema-xdr')))
   .filter((f) => f.endsWith('.x')).length;
 
 async function schemaFor(tag) {
+  if (!isReleaseTag(tag)) throw new Error(`${tag} is not a release tag`);
   const dir = path.join(CACHE, tag);
   try {
     const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.x'));
@@ -295,7 +299,7 @@ if (args.write) {
   }
 
   const out = path.join(root, 'docs', 'protocol.md');
-  await fs.writeFile(out, `${lines.join('\n')}\n`);
+  await writeWhole(out, `${lines.join('\n')}\n`);
   console.log(`wrote docs/protocol.md`);
 }
 

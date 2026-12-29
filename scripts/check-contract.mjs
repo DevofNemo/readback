@@ -26,6 +26,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EVIDENCE, networkState } from '../generate/lib/evidence.mjs';
 
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,9 +63,21 @@ try {
   wasm = await fs.readFile(at);
 } catch (e) {
   await fs.rm(at, { force: true });
+  // The CLI's last line is the reason; the first is only the command.
+  const noCli = e.code === 'ENOENT' && String(e.syscall).startsWith('spawn');
+  const why = noCli ? 'the Stellar CLI is not installed'
+    : String(e.stderr || e.message).trim().split('\n').pop();
+  const kept = await fs.readFile(path.join(root, EVIDENCE), 'utf8').then(JSON.parse).catch(() => null);
+  const state = noCli ? 'unknown'
+    : await networkState(kept, process.env.READBACK_HORIZON?.replace(/\/+$/, '') || undefined);
   stop([
-    `the deployed contract could not be fetched: ${String(e.message).split('\n')[0]}`,
-    'This needs the Stellar CLI and a route to the network. Nothing is concluded.',
+    `the deployed contract could not be fetched: ${why}`,
+    ...(state === 'reset'
+      ? [`${network} has been reset since ledger ${kept.ledger}, so the contract is no longer on it.`,
+        'contract/README.md says how to deploy it at the same address again.']
+      : state === 'same'
+        ? [`${network} is the network the contract was deployed on, and it does not serve it now.`]
+        : ['This needs the Stellar CLI and a route to the network. Nothing is concluded.']),
   ], false);
 }
 await fs.rm(at, { force: true });
@@ -101,21 +114,12 @@ if (spec) {
 // still trusting one step. The toolchain is not a dependency of this kit, so a
 // clone without it gets the first link and a line saying so.
 //
-// The catch here used to swallow everything, so a source file that does not
-// compile at all was indistinguishable from a machine with no Rust on it: the
-// script printed "the source was not rebuilt here, which needs the Stellar CLI
-// and the wasm target", exited 0, and CI's grep for the success line passed.
-// The third of the three links the README offers was therefore required by
-// nothing. A missing toolchain and a refused build are now told apart by
-// asking first whether the toolchain is there.
+// A missing toolchain and a source that does not build are told apart by asking
+// first whether the toolchain is there.
 let rebuilt = null;
 let buildRefused = null;
-//
-// `rustc --print target-list` lists the targets rustc KNOWS ABOUT, not the ones
-// whose core and std are installed, and the first version of this read that
-// list: CI then reported the source as refusing to build when what was missing
-// was the target. `rustup target list --installed` is the question that was
-// meant.
+// rustup, because `rustc --print target-list` names every target rustc knows
+// about and not the ones that are installed.
 const haveToolchain = await run('stellar', ['version'], { timeout: 60_000 })
   .then(() => run('rustup', ['target', 'list', '--installed'],
     { timeout: 60_000, maxBuffer: 4 * 1024 * 1024 })
@@ -191,6 +195,10 @@ console.log(`the deployed contract is the one published here `
 // contract/src/lib.rs's own tests exercise it; this line was not the thing
 // showing it.
 console.log('it declares both entry points, and an AlreadyRecorded code for a run id it holds');
-console.log(rebuilt
-  ? 'and the source in contract/ rebuilds to those same bytes'
-  : 'the source was not rebuilt here: this machine has no Stellar CLI or no wasm target');
+if (rebuilt) {
+  console.log('and the source in contract/ rebuilds to those same bytes');
+} else {
+  // Without the rebuild nothing ties the published source to those bytes, so
+  // --require does not accept it.
+  stop(['the source was not rebuilt here: that needs rustup with the wasm32v1-none target'], false);
+}

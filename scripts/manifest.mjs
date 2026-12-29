@@ -21,6 +21,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { declaredArms, armId } from '../src/arms.mjs';
 import { loadCorpus } from '../src/runner.mjs';
+import { writeJson, writeWhole } from '../src/write.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -49,21 +50,15 @@ async function main() {
   // pins. An arm named from memory is the failure this whole file exists to
   // prevent in others.
   for (const [cap, entry] of Object.entries(caps.caps)) {
-    const named = [
-      ...(entry.arms ?? []),
-      ...(entry.arms_not_observable ?? []).map((a) => a.arm),
-    ];
-    for (const arm of named) {
+    for (const arm of entry.arms ?? []) {
       if (!declared.has(arm)) {
         problems.push(`${cap} names an arm that is not declared in schema-xdr: ${arm}`);
       }
     }
-    // An arm listed as invisible to the measurement had better actually be
-    // invisible to it, or the list is hiding a real gap behind an excuse.
-    for (const a of entry.arms_not_observable ?? []) {
-      if (reachedSet.has(a.arm)) {
-        problems.push(`${cap} calls ${a.arm} unobservable, but the coverage report reached it`);
-      }
+    // A protocol is claimed with the file it was read from, or not claimed.
+    const stated = typeof entry.protocol === 'string' && typeof entry.protocol_source === 'string';
+    if (!stated && !(entry.protocol === null && !cap.startsWith('CAP-'))) {
+      problems.push(`${cap} does not say which protocol it came in with and where that is written`);
     }
   }
 
@@ -103,24 +98,19 @@ async function main() {
     const armsMissed = arms.filter((a) => !reachedSet.has(a));
     changes[cap] = {
       title: entry.title,
+      protocol: entry.protocol,
+      protocol_source: entry.protocol_source,
       why_it_matters: entry.why_it_matters,
       shapes: shapesByCap.get(cap) ?? [],
       arms_attributed: arms.length,
       arms_reached: armsReached,
       arms_not_reached: armsMissed,
-      arms_not_observable: entry.arms_not_observable ?? [],
       // Said plainly rather than left to be inferred from two empty lists.
       gap: (() => {
         if (armsMissed.length > 0) {
           return `${armsMissed.length} of ${arms.length} attributed arms are not reached by any shape`;
         }
         if (arms.length > 0) return null;
-        if ((entry.arms_not_observable ?? []).length > 0) {
-          return 'the arms this change introduced are rendered as strkey strings by the canonical '
-            + 'decoder, so arm coverage cannot see them either way; this is a limit of the '
-            + 'measurement and not a gap in the corpus, and the shapes above exercise the change '
-            + 'on the ledger regardless';
-        }
         return 'no union arm is attributed to this change here, so arm coverage says nothing about '
           + 'it; the shapes above are what covers it';
       })(),
@@ -139,6 +129,8 @@ async function main() {
       name: shape.name,
       question: shape.question,
       rests_on: basesOf(shape.basis),
+      // Beside each basis, in the same order. Null where no single CAP introduced it.
+      protocols: basesOf(shape.basis).map((b) => caps.caps[b].protocol),
       severity_if_wrong: shape.severity_if_wrong,
       fields_asked_for: shape.primary,
       expected: fixture?.truth?.answer ?? null,
@@ -164,10 +156,7 @@ async function main() {
     entries,
   };
 
-  await fs.writeFile(
-    path.join(root, 'corpus', 'manifest.json'),
-    `${JSON.stringify(manifest, null, 2)}\n`,
-  );
+  await writeJson(path.join(root, 'corpus', 'manifest.json'), manifest);
 
   // The readable half.
   const lines = [
@@ -181,13 +170,15 @@ async function main() {
     'The arm attribution is editorial. Nothing in the schema records which change introduced a given',
     'arm, so that mapping was written by hand in `corpus/caps.json` and is the weakest data here. The',
     'generator refuses to run if an arm named there is absent from the schema, if a shape rests on a',
-    'change the file does not describe, or if a change is described with nothing covering it. No',
-    'protocol number is claimed: the cached schema tags reach back only to v28, which is later than',
-    'most of these changes, and a version recalled rather than checked is a claim a reviewer cannot',
-    'confirm.',
+    'change the file does not describe, or if a change is described with nothing covering it.',
     '',
-    '| change | what it is | shapes | arms attributed | reached | gap |',
-    '| --- | --- | --- | --- | --- | --- |',
+    'The protocol is the "Protocol version:" line in the header of the CAP itself, as it is written',
+    'there. `corpus/caps.json` names the file each one was read from, in',
+    '[stellar-protocol](https://github.com/stellar/stellar-protocol). A basis no single CAP introduced',
+    'has none.',
+    '',
+    '| change | protocol | what it is | shapes | arms attributed | reached | gap |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
   ];
   for (const [cap, c] of Object.entries(changes)) {
     let gap;
@@ -195,12 +186,10 @@ async function main() {
       gap = `${c.arms_not_reached.length} not reached`;
     } else if (c.arms_attributed > 0) {
       gap = 'none';
-    } else if (c.arms_not_observable.length > 0) {
-      gap = 'not measurable this way';
     } else {
       gap = 'no arms attributed';
     }
-    lines.push(`| ${cap} | ${c.title} | ${c.shapes.join(', ')} `
+    lines.push(`| ${cap} | ${c.protocol ?? 'none'} | ${c.title} | ${c.shapes.join(', ')} `
       + `| ${c.arms_attributed} | ${c.arms_reached.length} | ${gap} |`);
   }
   lines.push('');
@@ -212,7 +201,7 @@ async function main() {
   lines.push('those changes is the shapes beside them, each with its own transaction on the ledger.');
   lines.push('');
 
-  await fs.writeFile(path.join(root, 'docs', 'manifest.md'), `${lines.join('\n')}\n`);
+  await writeWhole(path.join(root, 'docs', 'manifest.md'), `${lines.join('\n')}\n`);
 
   const withGaps = Object.values(changes).filter((c) => c.arms_not_reached.length > 0).length;
   console.log(`manifest: ${Object.keys(changes).length} changes, ${entries.length} entries`);

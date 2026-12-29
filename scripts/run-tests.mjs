@@ -31,7 +31,10 @@ if (!files.length) {
   process.exit(1);
 }
 
-const child = spawn(process.execPath, ['--test', ...files, ...process.argv.slice(2)], {
+// The reporter is named, because the default one differs between Node versions
+// and between a terminal and a pipe, and the count is read from its last lines.
+const extra = process.argv.slice(2);
+const child = spawn(process.execPath, ['--test', '--test-reporter=tap', ...files, ...extra], {
   cwd: root,
   stdio: ['inherit', 'pipe', 'inherit'],
 });
@@ -73,12 +76,13 @@ const summary = {
 };
 
 if (summary.tests === null) {
-  // A reporter that does not print the summary, or a run killed partway. The
-  // suite's own result still stands; only the count is unavailable, and a
-  // figure nobody can measure is better absent than guessed.
+  // It fails here, where the cause is, and not later as a missing file.
   console.error('the test summary could not be read, so no count was recorded');
-  process.exit(code ?? 1);
+  process.exit(code || 1);
 }
+
+// Extra arguments select tests, and a selection is not the count of the suite.
+if (extra.length) process.exit(code ?? 1);
 
 await fs.mkdir(path.join(root, 'out'), { recursive: true });
 await fs.writeFile(path.join(root, 'out', 'tests.json'), `${JSON.stringify(summary, null, 2)}\n`);

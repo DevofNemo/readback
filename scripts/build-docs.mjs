@@ -9,12 +9,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderMarkdown, page } from './markdown.mjs';
-import { panelState } from '../src/shell.mjs';
+import { SITE, head, panelState } from '../src/shell.mjs';
+import { buildPages } from '../src/report.mjs';
+import { loadCorpus } from '../src/runner.mjs';
 
-// Pages that failed to build, reported together and fatal at the end.
 // A clause as it is written where a sentence begins.
 const opener = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
 
+// Pages that failed to build, reported together and fatal at the end.
 const failures = [];
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,10 +26,11 @@ await fs.mkdir(docs, { recursive: true });
 // The panel on every page reports the state of the last run. Without one the
 // documents still build; the panel says there is no run loaded rather than
 // showing numbers from nowhere.
-let runState = null;
+let result = null;
 try {
-  runState = panelState(JSON.parse(await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8')));
-} catch { runState = null; }
+  result = JSON.parse(await fs.readFile(path.join(root, 'out', 'result.json'), 'utf8'));
+} catch { /* no run in this checkout */ }
+const runState = panelState(result);
 
 const doc = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
 const sources = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'sources.json'), 'utf8'));
@@ -46,8 +49,9 @@ lines.push('Every one is valid, every one has been constructed on a live network
 lines.push('a place where a reasonable assumption about the ledger turns out to be false.');
 lines.push('');
 lines.push('This page is generated from `corpus/shapes.json` and the captured fixtures. Each entry');
-lines.push("gives the question a reader is asked, where the canonical answer lives, and the");
-lines.push('transaction it was captured from.');
+lines.push('gives the question a reader is asked, the answer the ledger holds, where it lives,');
+lines.push('and the transaction it was captured from. A reader is graded on the fields listed');
+lines.push('under the answer and on nothing else. The same answers are in `docs/truth.json`.');
 lines.push('');
 // An empty header cell announces nothing to a screen reader, and these are
 // label-and-value tables whose first column is the label.
@@ -60,7 +64,7 @@ lines.push('');
 lines.push('These bytes are what the network served when the corpus was captured, and that');
 lines.push('is not quite the same as what it serves now. Re-running the capture returns');
 lines.push('different meta for a handful of transactions, and not the same handful each');
-lines.push('time, even though every one of them closed years of ledgers ago. The answer the');
+lines.push('time, even though every one of them had closed before the capture ran. The answer the');
 lines.push('canonical decoder derives from those bytes does not change, which is why the');
 lines.push('corpus is pinned to the stored bytes rather than re-fetched: a re-capture would');
 lines.push('move the corpus digest, and with it the result hash the attestation names,');
@@ -68,12 +72,9 @@ lines.push('without moving a single answer. The capture script reports this when
 lines.push('happens rather than writing it in quietly.');
 lines.push('');
 
-const SEVERITY_NOTE = {
-  critical: 'a wrong answer here moves money to the wrong place or reports the wrong balance',
-  high: 'a wrong answer here misattributes an action or loses a field that identifies one',
-  medium: 'a wrong answer here misleads a user or a downstream report',
-  low: 'a wrong answer here is visible to whoever is looking',
-};
+// One value of an answer, as it has to be given: a string in quotes, a number
+// without. A pipe would end the table cell.
+const shown = (value) => `\`${JSON.stringify(value).replaceAll('|', '\\u007c')}\``;
 
 for (const [letter, title] of Object.entries(doc.groups)) {
   const inGroup = doc.shapes.filter((s) => s.group === letter);
@@ -88,17 +89,23 @@ for (const [letter, title] of Object.entries(doc.groups)) {
     lines.push('');
     lines.push(`**Asks.** ${shape.question}`);
     lines.push('');
-    // Capitalised here rather than in the fixtures. Each evidence string is
-    // written as a clause and reads correctly in the places that quote it
-    // mid-sentence; after a label ending in a full stop it published "The
-    // ledger's answer. the destination is a muxed account", on all fifty-four
-    // shapes. Presentation is the template's job, not the data's. None of the
-    // fifty-four begins with a code identifier, so nothing is miscapitalised.
-    lines.push(`**The ledger's answer.** ${opener(fx.truth.evidence)}.`);
+    lines.push("**The ledger's answer.**");
+    lines.push('');
+    lines.push('| graded field | value |');
+    lines.push('| --- | --- |');
+    for (const key of shape.primary) lines.push(`| \`${key}\` | ${shown(fx.truth.answer[key])} |`);
+    lines.push('');
+    const others = Object.keys(fx.truth.answer).filter((key) => !shape.primary.includes(key));
+    if (others.length) {
+      lines.push(`Recorded and not graded: ${others.map((key) => `\`${key}\``).join(', ')}.`);
+      lines.push('');
+    }
+    // The fixtures hold these as clauses, so the capital is added here.
+    lines.push(`**What makes it unusual.** ${opener(fx.truth.evidence)}.`);
     lines.push('');
     lines.push(`**Found at.** \`${shape.truth}\``);
     lines.push('');
-    lines.push(`**If a reader gets this wrong.** ${opener(SEVERITY_NOTE[shape.severity_if_wrong] ?? shape.severity_if_wrong)}.`);
+    lines.push(`**Severity of a wrong answer.** ${opener(shape.severity_if_wrong)}.`);
     lines.push('');
     if (fx.truth.gap) {
       lines.push(`**Partial coverage.** ${fx.truth.gap}`);
@@ -135,6 +142,8 @@ await fs.copyFile(path.join(root, 'SECURITY.md'), path.join(docs, 'security.md')
 // The linter's measurements are kept beside its code and published from there,
 // so the page and the repository cannot drift apart.
 await fs.copyFile(path.join(root, 'linter', 'MEASURED.md'), path.join(docs, 'linter.md'));
+
+const shapeIds = new Set(doc.shapes.map((s) => s.id));
 
 const PAGES = [
   ['hardening.md', 'Indexer hardening guide'],
@@ -320,7 +329,13 @@ for (const [file, title] of PAGES) {
             + 'until the measurement is taken again'
           : ''}`);
     }
-    const html = page(`${title} - Readback`, renderMarkdown(md), {
+    // A note for somebody reading the markdown, which the page answers.
+    md = md.replace(/^(?:> .*filled in when the site is built[^]*?)\n(?!>)/m, '\n');
+    const html = page(`${title} - Readback`, renderMarkdown(md, {
+      shapes: file === 'corpus.md' ? undefined : shapeIds,
+      // corpus.html#A1 is that shape's own place on the page.
+      anchor: (heading) => (file === 'corpus.md' ? heading.match(/^([A-Z]\d+)\. /)?.[1] : null),
+    }), {
       current: file.replace(/\.md$/, '.html'),
       state: runState,
     });
@@ -335,6 +350,44 @@ for (const [file, title] of PAGES) {
     // at the end.
     failures.push(`${file}: ${e.message}`);
     console.log(`could not render ${file}: ${e.message}`);
+  }
+}
+
+// What GitHub Pages serves for a wrong address, at any depth, so its links are
+// absolute.
+await fs.writeFile(path.join(docs, '404.html'), `<!doctype html>
+<html lang="en">
+${head({ title: 'Page not found - Readback' })}
+<div class="desk"><main class="win pane">
+<h1>There is no page at this address</h1>
+<p>It may have moved. These have not:</p>
+<ul>
+  <li><a href="${SITE}/index.html">The conformance run</a></li>
+  <li><a href="${SITE}/try.html">Grade an answer in the browser</a></li>
+  <li><a href="${SITE}/corpus.html">The corpus</a></li>
+</ul>
+</main></div>
+</html>
+`);
+
+const measurement = async (file) => {
+  try {
+    return JSON.parse(await fs.readFile(path.join(root, file), 'utf8'));
+  } catch (e) {
+    if (e.code === 'ENOENT') return null;
+    throw e;
+  }
+};
+if (result) {
+  try {
+    const pages = buildPages(result, await loadCorpus(),
+      await measurement('out/sightings.json'), await measurement('crosscheck/result.json'));
+    for (const [file, html] of Object.entries(pages)) {
+      await fs.writeFile(path.join(docs, file), html);
+      console.log(`wrote docs/${file}`);
+    }
+  } catch (e) {
+    failures.push(`limits, withdrawn findings and evidence: ${e.message}`);
   }
 }
 

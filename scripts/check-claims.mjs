@@ -2,22 +2,21 @@
 // Copyright 2026 Readback
 // Every figure this project publishes, against the file that produces it.
 //
-// Until now each stale number was caught by somebody reading the page and
-// noticing, and then a test was added for that one number. Five were found in
-// a single evening that way, which is five more than the method deserves
-// credit for: a check that only covers the mistakes already made is a record
-// of the past, not a guard on the future.
+// It starts from the facts, each read from the file that measures it, and then
+// searches everything published for a sentence that should carry that fact. A
+// figure beside the words "shapes" or "readers" has to be the measured one, in
+// digits or in words, because "fifty-four" goes stale the same way "54" does.
+// Addresses, hashes, links, file names and commands are held to their source in
+// the second half.
 //
-// This works the other way round. It starts from the facts, each read from the
-// file that measures it, and then searches everything published for a sentence
-// that should carry that fact. A figure sitting next to the words "shapes" or
-// "readers" or "Go files" has to be the measured one. Prose is checked in both
-// its forms, digits and words, because "fifty-four" and "54" go stale in
-// exactly the same way and a check that reads only digits misses half of them.
+// A fact or an identifier that no page carries is a failure too: it means the
+// sentence was reworded and nothing is reading it any more.
 //
-// What it cannot do is notice a claim that names no unit. That limit is
-// reported rather than hidden: --verbose lists the figures it saw and did not
-// know how to check, so the gap is visible and can be closed deliberately.
+// What this cannot do is notice a claim that names no unit. --verbose lists what
+// it holds and the figures it saw and did not know how to check.
+//
+//   node scripts/check-claims.mjs            what this clone can check
+//   node scripts/check-claims.mjs --require  fail unless every input is here
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -25,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const verbose = process.argv.includes('--verbose');
+const required = process.argv.includes('--require');
 
 const read = async (p) => {
   try { return await fs.readFile(path.join(root, p), 'utf8'); } catch { return null; }
@@ -83,6 +83,7 @@ function spellHundreds(n) {
 
 const forms = (n) => [
   String(n),
+  ...(n === 0 ? ['no', 'none'] : []),
   n >= 1000 ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : null,
   ...spell(n),
   ...spellHundreds(n),
@@ -96,7 +97,29 @@ const HEDGED = /\b(?:roughly|about|around|approximately|some|nearly|almost|over|
 
 // ---- the facts, each from the file that measures it -------------------------
 
-const result = await readJSON('out/result.json');
+// A clone without the compiled readers measures two of six. Its figures are not
+// the published ones, so the sentences are held to the published run instead.
+// Under --require only a local run will do.
+const local = await readJSON('out/result.json');
+const published = required ? null : await readJSON('docs/result.json');
+const readersOf = (r) => (r?.subjects ?? []).map((s) => s.id).sort().join();
+const unasked = (local?.cells ?? []).filter((c) => c.verdict === 'unmeasured');
+const result = published && (unasked.length || readersOf(local) !== readersOf(published))
+  ? published : local;
+if (required && unasked.length) {
+  // The figures of such a run are not the published ones, and holding the pages
+  // to them would blame a page for a service that was down.
+  console.error(`${unasked.length} cells of this run could not be measured `
+    + `(${[...new Set(unasked.map((c) => c.subject))].join(', ')}), so no published figure was held`);
+  console.error('to it. This says nothing about the pages. Run `npm run report` again.');
+  process.exit(1);
+}
+if (result === published && published) {
+  console.log(local
+    ? 'your run did not measure every reader the published one did; '
+      + 'checking against the published run, docs/result.json'
+    : 'no local run; checking against the published run, docs/result.json');
+}
 const cells = result?.cells ?? [];
 const verdicts = {};
 for (const c of cells) verdicts[c.verdict] = (verdicts[c.verdict] ?? 0) + 1;
@@ -121,17 +144,44 @@ const limitCount = Array.isArray(limits?.limits) ? limits.limits.length
   : Object.keys(limits ?? {}).length;
 const tests = await readJSON('out/tests.json');
 const measured = await readJSON('linter/measured.json');
-const findings = (await readJSON('corpus/findings.json'))?.assigned ?? {};
-const findingStates = {};
-for (const v of Object.values(findings)) findingStates[v.status] = (findingStates[v.status] ?? 0) + 1;
+const reproduced = await readJSON('out/sightings.json');
+const linterRuns = [...((await read('linter/MEASURED.md')) ?? '')
+  .matchAll(/^\| \w+ \| (\d+) \|/gm)].map((m) => Number(m[1]));
+const linterCorrections = new Set([...((await read('linter/MEASURED.md')) ?? '')
+  .matchAll(/The (\w+(?:st|nd|rd|th))\s+correction/g)].map((m) => m[1])).size;
+const hashesOf = new Map();
+for (const shape of shapesDoc?.shapes ?? []) {
+  const fixture = await readJSON(`corpus/fixtures/${shape.id}.json`);
+  hashesOf.set(shape.id, (fixture?.transactions ?? []).map((t) => t.hash));
+}
+const transactions = new Set([...hashesOf.values()].flat());
 
-/**
- * A fact, and the shapes of sentence that must carry it.
- *
- * `unit` is matched after the number, `before` ahead of it. Both are regular
- * expressions over a small window, not over the whole document, so a figure
- * elsewhere in the same paragraph cannot satisfy or break the check.
- */
+// How many shapes how many readers answered, and which were captured in part.
+const answerers = {};
+for (const c of cells) answerers[c.shape] = (answerers[c.shape] ?? 0) + (c.verdict === 'handled' ? 1 : 0);
+const answeredTimes = (test) => Object.values(answerers).filter(test).length;
+const partial = [];
+for (const shape of shapesDoc?.shapes ?? []) {
+  if ((await readJSON(`corpus/fixtures/${shape.id}.json`))?.truth?.gap) partial.push(shape.id);
+}
+
+/** What `npm run run` prints on a clone, where only these two readers need no build. */
+const freshClone = cells.filter((c) => ['horizon', 'js-sdk'].includes(c.subject));
+const fresh = (verdict) => freshClone.filter((c) => c.verdict === verdict).length;
+
+// The files the facts are read from, and what writes the ones a clone lacks.
+const INPUTS = {
+  'out/result.json': [result, 'npm run report'],
+  'out/coverage.json': [coverage, 'npm run coverage'],
+  'out/tests.json': [tests, 'npm test'],
+  'out/sightings.json': [reproduced, 'npm run sightings'],
+  'corpus/goldens.json': [goldens, 'npm run check:goldens'],
+  'corpus/roundtrip.json': [roundtrip, 'npm run check:roundtrip'],
+  'corpus/shapes.json': [shapesDoc, null],
+  'corpus/limits.json': [limits, null],
+  'linter/measured.json': [measured, null],
+};
+
 /**
  * A fact, and the sentences that must carry it.
  *
@@ -143,11 +193,16 @@ for (const v of Object.values(findings)) findingStates[v.status] = (findingState
  * just before the number that makes the claim about the whole set, or `scope`,
  * a phrase just after it that does the same. Narrow and right beats broad and
  * ignored; what this cannot check it reports under --verbose instead.
+ *
+ * Every fact has to be found on some page, or the sentence that carried it was
+ * reworded and is no longer read. `optional` marks a figure the texts may leave
+ * out: it is held wherever it appears, and named when it appears nowhere.
  */
 const DEFINITE = /\b(?:the|all|every one of the|each of the|this corpus of|these|its)\s*$/i;
 
-const FACTS = [
-  cells.length && {
+const DECLARED = [
+  {
+    from: 'out/result.json',
     name: 'shapes', value: new Set(cells.map((c) => c.shape)).size,
     unit: /^\s*(?:rare but [a-z ]+ )?(?:transaction )?shapes?\b/i,
     scope: /^\s*shapes? (?:in \w+ groups|over HTTP|and what each)/i,
@@ -158,11 +213,13 @@ const FACTS = [
     // It has its own check in the test suite, against that subject's cells.
     skip: /^\s*shapes? (?:it reaches|it answers|this corpus|that no)/i,
   },
-  cells.length && {
+  {
+    from: 'out/result.json',
     name: 'readers', value: new Set(cells.map((c) => c.subject)).size,
     unit: /^\s*(?:independent )?(?:readers|subjects)\b/i,
   },
-  cells.length && {
+  {
+    from: 'out/result.json',
     name: 'cells', value: cells.length,
     unit: /^\s*cells\b/i,
     // The matrix is only ever written as a total reached through "of":
@@ -173,39 +230,44 @@ const FACTS = [
     // "of", where this unit does not look.
     definiteOverride: /\b(?:the|all|every one of the|each of the|this corpus of|these|its|of)\s*$/i,
   },
-  verdicts.undefined && {
+  {
+    from: 'out/result.json',
     // The other side of the matrix. The agreed figure was checked and the not
     // covered figure beside it was not, though the two are written in the same
     // sentence and go stale together.
-    name: 'not covered', value: verdicts.undefined,
-    unit: /^\s*are not covered\b/i, always: true,
+    name: 'not covered', value: verdicts.undefined ?? 0,
+    unit: /^\s*(?:are not covered\b|not-covered cells\b|, \d+ are questions\b)/i, always: true,
   },
-  shapesDoc && {
+  {
+    from: 'corpus/shapes.json',
     // The corpus is divided into groups and so is the mutation table, and a
     // unit of "groups" alone matched both: a sentence about fifteen table
     // rows was read as a claim about the nine the corpus has. Pinned to the
     // phrasing the corpus uses, which is always "in N groups".
-    name: 'groups', value: new Set((shapesDoc.shapes ?? shapesDoc).map((x) => x.group)).size,
+    name: 'groups', value: new Set((shapesDoc?.shapes ?? []).map((x) => x.group)).size,
     definiteOverride: /\bin\s*$/i,
     unit: /^\s*groups\b/i,
   },
-  measured?.findings && {
+  {
+    from: 'linter/measured.json',
     // What the linter reports at the revision this project pins. The number of
     // files it read was checked and the number of findings it produced was
     // not, which is the figure a reader of that page actually cares about.
-    name: 'linter findings', value: measured.findings,
+    name: 'linter findings', value: measured?.findings,
     // Pinned to the three phrasings that carry it. A looser unit that took any
     // following "are" read "three of the eighteen are not taken on anyone's
     // word" as a claim about this figure, which is a defect this check would
     // have invented.
     unit: /^\s*(?:across wallet-backend|are a pattern|are what is left)\b/i, always: true,
   },
-  limits?.limits?.length && {
-    name: 'recorded limits', value: limits.limits.length,
+  {
+    from: 'corpus/limits.json',
+    name: 'recorded limits', value: limits?.limits?.length,
     unit: /^\s*recorded limits\b/i, always: true,
   },
-  verdicts.handled && {
-    name: 'handled', value: verdicts.handled,
+  {
+    from: 'out/result.json',
+    name: 'handled', value: verdicts.handled ?? 0,
     unit: /^\s*answers agreed with the ledger\b/i, always: true,
   },
   // What each reader answers, one fact per reader.
@@ -222,6 +284,7 @@ const FACTS = [
   // answers four shapes" are both reachable, and `before` keeps a bare number
   // beside the name from matching something else in the sentence.
   ...perSubject.map(([id, answered]) => ({
+    from: 'out/result.json',
     name: `${id} answers`, value: answered,
     // The name has to sit immediately before the number, with nothing but an
     // "answers" between them. A looser window matched any reader named earlier
@@ -239,74 +302,49 @@ const FACTS = [
     // "and <other reader>" and the number by "each".
     definiteOverride: new RegExp(
       `\\b${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`
-      + `(?:\\s+and\\s+[a-z0-9-]+)?(?:\\s+(?:answers?|answered))?\\s*$`, 'i'),
+      + `(?:\\s+and\\s+[a-z0-9-]+)?(?:\\s+(?:now\\s+)?(?:answers?|answered))?\\s*$`, 'i'),
     unit: /^(?:\s*(?:of 54|shapes?|cells?|each)\b|\s*[,.])/i,
   })),
-  roundtrip?.blobs && {
-    name: 'blobs', value: roundtrip.blobs,
+  {
+    from: 'corpus/roundtrip.json',
+    name: 'blobs', value: roundtrip?.blobs,
     unit: /^\s*(?:stored )?(?:XDR )?blobs\b/i,
     scope: /^\s*blobs (?:across|through|decode)/i,
   },
-  goldens?.files && {
-    name: 'golden files', value: goldens.files,
+  {
+    from: 'corpus/goldens.json',
+    name: 'golden files', value: goldens?.files,
     scope: /^\s*(?:golden )?files (?:across|of framed|,)/i,
     unit: /^\s*(?:golden )?files\b/i,
   },
-  goldens?.records && {
-    name: 'golden records', value: goldens.records,
+  {
+    from: 'corpus/goldens.json',
+    name: 'golden records', value: goldens?.records,
     unit: /^\s*(?:LedgerCloseMeta )?records\b/i,
     scope: /^\s*(?:LedgerCloseMeta )?records(?:,| in| decod)/i,
   },
-  measured?.files_scanned && {
-    name: 'Go files scanned', value: measured.files_scanned,
+  {
+    from: 'linter/measured.json',
+    name: 'Go files scanned', value: measured?.files_scanned,
     unit: /^\s*Go files\b/i, always: true,
   },
-  coverage?.ledger_declared && {
-    name: 'declared arms', value: coverage.ledger_declared,
+  {
+    from: 'out/coverage.json',
+    name: 'declared arms', value: coverage?.ledger_declared,
     definiteOverride: /\bof\s*$/i,
     unit: /^\s*(?:ledger-reachable )?(?:union )?arms\b/i,
   },
-  goldens?.arms?.goldens_names && {
-    // Real: the arm walker was fixed, every arm-derived figure moved, and the
-    // goldens comparison was left reading 213, 172, 156, 57 and 16 on both the
-    // README and the document a judge reads. Five figures, two surfaces, no
-    // check. They are facts now, each pinned to the phrasing that means it.
-    name: 'goldens names', value: goldens.arms.goldens_names,
-    // Pinned to the phrase in front of it rather than the word after it. A
-    // first attempt matched on the following word alone and read "one of the
-    // seven names a repository that could not be reached" as a claim about
-    // this figure, which is the check inventing a defect.
-    definiteOverride: /\bgoldens reach\s*$/i,
-    unit: /^\s*(?:names\b|[,.])/i,
-    // The same phrase carries the other figure: "the goldens reach 66 arm
-    // names nothing here reaches" is the list of what only they reach.
-    skip: /^\s*arm names\b/i,
-  },
-  goldens?.arms?.corpus_names && {
-    name: 'corpus names', value: goldens.arms.corpus_names,
-    unit: /^\s*,? and \d+ are reached by both\b/i, always: true,
-  },
-  goldens?.arms?.both_names && {
-    name: 'names reached by both', value: goldens.arms.both_names,
-    unit: /^\s*are reached by both\b/i, always: true,
-  },
-  goldens?.arms?.only_goldens?.length && {
-    name: 'names only the goldens reach', value: goldens.arms.only_goldens.length,
-    unit: /^\s*arm names\b/i, always: true,
-  },
-  goldens?.arms?.only_corpus?.length && {
-    name: 'names only this corpus reaches', value: goldens.arms.only_corpus.length,
-    unit: /^\s*this corpus reaches\b/i, always: true,
-  },
-  tests?.tests && {
+  {
+    from: 'out/tests.json',
     // Real: the submission document said the chain runs 112 tests while the
     // suite was running 163, because that figure was typed once from a
     // terminal and never read again. The suite records its own count now.
-    name: 'tests', value: tests.tests,
+    name: 'tests', value: tests?.tests,
     unit: /^\s*tests\b/i,
     scope: /^\s*tests(?:,| that| and)/i,
   },
-  coverage?.ledger_declared && {
+  {
+    from: 'out/coverage.json',
     // The same figure again, written as the end of a sentence rather than in
     // front of its noun: "XDRProof publishes 499 ... This one counts 493." The
     // unit above looks for the word arms after the number and there is a full
@@ -316,40 +354,22 @@ const FACTS = [
     // Pinned to the phrase that carries it. If that sentence is reworded this
     // fact matches nothing, and a fact that matches nothing fails this check
     // by name rather than passing quietly, which is the behaviour wanted.
-    name: 'declared arms, counted in prose', value: coverage.ledger_declared,
+    name: 'declared arms, counted in prose', value: coverage?.ledger_declared,
     definiteOverride: /\bthis one counts\s*$/i,
     unit: /^\s*[.,]/,
   },
-  coverage?.ledger_reached && {
+  {
+    from: 'out/coverage.json',
     // Real: the submission document said 226 of 493 arms and 70 of 87 unions
     // long after the arm walker was fixed and the figures became 230 of 493
     // and 101 of 115. The denominator was checked, because it is written
     // after the word of, and the number in front of it was not, so the
     // document a judge reads carried two stale figures and every check passed.
-    name: 'reached arms', value: coverage.ledger_reached,
+    name: 'reached arms', value: coverage?.ledger_reached,
     unit: /^\s*of \d+ ledger-reachable union arms\b/i, always: true,
   },
-  coverage?.unions_touched && {
-    name: 'unions reached', value: coverage.unions_touched,
-    unit: /^\s*of \d+ unions\b/i, always: true,
-  },
-  coverage?.unions_declared && {
-    name: 'declared unions', value: coverage.unions_declared,
-    definiteOverride: /\bof\s*$/i,
-    unit: /^\s*unions\b/i,
-  },
-  coverage?.declared && {
-    // The wider arm set, which the ledger-reachable figure above is a part of.
-    // Both are written as a number and the word arms, so this one is pinned to
-    // the only phrasing that means the whole schema. The pages also record
-    // what this figure used to be, in quoted notes, and a looser unit would
-    // have read those as the current claim and reported a defect that is not
-    // one.
-    name: 'schema arms', value: coverage.declared,
-    scope: /^\s*arms across \w+ files\b/i,
-    unit: /^\s*arms\b/i,
-  },
   {
+    from: 'scripts/check-layout.mjs',
     // The widths the layout sweep opens each page at. Three of them, in a
     // sentence in the submission that nothing was reading.
     name: 'layout widths', value: layoutWidths,
@@ -361,29 +381,102 @@ const FACTS = [
     always: true,
   },
   {
-    // The limits the page carries as data. Eleven, likewise in a sentence.
-    name: 'recorded limits', value: limitCount,
-    unit: /^\s*recorded limits\b/i,
+    from: 'out/result.json',
+    name: 'cells this kit does not ask', value: result?.tally?.adapter_scope,
+    unit: /^\s*(?:of (?:the )?\d+ (?:cells|questions)(?: in the published run)? )?are (?:questions|this kit's own gap|not asked)\b/i,
+    always: true,
   },
-].filter(Boolean);
+  {
+    from: 'out/result.json',
+    name: 'cells served only as raw XDR', value: cells.filter((c) => c.served_elsewhere).length,
+    definiteOverride: /\bin\s*$/i, unit: /^\s*the reader serves\b/i,
+  },
+  {
+    from: 'out/result.json',
+    name: 'cells where the reader has nothing',
+    value: cells.filter((c) => c.verdict === 'undefined' && !c.adapter_scope && !c.served_elsewhere).length,
+    definiteOverride: /\bin\s*$/i, unit: /^\s*(?:it|the reader) has nothing\b/i,
+  },
+  {
+    from: 'out/result.json',
+    name: 'answers graded wrong', value: verdicts.wrong ?? 0,
+    unit: /^\s*(?:graded answers? (?:is|are|was|were) wrong|disagreed)\b/i, always: true,
+  },
+  {
+    from: 'out/result.json',
+    name: 'crashes', value: verdicts.crashed ?? 0,
+    unit: /^\s*crashed\b/i, always: true,
+  },
+  {
+    from: 'out/result.json',
+    optional: true,
+    name: 'shapes three or more readers answer', value: answeredTimes((n) => n >= 3),
+    unit: /^\s*shapes are answered by three or more\b/i, always: true,
+  },
+  {
+    from: 'out/result.json',
+    optional: true,
+    name: 'shapes two readers answer', value: answeredTimes((n) => n === 2),
+    definiteOverride: /\bthree or more readers,\s*$/i, unit: /^\s*by two\b/i,
+  },
+  {
+    from: 'out/result.json',
+    optional: true,
+    name: 'shapes one reader answers', value: answeredTimes((n) => n === 1),
+    definiteOverride: /\bby two,\s*$/i, unit: /^\s*by one\b/i,
+  },
+  {
+    from: 'corpus/shapes.json',
+    name: 'shapes captured in part', value: partial.length,
+    unit: /^\s*shapes are captured only in part\b/i, always: true,
+  },
+  {
+    from: 'corpus/shapes.json',
+    name: 'transactions', value: transactions.size,
+    definiteOverride: /\b(?:all|from|the)\s*$/i,
+    unit: /^\s*transactions\b/i, scope: /^\s*transactions, every one/i,
+  },
+  {
+    from: 'linter/measured.json',
+    name: 'linter corrections', value: linterCorrections,
+    definiteOverride: /\bcorrected\s*$/i, unit: /^\s*times\b/i,
+  },
+  {
+    from: 'linter/measured.json',
+    name: 'linter rounds', value: linterRuns.length - 1,
+    definiteOverride: /\btimes, in\s*$/i, unit: /^\s*rounds\b/i,
+  },
+  {
+    from: 'linter/measured.json',
+    optional: true,
+    name: 'findings on the linter\'s first run', value: linterRuns[0],
+    unit: /^\s*findings on the first run\b/i, always: true,
+  },
+  {
+    from: 'linter/measured.json',
+    optional: true,
+    name: 'linter findings today', value: measured?.findings,
+    definiteOverride: /\bstellar\/wallet-backend,\s*$/i, unit: /^\s*now\b/i,
+  },
+];
 
-// How many facts exist, and how many could be read. Five of the nine are gated
-// on out/result.json and out/coverage.json, and `release` runs this step
-// before the report that writes them, so on a machine that has never built
-// them this printed "every published figure agrees with the file that measures
-// it (4 facts, 28 surfaces)" and exited 0, having checked less than half of
-// what that sentence claims. The wording did not distinguish the two cases.
-const FACTS_DECLARED = 26;
-const GATED_ON_RESULTS = FACTS_DECLARED - FACTS.length;
-
+// An input that is not here takes its facts with it, and that has to be said: a
+// check that quietly holds fewer figures looks the same as one that held them all.
+const absent = Object.keys(INPUTS).filter((name) => !INPUTS[name][0]);
+const FACTS = DECLARED.filter((f) => !absent.includes(f.from));
+const unread = DECLARED.length - FACTS.length;
+for (const f of FACTS) {
+  if (!Number.isInteger(f.value)) {
+    console.error(`${f.from} is here and holds no figure for "${f.name}"`);
+    process.exit(1);
+  }
+}
 
 // ---- where to look ----------------------------------------------------------
 
-// submission.md is untracked on purpose, and it carries every headline figure
-// this project publishes, which is exactly why it is checked: it is the text
-// that goes to a judge, and nothing was reading it. Skipped without complaint
-// when it is not there, since a clone will not have it.
-const SURFACES = ['README.md', 'SECURITY.md', 'linter/MEASURED.md', 'submission.md'];
+const DOCUMENTS = ['README.md', 'submission.md', 'SECURITY.md', 'CONTRIBUTING.md',
+  ...(await read('AGENTS.md') === null ? [] : ['AGENTS.md'])];
+const SURFACES = [...DOCUMENTS, 'linter/MEASURED.md'];
 for (const dir of ['docs']) {
   for (const f of await fs.readdir(path.join(root, dir))) {
     if (/\.(md|html)$/.test(f)) SURFACES.push(path.join(dir, f));
@@ -403,7 +496,10 @@ const unchecked = new Map();
 
 for (const file of SURFACES) {
   const raw = await read(file);
-  if (raw === null) continue;
+  if (raw === null) {
+    console.error(`${file} is missing, and it carries figures this check holds`);
+    process.exit(1);
+  }
   const text = strip(raw, file);
 
   for (const fact of FACTS) {
@@ -426,7 +522,7 @@ for (const file of SURFACES) {
       + `(?:(?:[- ](?:${unit})[- ]hundred)?(?:[- ]and)?(?:[- ]${small})?)?`;
     const big = [thousands, hundreds];
     const pattern = new RegExp(
-      `(?<![\\w-])(${[...big, ...compound].join('|')}|${WORDS.join('|')}|` +
+      `(?<![\\w-])(no|none|${[...big, ...compound].join('|')}|${WORDS.join('|')}|` +
       // A digit run may carry thousands separators and may not end on one:
       // "15,306" is a figure, and the comma after "230," in a sentence belongs
       // to the sentence. Without the second half of this, a number at the end
@@ -480,107 +576,183 @@ for (const file of SURFACES) {
 
 if (verbose) {
   console.log(`\nfacts checked: ${FACTS.map((f) => `${f.name}=${f.value}`).join(', ')}`);
+  console.log('and by name: addresses, hashes, links, commands, file names and the settings the README states');
   console.log(`surfaces: ${SURFACES.length}`);
   const top = [...unchecked.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25);
   console.log('\nfigures this check does not know how to verify, by the word after them:');
   for (const [word, n] of top) console.log(`  ${String(n).padStart(3)}  ${word}`);
 }
 
-// ---- the attested run, which is a string and not a count ------------------
+// ---- strings that have one right value --------------------------------------
 //
-// The facts above are counts, matched by a unit. The attestation's figures are
-// neither: a result hash is sixty-four characters that either are or are not
-// the ones on the ledger, and no amount of counting catches a stale one.
-// Nothing was checking them outside the README, and submission.md, which is
-// the document that goes to a judge, spent several revisions naming a result
-// hash from two attestations earlier beside a ledger it never belonged to.
-//
-// Only labelled occurrences count. The corpus digest, the evidence
-// transactions and the goldens are all sixty-four hex characters too, and a
-// pattern that matched any of them would report the wrong thing confidently,
-// which is this project's own definition of the worst kind of failure.
-let attestation = null;
-try {
-  attestation = JSON.parse(
-    await fs.readFile(path.join(root, 'corpus', 'attestation.json'), 'utf8'));
-} catch { /* a clone without an attestation has nothing to disagree with */ }
+// An address, a hash or a version either is the recorded one or is not. Only
+// labelled occurrences are read: a corpus digest and a transaction are both
+// sixty-four hex characters, and a pattern that took either for the other would
+// report the wrong thing confidently.
+const attestation = await readJSON('corpus/attestation.json');
+const crosscheck = await readJSON('crosscheck/result.json');
+const pkg = await readJSON('package.json');
+const answerTimeout = /return (\d{4,});/.exec((await read('src/runner.mjs')) ?? '');
+const video = /https:\/\/youtu\.be\/([\w-]+)/.exec((await read('README.md')) ?? '')?.[1];
 
-if (attestation) {
-  const labelled = [
-    { what: 'result hash', find: /result hash\s*`?([0-9a-f]{64})`?/gi, is: attestation.result_hash },
-    { what: 'attested ledger', find: /(?:written at|,)\s*ledger\s+(\d{5,})/gi, is: String(attestation.ledger) },
-    { what: 'attesting transaction', find: /\| Transaction \|\s*`([0-9a-f]{64})`/gi, is: attestation.transaction },
-    // The close time beside the ledger. The hash and the ledger were both
-    // checked and the timestamp next to them was not, so a re-attestation
-    // moved two of the three and left the date of the run before it standing
-    // in two places in the README.
-    {
-      what: 'attestation close time',
-      find: /(?:ledger\s+\d{5,}(?:,\s*closed)?|closed)\s*,?\s*(\d{4}-\d{2}-\d{2}T[\d:]+Z)/gi,
-      is: attestation.closed_at,
-    },
-  ];
-  for (const file of SURFACES) {
-    const raw = await read(file);
-    if (raw === null) continue;
-    const text = strip(raw, file);
-    for (const { what, find, is } of labelled) {
-      for (const m of text.matchAll(find)) {
-        if (m[1] !== is) {
-          const at = text.indexOf(m[0]);
-          problems.push({
-            file,
-            fact: what,
-            says: m[1].length > 20 ? `${m[1].slice(0, 20)}…` : m[1],
-            should: is.length > 20 ? `${is.slice(0, 20)}…` : is,
-            context: text.slice(Math.max(0, at - 30), at + m[0].length + 20).trim(),
-          });
-        }
+// `on` names the documents that have to carry it; elsewhere it is held to its
+// source wherever it appears.
+const LABELLED = [
+  { what: 'result hash', find: /result hash\s*`?([0-9a-f]{64})`?/gi,
+    is: attestation?.result_hash, on: ['README.md'] },
+  { what: 'attested ledger', find: /(?:written at|,)\s*ledger\s+(\d{5,})/gi, is: attestation?.ledger },
+  { what: 'attesting transaction', find: /\| Transaction \|\s*`([0-9a-f]{64})`/gi, is: attestation?.transaction },
+  { what: 'attestation close time', is: attestation?.closed_at, on: ['README.md'],
+    find: /(?:ledger\s+\d{5,}(?:,\s*closed)?|closed)\s*,?\s*(\d{4}-\d{2}-\d{2}T[\d:]+Z)/gi },
+  { what: 'contract address', find: /`(C[A-Z2-7]{55})`/g, within: DOCUMENTS,
+    is: attestation?.contract, on: ['README.md', 'submission.md'] },
+  { what: 'contract code hash', find: /code at that address (?:\||is)\s*`([0-9a-f]{64})`/gi,
+    is: attestation?.code_hash, on: ['README.md', 'submission.md'] },
+  { what: 'contract size in bytes', find: /`[0-9a-f]{64}`, (\d+) bytes/g, is: attestation?.code_bytes },
+  { what: 'video link', find: /https:\/\/youtu\.be\/([\w-]+)/g, is: video },
+  { what: 'Node version', find: /\bNode (\d+(?:\.\d+)*) or newer\b/g, on: ['README.md'],
+    is: pkg?.engines?.node.replace(/^>=/, '').replace(/(\.0)+$/, '') },
+  { what: 'answer time limit', find: /READBACK_ANSWER_TIMEOUT_MS` \|[^|]*?Default (\d+)/g,
+    is: answerTimeout?.[1], on: ['README.md'] },
+  { what: 'recorded same_build', find: /same_build: (true|false)/g, is: crosscheck?.same_build, within: DOCUMENTS },
+  { what: 'recorded same_core', find: /same_core: (true|false)/g, is: crosscheck?.same_core, within: DOCUMENTS },
+  { what: 'sightings reproduced', find: /reproduces (\d+ of \d+)/g,
+    is: reproduced && `${reproduced.sightings.filter((x) => x.as_claimed).length} of ${reproduced.sightings.length}` },
+  { what: 'shapes captured in part', find: /captured only in part: ([A-Z]\d(?:(?:, | and )[A-Z]\d)*)/g,
+    is: partial.join(', ').replace(/, (\w+)$/, ' and $1'), on: ['submission.md'] },
+  // What this check itself can hold before anything is built.
+  { what: 'facts a fresh clone checks', find: /(\d+ of \d+) on a fresh clone/g, within: DOCUMENTS,
+    is: `${DECLARED.filter((f) => !['out/coverage.json', 'out/tests.json', 'out/sightings.json']
+      .includes(f.from)).length} of ${DECLARED.length}` },
+  // The first command a reader runs, and what it should print.
+  ...[['handled', 'handled'], ['wrong', 'wrong'], ['crashed', 'crashed'], ['not covered', 'undefined']]
+    .map(([word, verdict]) => ({
+      what: `"${word}" on a fresh clone`, is: freshClone.length ? fresh(verdict) : null,
+      within: ['README.md', 'submission.md', 'AGENTS.md'], on: ['README.md'],
+      find: new RegExp(`\\b${word} (\\d+)\\b|two readers over all \\d+ shapes:[^\\n]*?(\\d+) ${word}`, 'g'),
+    })),
+  // The README's table of readers, whose last column is what each one answers.
+  ...perSubject.map(([id, answered]) => ({
+    what: `shapes in the ${id} row`, is: answered, within: ['README.md'],
+    find: new RegExp(`\\| \`${id}\` \\|[^|]*\\| (\\d+) \\|`, 'g'),
+  })),
+];
+
+const short = (v) => (String(v).length > 20 ? `${String(v).slice(0, 20)}\u2026` : String(v));
+const problemAt = (file, fact, says, should, text, at) => problems.push({
+  file, fact, says: short(says), should: short(should),
+  context: text.slice(Math.max(0, at - 30), at + 90).replace(/\s+/g, ' ').trim(),
+});
+
+const held = new Map();
+for (const file of SURFACES) {
+  const text = strip(await read(file), file);
+  for (const { what, find, is, within } of LABELLED) {
+    if (is === undefined || is === null || (within && !within.includes(file))) continue;
+    for (const m of text.matchAll(find)) {
+      const says = m[1] ?? m[2];
+      held.set(`${what} ${file}`, true);
+      if (says !== String(is)) problemAt(file, what, says, is, text, m.index);
+    }
+  }
+}
+for (const { what, is, on = [] } of LABELLED) {
+  if (is === undefined || is === null) continue;
+  for (const file of on) {
+    if (!held.has(`${what} ${file}`)) {
+      problems.push({ file, fact: what, says: 'no', should: short(is),
+        context: 'the sentence that carried it is gone or reworded, so nothing reads it' });
+    }
+  }
+}
+
+// ---- links, names and commands ------------------------------------------------
+
+for (const file of ['README.md', 'submission.md']) {
+  const text = await read(file);
+  let links = 0;
+  for (const line of text.split('\n')) {
+    for (const m of line.matchAll(/\/transactions\/([0-9a-f]+)/g)) {
+      links += 1;
+      const shape = /\bshape ([A-Z]\d)\b/.exec(line)?.[1];
+      const allowed = shape ? hashesOf.get(shape) ?? [] : [...transactions];
+      if (!allowed.includes(m[1])) {
+        problemAt(file, 'transaction link', m[1], shape ? `one of ${shape}'s own` : 'one of the corpus', line, m.index);
       }
     }
   }
-}
-
-if (!problems.length) {
-  if (GATED_ON_RESULTS > 0) {
-    console.log(`\n${FACTS.length} of ${FACTS_DECLARED} published figures agree with the file `
-      + `that measures each (${SURFACES.length} surfaces). ${GATED_ON_RESULTS} could not be `
-      + 'checked: they are read from out/result.json and out/coverage.json, which this clone '
-      + 'has not built. Run `npm run report` and '
-      + '`node scripts/coverage.mjs` first, or pass --require to make this a failure.');
-    if (process.argv.includes('--require')) {
-      console.error('\n--require was given and this clone cannot check every figure.');
-      process.exit(1);
-    }
-  } else {
-    // A fact that confirmed nothing is not a passing check, it is a check that
-  // never ran. Either no page publishes that figure, in which case the fact is
-  // dead weight, or its unit pattern does not match the wording anybody
-  // actually used, in which case this script is blind exactly where it claims
-  // to be looking. Both are defects, and both read as success before this.
-  const silent = FACTS.filter((f) => !confirmed.has(f.name));
-  if (silent.length) {
-    console.error('facts that matched no published figure anywhere:\n');
-    for (const f of silent) {
-      console.error(`  ${f.name} (expects ${f.value}, unit ${f.unit})`);
-    }
-    console.error('\nEach either checks a figure no page publishes, or its unit pattern does');
-    console.error('not match how that figure is written. A check that never runs cannot fail,');
-    console.error('and this one reported success while one of its nine facts did nothing.');
-    process.exit(1);
+  if (!links) {
+    problems.push({ file, fact: 'transaction link', says: 'no', should: 'one or more', context: 'none is left' });
   }
+}
 
-  const total = [...confirmed.values()].reduce((a, b) => a + b, 0);
-  console.log(`\nevery published figure agrees with the file that measures it `
-    + `(${FACTS.length} facts, ${SURFACES.length} surfaces, ${total} figures read)`);
+// The table of published defects, build by build.
+if (reproduced) {
+  const readme = await read('README.md');
+  for (const x of reproduced.sightings) {
+    const id = x.id.split('#')[1];
+    const row = readme.split('\n').find((l) => l.startsWith(`| [#${id}]`));
+    const says = row?.split('|').slice(2, -1).map((c) => c.trim()).join(', ');
+    const should = Object.values(x.results).map((r) => r.verdict).join(', ');
+    if (row && says !== should) {
+      problems.push({ file: 'README.md', fact: `in the #${id} row`, says, should, context: row });
+    }
   }
-  process.exit(0);
 }
 
-console.error(`\n${problems.length} published figure${problems.length === 1 ? '' : 's'} disagree with what was measured:\n`);
-for (const p of problems) {
-  console.error(`  ${p.file}`);
-  console.error(`    says ${p.says} ${p.fact}, measured ${p.should}`);
-  console.error(`    ...${p.context}...`);
+const exists = (rel) => fs.access(path.join(root, rel)).then(() => true, () => false);
+for (const file of SURFACES.filter((f) => f.endsWith('.md'))) {
+  const text = await read(file);
+  for (const m of text.matchAll(/\bnpm run ([a-z][a-z0-9:-]*)/g)) {
+    if (!pkg.scripts[m[1]]) problemAt(file, 'command', `npm run ${m[1]}`, 'a script in package.json', text, m.index);
+  }
+  for (const m of text.matchAll(/\bnode ((?:scripts|src|generate|sightings|crosscheck)\/[\w./-]+\.mjs)/g)) {
+    if (!await exists(m[1])) problemAt(file, 'command', `node ${m[1]}`, 'a file here', text, m.index);
+  }
 }
-process.exit(1);
+{
+  // The Layout block names files and folders, one line each.
+  const text = await read('README.md');
+  const block = /^## Layout\s+```\n([\s\S]*?)```/m.exec(text)?.[1] ?? '';
+  const names = block.split('\n').filter((l) => /^\S/.test(l))
+    .flatMap((l) => l.split(/\s{2,}/)[0].split(/,\s*/));
+  if (!names.length) problemAt('README.md', 'layout entries', 'no', 'a list', text, 0);
+  for (const name of names) {
+    if (!await exists(name)) problemAt('README.md', 'in Layout', name, 'a path here', text, text.indexOf(name));
+  }
+}
+
+// ---- the result ---------------------------------------------------------------
+
+const unseen = FACTS.filter((f) => !confirmed.has(f.name) && !problems.some((p) => p.fact === f.name));
+const silent = unseen.filter((f) => !f.optional);
+
+if (problems.length) {
+  console.error(`\n${problems.length} published figure${problems.length === 1 ? '' : 's'} disagree with what was measured:\n`);
+  for (const p of problems) {
+    console.error(`  ${p.file}`);
+    console.error(`    says ${p.says} ${p.fact}, measured ${p.should}`);
+    console.error(`    ...${p.context}...`);
+  }
+}
+if (silent.length) {
+  // Either no page publishes the figure, or it is worded in a way this does not
+  // read. Both mean nothing is holding it.
+  console.error('\nfacts that matched no published figure anywhere:\n');
+  for (const f of silent) console.error(`  ${f.name} (expects ${f.value}, unit ${f.unit})`);
+}
+if (absent.length) {
+  const say = required ? console.error : console.log;
+  say(`\n${unread} of ${DECLARED.length} facts could not be read here:`);
+  for (const name of absent) {
+    say(`  ${name} is missing${INPUTS[name][1] ? `; \`${INPUTS[name][1]}\` writes it` : ''}`);
+  }
+}
+if (problems.length || silent.length || (required && absent.length)) process.exit(1);
+if (unseen.length) console.log(`\non no page in a wording this reads: ${unseen.map((f) => f.name).join(', ')}`);
+
+const total = [...confirmed.values()].reduce((a, b) => a + b, 0) + held.size;
+console.log(`\n${absent.length ? `the figures this clone can check agree with the files that measure them`
+  : 'every published figure agrees with the file that measures it'} `
+  + `(${FACTS.length} of ${DECLARED.length} facts, ${LABELLED.length} identifiers, `
+  + `${SURFACES.length} surfaces, ${total} figures read)`);

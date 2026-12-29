@@ -22,9 +22,10 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { access, writeFile } from 'node:fs/promises';
+import { access } from 'node:fs/promises';
 import { loadCorpus } from '../src/runner.mjs';
 import { requestFor } from '../src/external.mjs';
+import { writeJson } from '../src/write.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Two implementations, by different people, in different languages. A corpus
@@ -178,16 +179,13 @@ async function main() {
       + 'should not report fewer authorities than it last had.');
     return;
   }
-  await writeFile(
-    path.join(root, 'corpus', 'roundtrip.json'),
-    `${JSON.stringify({
-      checked_at: new Date().toISOString(),
-      decoders: results.map((r) => r.decoder.id),
-      shapes: corpus.shapes.length,
-      blobs,
-      corpus_digest: corpus.corpus_digest,
-    }, null, 2)}\n`,
-  );
+  await writeJson(path.join(root, 'corpus', 'roundtrip.json'), {
+    checked_at: new Date().toISOString(),
+    decoders: results.map((r) => r.decoder.id),
+    shapes: corpus.shapes.length,
+    blobs,
+    corpus_digest: corpus.corpus_digest,
+  });
 
   console.log('');
   console.log(`every stored blob round-trips unchanged through ${results.length} independent `

@@ -12,17 +12,19 @@
 // paragraphs, bold, italic, inline code, fenced code, links, tables, lists and
 // rules. Anything else is left alone rather than half-supported.
 
-import { ALL_PAGES, head, shellOpen, shellClose } from '../src/shell.mjs';
+import { ALL_PAGES, esc, head, shellOpen, shellClose } from '../src/shell.mjs';
 
-const ESCAPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ESCAPE[c]);
-
-/** Inline spans. Code first, so that markup inside backticks stays literal. */
-function inline(text) {
+/**
+ * Inline spans. Code first, so that markup inside backticks stays literal. A
+ * shape id set as code, `A1`, links to that shape unless it is already inside
+ * a link.
+ */
+function inline(text, shapes) {
   const code = [];
-  let out = text.replace(/`([^`]+)`/g, (_, body) => {
-    code.push(`<code>${esc(body)}</code>`);
-    return `\u0000${code.length - 1}\u0000`;
+  let out = text.replace(/(\[[^\]`]*)?`([^`]+)`/g, (_, inLink = '', body) => {
+    const set = `<code>${esc(body)}</code>`;
+    code.push(shapes.has(body) && !inLink ? `<a href="corpus.html#${body}">${set}</a>` : set);
+    return `${inLink}\u0000${code.length - 1}\u0000`;
   });
 
   out = esc(out);
@@ -53,7 +55,13 @@ function tableRow(line) {
   return line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
 }
 
-export function renderMarkdown(source) {
+/**
+ * @param {string} source
+ * @param {{shapes?: Set<string>, anchor?: (heading: string) => string|null}} options
+ *   shapes: ids to link to the corpus page. anchor: the id a heading gets, if any.
+ */
+export function renderMarkdown(source, { shapes = new Set(), anchor = () => null } = {}) {
+  const inlined = (text) => inline(text, shapes);
   const lines = source.split('\n');
   const out = [];
   let paragraph = [];
@@ -61,13 +69,13 @@ export function renderMarkdown(source) {
 
   const flushParagraph = () => {
     if (paragraph.length) {
-      out.push(`<p>${inline(paragraph.join(' '))}</p>`);
+      out.push(`<p>${inlined(paragraph.join(' '))}</p>`);
       paragraph = [];
     }
   };
   const flushList = () => {
     if (list) {
-      out.push(`<${list.tag}>${list.items.map((i) => `<li>${inline(i)}</li>`).join('')}</${list.tag}>`);
+      out.push(`<${list.tag}>${list.items.map((i) => `<li>${inlined(i)}</li>`).join('')}</${list.tag}>`);
       list = null;
     }
   };
@@ -86,11 +94,6 @@ export function renderMarkdown(source) {
     }
 
     // An indented code block, which is markdown as much as a fenced one is.
-    // Only fences were handled, so four spaces produced a paragraph: the
-    // command list on the mutation page was published as one run-on line of
-    // prose with every command inside it. The markdown looked right in an
-    // editor and the page did not, which is the worst shape a defect can take
-    // because nothing points at it.
     if (/^ {4}\S/.test(line) && !paragraph.length) {
       flush();
       const body = [];
@@ -108,9 +111,7 @@ export function renderMarkdown(source) {
 
     if (/^\s*$/.test(line)) { flush(); continue; }
 
-    // An HTML comment. The generators write one above each block they own, to
-    // mark it as generated. It is a note to whoever edits the markdown, not
-    // text for the page, and it used to be rendered as prose.
+    // An HTML comment is a note to whoever edits the markdown, not page text.
     if (/^\s*<!--/.test(line)) {
       flush();
       while (i < lines.length && !lines[i].includes('-->')) i += 1;
@@ -121,7 +122,8 @@ export function renderMarkdown(source) {
     if (heading) {
       flush();
       const level = heading[1].length;
-      out.push(`<h${level}>${inline(heading[2])}</h${level}>`);
+      const id = anchor(heading[2]);
+      out.push(`<h${level}${id ? ` id="${esc(id)}"` : ''}>${inlined(heading[2])}</h${level}>`);
       continue;
     }
 
@@ -135,16 +137,12 @@ export function renderMarkdown(source) {
       const body = [];
       while (i < lines.length && lines[i].trim().startsWith('|')) { body.push(tableRow(lines[i])); i += 1; }
       i -= 1;
-      out.push(`<div class="twrap"><table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead>`
-        + `<tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      out.push(`<div class="twrap"><table><thead><tr>${head.map((c) => `<th scope="col">${inlined(c)}</th>`).join('')}</tr></thead>`
+        + `<tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inlined(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
       continue;
     }
 
-    // A blockquote. The renderer handled neither these nor HTML comments, so
-    // hardening.md's review banner reached the published page as one run-on
-    // paragraph beginning "<!-- generated: review status ... --> > **Not yet
-    // reviewed** > >", with the markers in the middle of sentences. That page
-    // is the one the home page sends indexer maintainers to first.
+    // A blockquote. Blank quoted lines separate its paragraphs.
     const quoted = line.match(/^\s*>\s?(.*)$/);
     if (quoted) {
       flush();
@@ -155,10 +153,9 @@ export function renderMarkdown(source) {
         body.push(next[1]);
         i += 1;
       }
-      // Blank quoted lines separate paragraphs inside the quote.
       const paras = body.join('\n').split(/\n\s*\n/)
         .map((t) => t.trim()).filter(Boolean);
-      out.push(`<blockquote>${paras.map((t) => `<p>${inline(t.replace(/\n/g, ' '))}</p>`).join('')}</blockquote>`);
+      out.push(`<blockquote>${paras.map((t) => `<p>${inlined(t.replace(/\n/g, ' '))}</p>`).join('')}</blockquote>`);
       continue;
     }
 
@@ -170,13 +167,8 @@ export function renderMarkdown(source) {
       continue;
     }
 
-    // Before the continuation rule below, not after it. The continuation rule
-    // matches any non-empty line that is not a heading or a table row, so while
-    // a list was open it claimed numbered items too: "1. first\n2. second\n3.
-    // third" rendered as a single item reading "first 2. second 3. third", and
-    // a numbered list after a bulleted one was swallowed into the last bullet.
-    // No page under docs/ uses an ordered list, which is why a renderer whose
-    // own header says it handles lists has been shipping with them broken.
+    // Before the continuation rule below, which would claim a numbered item while
+    // a list is open.
     const numbered = line.match(/^\s*\d+\.\s+(.*)$/);
     if (numbered) {
       flushParagraph();
@@ -185,11 +177,7 @@ export function renderMarkdown(source) {
       continue;
     }
 
-    // A wrapped list item continues the item above it. Without this, the
-    // second line of any bullet that wrapped in the source closed the list and
-    // opened a paragraph, so a promise in security.md rendered as a bullet
-    // ending "came from a convenience library instead of the" with an orphan
-    // line "canonical decoder." underneath it.
+    // A wrapped list item continues the item above it.
     if (list && line.trim() && !line.startsWith('#') && !line.trim().startsWith('|')) {
       list.items[list.items.length - 1] += ` ${line.trim()}`;
       continue;

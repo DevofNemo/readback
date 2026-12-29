@@ -25,7 +25,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checks } from '../corpus/checks.mjs';
-import { decodeStdin, CanonicalDecoderMissing } from '../src/canonical.mjs';
+import { CanonicalDecoderMissing } from '../src/canonical.mjs';
+import { contextOf } from '../generate/lib/context.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const required = process.argv.includes('--require');
@@ -50,6 +51,12 @@ function firstDifference(a, b, at = '') {
   return null;
 }
 
+// A name that matches nothing would otherwise report every one of zero answers.
+const unknown = only.filter((id) => !shapesDoc.shapes.some((s) => s.id === id));
+if (unknown.length || !shapesDoc.shapes.length) {
+  console.error(unknown.length ? `no such shape: ${unknown.join(', ')}` : 'the corpus holds no shapes');
+  process.exit(2);
+}
 const shapes = shapesDoc.shapes.filter((s) => only.length === 0 || only.includes(s.id));
 const mismatches = [];
 let checked = 0;
@@ -76,28 +83,7 @@ async function checkShape(shape) {
 
   let ctx;
   try {
-    const txs = [];
-    for (const t of fixture.transactions) {
-      txs.push({
-        hash: t.hash,
-        ledger: t.ledger,
-        successful: t.successful,
-        created_at: t.created_at,
-        raw: { ...t.xdr, meta_source: t.meta_source },
-        envelope: await decodeStdin('TransactionEnvelope', t.xdr.envelope),
-        result: await decodeStdin('TransactionResult', t.xdr.result),
-        meta: t.xdr.meta ? await decodeStdin('TransactionMeta', t.xdr.meta) : null,
-      });
-    }
-    let ledger = null;
-    if (fixture.ledger_header) {
-      ledger = {
-        sequence: fixture.ledger_header.sequence,
-        raw: fixture.ledger_header.xdr,
-        header: await decodeStdin('LedgerHeaderHistoryEntry', fixture.ledger_header.xdr),
-      };
-    }
-    ctx = { txs, ledger };
+    ctx = await contextOf(fixture);
   } catch (e) {
     if (e instanceof CanonicalDecoderMissing) {
       const message = 'the canonical decoder (stellar CLI) is not installed, so stored answers '

@@ -21,7 +21,7 @@ import { promisify } from 'node:util';
 const exec = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const SKIP = new Set(['node_modules', '.git', '.schema-cache', 'out', 'target']);
+const SKIP = new Set(['node_modules', '.git', '.schema-cache', '.wallet-backend', 'out', 'target']);
 // Published copies of files that are checked at their source, plus a vendored
 // library that is somebody else's to lint.
 const VENDORED = new Set(['docs/stellar-sdk.min.js', 'docs/wasm_exec.js']);
@@ -31,53 +31,38 @@ async function* walk(dir) {
     if (SKIP.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) yield* walk(full);
-    else if (/\.(mjs|js)$/.test(entry.name)) yield full;
+    else if (/\.(mjs|js|mjs\.example)$/.test(entry.name)) yield full;
   }
 }
 
+// `node --check` decides by extension, and two kinds of file here are modules
+// without one that says so: the page scripts, which a page loads as modules, and
+// the adapter template, which people start their own from. Those are checked
+// through a copy named .mjs, because a script and a module allow different things.
 const bad = [];
 let checked = 0;
 for await (const file of walk(root)) {
-  const relative = path.relative(root, file);
+  const relative = path.relative(root, file).split(path.sep).join('/');
   if (VENDORED.has(relative)) continue;
+  const module = file.endsWith('.example') || relative.startsWith('docs/');
+  const at = module && !file.endsWith('.mjs')
+    ? path.join(os.tmpdir(), `readback-syntax-${process.pid}-${checked}.mjs`) : file;
   try {
-    // Modules and scripts are parsed under different rules, and this
-    // repository has both: .mjs is always a module, and docs/try.js is one
-    // because the page loads it as one.
-    // Both branches of this were the same command, so the distinction the
-    // comment above describes was never made: node --check decides by
-    // extension, and docs/try.js was parsed as a script while the page loads
-    // it as a module. The two differ, and not only in what they allow: `with`
-    // is legal in a script and rejected under module rules, so a construct
-    // that would throw in the browser passed this check.
-    //
-    // A file the page loads as a module is parsed under module rules by going
-    // through stdin, which is where --input-type applies.
-    // path.relative gives backslashes on Windows, so this test never matched
-    // there and every docs script was parsed under script rules instead of
-    // module rules.
-    const asModule = file.endsWith('.mjs')
-      || relative.split(path.sep).join('/').startsWith('docs/');
-    if (asModule && !file.endsWith('.mjs')) {
-      // node --check takes a path and decides by extension, and execFile has
-      // no stdin to pipe to, so the content is checked through a temporary
-      // file whose extension says module. Errors still name the real path.
-      const tmp = path.join(os.tmpdir(), `readback-syntax-${process.pid}-${checked}.mjs`);
-      try {
-        await fs.writeFile(tmp, await fs.readFile(file, 'utf8'));
-        await exec(process.execPath, ['--check', tmp]);
-      } finally {
-        await fs.rm(tmp, { force: true });
-      }
-    } else {
-      await exec(process.execPath, ['--check', file]);
-    }
+    if (at !== file) await fs.copyFile(file, at);
+    await exec(process.execPath, ['--check', at]);
     checked += 1;
   } catch (e) {
-    bad.push(`${relative}\n    ${String(e.stderr ?? e.message).trim().split('\n')[1] ?? ''}`);
+    const said = String(e.stderr ?? e.message).trim().split('\n');
+    bad.push(`${relative}\n    ${said[1] ?? ''}\n    ${said.find((l) => /Error:/.test(l)) ?? ''}`);
+  } finally {
+    if (at !== file) await fs.rm(at, { force: true });
   }
 }
 
+if (!checked && !bad.length) {
+  console.error('no JavaScript file was found, so nothing was checked');
+  process.exit(1);
+}
 if (bad.length) {
   console.error(`${bad.length} file(s) do not parse:\n`);
   for (const b of bad) console.error(`  ${b}`);

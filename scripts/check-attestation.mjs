@@ -3,40 +3,43 @@
 // Copyright 2026 Readback
 // Does the recorded attestation still name this repository's run?
 //
-// The record names a run id, and the run id is derived from the corpus digest,
-// the network, a digest of every adapter in src/subjects/, and each subject's
-// version string. That derivation is deliberate: a corrected run has to get a
-// new id, because the contract refuses to overwrite a record and an identical
-// id would make a correction unrecordable. The cost is that any commit which
-// touches an adapter, or moves a pinned revision, retires the record.
+// The record names a run id, derived from the corpus digest, the network, a
+// digest of every reader source and each subject's version. A corrected run has
+// to get a new id, because the contract refuses to overwrite a record, so any
+// commit that touches a reader retires the record. The run id is compared and
+// not only the result hash, which can stay the same across such a change.
 //
-// Nothing noticed when that happened. A commit changed one adapter and the
-// pinned wallet-backend revision, the recorded run id stopped matching, and
-// `npm run verify` returned "not attested: the contract holds no record under
-// this run id" for every reader who tried the one command the README offers
-// for checking the result without an account. The page did not catch it
-// either: it compared only the result hash, which had not changed, so it went
-// on presenting the record as covering the run.
+// It also holds the record to the signed transaction kept beside it, so the
+// contract, the transaction, the ledger and the close time are read out of
+// bytes rather than taken from the file that states them.
 //
-// This computes the id the same way the attester does and compares it to the
-// record. Run id, not result hash: the hash can be identical across a change
-// that retires the record, which is exactly the case that shipped.
+// --require fails when there is no record or no kept transaction. A record that
+// is there and does not parse fails either way.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { runIdFor, adapterDigest } from '../src/runid.mjs';
+import { EVIDENCE, evidenceProblems } from '../generate/lib/evidence.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+const required = process.argv.includes('--require');
+
 const read = async (p) => JSON.parse(await fs.readFile(path.join(root, p), 'utf8'));
 
-let attestation;
-try {
-  attestation = await read('corpus/attestation.json');
-} catch {
+/** A committed document, or null when there is none. Anything else unreadable stops here. */
+async function optional(p) {
+  try { return await read(p); } catch (e) {
+    if (e.code === 'ENOENT') return null;
+    console.error(`${p} could not be read: ${e.message}`);
+    process.exit(1);
+  }
+}
+
+const attestation = await optional('corpus/attestation.json');
+if (!attestation) {
   console.log('no attestation is recorded, so there is nothing to go stale.');
-  process.exit(0);
+  process.exit(required ? 1 : 0);
 }
 
 // The same result file the attester reads, and in the same order: a built run
@@ -55,8 +58,30 @@ const adapters = await adapterDigest(root);
 
 const runId = runIdFor(result, adapters);
 
+const problems = [];
+if (attestation.network !== result.network) {
+  problems.push(`it names the network ${attestation.network} and the run was on ${result.network}`);
+}
+const evidence = await optional(EVIDENCE);
+if (evidence) problems.push(...evidenceProblems(evidence, attestation));
+else if (required) problems.push(`${EVIDENCE} is missing, so the transaction cannot be checked`);
+
 if (runId === attestation.run_id && adapters === attestation.adapters) {
-  console.log(`the recorded attestation names this run (${runId.slice(0, 16)}…)`);
+  // A run that could not reach a service hashes differently and says nothing
+  // about the record.
+  const complete = !(result.cells ?? []).some((c) => c.verdict === 'unmeasured');
+  if (complete && attestation.result_hash !== result.result_hash) {
+    problems.push(`it holds ${attestation.result_hash} and this run hashes to ${result.result_hash}`);
+  }
+  if (problems.length) {
+    console.error('corpus/attestation.json does not hold up:');
+    for (const p of problems) console.error(`  ${p}`);
+    console.error('If the transaction beside it is an older one, replace it with');
+    console.error('  node generate/attest.mjs --save-evidence');
+    process.exit(1);
+  }
+  console.log(`the recorded attestation names this run (${runId.slice(0, 16)}\u2026)`);
+  if (evidence) console.log('and the signed transaction kept beside it says the same');
   process.exit(0);
 }
 

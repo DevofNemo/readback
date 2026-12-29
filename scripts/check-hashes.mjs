@@ -40,8 +40,9 @@
 //   node scripts/check-hashes.mjs --shape H5 one of them
 //   node scripts/check-hashes.mjs --json     a document
 //
-// Exits 1 if any stored hash does not match the bytes beside it, 2 if the
-// canonical decoder is not installed, 0 otherwise.
+// Exits 1 if any stored hash does not match the bytes beside it or the list in
+// corpus/sources.json, 2 if the canonical decoder is not installed or a named
+// shape does not exist, 0 otherwise.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -176,6 +177,15 @@ try {
 }
 
 const doc = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
+const unknown = [...(only ?? [])].filter((id) => !doc.shapes.some((s) => s.id === id));
+if (unknown.length || !doc.shapes.length) {
+  console.error(unknown.length ? `check-hashes: no such shape: ${unknown.join(', ')}`
+    : 'check-hashes: the corpus holds no shapes');
+  process.exit(2);
+}
+// The list the pages and a later capture take their hashes from. It has to name
+// the transactions the fixtures hold, or a page links to another one.
+const listed = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'sources.json'), 'utf8')).sources;
 const rows = [];
 let checked = 0;
 let matched = 0;
@@ -189,6 +199,15 @@ for (const shape of doc.shapes) {
   } catch {
     rows.push({ shape: shape.id, hash: null, ok: false, why: 'no fixture' });
     continue;
+  }
+  const held = (fx.transactions ?? []).map((t) => t.hash);
+  if (JSON.stringify(listed[shape.id]) !== JSON.stringify(held)) {
+    rows.push({
+      shape: shape.id,
+      hash: held[0] ?? null,
+      ok: false,
+      why: `corpus/sources.json names ${(listed[shape.id] ?? ['nothing']).join(', ')} for this shape`,
+    });
   }
   for (const tx of fx.transactions ?? []) {
     checked += 1;
@@ -236,8 +255,8 @@ if (asJson) {
     rows,
   }, null, 2)}\n`);
 } else if (failed.length) {
-  console.error(`${failed.length} of ${checked} stored envelopes do not hash to the transaction `
-    + 'they name:');
+  console.error(`${failed.length} problem${failed.length === 1 ? '' : 's'} in ${checked} stored `
+    + 'envelopes, each of which has to hash to the transaction it names:');
   for (const r of failed) {
     console.error(`  ${r.shape}  ${r.hash ?? '(no hash)'}  ${r.why}`);
     for (const [name, h] of Object.entries(r.computed ?? {})) {

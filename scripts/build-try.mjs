@@ -28,14 +28,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { ALL_PAGES, head, shellOpen, shellClose, panelState } from '../src/shell.mjs';
+import { ALL_PAGES, esc, head, shellOpen, shellClose, panelState } from '../src/shell.mjs';
 
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const docs = path.join(root, 'docs');
-
-const ESCAPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPE[c]);
 
 const shapes = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'shapes.json'), 'utf8'));
 const sources = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'sources.json'), 'utf8'));
@@ -68,6 +65,8 @@ for (const shape of shapes.shapes) {
     hashes: sources.sources[shape.id] ?? [],
   };
   bytes[shape.id] = {
+    network: fx.network,
+    ...(fx.ledger_header ? { ledger_header: fx.ledger_header } : {}),
     transactions: fx.transactions.map((t) => ({
       hash: t.hash,
       ledger: t.ledger ?? 0,
@@ -114,6 +113,40 @@ await fs.writeFile(path.join(docs, 'js-sdk.mjs'), subjectForBrowser);
 // this repository can name.
 const sdkFrom = path.join(root, 'node_modules', '@stellar', 'stellar-sdk', 'dist', 'stellar-sdk.min.js');
 let sdkVersion = 'unknown';
+
+/**
+ * The licence of every package inside the SDK bundle, in one file beside it.
+ *
+ * MIT and BSD ask for their notice to travel with copies, and the minified
+ * bundle leaves most of them out. The list comes from the bundle's own source
+ * map, so a package a new version adds is named without anybody remembering to.
+ */
+async function bundledLicences() {
+  const { sources } = JSON.parse(await fs.readFile(`${sdkFrom}.map`, 'utf8'));
+  const found = new Map();
+  for (const source of sources) {
+    const at = source.match(/\.pnpm\/[^/]+\/node_modules\/((?:@[^/]+\/)?[^/]+)\//);
+    if (at) found.set(at[1], source.match(/\.pnpm\/@?[^@/]+@([^_/]+)/)?.[1]);
+  }
+  if (!found.size) throw new Error('the bundle source map names no packages');
+
+  const parts = [`Third-party code inside stellar-sdk.min.js\n\n`
+    + `The bundle is the browser build of @stellar/stellar-sdk, whose own licence is in\n`
+    + `stellar-sdk.LICENSE.txt. It also contains the ${found.size} packages below, each under the\n`
+    + `licence printed with it. Written by scripts/build-try.mjs from the bundle's\n`
+    + `source map and the licence file each package ships.\n`];
+  for (const [name, version] of [...found].sort()) {
+    const dir = path.join(root, 'node_modules', name);
+    const file = (await fs.readdir(dir)).find((f) => /^licen[cs]e/i.test(f));
+    if (!file) throw new Error(`${name} is in the bundle and ships no licence file`);
+    const { license } = JSON.parse(await fs.readFile(path.join(dir, 'package.json'), 'utf8'));
+    // Quotes and the copyright sign in ASCII, like every file here.
+    const text = (await fs.readFile(path.join(dir, file), 'utf8')).trim()
+      .replaceAll('\r\n', '\n').replace(/[\u201c\u201d]/g, '"').replace(/\u00a9/g, '(c)');
+    parts.push(`${'='.repeat(78)}\n${name} ${version} (${license})\n${'='.repeat(78)}\n\n${text}\n`);
+  }
+  return { count: found.size, text: parts.join('\n') };
+}
 try {
   const pkg = JSON.parse(await fs.readFile(
     path.join(root, 'node_modules', '@stellar', 'stellar-sdk', 'package.json'), 'utf8'));
@@ -125,11 +158,14 @@ try {
   await fs.copyFile(
     path.join(root, 'node_modules', '@stellar', 'stellar-sdk', 'LICENSE'),
     path.join(docs, 'stellar-sdk.LICENSE.txt'));
+  const others = await bundledLicences();
+  await fs.writeFile(path.join(docs, 'stellar-sdk.THIRD-PARTY.txt'), others.text);
   await fs.writeFile(path.join(docs, 'stellar-sdk.VENDORED.md'),
     `# stellar-sdk.min.js is not this project's code\n\n`
     + `It is the browser build of @stellar/stellar-sdk ${pkg.version}, published by the\n`
     + `Stellar Development Foundation under the Apache License 2.0, a copy of which is\n`
-    + `beside it in stellar-sdk.LICENSE.txt. It is copied here from node_modules by\n`
+    + `beside it in stellar-sdk.LICENSE.txt. It also contains code from ${others.count} other packages,\n`
+    + `whose licences are in stellar-sdk.THIRD-PARTY.txt. It is copied here from node_modules by\n`
     + `scripts/build-try.mjs rather than loaded from a CDN, so that the try page keeps\n`
     + `working when a CDN does not and so that what runs in a visitor's browser is a\n`
     + `version this repository can name. Do not edit it: run the build.\n`);
@@ -208,7 +244,7 @@ ${shellOpen({
 })}
 <h1>Try it here, before installing anything</h1>
 <p class="pitch">
-  Both of these run in this page, on your machine. Nothing is sent anywhere, and there is no
+  All three tools run in this page, on your machine. Nothing is sent anywhere, and there is no
   service behind them: the corpus is static, the grader is the kit's own, and the ledger's
   answers are published alongside it.
 </p>
@@ -219,7 +255,7 @@ ${shellOpen({
     are inert. The report, the corpus shape by shape, and every figure behind them are
     plain pages and need nothing: <a href="index.html">the report</a> and
     <a href="corpus.html">the corpus</a>. To run the kit instead of this page,
-    <code>npm ci</code> then <code>npm start</code>.
+    <code>npm ci</code> then <code>npm run run</code>.
   </p>
 </noscript>
 
@@ -240,7 +276,7 @@ ${shellOpen({
     </select>
     <div id="asks" class="ask"></div>
     <label class="flab" for="answer">What your software answered</label>
-    <textarea id="answer" spellcheck="false" rows="5"></textarea>
+    <textarea id="answer" spellcheck="false" autocapitalize="off" autocorrect="off" rows="5"></textarea>
     <div class="row">
       <button class="btn" type="button" id="grade">grade it</button>
       <button class="btn" type="button" id="absent">it has no such field</button>
@@ -249,6 +285,7 @@ ${shellOpen({
     <div id="out-grade" class="graded" hidden></div>
   </div>
 </div>
+<p id="say" role="status" class="visually-hidden"></p>
 
 <h2 id="run-it-here">Run the JavaScript subject here</h2>
 <p>
@@ -267,7 +304,7 @@ ${shellOpen({
     <span class="tt">$ readback run --subject js-sdk &middot; in this browser, over the frozen corpus</span>
     <button class="btn" type="button" id="live">&#9654; run it here</button>
   </div>
-  <div class="out" id="live-out" role="log" aria-label="the JavaScript subject, running here">
+  <div class="out" id="live-out" role="log" aria-live="off" aria-label="the JavaScript subject, running here">
     <div class="l sys"><span class="ix"></span><span class="su"></span><span class="ms">press run. the SDK and the fixtures are fetched then, and not before.</span><span class="vd"></span></div>
   </div>
 </div>
@@ -301,10 +338,10 @@ quietly changing an answer.</p>
       <input type="file" id="gofile" accept=".go" multiple hidden
     aria-label="Go source files to lint in this browser">
       <button class="btn" type="button" id="pick">choose .go files</button>
-      <span class="dhint">or drag them here, or paste below</span>
+      <span class="dhint"><span class="drag">or drag them here, </span>or paste below</span>
     </div>
     <label class="flab" for="gosrc">Go source</label>
-    <textarea id="gosrc" spellcheck="false" rows="8" placeholder="package main&#10;&#10;func participantsOf(tx Envelope) []string { ... }"></textarea>
+    <textarea id="gosrc" spellcheck="false" autocapitalize="off" autocorrect="off" rows="8" placeholder="package main&#10;&#10;func participantsOf(tx Envelope) []string { ... }"></textarea>
     <div class="row">
       <button class="btn" type="button" id="lint">lint it</button>
       <button class="btn" type="button" id="lintdemo">use an example</button>

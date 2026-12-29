@@ -43,6 +43,7 @@ if (!record?.files || typeof record.files !== 'object') {
 
 const stale = [];
 const gone = [];
+const unexplained = [];
 let covered = 0;
 
 for (const [name, entry] of Object.entries(record.files)) {
@@ -57,7 +58,12 @@ for (const [name, entry] of Object.entries(record.files)) {
   // An entry with no digest at all is older than the field, and cannot be
   // placed either way; it counts as stale rather than as covered, because the
   // whole point of the field is that an unplaced figure is not evidence.
-  if (entry?.of_file === now) covered++;
+  //
+  // An entry that does not say how its mutations were caught comes from before
+  // the suite was required to pass on unmodified code, when a failure of it was
+  // counted as a catch whatever had been changed.
+  if (entry?.of_file === now && !entry.caught_by) unexplained.push(name);
+  else if (entry?.of_file === now) covered++;
   else stale.push({ name, was: entry?.of_file ?? '(no digest recorded)', now });
 }
 
@@ -81,7 +87,7 @@ const never = listed.filter((f) => !record.files[f] && !excused.has(f));
 
 const total = Object.keys(record.files).length;
 
-if (!stale.length && !gone.length && !never.length) {
+if (!stale.length && !gone.length && !never.length && !unexplained.length) {
   // `run` is the figure the page publishes; `sites` is how many places could
   // have been mutated, which is a larger number and a different claim. Printing
   // the larger one as "mutations" invites exactly the drift this check exists
@@ -115,9 +121,15 @@ if (stale.length) {
     console.log(`    measured at ${was}, the file is now ${now}`);
   }
   console.log('');
-  console.log(`Re-measure them with \`node scripts/mutate.mjs <file>\`, one file per run.`);
+  console.log('Re-measure them with `node scripts/mutate.mjs --all`, which skips what still holds.');
   console.log('Until then the published total counts mutations planted in code that has');
   console.log('changed since, which is a figure that has outlived what it describes.');
+}
+
+if (unexplained.length) {
+  console.log(`${unexplained.length} of ${total} entries do not say how their mutations were caught, so their`);
+  console.log('zero is not evidence. Re-measure them with `node scripts/mutate.mjs --all`:\n');
+  for (const name of unexplained) console.log(`  ${name}`);
 }
 
 console.log(`\n${covered} of ${total} entries still describe their file.`);

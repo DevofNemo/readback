@@ -113,7 +113,7 @@ for (const name of profiles) {
     // defect cannot be left behind, and 495 of the profiles from one chain run
     // came from there. Dropping them made the figure for scripts/ worse than
     // the truth by counting every failure path as unreached when the guards
-    // had just run all 31 of them. A plant is an edit in place, so the line
+    // had just run every one of them. A plant is an edit in place, so the line
     // numbers line up; where a plant changes the length of a file, the lines
     // it shifts are the ones the plant is in, which the guard reaches by
     // definition.

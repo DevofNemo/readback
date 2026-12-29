@@ -1,6 +1,7 @@
 node_modules/
 out/
 *.log
+*.tmp
 
 # Account secrets from corpus generation. Never committed.
 *-secrets.json
@@ -8,6 +9,7 @@ out/
 
 # Built external readers. Source is committed; binaries are not.
 readers/go/readback-go
+readers/**/*.built
 readers/rust/target/
 
 # The attestation contract's build output. The source and its lock file are

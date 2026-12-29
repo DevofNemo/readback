@@ -36,12 +36,15 @@
 // the same way the decoder checks skip a decoder that was not built. `--require`
 // turns a skip into a failure, which is what CI passes.
 
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { decodeFramedFile, CanonicalDecoderMissing } from '../src/canonical.mjs';
-import { declaredArms, armId, armReached, UNREACHABLE_FILES } from '../src/arms.mjs';
+import { declaredArms, armId, UNREACHABLE_FILES } from '../src/arms.mjs';
+import { writeJson } from '../src/write.mjs';
+import { armReader, framedRecords } from './typed-arms.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCHEMA = path.join(root, 'schema-xdr');
@@ -49,17 +52,6 @@ const SCHEMA = path.join(root, 'schema-xdr');
 const args = process.argv.slice(2);
 const required = args.includes('--require');
 const flagged = args.indexOf('--goldens');
-
-/** Every key the canonical decoder used, anywhere in a decoded value. */
-function keysIn(node, seen = new Set()) {
-  if (Array.isArray(node)) { node.forEach((n) => keysIn(n, seen)); return seen; }
-  if (node && typeof node === 'object') {
-    for (const [k, v] of Object.entries(node)) { seen.add(k); keysIn(v, seen); }
-    return seen;
-  }
-  if (typeof node === 'string') seen.add(node);
-  return seen;
-}
 
 /**
  * Where the goldens are.
@@ -107,6 +99,21 @@ if (!dir) {
   process.exit(0);
 }
 
+// The commit, read from a checkout of stellar-core and from no other repository
+// the directory might happen to sit in.
+let revision = null;
+try {
+  const git = (...argv) => execFileSync('git', ['-C', dir, ...argv], { encoding: 'utf8', stdio: 'pipe' }).trim();
+  if (/\bstellar\/stellar-core(?:\.git)?$/.test(git('remote', 'get-url', 'origin'))) {
+    revision = git('rev-parse', 'HEAD');
+  }
+} catch { /* not a checkout, which --require refuses below */ }
+if (required && !revision) {
+  console.error(`${dir} is not in a checkout of stellar/stellar-core, so the figures could not name`);
+  console.error('the commit they are for.');
+  process.exit(1);
+}
+
 const suites = (await fs.readdir(dir, { withFileTypes: true }))
   .filter((e) => e.isDirectory())
   .map((e) => e.name)
@@ -124,6 +131,8 @@ for (const suite of suites) {
   } catch { /* a suite without an index still has its files checked */ }
 }
 
+const arms = await declaredArms(SCHEMA);
+const read = armReader(arms);
 const observed = new Set();
 const bySuite = {};
 let files = 0;
@@ -138,9 +147,10 @@ for (const suite of suites) {
   for (const entry of entries) {
     const file = path.join(dir, suite, entry);
     const key = `${suite}/${entry.replace(/\.xdr$/, '')}`;
+    const bytes = await fs.readFile(file);
     let decoded;
     try {
-      decoded = await decodeFramedFile('LedgerCloseMeta', await fs.readFile(file));
+      decoded = await decodeFramedFile('LedgerCloseMeta', bytes);
     } catch (e) {
       if (e instanceof CanonicalDecoderMissing) {
         const message = 'the canonical decoder (stellar CLI) is not installed, so the goldens '
@@ -154,8 +164,13 @@ for (const suite of suites) {
     }
     files += 1;
     records += decoded.length;
-    for (const record of decoded) { keysIn(record, observed); keysIn(record, armsHere); }
+    const framed = framedRecords(bytes);
+    if (framed.length !== decoded.length) {
+      failures.push({ golden: key, scenario: names.get(key) ?? null, error: 'the two decoders count its records differently' });
+    }
+    for (const record of framed) read('LedgerCloseMeta', record, armsHere);
   }
+  for (const id of armsHere) observed.add(id);
   bySuite[suite] = { files: entries.length, arms: armsHere.size };
 }
 
@@ -170,28 +185,21 @@ if (failures.length) {
   process.exit(1);
 }
 
+// An empty directory decodes without a failure and proves nothing.
+if (!files || !records) {
+  console.error(`${dir} holds no goldens, so nothing was checked and nothing was written.`);
+  process.exit(1);
+}
+
 // ---- what the goldens reach that the corpus does not ------------------------
 
-const arms = await declaredArms(SCHEMA);
-const ledgerArms = arms.filter((a) => !UNREACHABLE_FILES.has(a.file));
-const reachedByGoldens = ledgerArms.filter((a) => armReached(a, observed));
+const goldenNames = new Set(arms
+  .filter((a) => !UNREACHABLE_FILES.has(a.file) && observed.has(armId(a))).map(armId));
 
-// The corpus side comes from out/coverage.json, which is a build output and
-// not committed. The first CI run of this check ran in a job that had never
-// produced it, so the comparison read zero arms for the corpus and announced
-// that stellar-core's goldens reach 213 arms this corpus does not. Every one
-// of those was false, and the number was printed with the same confidence as a
-// measured one, which is the failure this whole kit exists to catch. So a
-// missing corpus side now suppresses the comparison instead of defaulting it
-// to empty.
-// The ledger-filtered list, to match the goldens side, which has the same
-// files removed a few lines below. Reading the unfiltered one compared a
-// filtered set against an unfiltered set: nineteen of the thirty-five arms
-// reported as reached here and not by stellar-core came from files that had
-// been dropped from the goldens side before the comparison, and two of those
-// were an overlay message and persisted SCP state, which no transaction corpus
-// reaches. The README's gloss said as much without anyone noticing: "mostly
-// contract spec types".
+// The corpus side comes from out/coverage.json, a build output, counted the same
+// way: by the type of the value that holds the arm, with the files no
+// transaction corpus reaches left out. Without it there is no comparison, and
+// that is reported as such and never as a zero.
 let reachedByCorpus = null;
 try {
   reachedByCorpus = JSON.parse(
@@ -199,23 +207,6 @@ try {
   ).union_arms.ledger_reached_arms ?? null;
 } catch { /* reported as unavailable below, never as zero */ }
 
-// armId is a name, not a key. Two distinct arms in one file can generate the
-// same one: anonymous(OperationType)::ALLOW_TRUST is both the operation body
-// and the operation result, and the arm records carry nothing that separates
-// them. So each side has two sizes: how many arm records were seen, and how
-// many distinct names those records carry.
-//
-// Everything compared below is compared at the name level, because that is the
-// only level at which the two sides mean the same thing. The first version of
-// this mixed them: it counted golden records, compared them against a set of
-// corpus names, and published the result as "reached by both". That number
-// reconciled with nothing. 275 records minus 207 is 68, the list of names only
-// the goldens reach has 57 entries, and no reader could get from one to the
-// other. The record counts are still reported, under names that say what they
-// are, because they show how much duplication each side carries; they are not
-// the subject of any comparison.
-const goldenIds = reachedByGoldens.map(armId);
-const goldenNames = new Set(goldenIds);
 const compared = reachedByCorpus !== null;
 const corpusNames = new Set(reachedByCorpus ?? []);
 const onlyGoldens = compared
@@ -228,9 +219,8 @@ const bothNames = compared
   ? [...goldenNames].filter((id) => corpusNames.has(id)).length
   : null;
 
-// The three name figures have to add up, in both directions, or the comparison
-// is not describing one pair of sets. This is the check that the published
-// version failed, so it runs before anything is written rather than after.
+// The three figures have to add up in both directions, or they do not describe
+// one pair of sets.
 if (compared) {
   const g = bothNames + onlyGoldens.length;
   const c = bothNames + onlyCorpus.length;
@@ -248,7 +238,10 @@ const report = {
     + 'arms they reach and this corpus does not are the useful part: a list of what a reader '
     + 'could meet that nothing here tests, written by the people who wrote the protocol.',
   measured_at: new Date().toISOString(),
-  source: path.relative(path.join(root, '..'), dir),
+  source: 'stellar/stellar-core/test-lcm-current',
+  // The commit these figures are for. Upstream regenerates its goldens, so
+  // without it nobody could repeat them.
+  revision,
   suites: bySuite,
   files,
   records,
@@ -256,34 +249,20 @@ const report = {
   failed: failures.length,
   arms: {
     compared_with_corpus: compared,
-    // Names, which is what the three figures below compare and what every
-    // published sentence about this comparison uses.
     goldens_names: goldenNames.size,
     corpus_names: compared ? corpusNames.size : null,
     both_names: bothNames,
     only_goldens: onlyGoldens,
     only_corpus: onlyCorpus,
-    // Arm records, including the duplicates described above. Reported so the
-    // duplication is visible, compared against nothing.
-    goldens_records: goldenIds.length,
-    corpus_records: compared ? reachedByCorpus.length : null,
-    note: 'Arms are compared by name. Until every arm was given an id of its '
-      + 'own, one name could stand for more than one arm record, the two sides '
-      + 'collapsed differently, and the record counts were not comparable at '
-      + 'all; they now match the name counts on both sides. '
+    note: 'An arm is reached when a decoded record holds a value of that union with that arm '
+      + 'taken, by type and not by name, and both sides are counted that way. '
       + 'both_names + only_goldens equals goldens_names, and '
       + 'both_names + only_corpus equals corpus_names; the script refuses to '
       + 'write this file if either sum is wrong.',
   },
 };
 
-// Never replace a comparison with the absence of one. On a clone that has not
-// built out/, the corpus side is unavailable, the comparison is suppressed
-// (correctly) and this used to write the file anyway with every comparison
-// field null, under --require, exiting zero. `release` runs this step before
-// coverage.mjs, so that was the default path on any fresh clone: the published
-// record quietly lost the half that makes it worth publishing, and the tests
-// that read it passed because null is not a wrong number.
+// Never replace a comparison with the absence of one.
 const previous = await (async () => {
   try {
     return JSON.parse(await fs.readFile(path.join(root, 'corpus', 'goldens.json'), 'utf8'));
@@ -300,20 +279,18 @@ if (!report.arms.compared_with_corpus && previous?.arms?.compared_with_corpus) {
   report.arms = previous.arms;
 }
 
-await fs.writeFile(
-  path.join(root, 'corpus', 'goldens.json'),
-  `${JSON.stringify(report, null, 2)}\n`,
-);
+await writeJson(path.join(root, 'corpus', 'goldens.json'), report);
 
 console.log(`\nstellar-core goldens: ${files} files, ${records} records, all decoded`);
+console.log(`  revision ${revision ?? 'unknown'}`);
 console.log(`  suites: ${suites.join(', ')}`);
-console.log(`\narms reached by the goldens  ${goldenIds.length}`);
+console.log(`\narms reached by the goldens  ${goldenNames.size}`);
 if (!compared) {
   console.log('\nout/coverage.json is not present, so what this corpus reaches is unknown here');
   console.log('and no comparison is reported. Run `npm run coverage` first for that half.');
 } else {
   console.log(`arms reached by this corpus  ${reachedByCorpus.length}`);
-  console.log(`reached by both (names)      ${report.arms.both_names}`);
+  console.log(`reached by both             ${report.arms.both_names}`);
   console.log(`\n${onlyGoldens.length} arm name${onlyGoldens.length === 1 ? '' : 's'} stellar-core's own tests reach and this corpus does not:`);
   for (const id of onlyGoldens) console.log(`  ${id}`);
   console.log(`\n${onlyCorpus.length} this corpus reaches and stellar-core's goldens do not.`);

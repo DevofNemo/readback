@@ -1,168 +1,182 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Readback
-// Does any published page scroll sideways on a phone.
+// Is every published page readable on a phone, and does everything it points at exist.
 //
-// The report did, by 426 pixels, and a screenshot did not show it: the page
-// looked right and the overflow was off the edge of the picture. The only way
-// to know is to ask the browser whether the document actually scrolls, so that
-// is what this does.
+// Two ways a page fails at a width, and only the browser can tell. The document
+// scrolls sideways, or a box that clips its overflow hides the end of a line:
+// then nothing scrolls, and the text is simply gone.
 //
-// Needs playwright, which is not a dependency of this kit. Without it the check
-// says so and exits zero, because a layout check nobody can run should not
-// block a build.
+// The width sweep needs Playwright, which is not a dependency of this kit.
+// Without it the sweep says so and does not run; the link, anchor and
+// duplicate-id checks need no browser and always do.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+
+import { BROWSER_REQUIRED, findChromium, serveDirectory } from './lib/browser.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const docs = path.join(root, 'docs');
 
-// A skip is a failure when the chain demands one. `npm run release` used to
-// accept three of its last four steps printing one line and exiting zero, so
-// the final verdict was the same whether the pages had been checked in a
-// browser or not. CI guarded this by grepping for each step's success line;
-// the chain had no equivalent, and the chain is what a maintainer runs.
-const REQUIRED = process.env.READBACK_REQUIRE_BROWSER === '1';
-// Every page the build produced, read from disk rather than written down.
-// The hand-kept list named eleven while twelve were published, so
-// manifest.html was checked by nothing: a broken link or a duplicate id in it
-// passed in silence, and the omission was invisible because a list cannot
-// report what is not on it.
-const PAGES = (await fs.readdir(path.join(root, 'docs')))
+// Read from disk, because a list written here cannot report what is not on it.
+const PAGES = (await fs.readdir(docs))
   .filter((f) => f.endsWith('.html'))
   .map((f) => f.replace(/\.html$/, ''))
   .sort();
 const WIDTHS = [320, 390, 768];
 
-// Resolved from wherever it is installed, including globally, so the check runs
-// on a machine that already has it without adding it to this project.
-let chromium;
-const candidates = [
-  'playwright',
-  'playwright-core',
-  ...(process.env.READBACK_PLAYWRIGHT ? [process.env.READBACK_PLAYWRIGHT] : []),
-  '/opt/npm-tools/node_modules/playwright/index.js',
-];
-for (const where of candidates) {
-  try {
-    // An absolute path has to be imported as a file URL from an ES module.
-    const spec = where.startsWith('/') ? pathToFileURL(where).href : where;
-    const mod = await import(spec);
-    // A CommonJS build puts its exports on default when imported from an ES
-    // module, so look in both places rather than assuming one.
-    chromium = mod.chromium ?? mod.default?.chromium;
-    if (chromium) break;
-  } catch { /* try the next one */ }
+if (!PAGES.length) {
+  console.error('docs/ holds no page, so there is nothing to check');
+  process.exit(1);
 }
-// The width sweep needs a browser. The link, anchor and duplicate-id checks
-// below read files and need nothing, and they used to sit under this exit, so
-// a machine without Playwright skipped them too and said only that "the
-// layout check" had not run. The duplicate-id check is the one written
-// because two buttons were dead on the published page; it is not optional.
-const haveBrowser = Boolean(chromium);
-if (!haveBrowser) {
-  if (REQUIRED) { console.error('playwright is required here and is not installed'); process.exit(1); }
-  console.log('playwright is not installed, so the width sweep did not run');
+
+const chromium = await findChromium();
+if (!chromium) {
+  if (BROWSER_REQUIRED) {
+    console.error('playwright and its Chromium are required here and were not found;\n'
+    + 'READBACK_PLAYWRIGHT can name the package');
+    process.exit(1);
+  }
+  console.log('no playwright with a Chromium was found, so the width sweep did not run');
   console.log('install it with: npm i -D playwright && npx playwright install chromium');
   console.log('the link, anchor and duplicate-id checks below need no browser and did run');
 }
 
-const browser = haveBrowser ? await chromium.launch({ args: ['--no-sandbox'] }) : null;
 const problems = [];
 
-for (const width of (haveBrowser ? WIDTHS : [])) {
-  for (const name of PAGES) {
-    const page = await browser.newPage({ viewport: { width, height: 844 } });
-    try {
-      await page.goto(`file://${path.join(root, 'docs', `${name}.html`)}`);
-    } catch {
-      await page.close();
-      continue;
+/** Runs in the page: how far it scrolls sideways, and the text a clipping box hides. */
+function look() {
+  window.scrollTo(9999, 0);
+  const scrolled = window.scrollX;
+  window.scrollTo(0, 0);
+
+  let widest = null;
+  if (scrolled > 0) {
+    for (const e of document.querySelectorAll('body *')) {
+      if (e.closest('[style*="overflow"], .mwrap, pre, table')) continue;
+      const { right } = e.getBoundingClientRect();
+      if (right > window.innerWidth + 1 && (!widest || right > widest.right)) {
+        widest = { right, what: `<${e.tagName} class="${String(e.className).slice(0, 30)}"> `
+          + (e.textContent || '').trim().slice(0, 50) };
+      }
     }
-    const scrolled = await page.evaluate(() => {
-      window.scrollTo(9999, 0);
-      const x = window.scrollX;
-      window.scrollTo(0, 0);
-      return x;
-    });
-    if (scrolled > 0) {
-      const culprit = await page.evaluate(() => {
-        let worst = null;
-        for (const e of document.querySelectorAll('body *')) {
-          if (e.closest('[style*="overflow"], .mwrap, pre, table')) continue;
-          const r = e.getBoundingClientRect();
-          if (r.right > window.innerWidth + 1 && (!worst || r.right > worst.right)) {
-            worst = { tag: e.tagName, cls: String(e.className).slice(0, 30),
-                      right: Math.round(r.right), text: (e.textContent || '').trim().slice(0, 50) };
-          }
+  }
+
+  // A line is cut when it passes the edge of an ancestor that clips, before any
+  // ancestor that scrolls. An ellipsis is a cut made on purpose and shown, and a
+  // box one pixel wide is text meant for a screen reader only.
+  let cut = null;
+  const lines = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (lines.nextNode()) {
+    const text = lines.currentNode;
+    if (!text.data.trim()) continue;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const right = Math.max(0, ...[...range.getClientRects()].map((b) => b.right));
+    if (!right) continue;
+    for (let e = text.parentElement; e && e !== document.documentElement; e = e.parentElement) {
+      const style = getComputedStyle(e);
+      if (/auto|scroll/.test(style.overflowX)) break;
+      if (!/hidden|clip/.test(style.overflowX)) continue;
+      if (style.textOverflow === 'ellipsis' || e.clientWidth <= 1) break;
+      const by = Math.round(right - (e.getBoundingClientRect().left + e.clientLeft + e.clientWidth));
+      if (by > 1 && by > (cut?.by ?? 0)) cut = { by, text: text.data.trim().slice(0, 60) };
+    }
+  }
+  return { scrolled, widest: widest?.what, cut };
+}
+
+if (chromium) {
+  const site = await serveDirectory(docs);
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  for (const width of WIDTHS) {
+    for (const name of PAGES) {
+      const page = await browser.newPage({ viewport: { width, height: 844 } });
+      let said = 'ok';
+      try {
+        const reply = await page.goto(`${site.base}/${name}.html`);
+        if (!reply?.ok()) throw new Error(`it answered ${reply?.status()}`);
+        const seen = await page.evaluate(look);
+        if (seen.scrolled > 0) {
+          said = `SCROLLS ${seen.scrolled}px`;
+          problems.push(`${name} at ${width}px scrolls sideways by ${seen.scrolled}px`
+            + `${seen.widest ? `\n    widest: ${seen.widest}` : ''}`);
         }
-        return worst;
-      });
-      problems.push({ page: name, width, scrolled, culprit });
+        if (seen.cut) {
+          said = `CUTS TEXT ${seen.cut.by}px`;
+          problems.push(`${name} at ${width}px: ${seen.cut.by}px of text is cut off\n    ${seen.cut.text}`);
+        }
+      } catch (e) {
+        said = 'DID NOT OPEN';
+        problems.push(`${name} at ${width}px did not open: ${e.message.split('\n')[0]}`);
+      }
+      console.log(`  ${String(width).padStart(4)}px  ${name.padEnd(12)} ${said}`);
+      await page.close();
     }
-    console.log(`  ${String(width).padStart(4)}px  ${name.padEnd(12)} ${scrolled > 0 ? `SCROLLS ${scrolled}px` : 'ok'}`);
-    await page.close();
   }
+  await browser.close();
+  site.close();
 }
 
-if (browser) await browser.close();
-
-// Every link and anchor the published pages point at, checked against what the
-// build actually produced. Added after a limits entry shipped pointing at
-// docs/linter.html from a page that is itself served out of docs/, which
-// resolved to docs/docs/linter.html and gave the reader nothing. A page that
-// cites its evidence has to be able to reach it.
+// Everything the published pages point at, against what the build produced.
 const broken = [];
+const html = new Map();
+const ids = new Map();
 for (const name of PAGES) {
-  const file = path.join(root, 'docs', `${name}.html`);
-  let html;
-  try {
-    html = await fs.readFile(file, 'utf8');
-  } catch {
-    continue;
+  const text = await fs.readFile(path.join(docs, `${name}.html`), 'utf8');
+  html.set(`${name}.html`, text);
+  // getElementById returns the first match, so a heading that shares an id with
+  // a button takes the button's click handler and the button does nothing.
+  const all = [...text.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  for (const id of new Set(all.filter((x, i) => all.indexOf(x) !== i))) {
+    broken.push(`${name}.html -> id="${id}" is used more than once`);
   }
-  // An id used twice is not a style problem. getElementById hands back the
-  // first match, so a heading anchored with the same id as a button takes the
-  // button's click handler with it and the control silently does nothing. That
-  // happened here: #grade and #lint were a section heading and a button, and
-  // both buttons were dead on the published page until this check was written.
-  const allIds = [...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
-  const seen = new Set();
-  for (const id of allIds) {
-    if (seen.has(id)) broken.push(`${name}.html -> id="${id}" is used more than once`);
-    seen.add(id);
-  }
-  const ids = new Set(allIds);
-  for (const m of html.matchAll(/href="([^"]+)"/g)) {
-    const href = m[1];
-    // Anything carrying a scheme is somebody else's to resolve. The list used
-    // to name the three schemes that had come up, which held until the pages
-    // grew an inline data: favicon and every one of them was reported as a
-    // missing file. A scheme is a scheme.
-    if (/^[a-z][a-z0-9+.-]*:/i.test(href)) continue;
-    const [target, anchor] = href.split('#');
-    if (!target) {
-      if (anchor && !ids.has(anchor)) broken.push(`${name}.html -> #${anchor} (no such id)`);
-      continue;
-    }
-    try {
-      await fs.access(path.join(root, 'docs', target));
-    } catch {
-      broken.push(`${name}.html -> ${href} (not published)`);
+  ids.set(`${name}.html`, new Set(all));
+}
+
+const exists = (file) => fs.access(file).then(() => true, () => false);
+// Anything carrying a scheme is somebody else's to resolve.
+const external = (href) => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href);
+
+for (const [name, text] of html) {
+  // Not inside a script, where an attribute is part of a string being built.
+  for (const m of text.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, (t) => t.slice(0, t.indexOf('>') + 1))
+    .matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+    if (external(m[1])) continue;
+    const [target, anchor] = m[1].split('#');
+    const at = target || name;
+    if (target && !await exists(path.join(docs, target.split('?')[0]))) {
+      broken.push(`${name} -> ${m[1]} (not published)`);
+    } else if (anchor && ids.has(at) && !ids.get(at).has(anchor)) {
+      broken.push(`${name} -> ${m[1]} (no such id)`);
     }
   }
 }
+
+// The documents read in the repository rather than on the site.
+const DOCUMENTS = [...(await fs.readdir(root)).filter((f) => f.endsWith('.md')),
+  ...(await fs.readdir(docs)).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`)];
+for (const doc of DOCUMENTS) {
+  const text = (await fs.readFile(path.join(root, doc), 'utf8'))
+    .replace(/^```[\s\S]*?^```/gm, '').replace(/`[^`\n]*`/g, '');
+  for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+    if (external(m[1]) || m[1].startsWith('#')) continue;
+    const target = path.join(root, path.dirname(doc), m[1].split('#')[0]);
+    // docs/*.md is written for the site, where its neighbours are pages.
+    if (await exists(target) || await exists(target.replace(/\.html$/, '.md'))) continue;
+    broken.push(`${doc} -> ${m[1]} (no such file)`);
+  }
+}
+
 console.log(broken.length
-  ? `\n${broken.length} internal link${broken.length === 1 ? '' : 's'} go nowhere:`
-  : '\nevery internal link and anchor resolves');
+  ? `\n${broken.length} link${broken.length === 1 ? '' : 's'} or id${broken.length === 1 ? '' : 's'} to fix:`
+  : '\nevery internal link, anchor, image and script resolves');
 for (const b of broken) console.error(`  ${b}`);
 
-if (broken.length || problems.length) {
-  console.error(`\n${problems.length} page${problems.length === 1 ? '' : 's'} scroll sideways:`);
-  for (const p of problems) {
-    console.error(`  ${p.page} at ${p.width}px by ${p.scrolled}px`);
-    if (p.culprit) console.error(`    widest: <${p.culprit.tag} class="${p.culprit.cls}"> ${p.culprit.text}`);
-  }
-  process.exit(1);
+if (problems.length) {
+  console.error('\npages that cannot be read at a width:');
+  for (const p of problems) console.error(`  ${p}`);
 }
-console.log('\nno published page scrolls sideways');
+if (broken.length || problems.length) process.exit(1);
+if (chromium) console.log('\nno published page scrolls sideways or cuts text off');

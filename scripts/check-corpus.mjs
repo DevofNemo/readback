@@ -32,6 +32,8 @@ if (doc.shapes.length !== doc.shape_count) {
   note(`register says ${doc.shape_count} shapes and lists ${doc.shapes.length}`);
 }
 
+if (!doc.shapes.length) note('the register lists no shapes');
+
 const ids = new Set();
 // The severities the verdict model knows. A shape graded with anything else
 // reaches the report as a severity nothing defines.
@@ -78,6 +80,26 @@ for (const shape of doc.shapes) {
   }
   if (fixture.name !== shape.name) {
     note(`${shape.id} is named "${shape.name}" in the register and "${fixture.name}" in its fixture`);
+  }
+  // The fixture repeats what the register says about it, and a reader who opens
+  // one file should not be told something else than a reader of the other.
+  if (fixture.question !== shape.question) {
+    note(`${shape.id} asks one question in the register and another in its fixture`);
+  }
+  if (fixture.truth?.located_at !== shape.truth) {
+    note(`${shape.id} finds its answer at "${shape.truth}" in the register and at `
+      + `"${fixture.truth?.located_at}" in its fixture`);
+  }
+  for (const field of ['group', 'basis']) {
+    if (fixture[field] !== shape[field]) {
+      note(`${shape.id} has ${field} "${shape[field]}" in the register and "${fixture[field]}" in its fixture`);
+    }
+  }
+  // sources.json is what the site lists as the shape's transactions.
+  const listed = sources.sources[shape.id] ?? [];
+  const captured = (fixture.transactions ?? []).map((t) => t.hash);
+  if (JSON.stringify(listed) !== JSON.stringify(captured)) {
+    note(`${shape.id} was captured from other transactions than sources.json lists`);
   }
   if (!fixture.derived_by) note(`${shape.id} does not record the decoder that produced its answer`);
   if (!fixture.truth?.evidence) note(`${shape.id} records no evidence for its answer`);

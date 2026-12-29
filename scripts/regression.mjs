@@ -14,22 +14,30 @@
 // at c152783 is a claim they can re-run.
 //
 //   node scripts/regression.mjs --shape G6 --fix c152783
+//   node scripts/regression.mjs --all      every defect listed below
+//   node scripts/regression.mjs --check    does the record still describe this
+//                                          adapter and this corpus? Builds nothing
 //
 // The checkout, the two builds and both answers are printed as they happen.
 // Nothing is cached and nothing is asserted that was not just measured.
 
-import { spawn } from 'node:child_process';
-import { mkdir, copyFile, access, writeFile, readFile } from 'node:fs/promises';
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdir, copyFile, access, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCorpus } from '../src/runner.mjs';
 import { requestFor } from '../src/external.mjs';
 import { sameValue } from '../src/verdict.mjs';
-
+import { writeJson } from '../src/write.mjs';
+import { REVISION } from './wallet-backend.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHECKOUT = process.env.READBACK_WALLET_BACKEND ?? path.join(root, '.wallet-backend');
 const HARNESS = path.join(root, 'adapters', 'wallet-backend', 'harness.go');
+const RECORD = path.join(root, 'corpus', 'regressions.json');
+// Set once the checkout has been taken off the pinned revision.
+let moved = false;
 
 // The defects this kit can demonstrate rather than assert. Each names the
 // commit that fixed it; the parent of that commit is the build that still has
@@ -91,6 +99,7 @@ function arg(name, fallback = null) {
 async function answerAt(revision, shape, fixture) {
   console.log('');
   console.log(`--- ${revision} ---`);
+  moved = true;
   await run('git', ['-C', CHECKOUT, 'checkout', '--quiet', revision]);
   await run('git', ['-C', CHECKOUT, 'log', '--oneline', '-1']);
 
@@ -106,7 +115,57 @@ async function answerAt(revision, shape, fixture) {
   return reply;
 }
 
+/** Which adapter gave the recorded answers: both builds use the one harness. */
+const harnessDigest = async () => createHash('sha256')
+  .update(await readFile(HARNESS)).digest('hex').slice(0, 16);
+
+/** Every way corpus/regressions.json has stopped describing what is here. */
+async function recordProblems() {
+  const { results = [] } = JSON.parse(await readFile(RECORD, 'utf8'));
+  const { fixtures } = await loadCorpus();
+  const harness = await harnessDigest();
+  const problems = [];
+  for (const [id, known] of Object.entries(KNOWN)) {
+    const got = results.find((x) => x.shape === id);
+    if (!got) { problems.push(`${id} has no recorded run`); continue; }
+    const holds = (what, found, wanted) => {
+      if (JSON.stringify(found) !== JSON.stringify(wanted)) {
+        problems.push(`${id}: ${what} is recorded as ${JSON.stringify(found)}, and it is ${JSON.stringify(wanted)}`);
+      }
+    };
+    holds('the adapter', got.harness ?? null, harness);
+    holds('the fix', got.fix_commit, known.fix);
+    holds('the issue', got.issue, known.issue);
+    holds('the fixing change', got.fixed_by, known.fixed_by);
+    holds('the transaction', got.transaction, fixtures[id].transactions[0].hash);
+    for (const [k, v] of Object.entries(got.expected)) {
+      holds(`the ledger's ${k}`, v, fixtures[id].truth.answer[k]);
+      if (!sameValue(got.after?.[k], v)) problems.push(`${id}: the fixed build is not recorded as right on ${k}`);
+    }
+  }
+  for (const x of results) if (!KNOWN[x.shape]) problems.push(`${x.shape} is recorded and not listed here`);
+  return problems;
+}
+
 async function main() {
+  if (process.argv.includes('--check')) {
+    const problems = await recordProblems();
+    for (const p of problems) console.error(p);
+    if (problems.length) {
+      console.error('\nrun `npm run regression -- --all` to measure again.');
+      process.exit(1);
+    }
+    console.log(`corpus/regressions.json describes this adapter and this corpus (${Object.keys(KNOWN).length} defects)`);
+    return;
+  }
+
+  // The linter and the build both read this checkout, so it goes back to the
+  // pinned revision however this ends.
+  process.on('exit', () => {
+    if (moved) spawnSync('git', ['-C', CHECKOUT, 'checkout', '--quiet', REVISION], { stdio: 'inherit' });
+  });
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(130));
+
   if (process.argv.includes('--all')) {
     for (const shape of Object.keys(KNOWN)) {
       console.log('');
@@ -199,10 +258,9 @@ async function one(id, fixArg) {
   if (brokeBefore && holdsAfter) {
     console.log(`${id} separates the two builds: the parent of ${fix} answers wrongly and ${fix} `
       + 'answers as the ledger does.');
-    const file = path.join(root, 'corpus', 'regressions.json');
     let existing = [];
     try {
-      existing = JSON.parse(await readFile(file, 'utf8')).results ?? [];
+      existing = JSON.parse(await readFile(RECORD, 'utf8')).results ?? [];
     } catch { /* the first run writes the file */ }
     const results = [
       ...existing.filter((r) => r.shape !== id),
@@ -211,6 +269,7 @@ async function one(id, fixArg) {
         issue: known?.issue ?? null,
         fixed_by: known?.fixed_by ?? null,
         fix_commit: fix,
+        harness: await harnessDigest(),
         transaction: fixture.transactions[0].hash,
         before: before.absent ?? before.value ?? before,
         after: after.value ?? after,
@@ -218,13 +277,14 @@ async function one(id, fixArg) {
       },
     ].sort((a, b) => a.shape.localeCompare(b.shape));
 
-    await writeFile(file, `${JSON.stringify({
+    await writeJson(RECORD, {
       note: 'Defects in a real indexer, reproduced on the commit before each fix and shown to '
         + 'pass on the fix itself. Written by scripts/regression.mjs, which builds the same '
-        + 'adapter against both revisions and feeds both the same bytes.',
+        + 'adapter against both revisions and feeds both the same bytes. harness is a digest of '
+        + 'that adapter, and `node scripts/regression.mjs --check` fails when it has changed since.',
       checked_at: new Date().toISOString(),
       results,
-    }, null, 2)}\n`);
+    });
     console.log('wrote corpus/regressions.json');
     return;
   }

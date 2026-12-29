@@ -4,7 +4,6 @@
 //
 // The adapter is a single Go file in this repository that calls wallet-backend's
 // indexer directly. It cannot live in its own module: Go refuses an import of
-import { createHash } from 'node:crypto';
 // another module's internal packages, and wallet-backend's processors are all
 // under internal/. So the file is copied into a checkout of wallet-backend and
 // built from inside it, which is both the only way Go allows and an honest
@@ -16,9 +15,11 @@ import { createHash } from 'node:crypto';
 // run are ordinary Go commands printed as they happen.
 
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdir, copyFile, access, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { writeWhole } from '../src/write.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -29,7 +30,7 @@ const REPO = 'https://github.com/stellar/wallet-backend';
 // checkout` would refuse as ambiguous rather than resolve wrongly, so the
 // realistic failure was breakage rather than substitution -- but a pin should
 // be a pin.
-const REVISION = 'b6676f8fc32e523ac4bf3b6f469f25abcb18b169';
+export const REVISION = 'b6676f8fc32e523ac4bf3b6f469f25abcb18b169';
 const CHECKOUT = process.env.READBACK_WALLET_BACKEND ?? path.join(root, '.wallet-backend');
 const HARNESS = path.join(root, 'adapters', 'wallet-backend', 'harness.go');
 const BINARY = path.join(root, 'adapters', 'wallet-backend', 'readback-wallet-backend');
@@ -136,7 +137,7 @@ async function main() {
   // digest before it runs, so a stale pairing is a skip with a reason instead
   // of a measurement attributed to the wrong source.
   const digest = createHash('sha256').update(await readFile(BINARY)).digest('hex');
-  await writeFile(
+  await writeWhole(
     path.join(root, 'adapters', 'wallet-backend', 'REVISION'),
     `${sha}\n${digest}\n`,
   );
@@ -144,7 +145,10 @@ async function main() {
   console.log(`binary sha256 ${digest}`);
 }
 
-main().catch((e) => {
-  console.error(e.message);
-  process.exit(1);
-});
+// regression.mjs reads the pin above and must not start a build by doing so.
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  main().catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
+}
