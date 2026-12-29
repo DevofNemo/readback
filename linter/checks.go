@@ -75,7 +75,9 @@ var Checks = []CheckInfo{
 			"program has not established.",
 		Misses: "a discriminant tested in a caller rather than in the function that reads the " +
 			"field, and any check made through a helper. Both are correct code that this tool " +
-			"reports, so a finding here is a place to look rather than a fault. The pointer " +
+			"reports, so a finding here is a place to look rather than a fault. A read whose " +
+			"receiver is a package variable declared in another file is taken for a package " +
+			"call and is not reported. The pointer " +
 			"half looks only at values the function was handed from the xdr or ingest " +
 			"packages: a pointer field on any other struct is ordinary Go, and counting those " +
 			"put 1090 findings in one indexer where there are eleven worth reading.",
@@ -463,16 +465,63 @@ func dispatchEstablished(file *ast.File, fnName, arm string) bool {
 	return found > 0 && found == guarded
 }
 
-// isPackageLike reports whether a receiver is a package rather than a value: a
-// single lower-case identifier with no field path. Go's own convention is the
-// only thing available here, since this tool deliberately does no type
-// resolution so that it can run over code that does not build.
-func isPackageLike(root string) bool {
-	if root == "" || strings.Contains(root, ".") {
+// isPackage reports whether a receiver is a package rather than a value: a
+// single lower-case identifier that neither this function nor this file
+// declares. There is no type resolution here, so that the tool can run over code
+// that does not build, and such a name is a package or a variable of another
+// file.
+func (s *funcScan) isPackage(root string) bool {
+	if root == "" {
+		return true
+	}
+	if strings.Contains(root, ".") || s.declared[root] {
 		return false
 	}
-	first := rune(root[0])
-	return first >= 'a' && first <= 'z'
+	return root[0] >= 'a' && root[0] <= 'z'
+}
+
+// fileVars collects the package-level variables one file declares.
+func fileVars(file *ast.File) map[string]bool {
+	names := map[string]bool{}
+	for _, decl := range file.Decls {
+		if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.VAR {
+			for _, spec := range gen.Specs {
+				declare(names, spec)
+			}
+		}
+	}
+	return names
+}
+
+// declare adds the names one node of a function introduces: its receiver,
+// parameters and results, its locals, and those of any closure inside it.
+func declare(names map[string]bool, n ast.Node) {
+	add := func(e ast.Expr) {
+		if id, ok := e.(*ast.Ident); ok {
+			names[id.Name] = true
+		}
+	}
+	switch node := n.(type) {
+	case *ast.Field:
+		for _, id := range node.Names {
+			add(id)
+		}
+	case *ast.ValueSpec:
+		for _, id := range node.Names {
+			add(id)
+		}
+	case *ast.AssignStmt:
+		if node.Tok == token.DEFINE {
+			for _, e := range node.Lhs {
+				add(e)
+			}
+		}
+	case *ast.RangeStmt:
+		if node.Tok == token.DEFINE {
+			add(node.Key)
+			add(node.Value)
+		}
+	}
 }
 
 // guarded reports whether the subject, or any ancestor of it, had its
@@ -493,6 +542,7 @@ func (s *funcScan) guarded(subject string) bool {
 
 type funcScan struct {
 	name            string
+	declared        map[string]bool // names this function or its file declares as values
 	testsType       map[string]bool // roots whose .Type was read or switched on
 	nilTested       map[string]bool // roots compared against nil
 	touchesMeta     bool
@@ -518,14 +568,24 @@ type funcScan struct {
 // scanFunc gathers, in one pass, everything the three checks need to know about
 // one function. One pass because a check that re-walks the tree for each
 // question ends up asking them in an order that matters.
-func scanFunc(fn *ast.FuncDecl) *funcScan {
+func scanFunc(fn *ast.FuncDecl, vars map[string]bool) *funcScan {
 	s := &funcScan{
 		name:      fn.Name.Name,
+		declared:  map[string]bool{},
 		testsType: map[string]bool{},
 		nilTested: map[string]bool{},
 		loopConds: map[*ast.BinaryExpr]bool{},
 		xdrNames:  map[string]bool{},
 	}
+
+	for name := range vars {
+		s.declared[name] = true
+	}
+	// The whole declaration here, so that the receiver and parameters count.
+	ast.Inspect(fn, func(n ast.Node) bool {
+		declare(s.declared, n)
+		return true
+	})
 
 	if fn.Type.Params != nil {
 		for _, p := range fn.Type.Params.List {
@@ -599,7 +659,7 @@ func scanFunc(fn *ast.FuncDecl) *funcScan {
 			// used to establish the whole subject, so
 			// switch change.Pre.LastModifiedLedgerSeq silenced an unguarded
 			// read of change.Pre.Data.
-			if sel, ok := node.Tag.(*ast.SelectorExpr); ok && isDiscriminant(sel.Sel.Name) {
+			if sel, ok := unconverted(node.Tag).(*ast.SelectorExpr); ok && isDiscriminant(sel.Sel.Name) {
 				root := rootOf(sel.X)
 				if root != "" {
 					if idx := strings.LastIndex(root, "."); idx > 0 {
@@ -694,12 +754,22 @@ func scanFunc(fn *ast.FuncDecl) *funcScan {
 	return s
 }
 
+// unconverted strips a conversion to a type constant's own type, as in
+// switch xdr.MemoType(memo.Type).
+func unconverted(tag ast.Expr) ast.Expr {
+	call, ok := tag.(*ast.CallExpr)
+	if ok && len(call.Args) == 1 && strings.HasSuffix(calleeName(call.Fun), "Type") {
+		return call.Args[0]
+	}
+	return tag
+}
+
 // isDiscriminant reports whether a field name is one of the names Stellar's
 // XDR gives a union's tag. Most unions carry Type, the versioned metas carry
-// V, and a few carry Arm or Discriminant.
+// V, the results carry Code, and a few carry Arm or Discriminant.
 func isDiscriminant(name string) bool {
 	switch name {
-	case "Type", "V", "Arm", "Discriminant":
+	case "Type", "V", "Code", "Arm", "Discriminant":
 		return true
 	}
 	return false
@@ -751,23 +821,26 @@ func Analyse(fset *token.FileSet, file *ast.File, filename string) []Finding {
 	var out []Finding
 	at := func(pos token.Pos) int { return fset.Position(pos).Line }
 
+	vars := fileVars(file)
 	for _, decl := range file.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || fn.Body == nil {
 			continue
 		}
-		s := scanFunc(fn)
+		s := scanFunc(fn, vars)
 
 		// 1. Trusting unvalidated fields.
 		for _, call := range s.mustCalls {
 			sel := call.Fun.(*ast.SelectorExpr)
 			subject := rootOf(sel.X)
 			// xdr.MustAddress("G...") is a constructor that panics on bad
-			// input, not a union arm read. Its receiver is a package, which is
-			// what a bare lower-case identifier with no field path is. Treating
-			// those as union reads put three false findings in every five on a
-			// real indexer.
-			if isPackageLike(subject) {
+			// input, not a union arm read. Treating those as union reads put
+			// three false findings in every five on a real indexer.
+			if s.isPackage(subject) {
+				continue
+			}
+			// MustType() on a view reads the discriminant itself, not an arm.
+			if isDiscriminant(strings.TrimPrefix(sel.Sel.Name, "Must")) {
 				continue
 			}
 			// A guard on an ancestor counts. Real code writes
@@ -823,11 +896,6 @@ func Analyse(fset *token.FileSet, file *ast.File, filename string) []Finding {
 			if root := strings.SplitN(subject, ".", 2)[0]; !s.xdrNames[root] {
 				continue
 			}
-			// No package test here. isPackageLike treats a bare lower-case
-			// identifier with no field path as a package, which is right for
-			// xdr.MustAddress and wrong for *op.SourceAccount, where op is an
-			// ordinary local. Dereferencing a package member is not a thing
-			// worth guarding against anyway.
 			full := subject + "." + sel.Sel.Name
 			if s.nilTested[full] || s.nilTested[subject] || s.guarded(full) || s.guarded(subject) {
 				continue

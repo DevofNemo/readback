@@ -86,6 +86,7 @@ func TestEachCheckFiresOnItsMistake(t *testing.T) {
 		// writes it: into a Participants field, with an unread meta parameter,
 		// and named only in the result. All three were silent.
 		{"participants_bad_naming.go", "participants-from-envelope"},
+		{"unvalidated_bad_plain_variable.go", "unvalidated-field"},
 	}
 	for _, c := range cases {
 		got := countOf(analyse(t, c.file), c.check)
@@ -122,10 +123,27 @@ func TestEachCheckStaysQuietOnCorrectCode(t *testing.T) {
 		// message asserting a union and a discriminant that do not exist in the
 		// code it pointed at.
 		{"unvalidated_good_not_xdr.go", "unvalidated-field"},
+		// A guard on a plain variable, and a package call beside one.
+		{"unvalidated_good_plain_variable.go", "unvalidated-field"},
 	}
 	for _, c := range cases {
 		if got := countOf(analyse(t, c.file), c.check); got != 0 {
 			t.Errorf("%s: %s fired %d time(s) on correct code", c.file, c.check, got)
+		}
+	}
+}
+
+// Every way of declaring a variable, because each is found by its own case in
+// the scan and one of them going quiet would leave the others to pass.
+func TestAReadThroughAnyPlainVariableIsReported(t *testing.T) {
+	seen := map[string]bool{}
+	for _, f := range analyse(t, "unvalidated_bad_plain_variable.go") {
+		seen[f.Function] = true
+	}
+	for _, fn := range []string{"parameter", "receiver", "local", "declared", "ranged",
+		"closure", "packageVar", "shadowed"} {
+		if !seen[fn] {
+			t.Errorf("a read through a plain variable went unreported in %s", fn)
 		}
 	}
 }
