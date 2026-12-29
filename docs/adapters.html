@@ -836,9 +836,9 @@ node scripts/baseline.mjs check --subject my-indexer --file my-baseline.json</co
 <p>Fixed disagreements and newly covered shapes are printed too. A check that only ever reports bad news gets read as a complaint rather than as a measurement.</p>
 <h3>On a pull request</h3>
 <p>There is an action in this repository, so the whole of it is a few lines in a workflow:</p>
-<pre><code>- uses: DevofNemo/readback@873be4a8e83306c507f93667829ca5e4c0448ae6
+<pre><code>- uses: DevofNemo/readback@3ca3c0b77112038457a822824800ecbbeb9a0dba
   with:
-    ref: 873be4a8e83306c507f93667829ca5e4c0448ae6
+    ref: 3ca3c0b77112038457a822824800ecbbeb9a0dba
     adapter: ci/readback-subject.mjs
     subject: my-indexer
     baseline: ci/readback-baseline.json
