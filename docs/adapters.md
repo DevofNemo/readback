@@ -385,9 +385,9 @@ There is an action in this repository, so the whole of it is a few lines in a
 workflow:
 
 ```yaml
-- uses: DevofNemo/readback@3ca3c0b77112038457a822824800ecbbeb9a0dba
+- uses: DevofNemo/readback@31c5c88cf912acef99efde93a481fe28fe0e89e5
   with:
-    ref: 3ca3c0b77112038457a822824800ecbbeb9a0dba
+    ref: 31c5c88cf912acef99efde93a481fe28fe0e89e5
     adapter: ci/readback-subject.mjs
     subject: my-indexer
     baseline: ci/readback-baseline.json
