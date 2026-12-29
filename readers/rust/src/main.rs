@@ -84,8 +84,15 @@ fn operations(env: &TransactionEnvelope) -> Vec<OperationBody> {
 }
 
 fn first_op_result(res: &TransactionResult) -> Option<OperationResultTr> {
+    use stellar_xdr::InnerTransactionResultResult as Inner;
     let ops = match &res.result {
         TransactionResultResult::TxSuccess(ops) | TransactionResultResult::TxFailed(ops) => ops,
+        // A fee bump's operation results sit in the inner result.
+        TransactionResultResult::TxFeeBumpInnerSuccess(pair)
+        | TransactionResultResult::TxFeeBumpInnerFailed(pair) => match &pair.result.result {
+            Inner::TxSuccess(ops) | Inner::TxFailed(ops) => ops,
+            _ => return None,
+        },
         _ => return None,
     };
     match ops.first()? {
@@ -273,7 +280,8 @@ fn answer(req: &Request) -> Reply {
             match &res.result {
                 TransactionResultResult::TxFeeBumpInnerSuccess(pair)
                 | TransactionResultResult::TxFeeBumpInnerFailed(pair) => value(serde_json::json!({
-                    "inner_fee_charged": pair.result.fee_charged.to_string()
+                    "inner_fee_charged": pair.result.fee_charged.to_string(),
+                    "outer_fee_charged": res.fee_charged.to_string(),
                 })),
                 other => absent(&format!("the result arm is {other:?}, not a fee bump")),
             }
@@ -292,7 +300,15 @@ fn answer(req: &Request) -> Reply {
                 stellar_xdr::ManageSellOfferResult::Success(s) => filled(&s.offers_claimed),
                 other => absent(&format!("the offer did not succeed: {other:?}")),
             },
-            Some(other) => absent(&format!("the result arm {other:?} exposes no claimed-trade list")),
+            Some(OperationResultTr::ManageBuyOffer(r)) => match r {
+                stellar_xdr::ManageBuyOfferResult::Success(s) => filled(&s.offers_claimed),
+                other => absent(&format!("the offer did not succeed: {other:?}")),
+            },
+            Some(OperationResultTr::CreatePassiveSellOffer(r)) => match r {
+                stellar_xdr::ManageSellOfferResult::Success(s) => filled(&s.offers_claimed),
+                other => absent(&format!("the offer did not succeed: {other:?}")),
+            },
+            Some(other) => unasked(&format!("this adapter does not read trades from {}", other.name())),
             None => absent("the result carries no operation results"),
         },
 
@@ -309,7 +325,7 @@ fn answer(req: &Request) -> Reply {
             None => absent("the result carries no operation results"),
         },
 
-        _ => unasked("this adapter asks this reader about the amount and result groups only"),
+        _ => unasked("this adapter asks this reader about amounts, results and muxed accounts only"),
     }
 }
 

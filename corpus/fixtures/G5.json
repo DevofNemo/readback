@@ -3,7 +3,7 @@
   "name": "Delegated authentication",
   "group": "G",
   "basis": "CAP-71",
-  "question": "Which address granted the authorization for this transfer?",
+  "question": "Which address do the credentials on this call name, and which delegates?",
   "network": "testnet",
   "captured_at": "2026-12-14T22:00:14.758Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
@@ -19,9 +19,9 @@
         }
       ]
     },
-    "evidence": "the account signs nothing itself; approval travels as a recursive delegate tree",
+    "evidence": "the account signs nothing itself; the credentials carry a list of delegates",
     "located_at": "auth[0].credentials -> address_with_delegates, the account plus its recursive delegate list",
-    "gap": null
+    "gap": "The network rejected this authorization: both signatures are void and the transaction failed. The shape shows how delegated credentials are laid out, not a delegation that was accepted."
   },
   "transactions": [
     {

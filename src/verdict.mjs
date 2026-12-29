@@ -80,6 +80,26 @@ export function isReply(reply) {
       || 'unsupported' in reply || 'unasked' in reply || 'unmeasured' in reply);
 }
 
+/**
+ * JSON.parse that keeps the digits of an integer no JavaScript number can hold.
+ *
+ * A Go int64 or a Rust i64 serialises as a bare number. Parsed the ordinary
+ * way 9223372036854775807 becomes 9223372036854776000, so a right answer was
+ * graded wrong and a wrong one beside it right. An engine that does not hand
+ * the reviver its source text gets a refusal rather than a rounded figure.
+ */
+export function parseExact(text) {
+  return JSON.parse(text, (key, v, context) => {
+    if (typeof v !== 'number' || !Number.isInteger(v) || Number.isSafeInteger(v)) return v;
+    const source = context?.source;
+    if (source === undefined) {
+      throw new RangeError(`${key || 'a value'} is an integer above 2^53, which JSON numbers do `
+        + 'not carry exactly here; send it as a string');
+    }
+    return /^-?\d+$/.test(source) ? source : v;
+  });
+}
+
 /** Values are compared as text, so that a BigInt, a number and a string agree. */
 export function sameValue(a, b) {
   if (a === null || a === undefined || b === null || b === undefined) {
@@ -113,6 +133,34 @@ function normalise(v) {
   }
   if (typeof v === 'bigint' || typeof v === 'number') return String(v);
   return v;
+}
+
+/**
+ * The compared lists whose order says nothing, by shape.
+ *
+ * Each entry of these names itself, so a reader that returns the right entries
+ * in another order is right. Every other list is compared in order, because
+ * there the order is part of the answer: the states a trustline passed through,
+ * the hops of a route, two lists that are read side by side.
+ */
+export const ANY_ORDER = {
+  A3: ['operation_sources'],
+  C3: ['distinct_assets'],
+  C5: ['asset_codes'],
+  F5: ['states'],
+  G4: ['created_entries'],
+  H4: ['balances_moved'],
+  H7: ['amounts_returned'],
+};
+
+const sorted = (v) => (Array.isArray(v)
+  ? v.map((x) => JSON.stringify(normalise(x)) ?? 'undefined').sort() : v);
+
+/** An object JSON cannot carry as itself: a promise, a Set, a class instance. */
+function isForeign(v) {
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto !== null && proto !== Object.prototype;
 }
 
 /**
@@ -322,7 +370,12 @@ export function grade(shape, truth, reply) {
 
   const expected = pick(truth, shape.primary);
 
-  const actual = reply.value ?? {};
+  // The compared keys and nothing else. Extra keys are ignored, so they must
+  // not reach the result document or the hash over it: a timing or a cyclic
+  // object beside a right answer would change one and break the other.
+  const given = reply.value;
+  const actual = Object.fromEntries(
+    shape.primary.filter((k) => has(given, k)).map((k) => [k, given[k] ?? null]));
 
   // A key the reply does not mention at all is a key this kit did not ask for.
   //
@@ -355,8 +408,24 @@ export function grade(shape, truth, reply) {
     };
   }
 
-  const disagreements = shape.primary.filter(
-    (k) => !sameValue(expected[k], has(actual, k) ? actual[k] : null));
+  // A missing await or a library's own number type, one level down. Comparing
+  // it as text would call the reader wrong for a slip in the adapter.
+  const foreign = shape.primary.find((k) => isForeign(actual[k]));
+  if (foreign) {
+    return {
+      verdict: 'crashed',
+      severity: 'none',
+      detail: `the adapter returned a ${actual[foreign].constructor?.name ?? 'special object'} for `
+        + `${foreign}, which cannot be compared; return text, a number, a boolean, a list or a `
+        + 'plain object',
+      adapter_fault: true,
+    };
+  }
+
+  const anyOrder = has(ANY_ORDER, shape.id) ? ANY_ORDER[shape.id] : [];
+  const disagreements = shape.primary.filter((k) => (anyOrder.includes(k)
+    ? !sameValue(sorted(expected[k]), sorted(actual[k]))
+    : !sameValue(expected[k], actual[k])));
 
   if (disagreements.length === 0) {
     return { verdict: 'handled', severity: 'none', expected, actual };
@@ -367,8 +436,7 @@ export function grade(shape, truth, reply) {
     severity: shape.severity_if_wrong,
     detail: `disagrees on ${disagreements.join(', ')}`,
     expected,
-    actual: Object.fromEntries(
-      shape.primary.map((k) => [k, (has(actual, k) ? actual[k] : null) ?? null])),
+    actual,
   };
 }
 

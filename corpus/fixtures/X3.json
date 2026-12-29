@@ -3,7 +3,7 @@
   "name": "Path payment through a pool to a muxed account",
   "group": "X",
   "basis": "CAP-38 + CAP-27",
-  "question": "What route filled this payment, and which subaccount received it?",
+  "question": "What kind of venue filled this payment, and which subaccount received it?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:38:49.008Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
@@ -15,7 +15,7 @@
       ],
       "result_destination": "GCVXJS3GTAIHLPJMMGBNNEKCMQDY5UBYXAYPTRLZL7HLE7L4EH6POW3D"
     },
-    "evidence": "a pool filled the payment and the subaccount number survives only in the envelope",
+    "evidence": "a pool filled the payment, and the operation result names the plain account without the subaccount number",
     "located_at": "result.tx_success[0].op_inner.path_payment_strict_send.success.offers -> liquidity_pool, and the envelope destination muxed id",
     "gap": null
   },

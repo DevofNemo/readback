@@ -1,6 +1,6 @@
 {
   "shape": "H1",
-  "name": "Merge amount lives only in the result",
+  "name": "Merge amount is not on the operation",
   "group": "H",
   "basis": "core",
   "question": "How much was transferred by this account merge?",
@@ -12,7 +12,7 @@
       "amount_stroops": "99999999900",
       "present_on_operation": false
     },
-    "evidence": "the amount exists only in the result; the operation names a destination and nothing else",
+    "evidence": "the operation names a destination and no amount; the amount is in the result",
     "located_at": "result.tx_success[0].op_inner.account_merge.success, an int64 of stroops",
     "gap": null
   },

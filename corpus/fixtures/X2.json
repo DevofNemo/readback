@@ -3,7 +3,7 @@
   "name": "Clawback through a sponsored trustline",
   "group": "X",
   "basis": "CAP-33 + CAP-35",
-  "question": "Why did the balance fall, and who still holds the reserve?",
+  "question": "How much did the balance fall by, who holds the reserve, and did that change?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:37:58.979Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
@@ -12,11 +12,12 @@
       "from": "GABZJENRNWSXWYLBCQPXYTDMZ7P2V6JIR57TLYNUNZ4IKDR3HBY5YHCL",
       "asset": "SPCLAW:GAMIGM33XNC7H3JQ5ZTOODZTKHEG5ZBCCGHPSNNOGDAW6KSH3UOOUKTZ",
       "amount_stroops": "150000000",
+      "reserve_held_by": "GCVDBPXLV2CQGY2BR2N7SZFZLZFLKG22X3WRPXKV4PUBVDQMPICQ3I6M",
       "reserve_accounting_changed": false
     },
-    "evidence": "the balance and the reserve are two separate books and only one of them moved",
-    "located_at": "clawback operation for the balance, sponsoring id for the reserve, two separate books",
-    "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
+    "evidence": "the balance fell and the trustline names the same sponsor before and after",
+    "located_at": "operations[0].body.clawback for the amount; meta ledger entry changes -> the trustline's ledger entry, ext.v1.sponsoring_id before and after, for the reserve",
+    "gap": null
   },
   "transactions": [
     {

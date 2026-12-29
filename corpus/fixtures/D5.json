@@ -3,7 +3,7 @@
   "name": "Trustline that cannot be closed because a pool references it",
   "group": "D",
   "basis": "CAP-38",
-  "question": "Can this zero-balance trustline be closed?",
+  "question": "Can this trustline be closed, and which result codes say so?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:25:59.482Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
@@ -14,7 +14,7 @@
       "closable": false
     },
     "evidence": "a trustline at zero balance is refused closure because a pool share stands on it",
-    "located_at": "result.operations[0] -> change_trust_result: op_cannot_delete",
+    "located_at": "result -> result.tx_failed[0].op_inner.change_trust",
     "gap": null
   },
   "transactions": [

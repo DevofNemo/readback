@@ -18,10 +18,10 @@
         "pool_share:1000000000"
       ],
       "trustline_entries_changed": 2,
-      "pool_changes": 2
+      "pool_changes": 1
     },
-    "evidence": "a single operation moves two balances at once and alters the pool itself",
-    "located_at": "meta ledger entry changes -> two trustline entries and one liquidity_pool entry",
+    "evidence": "one operation moves two assets and the pool share, and alters the pool itself",
+    "located_at": "meta ledger entry changes: the trustline entries for the issued asset and the pool share, and the account entry for the native leg",
     "gap": null
   },
   "transactions": [

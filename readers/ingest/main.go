@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"math/big"
 	"os"
+	"sort"
 	"strings"
 	"unicode"
 
@@ -55,7 +56,7 @@ type reply struct {
 	Absent      string         `json:"absent,omitempty"`
 	Unsupported string         `json:"unsupported,omitempty"`
 	// Whose gap it is: unsupported is the library's, unasked is this adapter's.
-	Unasked string             `json:"unasked,omitempty"`
+	Unasked string `json:"unasked,omitempty"`
 }
 
 func main() {
@@ -106,9 +107,8 @@ func decode(b64 string, into any) error {
  * required. Leaving it zero makes the layer dereference a nil union arm and
  * take the process down with a segmentation fault instead of returning an
  * error, so a minimal real one is built from the ledger sequence the fixture
- * carries. That crash is recorded as a finding of its own in the report; here
- * it is simply avoided, because a harness measuring its own misuse measures
- * nothing.
+ * carries. docs/candidates.md describes the crash; here it is avoided, because a
+ * harness measuring its own misuse measures nothing.
  */
 func ledgerTransaction(t transaction) (ingest.LedgerTransaction, error) {
 	var env xdr.TransactionEnvelope
@@ -132,15 +132,10 @@ func ledgerTransaction(t transaction) (ingest.LedgerTransaction, error) {
 		}
 	}
 
-	var hash xdr.Hash
-	raw, err := base64.StdEncoding.DecodeString("")
-	_ = raw
-	_ = err
-
 	return ingest.LedgerTransaction{
 		Index:         1,
 		Envelope:      env,
-		Result:        xdr.TransactionResultPair{TransactionHash: hash, Result: res},
+		Result:        xdr.TransactionResultPair{Result: res},
 		UnsafeMeta:    meta,
 		FeeChanges:    feeChanges,
 		LedgerVersion: 30,
@@ -159,7 +154,7 @@ func ledgerTransaction(t transaction) (ingest.LedgerTransaction, error) {
 }
 
 func unsupported(why string) reply { return reply{Unsupported: why} }
-func unasked(why string) reply      { return reply{Unasked: why} }
+func unasked(why string) reply     { return reply{Unasked: why} }
 func absent(why string) reply      { return reply{Absent: why} }
 func value(v map[string]any) reply { return reply{Value: v} }
 
@@ -189,6 +184,10 @@ func transfersOf(tx ingest.LedgerTransaction) ([]transfer, error) {
 		}
 		if bn := e.GetBurn(); bn != nil {
 			out = append(out, transfer{From: bn.From, Amount: bn.Amount})
+			continue
+		}
+		if cb := e.GetClawback(); cb != nil {
+			out = append(out, transfer{From: cb.From, Amount: cb.Amount})
 		}
 	}
 	return out, nil
@@ -229,6 +228,24 @@ func entriesOfType(tx ingest.LedgerTransaction, want xdr.LedgerEntryType) ([]ing
 	return out, nil
 }
 
+// holding names what an account or trustline entry holds and how much of it. Any
+// other entry has no name here.
+func holding(e *xdr.LedgerEntry) (string, int64) {
+	if e == nil {
+		return "", 0
+	}
+	if a, ok := e.Data.GetAccount(); ok {
+		return "native", int64(a.Balance)
+	}
+	if t, ok := e.Data.GetTrustLine(); ok {
+		if t.Asset.Type == xdr.AssetTypeAssetTypePoolShare {
+			return "pool_share", int64(t.Balance)
+		}
+		return t.Asset.ToAsset().StringCanonical(), int64(t.Balance)
+	}
+	return "", 0
+}
+
 func answer(req request) reply {
 	if len(req.Transactions) == 0 {
 		return unsupported("the request carries no transactions")
@@ -240,9 +257,8 @@ func answer(req request) reply {
 
 	switch req.Shape {
 
-	// The one the report opens with. Horizon's operation record for an account
-	// merge carries no amount at all; this layer, from the same organisation,
-	// reports the transfer with the amount in it.
+	// Horizon's operation record for an account merge carries no amount; this
+	// layer reports the transfer with the amount in it.
 	case "H1":
 		moves, err := transfersOf(tx)
 		if err != nil {
@@ -286,9 +302,7 @@ func answer(req request) reply {
 		}
 		return value(map[string]any{"total_stroops": total.String()})
 
-	// The identity of a claimable balance is assigned by the result. The
-	// ingestion layer never sees the result's success value, but it does see
-	// the entry the operation created, which carries the same identity.
+	// The identity of a claimable balance, from the entry the operation created.
 	case "H6":
 		entries, err := entriesOfType(tx, xdr.LedgerEntryTypeClaimableBalance)
 		if err != nil {
@@ -302,11 +316,6 @@ func answer(req request) reply {
 			if !ok {
 				continue
 			}
-			encoded, err := xdr.MarshalBase64(cb.BalanceId)
-			if err != nil {
-				panic(fmt.Sprintf("balance id: %v", err))
-			}
-			_ = encoded
 			id, err := cb.BalanceId.EncodeToStrkey()
 			if err != nil {
 				panic(fmt.Sprintf("strkey: %v", err))
@@ -362,56 +371,82 @@ func answer(req request) reply {
 			"transfer_events": len(moved),
 		})
 
+	// The layer reports one movement per event and says which operation it came
+	// from. An event from a host function call is contract movement; an event
+	// from any other operation is classic movement. Nothing is read from the
+	// envelope's amounts, because a classic payment already has its event.
 	case "G1":
-		moved, err := transfersOf(tx)
+		events, err := token_transfer.NewEventsProcessor(passphrase).EventsFromTransaction(tx)
 		if err != nil {
-			return unsupported(fmt.Sprintf("token transfer processor: %v", err))
+			panic(fmt.Sprintf("token transfer processor: %v", err))
 		}
-		// Summed in big.Int: an i128 amount does not fit anywhere narrower, and
-		// this shape exists because one of them is above the int64 ceiling.
-		contract := new(big.Int)
-		for _, m := range moved {
-			n, ok := new(big.Int).SetString(m.Amount, 10)
+		contract, classic, counted := new(big.Int), new(big.Int), 0
+		for _, e := range events.OperationEvents {
+			var amount string
+			switch {
+			case e.GetTransfer() != nil:
+				amount = e.GetTransfer().Amount
+			case e.GetMint() != nil:
+				amount = e.GetMint().Amount
+			case e.GetBurn() != nil:
+				amount = e.GetBurn().Amount
+			case e.GetClawback() != nil:
+				amount = e.GetClawback().Amount
+			default:
+				continue
+			}
+			n, ok := new(big.Int).SetString(amount, 10)
 			if !ok {
-				return absent(fmt.Sprintf("a transfer amount does not parse as an integer: %q", m.Amount))
+				return absent(fmt.Sprintf("an event amount does not parse as an integer: %q", amount))
 			}
-			contract.Add(contract, n)
-		}
-		classic := new(big.Int)
-		for _, op := range tx.Envelope.Operations() {
-			if pay, ok := op.Body.GetPaymentOp(); ok {
-				classic.Add(classic, big.NewInt(int64(pay.Amount)))
+			// The layer counts operations from one.
+			op, ok := tx.GetOperation(e.Meta.GetOperationIndex() - 1)
+			if !ok {
+				return absent("an event names an operation this transaction does not have")
 			}
+			side := classic
+			if op.Body.Type == xdr.OperationTypeInvokeHostFunction {
+				side = contract
+			}
+			side.Add(side, n)
+			counted++
 		}
 		return value(map[string]any{
 			"total_movement":    new(big.Int).Add(contract, classic).String(),
 			"contract_movement": contract.String(),
 			"classic_movement":  classic.String(),
-			"transfer_events":   len(moved),
+			"transfer_events":   counted,
 		})
 
-	// FeeCharged on this layer returns the fee that was really taken, which for
-	// a fee bump is the outer one. The question here is the inner field, which
-	// the specification defines as always zero, so it is read from the result
-	// pair the layer carries rather than from the accessor.
+	// Both fields, from the result pair the layer carries.
 	case "H2":
 		if pair, ok := tx.Result.Result.Result.GetInnerResultPair(); ok {
 			return value(map[string]any{
 				"inner_fee_charged": fmt.Sprintf("%d", pair.Result.FeeCharged),
+				"outer_fee_charged": fmt.Sprintf("%d", tx.Result.Result.FeeCharged),
 			})
 		}
 		return absent("the result carries no inner result pair")
 
-	// Deliberately not answered. The corpus counts raw ledger entry changes,
-	// where a modified entry appears twice, as its state and as its new value.
-	// This layer pairs those into one Change with a Pre and a Post, by design
-	// and for good reason. Six raw changes and three paired ones are not two
-	// answers to one question, and reporting the smaller number against the
-	// larger would be this harness inventing a disagreement.
+	// What moved, as the difference between the two halves of each Change.
 	case "H4":
-		return unsupported("the ingestion layer pairs a state change with its new value " +
-			"into a single Change, so it counts three where the raw meta holds six; the " +
-			"two are not comparable and no disagreement is claimed")
+		changes, err := tx.GetOperationChanges(0)
+		if err != nil {
+			panic(fmt.Sprintf("changes: %v", err))
+		}
+		moved := []string{}
+		for _, c := range changes {
+			name, before := holding(c.Pre)
+			after := int64(0)
+			if c.Post != nil {
+				name, after = holding(c.Post)
+			}
+			if name != "" && after != before {
+				moved = append(moved, fmt.Sprintf("%s:%d", name, after-before))
+			}
+		}
+		sort.Strings(moved)
+		return value(map[string]any{"balances_moved": moved})
 	}
 
 	return unasked("this adapter asks about the shapes an ingestion pipeline derives, " +

@@ -1,6 +1,6 @@
 {
   "shape": "H6",
-  "name": "Set-aside balance whose identity is only in the result",
+  "name": "Set-aside balance whose identity is not on the operation",
   "group": "H",
   "basis": "CAP-23",
   "question": "What is the identity of the balance this operation set aside?",
@@ -12,7 +12,7 @@
       "balance_id": "BAAEMKOFB6P6XTQOWTZCSYAAHQQ3H3HVCUMFT3UF33XPZEB753KLR7QC3I",
       "present_on_operation": false
     },
-    "evidence": "the identity of the balance exists only in the result, and nothing can be claimed without it",
+    "evidence": "the operation does not name the balance it creates; the result does, and nothing can be claimed without it",
     "located_at": "result.tx_success[0].op_inner.create_claimable_balance.success, absent from the operation",
     "gap": null
   },

@@ -1,9 +1,9 @@
 {
   "shape": "H2",
-  "name": "Inner result fee is always zero",
+  "name": "The inner result's fee is not the fee",
   "group": "H",
   "basis": "CAP-15",
-  "question": "What fee did the inner transaction pay?",
+  "question": "What does the inner result's fee field read, and what fee was actually charged?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:32:29.429Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
@@ -13,8 +13,8 @@
       "outer_fee_charged": "200",
       "meaning": "the inner field is a placeholder kept for binary compatibility"
     },
-    "evidence": "the specification defines the inner fee as always zero; the real fee is on the envelope",
-    "located_at": "result.tx_fee_bump_inner_success.result.fee_charged, defined by the specification as always zero",
+    "evidence": "the inner fee field reads zero here; the fee charged is fee_charged on the outer result",
+    "located_at": "result.fee_charged for the fee, and result.tx_fee_bump_inner_success.result.fee_charged for the inner field, which reads zero from protocol 25 on",
     "gap": null
   },
   "transactions": [

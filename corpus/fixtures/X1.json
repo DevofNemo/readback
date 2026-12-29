@@ -3,7 +3,7 @@
   "name": "Fee-bumped payment to a muxed account",
   "group": "X",
   "basis": "CAP-15 + CAP-27",
-  "question": "Which hash identifies this transaction, who paid the fee, and which subaccount received the payment?",
+  "question": "Which hash identifies the inner transaction, who paid the fee, and which subaccount received the payment?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:37:24.184Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",

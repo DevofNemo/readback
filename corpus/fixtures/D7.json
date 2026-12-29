@@ -3,7 +3,7 @@
   "name": "Signed-payload signer on an account",
   "group": "D",
   "basis": "CAP-40",
-  "question": "What kind of signer was added, and how long is its key?",
+  "question": "What kind of signer was added, and how long is the payload its key declares?",
   "network": "testnet",
   "captured_at": "2026-12-17T22:12:29.540Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
@@ -14,7 +14,7 @@
       "key_data_bytes": 100
     },
     "evidence": "a CAP-40 signer key whose payload does not fit where a 32-byte account key does",
-    "located_at": "envelope set_options signer -> an ed25519_signed_payload key, whose payload is longer than a 32-byte account key",
+    "located_at": "envelope -> tx -> operations[0].body.set_options.signer: the key decodes as a CAP-40 signed payload whose declared payload is 64 bytes. The strkey data section is 100 bytes, which is the 32-byte account key plus a 4-byte length plus that payload: both numbers are recorded in the answer and the question asks for the payload",
     "gap": null
   },
   "transactions": [

@@ -16,12 +16,8 @@
 // and they are where an ingestion defect lives.
 //
 // What this subject does NOT do is claim that every question it declines is a
-// defect. wallet-backend documents, in internal/indexer/types, that ingestion
-// normalises muxed addresses to their base address before its storage layer
-// sees them. A sub-account id lost that way is a design decision, not a silent
-// omission, so those shapes are answered "unsupported" with that reason, and
-// the runner leaves them ungraded. A kit that recorded a documented boundary as
-// a bug would be a kit whose findings nobody could trust.
+// defect. Where its state changes have no word for what a shape asks, the shape
+// is answered "unsupported" with the reason, and the runner leaves it ungraded.
 package main
 
 import (
@@ -66,7 +62,7 @@ type reply struct {
 	// Whose gap it is: unsupported is wallet-backend's, unasked is this
 	// adapter's. Published under wallet-backend's name in a grid, the second
 	// reads as the first.
-	Unasked string             `json:"unasked,omitempty"`
+	Unasked string `json:"unasked,omitempty"`
 }
 
 func main() {
@@ -265,12 +261,16 @@ func operationWrapper(tx *ingest.LedgerTransaction, ledger uint32) *processors.T
 	return w
 }
 
-// The reason the muxed shapes are declined rather than failed. Quoted in spirit
-// from internal/indexer/types, so that a reader of the report can go and check
-// that this subject is being described fairly.
-const muxedByDesign = "wallet-backend documents that ingestion normalises muxed addresses to their " +
-	"base address before storage (internal/indexer/types), so a sub-account id is out of scope by " +
-	"design here rather than silently dropped"
+// tokenChanges runs the token transfer processor over one transaction.
+func tokenChanges(t transaction) (ingest.LedgerTransaction, []wbtypes.StateChange, error) {
+	tx, err := ledgerTransaction(t)
+	if err != nil {
+		return tx, nil, err
+	}
+	changes, err := processors.NewTokenTransferProcessor(passphrase, nil).
+		ProcessTransaction(context.Background(), tx)
+	return tx, changes, err
+}
 
 func answer(req request) reply {
 	switch req.Shape {
@@ -332,7 +332,8 @@ func answer(req request) reply {
 		// numbers that were exactly double the truth.
 		//
 		// A transfer is a movement that lands somewhere, so it is counted on
-		// the receiving side: CREDIT, or MINT where the value is created.
+		// the receiving side: CREDIT. A mint also has a MINT row on the issuer,
+		// which is the same movement and is not counted again.
 		// An amount moved includes value that lands nowhere, so it also counts
 		// BURN, which is how a clawback appears here and which has no credit to
 		// pair with. Either way each movement is counted once, and the fee,
@@ -343,7 +344,7 @@ func answer(req request) reply {
 				continue
 			}
 			switch c.StateChangeReason {
-			case wbtypes.StateChangeReasonCredit, wbtypes.StateChangeReasonMint:
+			case wbtypes.StateChangeReasonCredit:
 				received = append(received, c)
 				moved = append(moved, c)
 			case wbtypes.StateChangeReasonBurn:
@@ -352,29 +353,28 @@ func answer(req request) reply {
 		}
 
 		if req.Shape == "F7" {
-			// Which transfers, which is what the question asks. Each movement
-			// is one DEBIT and one CREDIT of the same amount, so the paying
-			// side is found by its amount among the debits rather than assumed
-			// to be the transaction's source, which for a contract transfer it
-			// need not be.
-			debits := map[string][]string{}
-			for _, c := range changes {
-				if c.StateChangeCategory != wbtypes.StateChangeCategoryBalance || !c.Amount.Valid {
+			// Which transfers, which is what the question asks. The payer is the
+			// DEBIT written immediately before the CREDIT for the same operation,
+			// token and amount; a mint has none.
+			rendered := make([]string, 0, len(received))
+			var debit *wbtypes.StateChange
+			for i := range changes {
+				c := changes[i]
+				if c.OperationID == 0 || c.StateChangeCategory != wbtypes.StateChangeCategoryBalance || !c.Amount.Valid {
 					continue
 				}
+				if c.StateChangeReason == wbtypes.StateChangeReasonCredit {
+					from := ""
+					if debit != nil && debit.OperationID == c.OperationID &&
+						debit.TokenID == c.TokenID && debit.Amount == c.Amount {
+						from = debit.AccountID.String()
+					}
+					rendered = append(rendered, fmt.Sprintf("%s->%s:%s", from, c.AccountID.String(), c.Amount.String))
+				}
+				debit = nil
 				if c.StateChangeReason == wbtypes.StateChangeReasonDebit {
-					debits[c.Amount.String] = append(debits[c.Amount.String], c.AccountID.String())
+					debit = &changes[i]
 				}
-			}
-			rendered := make([]string, 0, len(received))
-			for _, c := range received {
-				from := ""
-				if pool := debits[c.Amount.String]; len(pool) > 0 {
-					from = pool[0]
-					debits[c.Amount.String] = pool[1:]
-				}
-				rendered = append(rendered, fmt.Sprintf("%s->%s:%s",
-					from, c.AccountID.String(), c.Amount.String))
 			}
 			return reply{Value: map[string]any{
 				"transfers":       rendered,
@@ -394,16 +394,10 @@ func answer(req request) reply {
 			return reply{Absent: "the token transfer processor reported no amount landing or leaving for this transaction"}
 		}
 
-		// Two shapes ask a second thing of this reader that it does not report,
+		// One shape asks a second thing of this reader that it does not report,
 		// and half an answer to a two-part question is not an answer. Saying so
 		// here, rather than returning the half, keeps the missing part from
 		// being counted as this kit's own gap when the gap is the reader's.
-		//
-		// G1 asks for the movement split between the classic ledger and the
-		// contract world. This processor keeps one balance book and does not
-		// mark which side a movement came from; the split could only be
-		// supplied by this harness reading the envelope itself, which would be
-		// the kit answering and not wallet-backend.
 		//
 		// X2 asks whether the reserve accounting moved. The state change
 		// vocabulary has no reserve or sponsorship reason at all, so the
@@ -411,10 +405,24 @@ func answer(req request) reply {
 		// never looked at.
 		switch req.Shape {
 		case "G1":
-			return reply{Unsupported: fmt.Sprintf(
-				"wallet-backend reports %s moved in total but keeps one balance book, so it does "+
-					"not say which part moved in the classic ledger and which in the contract world",
-				total.String())}
+			// Each row names its operation, and wallet-backend's own operation
+			// records say what kind it is.
+			ops, err := processors.NewParticipantsProcessor(passphrase).GetOperationsParticipants(tx)
+			if err != nil {
+				return reply{Unsupported: fmt.Sprintf("the participants processor refused this transaction: %v", err)}
+			}
+			contract := new(big.Int)
+			for _, c := range moved {
+				n, ok := amountStroops(c)
+				if ok && ops[c.OperationID].OpWrapper.Operation.Body.Type == xdr.OperationTypeInvokeHostFunction {
+					contract.Add(contract, n)
+				}
+			}
+			return reply{Value: map[string]any{
+				"total_movement":    total.String(),
+				"contract_movement": contract.String(),
+				"classic_movement":  new(big.Int).Sub(total, contract).String(),
+			}}
 		case "X2":
 			return reply{Unsupported: fmt.Sprintf(
 				"wallet-backend reports %s left the balance but has no reserve or sponsorship state "+
@@ -493,37 +501,85 @@ func answer(req request) reply {
 		if len(ops) != 1 || ops[0].Body.Type != xdr.OperationTypeSetOptions {
 			return reply{Unsupported: "this fixture is not a single set_options operation"}
 		}
-		signer := ops[0].Body.MustSetOptionsOp().Signer
-		if signer == nil {
-			return reply{Unsupported: "the operation adds no signer"}
+		// The signer as wallet-backend's effects processor reports it, not as the
+		// envelope spells it.
+		changes, err := processors.NewEffectsProcessor(passphrase, nil).
+			ProcessOperation(context.Background(), operationWrapper(&tx, tx.Ledger.LedgerSequence()))
+		if err != nil {
+			return reply{Unsupported: fmt.Sprintf("the effects processor refused this operation: %v", err)}
 		}
-		key := signer.Key.Address()
-
+		key := ""
+		for _, c := range changes {
+			if c.StateChangeCategory == wbtypes.StateChangeCategorySigner && c.StateChangeReason == wbtypes.StateChangeReasonAdd {
+				key = c.SignerAccountID.String()
+			}
+		}
+		if key == "" {
+			return reply{Absent: "the effects processor reports no signer added by this operation"}
+		}
 		if _, err := storeSignerKey(key); err != nil {
 			return reply{Absent: fmt.Sprintf(
 				"wallet-backend cannot store this signer key: %v. The row carrying it cannot be "+
 					"encoded, so the ledger holding it does not persist", err)}
 		}
+		var signer xdr.SignerKey
+		if err := signer.SetAddress(key); err != nil {
+			return reply{Absent: fmt.Sprintf("the signer wallet-backend reports, %q, is not a signer key: %v", key, err)}
+		}
+		kinds := map[xdr.SignerKeyType]string{
+			xdr.SignerKeyTypeSignerKeyTypeEd25519:              "ed25519",
+			xdr.SignerKeyTypeSignerKeyTypePreAuthTx:            "pre_auth_tx",
+			xdr.SignerKeyTypeSignerKeyTypeHashX:                "hash_x",
+			xdr.SignerKeyTypeSignerKeyTypeEd25519SignedPayload: "ed25519_signed_payload",
+		}
 		return reply{Value: map[string]any{
-			"signer_kind":   "ed25519_signed_payload",
-			"payload_bytes": declaredPayloadLength(signer.Key),
+			"signer_kind":   kinds[signer.Type],
+			"payload_bytes": declaredPayloadLength(signer),
 		}}
 
-	case "A1", "A2", "A5", "X1", "X3":
-		return reply{Unsupported: muxedByDesign}
-
-	case "A4":
-		// Worth being exact about, because the easy thing here is to report a
-		// defect that is not one. The participants processor does attribute a
-		// fee bump to its fee payer, correctly, which this harness checked
-		// before declining the shape. What it has no notion of is a
-		// transaction identity hash, and this shape asks for both.
-		return reply{Unsupported: "wallet-backend's participants processor attributes the fee bump to " +
-			"its fee payer correctly, but derives no transaction identity hash, which this shape also asks for"}
+	// The sub-account id, from the to_muxed_id column of the credit row, and for
+	// a fee bump the payer and the inner hash the indexer derives beside it.
+	case "A1", "A2", "A4", "A5", "X1", "X3":
+		tx, changes, err := tokenChanges(req.Transactions[0])
+		if err != nil {
+			return reply{Unsupported: fmt.Sprintf("the token transfer processor refused this transaction: %v", err)}
+		}
+		var id, payer string
+		for _, c := range changes {
+			if c.ToMuxedID.Valid {
+				id = c.ToMuxedID.String
+			}
+			if c.OperationID == 0 && c.StateChangeReason == wbtypes.StateChangeReasonDebit {
+				payer = c.AccountID.String()
+			}
+		}
+		if id == "" && req.Shape != "A4" {
+			return reply{Absent: "no credit row carries a to_muxed_id for this transaction"}
+		}
+		switch req.Shape {
+		case "A2":
+			return reply{Value: map[string]any{"multiplexing_id": id}}
+		case "A1", "A5":
+			return reply{Value: map[string]any{"subaccount_id": id}}
+		case "X3":
+			return reply{Unsupported: fmt.Sprintf("wallet-backend records the sub-account id %s but its "+
+				"state changes do not name the pool that filled the payment", id)}
+		}
+		if !tx.Envelope.IsFeeBump() {
+			return reply{Unasked: "this adapter reads the identity of fee-bump transactions only"}
+		}
+		converted, err := processors.ConvertTransaction(&tx)
+		if err != nil {
+			return reply{Unsupported: fmt.Sprintf("wallet-backend could not convert this transaction: %v", err)}
+		}
+		out := map[string]any{"identity_hash": converted.InnerTransactionHash, "fee_paid_by": payer}
+		if req.Shape == "X1" {
+			out["subaccount_id"] = id
+		}
+		return reply{Value: out}
 	}
 
-	return reply{Unasked: "this adapter asks wallet-backend only what its participants and token " +
-		"transfer processors derive, which does not reach this shape"}
+	return reply{Unasked: "this adapter does not put this question to wallet-backend"}
 }
 
 // The amount on a state change, as an integer number of stroops. Kept in one

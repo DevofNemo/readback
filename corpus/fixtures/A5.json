@@ -13,7 +13,7 @@
       "base_account": "GDYOVAMST7BSPNE62GQFPINHOJJXE3H6LJUCT6X3UR5NEPVNPVIVNJT2"
     },
     "evidence": "account merge destination is a muxed account",
-    "located_at": "envelope.operations[0].body.destination -> muxed_ed25519.id",
+    "located_at": "envelope -> tx -> operations[0].body.account_merge, which is the destination",
     "gap": null
   },
   "transactions": [

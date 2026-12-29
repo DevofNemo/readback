@@ -9,7 +9,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { adapterDigest } from './runid.mjs';
+import { answerTimeoutMs, ask, requestFor } from './external.mjs';
+import { HASH_FORMAT, adapterDigest } from './runid.mjs';
 import { VERDICTS, crashed, grade } from './verdict.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -88,6 +89,15 @@ async function optionalRecord(file, fallback = null) {
   }
 }
 
+/** A record the page cannot do without: missing is a fault, never an empty list. */
+async function requiredRecord(file) {
+  const record = await optionalRecord(file);
+  if (record) return record;
+  const fault = new Error(`${file} is missing. The page would silently say less without it, so nothing is published.`);
+  fault.corpusFault = true;
+  throw fault;
+}
+
 export async function corpusDigest(shapes, fixtures) {
   const { createHash } = await import('node:crypto');
   const digest = createHash('sha256');
@@ -153,6 +163,11 @@ function unusableFixture(fx) {
   if (!fx || typeof fx !== 'object' || Array.isArray(fx)) return 'is not a fixture document';
   if (!Array.isArray(fx.transactions)) return 'names no transactions';
   if (!fx.transactions.length) return 'names an empty transaction list';
+  // Without these a reader is handed nothing and fails on it, which would be
+  // recorded as the reader failing.
+  if (!fx.transactions.every((t) => t?.xdr?.envelope && t.xdr.result)) {
+    return 'names a transaction without its envelope or its result';
+  }
   if (!fx.truth || typeof fx.truth !== 'object' || Array.isArray(fx.truth)) {
     return 'carries no answer';
   }
@@ -177,7 +192,7 @@ export async function loadCorpus() {
   // corpus so that the report cannot forget them.
   let withdrawn = [];
   let disclosures = {};
-  withdrawn = (await optionalRecord('corpus/withdrawn.json', {})).withdrawn ?? [];
+  withdrawn = (await requiredRecord('corpus/withdrawn.json')).withdrawn ?? [];
   disclosures = (await optionalRecord('corpus/disclosures.json', {})).disclosures ?? {};
   // What the ledger holds about the published run, written by attest.mjs only
   // after it has read its own record back from the network. Absent until a run
@@ -242,7 +257,7 @@ export async function loadCorpus() {
   }
   // What this project does not do, kept as data so that the published page and
   // the repository cannot drift apart.
-  const limits = (await optionalRecord('corpus/limits.json', {})).limits ?? [];
+  const limits = (await requiredRecord('corpus/limits.json')).limits ?? [];
   // The permanent register of finding identifiers. Kept out of the report's
   // hands on purpose: an identifier counted off the page moves whenever a
   // finding above it is fixed, and a reader who cited the old number is left
@@ -357,9 +372,11 @@ export async function loadSubjects(names) {
     try {
       mod = await import(pathToFileURL(path.join(dir, file)).href);
     } catch (e) {
+      const why = String(e?.message ?? e).split('\n')[0];
       skipped.push({
         id: file.replace(/\.mjs$/, ''),
-        reason: `this adapter could not be loaded: ${String(e?.message ?? e).split('\n')[0]}`,
+        reason: `this adapter could not be loaded: ${why}`
+          + `${/^Cannot find package/.test(why) ? '; run `npm ci` first' : ''}`,
       });
       continue;
     }
@@ -382,7 +399,12 @@ export async function loadSubjects(names) {
     // has not been built. Skipping it is honest; filling the matrix with
     // not-covered cells for a reader nobody ran is not.
     if (typeof subject.available === 'function') {
-      const state = await subject.available();
+      let state;
+      try {
+        state = await subject.available();
+      } catch (e) {
+        state = { reason: String(e?.message ?? e).split('\n')[0] };
+      }
       if (state !== true) {
         skipped.push({ id: subject.id, reason: state?.reason ?? 'not available' });
         continue;
@@ -402,31 +424,39 @@ export async function loadSubjects(names) {
  * are both built from.
  */
 
-// How long one adapter may take over one shape before the run gives up on it.
-//
-// This kit runs other people's code: that is the whole point of an adapter,
-// and the contributing guide invites it. An adapter that throws is recorded as
-// crashed, and an adapter that never returns was recorded as nothing at all,
-// because `await` waits forever. The run stopped with no output, no cell, and
-// nothing to say which of 324 it was stuck on, which is the worst failure a
-// measuring tool can have.
-//
-// Generous, because a slow adapter is not a broken one, and overridable for a
-// slower one still. The live reader has its own, shorter, inside fetch.mjs.
-// Read when it is used rather than when this file loads, so setting it takes
-// effect for the next run instead of for the next process.
-// A value that is not a number is the default, not no limit at all. This read
-// Number() straight through, so READBACK_ANSWER_TIMEOUT_MS=banana or a negative
-// number took the no-race path and restored the hang this file calls the worst
-// failure a measuring tool can have, silently, from a typo. Only an explicit 0
-// removes the limit, which is what the documents promise.
-const answerTimeoutMs = () => {
-  const raw = process.env.READBACK_ANSWER_TIMEOUT_MS;
-  if (raw === undefined || raw.trim() === '') return 120000;
-  if (raw.trim() === '0') return 0;
-  const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? n : 120000;
-};
+// What is being asked now, for the message when an adapter ends the process.
+let asking = null;
+
+/**
+ * Keep an adapter from ending the process with a code that means something else.
+ *
+ * Adapters run in this process. One that calls process.exit(0) would leave a
+ * green step with nothing measured, and an error thrown from its timer would
+ * end the run with the code for a wrong answer. Both become 2, the code for the
+ * tool failing. Returns the function to call once the run is over.
+ */
+export function guardProcess(name) {
+  let over = false;
+  const during = () => (asking ? ` while ${asking} was being answered` : '');
+  const onError = (e) => {
+    over = true;
+    console.error(`${name}: an error was raised outside an adapter's answer${during()}: `
+      + `${String(e?.message ?? e).slice(0, 300)}`);
+    process.exit(2);
+  };
+  process.on('uncaughtException', onError);
+  process.on('unhandledRejection', onError);
+  process.on('exit', (code) => {
+    if (over || code > 1) return;
+    console.error(`${name}: an adapter ended the process${during()}, so nothing was measured`);
+    process.exitCode = 2;
+  });
+  return () => {
+    over = true;
+    process.off('uncaughtException', onError);
+    process.off('unhandledRejection', onError);
+  };
+}
 
 /**
  * A subject's answer, or a reply saying it did not give one in time.
@@ -437,15 +467,18 @@ const answerTimeoutMs = () => {
  * defect out of its own patience running out.
  */
 async function answerWithin(subject, shape, fixture) {
+  // An adapter outside this repository cannot import from it by path, so the
+  // bridge to a separate program is handed to it.
+  const kit = { ask: (program) => ask(program, requestFor(shape, fixture)) };
   const limit = answerTimeoutMs();
   if (limit === 0) {
-    return subject.answer(shape, fixture);
+    return subject.answer(shape, fixture, kit);
   }
   let timer;
   const seconds = Math.max(1, Math.round(limit / 1000));
   try {
     return await Promise.race([
-      subject.answer(shape, fixture),
+      subject.answer(shape, fixture, kit),
       new Promise((resolve) => {
         timer = setTimeout(
           () => resolve({
@@ -460,6 +493,33 @@ async function answerWithin(subject, shape, fixture) {
   }
 }
 
+/**
+ * One cell: the question put, and the reply graded.
+ *
+ * The subject gets copies, so an adapter that sorts or edits what it was given
+ * cannot change the answer the readers after it are graded against.
+ */
+async function measure(subject, shape, fixture) {
+  asking = `${shape.id} by ${subject.id}`;
+  let reply;
+  try {
+    reply = await answerWithin(subject, structuredClone(shape), structuredClone(fixture));
+  } catch (e) {
+    return crashed(e);
+  } finally {
+    asking = null;
+  }
+  try {
+    const outcome = grade(shape, fixture.truth.answer, reply);
+    if (outcome.actual) outcome.actual = plain(outcome.actual);
+    return outcome;
+  } catch (e) {
+    // Thrown by this kit while reading the reply, not by the reader.
+    return crashed(Object.assign(
+      new Error(`the reply could not be graded: ${e?.message ?? e}`), { adapter_fault: true }));
+  }
+}
+
 export async function run({ subjects, corpus, shapeIds = null, skipped = [], onResult = null }) {
   const started = new Date().toISOString();
   const cells = [];
@@ -470,13 +530,7 @@ export async function run({ subjects, corpus, shapeIds = null, skipped = [], onR
   for (const shape of shapes) {
     const fixture = corpus.fixtures[shape.id];
     for (const subject of subjects) {
-      let outcome;
-      try {
-        const reply = await answerWithin(subject, shape, fixture);
-        outcome = grade(shape, fixture.truth.answer, reply);
-      } catch (e) {
-        outcome = crashed(e);
-      }
+      const outcome = await measure(subject, shape, fixture);
       const cell = {
         shape: shape.id,
         group: shape.group,
@@ -531,6 +585,7 @@ export async function run({ subjects, corpus, shapeIds = null, skipped = [], onR
     finished: new Date().toISOString(),
     subjects: subjects.map((s) => ({
       id: s.id, subject_class: s.subject_class, describe: s.describe, version: s.version ?? null,
+      endpoint: s.endpoint ?? null,
     })),
     subjects_skipped: skipped,
     measurement: {
@@ -606,6 +661,30 @@ export function isMeasurement(cell) {
   return cell.verdict !== 'undefined' && cell.verdict !== 'unmeasured' && !cell.adapter_fault;
 }
 
+const TEXT = ['shape', 'subject', 'severity', 'source', 'evidence', 'disclosure'];
+const MARKS = ['adapter_fault', 'adapter_scope', 'served_elsewhere', 'says_nothing_about_subject'];
+
+/**
+ * Refuse a cell whose fields are not of the kind a run writes.
+ *
+ * The hash turns each field into text, so a verdict of ["handled"] hashes like
+ * "handled" while the page, which compares exactly, leaves the cell out.
+ */
+function refuseMalformed(c) {
+  const where = `the cell for ${c?.shape}/${c?.subject}`;
+  if (!VERDICTS.includes(c?.verdict)) throw new Error(`${where} holds no verdict this kit knows`);
+  for (const k of TEXT) {
+    if (c[k] !== undefined && c[k] !== null && typeof c[k] !== 'string') {
+      throw new Error(`${where} holds a ${k} that is not text`);
+    }
+  }
+  for (const k of MARKS) {
+    if (c[k] !== undefined && typeof c[k] !== 'boolean') {
+      throw new Error(`${where} holds a mark ${k} that is not true or false`);
+    }
+  }
+}
+
 /**
  * The hash a run is attested by.
  *
@@ -647,6 +726,7 @@ export async function resultHash(result) {
     const t = v === undefined || v === null ? '-' : String(v);
     return `${t.length}:${t}`;
   };
+  for (const c of result.cells) refuseMalformed(c);
   const canonical = result.cells
     .map((c) => [
       c.shape,
@@ -681,8 +761,35 @@ export async function resultHash(result) {
   const corpus = result.corpus_digest
     ?? `incomplete:${result.cells.length}:${new Set(result.cells.map((c) => c.shape)).size}`;
   return createHash('sha256')
-    .update(`readback/3/${result.corpus_version}/${corpus}\n${canonical}\n`)
+    .update(`readback/${HASH_FORMAT}/${result.corpus_version}/${corpus}\n${canonical}\n`)
     .digest('hex');
+}
+
+/**
+ * A value as JSON can hold it, so that a result can always be written down.
+ *
+ * A BigInt becomes its digits. A cycle is marked rather than followed. A
+ * function, a symbol and a number JSON has no word for are named, because
+ * JSON.stringify would drop them and two different answers would read the same.
+ */
+function plain(v, { sort = false } = {}) {
+  const above = new Set();
+  const walk = (x) => {
+    if (typeof x === 'bigint') return String(x);
+    if (typeof x === 'function') return '[readback:function]';
+    if (typeof x === 'symbol') return `[readback:symbol:${String(x.description ?? '')}]`;
+    if (typeof x === 'number' && !Number.isFinite(x)) return `[readback:${String(x)}]`;
+    if (x === null || typeof x !== 'object') return x;
+    if (above.has(x)) return '[readback:cycle]';
+    above.add(x);
+    const keys = Array.isArray(x) ? null : Object.keys(x);
+    const out = keys
+      ? Object.fromEntries((sort ? keys.sort() : keys).map((k) => [k, walk(x[k])]))
+      : x.map(walk);
+    above.delete(x);
+    return out;
+  };
+  return walk(v);
 }
 
 /**
@@ -693,33 +800,6 @@ export async function resultHash(result) {
  */
 function stableJson(v) {
   if (v === undefined) return '-';
-  // A seen set, because a subject that answers correctly with a
-  // self-referential object had its answer stored whole as `actual`, and this
-  // walk then recursed until the stack ran out. The matrix was complete by
-  // then, so the whole measurement was thrown away at the last step by a
-  // reader that was right. A cycle is marked rather than followed, and the
-  // mark is a value no answer can produce.
-  const seen = new WeakSet();
-  const order = (x) => {
-    if (Array.isArray(x)) {
-      if (seen.has(x)) return '[readback:cycle]';
-      seen.add(x);
-      return x.map(order);
-    }
-    if (x && typeof x === 'object') {
-      if (seen.has(x)) return '[readback:cycle]';
-      seen.add(x);
-      return Object.fromEntries(Object.keys(x).sort().map((k) => [k, order(x[k])]));
-    }
-    if (typeof x === 'bigint') return String(x);
-    // JSON.stringify drops a function and a symbol from an object and turns
-    // one at the top into undefined, which would make two different answers
-    // encode the same. Named instead.
-    if (typeof x === 'function') return '[readback:function]';
-    if (typeof x === 'symbol') return `[readback:symbol:${String(x.description ?? '')}]`;
-    if (typeof x === 'number' && !Number.isFinite(x)) return `[readback:${String(x)}]`;
-    return x;
-  };
-  const out = JSON.stringify(order(v));
+  const out = JSON.stringify(plain(v, { sort: true }));
   return out === undefined ? '[readback:unencodable]' : out;
 }

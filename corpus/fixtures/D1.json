@@ -14,7 +14,7 @@
       "state": "maintain_liabilities"
     },
     "evidence": "authorization is a bitfield with three reachable states, not a boolean",
-    "located_at": "meta ledger entry changes -> trust_line.flags, three states not two",
+    "located_at": "envelope -> tx -> operations[0].body.set_trust_line_flags.set_flags and .clear_flags; the meta trustline entry confirms the state they produce",
     "gap": null
   },
   "transactions": [

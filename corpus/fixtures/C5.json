@@ -3,7 +3,7 @@
   "name": "Asset code of digits only",
   "group": "C",
   "basis": "core",
-  "question": "Which asset code does this payment name?",
+  "question": "Which asset codes do these payments name?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:20:29.037Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
@@ -15,7 +15,7 @@
       ]
     },
     "evidence": "asset codes consisting only of digits, with leading zeros that must survive as text",
-    "located_at": "envelope.operations[0].body.payment.asset.asset_code, as text and not a number",
+    "located_at": "envelope -> tx -> operations[*].body.payment.asset.asset_code, both of them, as text",
     "gap": null
   },
   "transactions": [

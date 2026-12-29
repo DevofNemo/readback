@@ -123,6 +123,7 @@ for (const shape of shapesDoc.shapes) {
   // file this server cannot read is one it does not serve, which is the same
   // answer it already gives for a file that is not there.
   if (!fx || typeof fx !== 'object' || !Array.isArray(fx.transactions)) continue;
+  if (!fx.transactions.every((t) => t?.xdr?.envelope && t.xdr.result)) continue;
   for (const tx of fx.transactions) {
     const record = {
       shape: shape.id,
@@ -251,7 +252,8 @@ function route(req, res) {
       transactions: transactions.length,
       shapes: new Set(transactions.map((t) => t.shape)).size,
       ledgers: [transactions[0].ledger, transactions.at(-1).ledger],
-      serves: ['/transactions', '/transactions/{hash}', '/ledgers/{sequence}', '/shapes', '/shapes/{id}'],
+      serves: ['/transactions', '/transactions/{hash}', '/ledgers/{sequence}', '/ledgers/{sequence}/transactions',
+        '/shapes', '/shapes/{id}'],
       does_not_serve: ['accounts', 'operations', 'effects', 'streaming', 'anything not in the corpus'],
     });
   }
@@ -349,7 +351,8 @@ function route(req, res) {
     });
   }
 
-  if (parts[0] === 'ledgers' && parts.length === 2) {
+  if (parts[0] === 'ledgers' && (parts.length === 2
+    || (parts.length === 3 && parts[2] === 'transactions'))) {
     // src/validate.mjs was written for this and this route did not call it, so
     // /ledgers/6251757.0, /ledgers/+6251757, /ledgers/6251757e0, /ledgers/06251757
     // and a sequence wrapped in whitespace were all answered 200 with a full
@@ -363,6 +366,9 @@ function route(req, res) {
     }
     const inLedger = transactions.filter((t) => t.ledger === sequence);
     if (!inLedger.length) return notFound(res, `ledger ${parts[1]}`);
+    if (parts.length === 3) {
+      return json(res, 200, { _embedded: { records: inLedger.map(asHorizon) } });
+    }
     return json(res, 200, {
       id: String(sequence),
       paging_token: String(sequence),
@@ -382,7 +388,7 @@ function route(req, res) {
 server.on('error', (e) => {
   if (e?.code === 'EADDRINUSE') {
     console.error(`serve: port ${PORT} is already in use, so nothing is being served.`);
-    console.error(`try another one:  node src/serve.mjs --port ${PORT + 1}`);
+    console.error(`try another one:  node src/serve.mjs --port ${PORT < 65535 ? PORT + 1 : 8899}`);
     process.exit(2);
   }
   if (e?.code === 'EACCES') {

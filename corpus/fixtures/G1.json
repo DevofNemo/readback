@@ -21,9 +21,9 @@
         "transfer"
       ]
     },
-    "evidence": "the same asset is visible to the classic ledger and to the contract world at once",
+    "evidence": "an asset with a classic issuer moves through a contract, and no classic payment records it",
     "located_at": "classic payment operations and contract transfer events for the same asset",
-    "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
+    "gap": "There is no classic payment here, and there cannot be one: a transaction with a contract call holds exactly one operation. So this measures the contract side only. Adding an asset up across both worlds needs more than one transaction."
   },
   "transactions": [
     {

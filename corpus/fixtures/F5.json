@@ -3,7 +3,7 @@
   "name": "Three distinct states of a memo",
   "group": "F",
   "basis": "core",
-  "question": "Does this transaction carry a memo, and of what kind?",
+  "question": "Do these transactions carry a memo, and of what kind?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:15:54.720Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",

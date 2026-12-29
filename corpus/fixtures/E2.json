@@ -3,7 +3,7 @@
   "name": "Sponsorship revoked",
   "group": "E",
   "basis": "CAP-33",
-  "question": "Why did the reserve move, and was there a payment?",
+  "question": "What did this operation revoke the sponsorship of, and was there a payment?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:28:19.006Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
@@ -15,7 +15,7 @@
       "payment_present": false
     },
     "evidence": "reserve ownership changes hands with no payment in sight",
-    "located_at": "envelope.operations[0].body.revoke_sponsorship, with no payment",
+    "located_at": "envelope -> tx -> operations[0].body.revoke_sponsorship, which names what was revoked. Who holds the reserve afterwards is in the meta, as the owner account num_sponsored falling to zero while the sponsor num_sponsoring falls with it: it is recorded in the answer and not graded, because the readers disagree about it and that disagreement has not been reported to anybody yet",
     "gap": null
   },
   "transactions": [

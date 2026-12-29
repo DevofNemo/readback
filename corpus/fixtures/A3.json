@@ -3,7 +3,7 @@
   "name": "Operation source differs from transaction source",
   "group": "A",
   "basis": "core",
-  "question": "Which account performed the payment in this transaction?",
+  "question": "Which operations were performed by an account other than the transaction source, and by which account?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:12:39.383Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
@@ -18,7 +18,7 @@
       ]
     },
     "evidence": "at least one operation carries its own source account",
-    "located_at": "envelope.operations[0].source_account, which is not the transaction source",
+    "located_at": "envelope -> tx -> operations[1].source_account, the one that differs from the transaction source",
     "gap": null
   },
   "transactions": [

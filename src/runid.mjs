@@ -29,7 +29,7 @@ import path from 'node:path';
  * meaning under the id of the old run. It refused, correctly. Anyone comparing
  * the two would have been comparing two different claims.
  */
-export const HASH_FORMAT = 3;
+export const HASH_FORMAT = 4;
 
 /**
  * The run id for a result document and an adapter digest.
@@ -70,8 +70,33 @@ export function runIdFor(result, adapters) {
     .digest('hex');
 }
 
+/** The files each compiled reader is built from, by the folder it lives in. */
+export const READER_SOURCES = {
+  'readers/go': ['go.mod', 'go.sum', 'main.go'],
+  'readers/ingest': ['go.mod', 'go.sum', 'main.go'],
+  'readers/rust': ['Cargo.lock', 'Cargo.toml', 'src/main.rs'],
+};
+
 /**
- * Every source that decides an answer, as one digest.
+ * A digest over named files, each name and each content behind its own length.
+ *
+ * Without the lengths, moving a file's text to the end of the one before it
+ * left the digest where it was.
+ */
+export async function filesDigest(root, names) {
+  const h = createHash('sha256');
+  for (const name of [...names].sort()) {
+    const bytes = await readFile(path.join(root, ...name.split('/')));
+    h.update(`${Buffer.byteLength(name)}:${name}${bytes.length}:`);
+    h.update(bytes);
+  }
+  return h.digest('hex');
+}
+
+/**
+ * Every source that decides an answer, as one digest: the adapters, the
+ * compiled readers with their lock files, and the code that puts the question,
+ * reads the reply and grades it.
  *
  * This lived twice, in src/runner.mjs and generate/attest.mjs, which is the
  * thing the note at the top of this file says the project had already learned
@@ -90,22 +115,20 @@ export function runIdFor(result, adapters) {
  * @param {string} root  the repository root
  */
 export async function adapterDigest(root) {
-  const dir = path.join(root, 'src', 'subjects');
-  const files = (await readdir(dir)).filter((f) => f.endsWith('.mjs')).sort()
-    .map((f) => ({ name: `src/subjects/${f}`, at: path.join(dir, f) }));
-  // The compiled readers, by the path each is served from, so a rename shows up
-  // as a different digest rather than as the same run measured twice.
-  for (const name of [
-    'readers/go/main.go',
-    'readers/ingest/main.go',
-    'readers/rust/src/main.rs',
+  const subjects = (await readdir(path.join(root, 'src', 'subjects')))
+    .filter((f) => f.endsWith('.mjs')).map((f) => `src/subjects/${f}`);
+  const readers = Object.entries(READER_SOURCES)
+    .flatMap(([dir, files]) => files.map((f) => `${dir}/${f}`));
+  return filesDigest(root, [
+    ...subjects,
+    ...readers,
     'adapters/wallet-backend/harness.go',
-  ]) files.push({ name, at: path.join(root, ...name.split('/')) });
-
-  const h = createHash('sha256');
-  for (const { name, at } of files) {
-    h.update(name);
-    h.update(await readFile(at));
-  }
-  return h.digest('hex').slice(0, 16);
+    'src/canonical.mjs',
+    'src/external.mjs',
+    'src/runner.mjs',
+    'src/strkey.mjs',
+    'src/validate.mjs',
+    'src/verdict.mjs',
+    'src/xdrpath.mjs',
+  ]);
 }

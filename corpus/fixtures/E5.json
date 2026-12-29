@@ -3,7 +3,7 @@
   "name": "Claimable balance with a nested predicate",
   "group": "E",
   "basis": "CAP-23",
-  "question": "What condition governs this balance?",
+  "question": "What condition did the creating operation put on this balance?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:29:13.984Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",

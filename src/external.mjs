@@ -10,36 +10,96 @@
 // The protocol is deliberately small, so that adding a reader in a fourth
 // language is an afternoon rather than a project.
 //
-//   in   { shape, primary, transactions: [{ hash, envelope, result, meta }] }
+//   in   { shape, primary, transactions: [{ hash, envelope, result, meta, fee_meta, ledger }],
+//          ledger_header?: { sequence, xdr } }
 //   out  { value } | { absent } | { elsewhere } | { unsupported } | { unasked } | { unmeasured }
 //
-// A non-zero exit, or output that is not one of those four, is a crash, and
-// the runner reports it as such. That is the right outcome: a decoder that
-// falls over is telling its operator something.
+// A non-zero exit is a crash, and the runner reports it as such: a decoder that
+// falls over is telling its operator something. Output that is none of those
+// six is this kit's own fault, because it says nothing about the decoder. A
+// program that could not be started was not measured.
 //
-// The reply is read as the whole of stdout when that parses, and otherwise as
-// its last line, so a reader may print its reply pretty-printed or may log
-// ahead of it. What it may not do is log after it.
+// The reply is the whole of stdout when that parses, and otherwise the one line
+// of it that is a reply, so a reader may print its reply over several lines or
+// may log around it, but not both. Two replies, or a last line that is cut off,
+// are refused rather than guessed between.
 
 import { spawn } from 'node:child_process';
-import { isReply } from './verdict.mjs';
 import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { READER_SOURCES, filesDigest } from './runid.mjs';
+import { isReply, parseExact } from './verdict.mjs';
 
-/** Whether a built binary is actually there and executable. */
+// Long enough for a cold start. A reader slower than this is left to the
+// per-shape limit.
+const PROBE_MS = 10000;
+
+/**
+ * Whether a built binary is there, and runs here.
+ *
+ * The executable bit says neither. A binary for another architecture or a cut
+ * file passes that test and then fails on every shape, which would read as the
+ * library crashing on all of them. So it is asked one question no corpus holds,
+ * and a program that cannot answer it is reported as unavailable: this throws,
+ * and the loader records the message as the reason.
+ */
 export async function binaryExists(binaryPath) {
   try {
     await fs.access(binaryPath, fs.constants.X_OK);
-    return true;
   } catch {
     return false;
   }
+  await refuseStaleBuild(binaryPath);
+  let reply;
+  try {
+    reply = await ask(binaryPath, { shape: '__probe__', primary: [], transactions: [] },
+      { timeoutMs: PROBE_MS });
+  } catch (e) {
+    throw new Error(`the program at ${binaryPath} is there and does not run on this machine, so `
+      + `it has to be built again here: ${e.message}`);
+  }
+  if (reply.unmeasured?.startsWith(UNSTARTED)) throw new Error(reply.unmeasured);
+  return true;
 }
+
+/**
+ * Refuse a reader built from other sources than the ones beside it.
+ *
+ * The run id is taken from the sources and the answers from the binary, so an
+ * old binary would be recorded under the id of code that did not answer.
+ * scripts/build-readers.mjs writes the note this reads; a binary without one
+ * was built by hand and is taken as it is.
+ */
+async function refuseStaleBuild(binaryPath) {
+  let note;
+  try {
+    note = JSON.parse(await fs.readFile(`${binaryPath}.built`, 'utf8'));
+  } catch {
+    return;
+  }
+  const names = READER_SOURCES[note.reader];
+  if (!names) return;
+  const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  if (await filesDigest(dir, names.map((f) => `${note.reader}/${f}`)) !== note.sources) {
+    throw new Error(`the program at ${binaryPath} was built from other sources than the ones in `
+      + `${note.reader}; run \`npm run build:readers\``);
+  }
+}
+
+/** The program never ran, so nothing was measured. */
+const UNSTARTED = 'the reader could not be started';
+const unstarted = (why) => ({ unmeasured: `${UNSTARTED}: ${why}` });
 
 /** The fixture, reduced to what an external reader is given. */
 export function requestFor(shape, fixture) {
+  const header = fixture.ledger_header;
   return {
     shape: shape.id,
     primary: shape.primary,
+    // The header of the ledger the first transaction closed in, for the shapes
+    // whose answer lives there and nowhere in the transaction.
+    ...(header ? { ledger_header: { sequence: header.sequence, xdr: header.xdr } } : {}),
     transactions: fixture.transactions.map((t) => ({
       hash: t.hash,
       envelope: t.xdr.envelope,
@@ -57,36 +117,22 @@ export function requestFor(shape, fixture) {
 }
 
 /**
- * How long a reader behind this bridge is given to answer one shape.
+ * How long a reader is given to answer one shape, here and in the runner.
  *
- * The same limit the runner applies, read from the same place, because this
- * had a hard-coded twenty seconds of its own. Two documents told readers that
- * `READBACK_ANSWER_TIMEOUT_MS` moves the limit and `0` removes it; it moved the
- * runner's and never reached here, so every reader behind the stdin protocol
- * was cut off at twenty seconds whatever the variable said. That is each of the
- * four compiled subjects, and every reader written by following the adapter
- * page, which is the audience the promise was made to.
- *
- * Read on each call rather than when this file loads, so setting it takes
- * effect for the next run instead of the next process. A 0 removes the limit,
- * as documented.
+ * Read on each call rather than when this file loads, so setting
+ * READBACK_ANSWER_TIMEOUT_MS takes effect for the next run instead of the next
+ * process. A 0 removes the limit, as documented, and a value that is not a
+ * number is the default rather than no limit at all.
  */
-const answerTimeoutMs = () => {
+export const answerTimeoutMs = () => {
   const raw = process.env.READBACK_ANSWER_TIMEOUT_MS;
   if (raw === undefined || raw.trim() === '') return 120000;
-  // Only an explicit 0 removes the limit. A negative number used to pass the
-  // >= 0 test and a non-number fell back correctly, which meant the two kinds
-  // of typo behaved differently and one of them took the guard off.
   if (raw.trim() === '0') return 0;
   const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? n : 120000;
+  // setTimeout turns a longer delay than this into one millisecond.
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 2147483647) : 120000;
 };
 
-/**
- * Hand one request to a program and read back its reply.
- * Rejects on a non-zero exit or on unreadable output, which the runner records
- * as a crash.
- */
 /**
  * Kill a reader and anything it started.
  *
@@ -103,6 +149,33 @@ function killGroup(child) {
   }
 }
 
+// The readers running now. Each has a process group of its own, so a Ctrl-C
+// that stops this process does not reach them.
+const live = new Set();
+const killLive = () => { for (const child of live) killGroup(child); };
+const SIGNALS = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
+const onSignal = (name) => { killLive(); process.exit(SIGNALS[name]); };
+
+function track(child) {
+  if (!live.size) {
+    process.on('exit', killLive);
+    for (const name of Object.keys(SIGNALS)) process.on(name, onSignal);
+  }
+  live.add(child);
+}
+
+function untrack(child) {
+  if (!live.delete(child) || live.size) return;
+  process.off('exit', killLive);
+  for (const name of Object.keys(SIGNALS)) process.off(name, onSignal);
+}
+
+/**
+ * Hand one request to a program and read back its reply.
+ *
+ * Rejects on a non-zero exit, which the runner records as a crash, and on
+ * output it cannot read, which it records as this kit's own fault.
+ */
 export function ask(binaryPath, request, { timeoutMs = answerTimeoutMs() } = {}) {
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -121,6 +194,7 @@ export function ask(binaryPath, request, { timeoutMs = answerTimeoutMs() } = {})
     // scripts/check-guards.mjs and scripts/mutate.mjs had both already hit
     // this and fixed it the same way; this file was never updated.
     const child = spawn(binaryPath, [], { stdio: ['pipe', 'pipe', 'pipe'], detached: true });
+    track(child);
     let out = '';
     let err = '';
     // Answered, not crashed: a reader this side cut off has not been measured,
@@ -138,6 +212,11 @@ export function ask(binaryPath, request, { timeoutMs = answerTimeoutMs() } = {})
       // called reject on an already-resolved promise.
       settled = true;
       killGroup(child);
+      untrack(child);
+      // A child that moved itself to another session is out of the kill's reach
+      // and still holds these pipes, which would keep the run open.
+      child.stdout.destroy();
+      child.stderr.destroy();
       resolve({ unmeasured: `the reader did not answer within ${timeoutMs}ms` });
     }, timeoutMs) : null;
 
@@ -149,41 +228,79 @@ export function ask(binaryPath, request, { timeoutMs = answerTimeoutMs() } = {})
     const append = (current, chunk) => (current.length >= CAP
       ? current
       : (current + chunk).slice(0, CAP));
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
     child.stdout.on('data', (d) => { out = append(out, d); });
     child.stderr.on('data', (d) => { err = append(err, d); });
     child.on('error', (e) => {
+      untrack(child);
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      reject(e);
+      resolve(unstarted(e.message));
     });
     // A reader that exits before reading its input makes this pipe break. That
     // is the child's problem and is reported by its exit code, not by an
     // unhandled error event here.
     child.stdin.on('error', () => {});
-    child.on('close', (code) => {
+    child.on('close', (code, signal) => {
+      untrack(child);
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       if (code !== 0) {
-        reject(new Error(`the reader exited ${code}: ${err.trim().split('\n').pop() ?? ''}`));
+        // Rust ends a panic with a note about backtraces; the cause is above it.
+        const last = err.trim().split('\n').filter((l) => !/^note: /.test(l)).pop() ?? '';
+        // What a shell or env reports for a program it cannot run or find.
+        if (code === 126 || code === 127) {
+          resolve(unstarted(`exit ${code}, ${last}`));
+          return;
+        }
+        reject(new Error(`the reader ${code === null ? `was killed by ${signal}` : `exited ${code}`}: ${last}`));
         return;
       }
       const text = out.trim();
       let reply;
       let parsed = false;
       // The whole of stdout first, for a reader that prints the reply and
-      // nothing else. Then each line, last to first: readers print log lines
-      // around their answer, and the answer is as often above the noise as
-      // below it. Reading only the last line accepted a prelude and threw away
-      // a reply with anything printed after it, which then reached the grader
-      // as the subject crashing.
-      const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-      for (const candidate of [text, ...lines.reverse()]) {
+      // nothing else. Then line by line, because readers print log lines around
+      // their answer. Exactly one line may be a reply: with two, or with a last
+      // line that starts an object and does not finish it, which one was meant
+      // is a guess, and a guess graded wrong is an accusation.
+      const read = (candidate) => {
         try {
-          reply = JSON.parse(candidate);
-        } catch { continue; }
-        if (isReply(reply)) { parsed = true; break; }
+          return parseExact(candidate);
+        } catch (e) {
+          if (e instanceof RangeError) throw e;
+          return undefined;
+        }
+      };
+      const refuse = (message) => {
+        const fault = new Error(message);
+        fault.adapter_fault = true;
+        reject(fault);
+      };
+      try {
+        reply = read(text);
+        parsed = isReply(reply);
+        if (!parsed) {
+          const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+          const replies = lines.filter((l) => l.startsWith('{')).map(read).filter(isReply);
+          const last = lines.at(-1) ?? '';
+          if (replies.length > 1) {
+            refuse(`the reader printed ${replies.length} lines that read as replies; print one`);
+            return;
+          }
+          if (replies.length && last.startsWith('{') && read(last) === undefined) {
+            refuse(`the reader's last line is cut off: ${last.slice(0, 120)}`);
+            return;
+          }
+          [reply] = replies;
+          parsed = replies.length === 1;
+        }
+      } catch (e) {
+        refuse(e.message);
+        return;
       }
       if (!parsed) {
         // Not the decoder's error. It exited cleanly, so nothing it did tells

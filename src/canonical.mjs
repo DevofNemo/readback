@@ -3,8 +3,8 @@
 // Ground truth comes from the canonical decoder and from nowhere else.
 //
 // Every expected answer in this kit is derived by handing base64 XDR to the
-// Stellar CLI, which wraps the same Rust implementation the network itself
-// uses. The kit never derives an expected answer from a convenience library,
+// Stellar CLI, which wraps Stellar's own Rust implementation of the
+// XDR schema. The kit never derives an expected answer from a convenience library,
 // because a library cannot be both the subject under test and the authority
 // that decides whether it is right.
 
@@ -50,6 +50,8 @@ export async function decodeStdin(type, base64) {
     ]);
     let out = '';
     let err = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { err += d; });
     child.on('error', (e) => {
@@ -91,6 +93,8 @@ export async function decodeFramedFile(type, bytes) {
     ]);
     let out = '';
     let err = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { err += d; });
     child.on('error', (e) => {

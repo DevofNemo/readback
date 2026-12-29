@@ -41,7 +41,7 @@ type reply struct {
 	Absent      string         `json:"absent,omitempty"`
 	Unsupported string         `json:"unsupported,omitempty"`
 	// Whose gap it is: unsupported is the library's, unasked is this adapter's.
-	Unasked string             `json:"unasked,omitempty"`
+	Unasked string `json:"unasked,omitempty"`
 }
 
 // roundTrip decodes every stored blob and encodes it again, byte for byte.
@@ -172,12 +172,14 @@ func result(t transaction) xdr.TransactionResult {
 	return res
 }
 
+// firstOpResult looks through a fee bump, whose operation results sit in the
+// inner result.
 func firstOpResult(res xdr.TransactionResult) (xdr.OperationResultTr, bool) {
-	rs, ok := res.Result.GetResults()
+	rs, ok := res.OperationResults()
 	if !ok || len(rs) == 0 {
 		return xdr.OperationResultTr{}, false
 	}
-	return rs[0].MustTr(), true
+	return rs[0].GetTr()
 }
 
 // assetName spells an asset the way the ledger names it: native, or the code
@@ -339,6 +341,7 @@ func answer(req request) reply {
 		}
 		return reply{Value: map[string]any{
 			"inner_fee_charged": fmt.Sprintf("%d", int64(pair.Result.FeeCharged)),
+			"outer_fee_charged": fmt.Sprintf("%d", int64(res.FeeCharged)),
 		}}
 
 	case "H3":
@@ -362,7 +365,17 @@ func answer(req request) reply {
 				return filled(success.OffersClaimed)
 			}
 		}
-		return reply{Absent: fmt.Sprintf("the result arm %v exposes no claimed-trade list", tr.Type)}
+		if offer, ok := tr.GetManageBuyOfferResult(); ok {
+			if success, ok := offer.GetSuccess(); ok {
+				return filled(success.OffersClaimed)
+			}
+		}
+		if offer, ok := tr.GetCreatePassiveSellOfferResult(); ok {
+			if success, ok := offer.GetSuccess(); ok {
+				return filled(success.OffersClaimed)
+			}
+		}
+		return reply{Unasked: fmt.Sprintf("this adapter does not read trades from %v", tr.Type)}
 
 	case "H6":
 		res := result(txs[0])
@@ -391,5 +404,5 @@ func answer(req request) reply {
 		return reply{Value: map[string]any{"balance_id": encoded}}
 	}
 
-	return reply{Unasked: "this adapter asks this reader about the amount and result groups only"}
+	return reply{Unasked: "this adapter asks this reader about amounts, results and muxed accounts only"}
 }

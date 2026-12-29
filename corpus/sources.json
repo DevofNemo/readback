@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "note": "Every shape in this corpus was constructed on purpose, not selected from existing traffic: for each one an account was created and funded on testnet and a transaction was built to produce exactly that shape. The scripts that built them are not in this repository, so the claim to regenerate the corpus from nothing is one this repository cannot make. What it can do is verify: capture re-reads each transaction and runs the shape's own check before writing a fixture, so no fixture can assert a shape the ledger does not carry. Once captured, the corpus needs no network at all.",
+  "note": "Every shape in this corpus was constructed on purpose, not selected from existing traffic: for each one an account was created and funded on testnet and a transaction was built to produce exactly that shape. The builders are in generate/shapes/, and running one makes a new transaction with a new hash. Capture re-reads each transaction listed here and runs the shape's own check before writing a fixture, so no fixture can assert a shape the ledger does not carry. It works only within about seven days of a build, because the RPC that serves transaction meta keeps no more than that; after it, the stored bytes are kept. Once captured, the corpus needs no network at all.",
   "ledger_observations": {
     "F6": "Millisecond close time is a property of the ledger header, not of any transaction. Capture reads it from the header of the ledger that closed the F5 transaction."
   },

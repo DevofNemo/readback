@@ -33,7 +33,7 @@ export default {
    *                          Reading the answer and handing it back tests
    *                          nothing.
    *
-   * Report one of four things:
+   * Give one of six replies, or throw:
    *
    *   { value: { ... } }        the keys named in shape.primary
    *   { absent: 'reason' }      you serve a record here and the field is not
@@ -60,6 +60,10 @@ export default {
    *
    * The fixture carries the bytes at fixture.transactions[n].xdr.envelope, with
    * xdr.result, xdr.meta and xdr.fee_meta beside it.
+   *
+   * docs/adapters.md gives the exact format of every key. If your software is
+   * not reachable from JavaScript, take a third argument, { ask }, and return
+   * ask('/path/to/your/program'); the same page describes that protocol.
    */
   async answer(shape, fixture) {
     const [tx] = fixture.transactions;
@@ -87,12 +91,12 @@ export default {
       // alone, this is where two balances become one.
       case 'C3': {
         const rows = await myIndexer.payments(tx.hash);
-        const assets = rows.map((r) => `${r.asset_code}:${r.asset_issuer}`);
-        return { value: { distinct_assets: [...new Set(assets)] } };
+        const assets = [...new Set(rows.map((r) => `${r.asset_code}:${r.asset_issuer}`))];
+        return { value: { asset_count: assets.length, distinct_assets: assets } };
       }
 
       default:
-        return { unsupported: 'no adapter written for this shape' };
+        return { unasked: 'no adapter written for this shape' };
     }
   },
 };

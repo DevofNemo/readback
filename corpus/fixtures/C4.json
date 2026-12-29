@@ -3,7 +3,7 @@
   "name": "Pool share with no issuer",
   "group": "C",
   "basis": "CAP-38",
-  "question": "Which asset does this trustline refer to, and who issues it?",
+  "question": "What kind of asset does this trustline refer to, and which two assets is the pool made of?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:19:33.908Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",

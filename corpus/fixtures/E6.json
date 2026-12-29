@@ -15,7 +15,7 @@
       "reserve_now_held_by": "GBU5LYST4TAEI3F5UWGUHLZNZUHN4CUAEM75GQZR6KUGNYTRMFZJY2EX"
     },
     "evidence": "the trustline does not move, its sponsor does: the owner's sponsored count falls to zero while the sponsor's sponsoring count falls with it",
-    "located_at": "meta ledger entry changes -> trust_line entry sponsoring id, after revocation",
+    "located_at": "meta ledger entry changes -> the trustline's ledger entry, whose ext.v1.sponsoring_id is set before and null after; the owner's num_sponsored and the sponsor's num_sponsoring fall with it",
     "gap": null
   },
   "transactions": [

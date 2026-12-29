@@ -1,9 +1,9 @@
 {
   "shape": "H3",
-  "name": "One offer operation, many trades of mixed types",
+  "name": "One path payment, many trades of mixed types",
   "group": "H",
   "basis": "CAP-38",
-  "question": "Which trades filled this offer operation?",
+  "question": "Which trades filled this path payment?",
   "network": "testnet",
   "captured_at": "2026-12-14T22:54:28.970Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
@@ -22,7 +22,7 @@
       "mixed_types_present": true
     },
     "evidence": "one operation produces a variable-length list whose members are a union of claim atom types",
-    "located_at": "result.tx_success[0].op_inner.path_payment_strict_receive.success.offers, a variable list of mixed claim atom types",
+    "located_at": "result -> result.tx_success[0].op_inner.path_payment_strict_send.success.offers",
     "gap": null
   },
   "transactions": [

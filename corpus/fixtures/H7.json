@@ -1,6 +1,6 @@
 {
   "shape": "H7",
-  "name": "Pool withdrawal whose amounts are only in the meta",
+  "name": "Pool withdrawal whose amounts are not on the operation",
   "group": "H",
   "basis": "CAP-38",
   "question": "How much of each asset actually came back out of this pool?",
@@ -23,10 +23,10 @@
         "min_amount_b": "10000000"
       },
       "amounts_present_on_operation": false,
-      "pool_changes": 2
+      "pool_changes": 1
     },
     "evidence": "the operation names floors it would accept, and what actually came back is only in the meta",
-    "located_at": "meta trustline changes for the two assets; the operation names only the floors it would accept",
+    "located_at": "meta ledger entry changes: the balance deltas on the two returned legs, one a trustline and one the account entry",
     "gap": null
   },
   "transactions": [

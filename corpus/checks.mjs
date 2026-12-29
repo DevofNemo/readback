@@ -108,14 +108,9 @@ const balanceMovements = (meta, entryType) => {
 /**
  * Who stopped sponsoring and who stopped being sponsored, from the meta.
  *
- * Sponsorship is not recorded on the sponsored entry in every case. For a
- * trustline it is not recorded there at all: the trustline's ext stays v0 and
- * the whole of the accounting sits in the two ACCOUNT entries, as
- * num_sponsoring on the payer and num_sponsored on the owner.
- *
- * E6 answered "who holds this trustline's reserve now" with two string
- * literals, and its truth path pointed at a sponsoring id on the trustline
- * that this capture does not carry. The answer it was looking for is here.
+ * The counts are in the two ACCOUNT entries, as num_sponsoring on the payer
+ * and num_sponsored on the owner. The sponsored entry also names its sponsor,
+ * in the extension of the ledger entry around it: see changesOfType.
  *
  * Returns { released_by, now_held_by } as addresses, either possibly null.
  */
@@ -168,7 +163,9 @@ const transferDetail = (event) => {
     if (typeof t === 'string') return t;
     return t.address ?? t.symbol ?? t.string ?? JSON.stringify(t);
   };
-  const amount = event.data?.i128 ?? event.data?.u128 ?? event.data?.i64 ?? event.data ?? null;
+  // A transfer to a muxed destination carries a map, with the amount in it.
+  const data = event.data?.map?.find((e) => e.key?.symbol === 'amount')?.val ?? event.data;
+  const amount = data?.i128 ?? data?.u128 ?? data?.i64 ?? data ?? null;
   return {
     from: addressAt(1),
     to: addressAt(2),
@@ -353,8 +350,8 @@ export const checks = {
       evidence: 'the destination minimum is present and is a value in its own right',
       gap: min === 0n ? null
         : `This capture's destination minimum is ${min}, not zero. The shape demonstrates that `
-          + 'the field is present and carries a value of its own; the case it is named for, a '
-          + 'minimum of exactly zero as distinct from an absent one, is not yet captured.',
+          + 'the field is present and carries a value of its own. The case it was first written for, '
+          + 'a minimum of exactly zero, cannot be captured: stellar-core refuses it.',
     };
   },
 
@@ -604,22 +601,21 @@ export const checks = {
     // list of operation kinds: a different thing, and the only key that named
     // a state was not graded.
     //
-    // A trustline created by change_trust begins unauthorized, because
-    // authorization is a flag the issuer sets afterwards, and the
-    // set_trust_line_flags that follows is what moves it. So the sequence is
-    // derivable from the two operations and their order, which is what this
-    // shape is about.
-    const flags = P.operations(only(ctx.txs).envelope)
-      .map((o) => P.opArm(o))
-      .find((o) => o.kind === 'set_trust_line_flags');
-    const setFlags = Number(flags?.value?.set_flags ?? 0);
-    const after = (setFlags & 2) === 2 ? 'maintain_liabilities'
-      : (setFlags & 1) === 1 ? 'authorized' : 'unauthorized';
+    // Read from the flags the meta records on the trustline, at its creation
+    // and after the update, so that an issuer that does not require
+    // authorization would be stored as it is.
+    const lines = P.changesOfType(only(ctx.txs).meta, 'trustline');
+    const at = (kind) => lines.find((c) => c.change === kind)?.entry.flags;
+    const [first, last] = [at('created'), at('updated')];
+    need(first !== undefined && last !== undefined,
+      'the meta holds no trustline that was created and then updated');
+    const state = (flags) => ((Number(flags) & 2) === 2 ? 'maintain_liabilities'
+      : (Number(flags) & 1) === 1 ? 'authorized' : 'unauthorized');
     return {
       answer: {
-        states: ['absent', 'unauthorized', after],
+        states: ['absent', state(first), state(last)],
         operation_order: kinds,
-        intermediate_state: 'unauthorized between the two operations',
+        intermediate_state: `${state(first)} between the two operations`,
       },
       evidence: 'creation and authorization happen in one transaction, in a sequence a reader must keep',
     };
@@ -659,6 +655,9 @@ export const checks = {
         starting_balance: String(op.value.starting_balance),
       },
       evidence: 'the account belongs to one party and its reserve is paid by another',
+      gap: sponsor !== P.txBody(only(ctx.txs).envelope).source_account ? null
+        : 'The sponsor here is also the account that sent the transaction and paid its fee, so a '
+          + 'reader that reports the fee payer as the reserve payer agrees.',
     };
   },
 
@@ -870,8 +869,14 @@ export const checks = {
         // wrong against the number 1.
         extra_signers: (value.extra_signers ?? []).map((k) => String(k)),
         extra_signer_count: (value.extra_signers ?? []).length,
+        time_bounds: value.time_bounds ?? null,
       },
       evidence: 'the transaction carries v2 preconditions that most readers never surface',
+      gap: String(value.min_seq_age ?? '0') === '0'
+        ? 'min_seq_age is not set in this capture: it reads 0, so a reader that never opens the '
+          + 'field and defaults to 0 agrees. The time bound the transaction also carries is '
+          + 'recorded and not compared.'
+        : null,
     };
   },
 
@@ -998,46 +1003,30 @@ export const checks = {
     const named = events.map((e) => P.eventName(e)).filter(Boolean);
     const transferEvents = events.filter((e) => P.eventName(e) === 'transfer');
 
-    // The guard was `events.length > 0`, which any Soroban transaction passes:
-    // the protocol emits its own fee events. So a capture with no transfer at
-    // all satisfied this check and stored transfer_events: 0 as the answer to
-    // a question about an asset's total movement.
+    // One source per movement. A classic payment leaves a transfer event too
+    // (CAP-67), so adding events to payments counts it twice. A transaction
+    // with a contract call holds that one operation and nothing else, so its
+    // events are all contract movement.
+    need(kinds.length === 1 && kinds[0] === 'invoke_host_function',
+      `expected one contract call, found ${kinds.join(',')}`);
     need(transferEvents.length > 0,
       `no transfer event among ${events.length} contract events, so no movement to total`);
-
-    // The total, which the question asks for and this never computed. The
-    // contract side is the sum of the transfer amounts; the classic side is the
-    // sum of the payment amounts. Both are summed in BigInt because an i128
-    // does not fit anywhere else.
-    const detail = transferEvents.map(transferDetail);
-    const contractTotal = detail.reduce((n, d) => n + BigInt(d.amount ?? 0), 0n);
-    const payments = P.operations(tx.envelope)
-      .map((o) => P.opArm(o))
-      .filter((o) => o.kind === 'payment');
-    const classicTotal = payments.reduce((n, o) => n + BigInt(o.value.amount ?? 0), 0n);
+    const contractTotal = transferEvents.map(transferDetail)
+      .reduce((n, d) => n + BigInt(d.amount), 0n);
 
     return {
       answer: {
         operation_kinds: kinds,
-        total_movement: (contractTotal + classicTotal).toString(),
+        total_movement: contractTotal.toString(),
         contract_movement: contractTotal.toString(),
-        classic_movement: classicTotal.toString(),
+        classic_movement: '0',
         transfer_events: transferEvents.length,
         event_names: [...new Set(named)],
       },
-      evidence: 'the same asset is visible to the classic ledger and to the contract world at once',
-      // Said plainly rather than implied by a total that happens to be
-      // one-sided. This capture carries no classic leg, so the shape's own
-      // premise, one asset moving in both worlds, is half demonstrated: the
-      // contract side is real and measured, the classic side is zero because
-      // there is nothing there, not because nothing moved.
-      gap: classicTotal === 0n
-        ? 'This capture has no classic payment in it, so classic_movement is zero for want of a '
-          + 'leg rather than for want of movement. The contract side is measured; a transaction '
-          + 'carrying both legs of one asset at once is not yet captured, and until it is, the '
-          + '"both worlds" half of this shape rests on the asset being a SAC rather than on two '
-          + 'measured legs.'
-        : null,
+      evidence: 'an asset with a classic issuer moves through a contract, and no classic payment records it',
+      gap: 'There is no classic payment here, and there cannot be one: a transaction with a '
+        + 'contract call holds exactly one operation. So this measures the contract side only. '
+        + 'Adding an asset up across both worlds needs more than one transaction.',
     };
   },
 
@@ -1183,7 +1172,11 @@ export const checks = {
         own_signature: String(cred.value.address_credentials?.signature),
         delegates: walk(delegates),
       },
-      evidence: 'the account signs nothing itself; approval travels as a recursive delegate tree',
+      evidence: 'the account signs nothing itself; the credentials carry a list of delegates',
+      gap: tx.successful ? null
+        : 'The network rejected this authorization: both signatures are void and the transaction '
+          + 'failed. The shape shows how delegated credentials are laid out, not a delegation '
+          + 'that was accepted.',
     };
   },
 
@@ -1200,7 +1193,7 @@ export const checks = {
     need(amount !== undefined, `the result arm ${r.kind} carries no transferred amount`);
     return {
       answer: { amount_stroops: String(amount), present_on_operation: false },
-      evidence: 'the amount exists only in the result; the operation names a destination and nothing else',
+      evidence: 'the operation names a destination and no amount; the amount is in the result',
     };
   },
 
@@ -1219,7 +1212,7 @@ export const checks = {
         outer_fee_charged: String(tx.result.fee_charged),
         meaning: 'the inner field is a placeholder kept for binary compatibility',
       },
-      evidence: 'the specification defines the inner fee as always zero; the real fee is on the envelope',
+      evidence: 'the inner fee field reads zero here; the fee charged is fee_charged on the outer result',
     };
   },
 
@@ -1291,9 +1284,9 @@ export const checks = {
         trustline_entries_changed: new Set(
           P.changesOfType(tx.meta, 'trustline').map((c) => P.assetName(c.entry.asset)),
         ).size,
-        pool_changes: pools.length,
+        pool_changes: new Set(pools.map((c) => c.entry.liquidity_pool_id)).size,
       },
-      evidence: 'a single operation moves two balances at once and alters the pool itself',
+      evidence: 'one operation moves two assets and the pool share, and alters the pool itself',
     };
   },
 
@@ -1408,7 +1401,7 @@ export const checks = {
           min_amount_b: String(body.min_amount_b ?? ''),
         },
         amounts_present_on_operation: false,
-        pool_changes: pools.length,
+        pool_changes: new Set(pools.map((c) => c.entry.liquidity_pool_id)).size,
       },
       evidence: 'the operation names floors it would accept, and what actually came back is only in the meta',
     };
@@ -1452,7 +1445,7 @@ export const checks = {
     need(id, `the result arm ${r.kind} carries no balance id`);
     return {
       answer: { balance_id: id, present_on_operation: false },
-      evidence: 'the identity of the balance exists only in the result, and nothing can be claimed without it',
+      evidence: 'the operation does not name the balance it creates; the result does, and nothing can be claimed without it',
     };
   },
 
@@ -1479,31 +1472,26 @@ export const checks = {
     const op = soleOp(tx.envelope);
     need(op.kind === 'clawback', `operation is ${op.kind}, not a clawback`);
 
-    // Read, not asserted. reserve_holder was the string literal 'unchanged,
-    // still the sponsor', and nothing here looked at whether anything in this
-    // transaction was sponsored at all. It is not: the trustline's ext is v0
-    // and both account entries carry num_sponsored 0 and num_sponsoring 0
-    // before and after. So the corpus published, as the canonical answer, a
-    // statement about a sponsor the bytes do not contain.
-    //
-    // What is true and derivable is that the clawback moved a balance and left
-    // the reserve accounting alone, which is half of this composition. The
-    // other half is recorded as missing rather than described as present.
+    // The sponsor, from the trustline's ledger entry before and after. The
+    // clawback has to have moved the balance on that entry and left the
+    // sponsor where it was.
+    const line = P.changesOfType(tx.meta, 'trustline')
+      .filter((c) => c.entry.account_id === op.value.from);
+    const before = line.find((c) => c.change === 'state');
+    const after = line.find((c) => c.change === 'updated');
+    need(before?.sponsor && after, 'the trustline clawed back from is not sponsored');
     const moved = sponsorshipMoves(tx.meta);
-    const sponsorshipPresent = moved.released_by !== null || moved.now_held_by !== null;
     return {
       answer: {
         from: op.value.from,
         asset: P.assetName(op.value.asset),
         amount_stroops: String(op.value.amount),
-        reserve_accounting_changed: sponsorshipPresent,
+        reserve_held_by: after.sponsor ?? op.value.from,
+        reserve_accounting_changed: before.sponsor !== after.sponsor
+          || moved.released_by !== null || moved.now_held_by !== null,
       },
-      evidence: 'the balance and the reserve are two separate books and only one of them moved',
-      gap: sponsorshipPresent ? null
-        : 'This capture carries no sponsorship: the trustline extension is v0 and neither account '
-          + 'entry sponsors or is sponsored, before or after. So what it shows is a clawback that '
-          + 'leaves the reserve books untouched, which is one half of the composition. A clawback '
-          + 'against a genuinely sponsored trustline is not yet captured.',
+      evidence: 'the balance fell and the trustline names the same sponsor before and after',
+      gap: null,
     };
   },
 
@@ -1521,7 +1509,7 @@ export const checks = {
         route: types,
         result_destination: P.first(r.value, 'last')?.destination ?? null,
       },
-      evidence: 'a pool filled the payment and the subaccount number survives only in the envelope',
+      evidence: 'a pool filled the payment, and the operation result names the plain account without the subaccount number',
     };
   },
 

@@ -1,6 +1,6 @@
 {
   "shape": "B4",
-  "name": "Path payment with a zero destination minimum",
+  "name": "Path payment with a destination minimum of one stroop",
   "group": "B",
   "basis": "core",
   "question": "What minimum did the sender accept for the destination?",
@@ -13,7 +13,7 @@
     },
     "evidence": "the destination minimum is present and is a value in its own right",
     "located_at": "envelope.operations[0].body.path_payment_strict_send.dest_min",
-    "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
+    "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own. The case it was first written for, a minimum of exactly zero, cannot be captured: stellar-core refuses it."
   },
   "transactions": [
     {

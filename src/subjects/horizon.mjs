@@ -20,10 +20,35 @@
 // Unlike the other subjects, this one needs the network, because it is the
 // network service under test. The corpus itself stays static.
 
-import { encodeStrkey } from '../strkey.mjs';
-import { transactionHash, numericId } from '../validate.mjs';
+import { encodeStrkey, decodeStrkey } from '../strkey.mjs';
+import { transactionHash } from '../validate.mjs';
 
-const DEFAULT_HORIZON = process.env.READBACK_HORIZON ?? 'https://horizon-testnet.stellar.org';
+const DEFAULT_HORIZON = (process.env.READBACK_HORIZON || 'https://horizon-testnet.stellar.org')
+  .replace(/\/+$/, '');
+
+// How long one request may take, and how large a reply may be. Without a limit
+// a service that accepts a connection and never answers holds the whole run.
+const REQUEST_MS = Math.min(Number(process.env.READBACK_TIMEOUT_MS) || 30000, 2 ** 31 - 1);
+const MAX_BODY = 16 * 1024 * 1024;
+// After this many requests in a row that never completed, the rest are not
+// sent: 54 shapes waiting out the limit one at a time is a run that looks hung.
+const GIVE_UP_AFTER = 3;
+let unanswered = 0;
+
+/**
+ * The host, for messages. Hosted providers put an API key in the path or the
+ * user part of the URL, and these messages are published.
+ */
+const hostOf = (url) => { try { return new URL(url).host; } catch { return 'the configured address'; } };
+
+/** Why the configured address cannot be used, or null when it can. */
+function badBase(base) {
+  let url;
+  try { url = new URL(base); } catch { return 'READBACK_HORIZON is not a URL'; }
+  if (!/^https?:$/.test(url.protocol)) return 'READBACK_HORIZON must be an http or https URL';
+  if (url.username || url.password) return 'READBACK_HORIZON must not carry a user name or password';
+  return null;
+}
 
 /**
  * Horizon renders a claimable balance id as the 72-character XDR form: a
@@ -157,6 +182,9 @@ class Unmeasurable extends Error {
  */
 function classify(status) {
   if (status === 429) return 'ours';                      // we asked too fast
+  // A proxy, a firewall or a missing API key. Public Horizon needs no login, so
+  // none of these is an answer it gave about a transaction.
+  if (status === 401 || status === 403 || status === 407) return 'ours';
   // 502 is a gateway saying it could not reach the service, exactly like 503
   // and 504, and it was the one of the three left out, so a bad gateway was
   // recorded as a crash in somebody else's software. 408 and Cloudflare's
@@ -167,12 +195,33 @@ function classify(status) {
   return 'subject';
 }
 
+/** The body as text, refused past MAX_BODY so a reply cannot exhaust memory. */
+async function readBody(res) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of res.body ?? []) {
+    size += chunk.length;
+    if (size > MAX_BODY) throw new Error('the reply is larger than this kit will read');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
 async function getJson(url) {
+  if (unanswered >= GIVE_UP_AFTER) {
+    throw new Unmeasurable(`not asked: ${GIVE_UP_AFTER} requests in a row to ${hostOf(url)} never completed`);
+  }
   let res;
+  let body;
   try {
-    res = await fetch(url);
+    // A redirect is refused rather than followed: the reply is quoted in the
+    // report, and a redirect could point it at an address inside a network.
+    res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(REQUEST_MS) });
+    body = await readBody(res);
+    unanswered = 0;
   } catch (e) {
     // DNS, TLS, connection reset, timeout. The service may be perfectly well.
+    unanswered += 1;
     throw new Unmeasurable(`the request never completed: ${String(e.message ?? e).slice(0, 120)}`);
   }
   if (res.status === 404) return { notFound: true, status: 404 };
@@ -181,7 +230,7 @@ async function getJson(url) {
       throw new Unmeasurable(`the service returned ${res.status}, which is about this run `
         + 'rather than about the software under test');
     }
-    throw new Error(`GET ${url} -> ${res.status}`);
+    throw new Error(`GET ${new URL(url).pathname.split('/').slice(-3).join('/')} from ${hostOf(url)} -> ${res.status}`);
   }
   // A 200 whose body will not parse is the same kind of answer as a 502: a
   // middlebox between here and the service, an error page served with the
@@ -190,13 +239,9 @@ async function getJson(url) {
   // crashing, which is a finding against somebody else for a failure on the
   // wire. The status and the first of the body travel with it, so a real
   // service serving real nonsense is still visible on the page.
-  // Read as text first and parse from that: res.json() consumes the body, so
-  // reaching for it afterwards to say what arrived gives an empty string, and
-  // the message then names the parser's complaint instead of the thing that
-  // caused it.
-  const body = await res.text().catch(() => '');
+  let parsed;
   try {
-    return JSON.parse(body);
+    parsed = JSON.parse(body);
   } catch {
     const seen = body.slice(0, 80).replace(/\s+/g, ' ').trim();
     throw new Unmeasurable(
@@ -204,29 +249,47 @@ async function getJson(url) {
       + `${res.headers.get('content-type') ? ` (${res.headers.get('content-type')})` : ''}`
       + `: ${seen || 'an empty body'}`);
   }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Unmeasurable('the service answered 200 with JSON that is not a Horizon record');
+  }
+  return parsed;
+}
+
+/**
+ * The transaction asked for, or a refusal.
+ *
+ * A gateway can answer 200 with an error object, and a shape function reading
+ * that finds every field missing and reports Horizon as having dropped them. A
+ * record counts only when it names the hash that was asked for, directly or as
+ * one of the two hashes of a fee bump.
+ */
+function isTransaction(record, hash) {
+  if (record.notFound) return record;
+  const names = [record.hash, record.id, record.inner_transaction?.hash, record.fee_bump_transaction?.hash];
+  if (names.includes(hash)) return record;
+  throw new Unmeasurable('the service answered 200 with something other than the transaction asked for');
+}
+
+/** The records of a collection, or a refusal when the reply is not one. */
+function recordsOf(body, what) {
+  if (body.notFound) throw missingCollection(what);
+  if (!Array.isArray(body._embedded?.records)) {
+    throw new Unmeasurable(`the service answered 200 for this transaction's ${what} without a list of records`);
+  }
+  return body._embedded.records;
 }
 
 function cacheKey(hash, kind) { return `${kind}:${hash}`; }
 
 /**
- * A missing collection, as an empty array that still says it is missing.
+ * A collection Horizon answered 404 for, after serving the transaction itself.
  *
- * The two collection endpoints returned the bare {notFound: true} object when
- * Horizon served a 404, and every caller that went straight to .some, .map or
- * [0] got an object where it expected a list. One call site guarded it; the
- * rest would have thrown inside the adapter and been recorded as a crash in
- * Horizon, which is a false accusation produced by this kit's own plumbing.
- *
- * An array carrying the flag satisfies both readings: the guards that test
- * .notFound keep working, and the ones that do not see an empty collection,
- * which is what a 404 means.
+ * It answers 200 with an empty list when there is nothing, so a 404 here is
+ * history trimmed or a service failing between two requests, and says nothing
+ * about how Horizon reads the transaction.
  */
-function missingCollection(body) {
-  const empty = [];
-  empty.notFound = true;
-  empty.status = body.status ?? 404;
-  return empty;
-}
+const missingCollection = (what) => new Unmeasurable(
+  `the service holds this transaction and answered 404 for its ${what}`);
 
 export default {
   id: 'horizon',
@@ -234,12 +297,16 @@ export default {
   describe: 'Horizon REST API, read as an application developer reads it',
   version: null,
   needs_network: true,
+  // The host only: a private address can carry a key in its path or query.
+  endpoint: hostOf(DEFAULT_HORIZON),
 
   async answer(shape, fixture) {
     const fn = answers[shape.id];
     if (!fn) return unasked('no adapter written for this shape');
 
     const base = DEFAULT_HORIZON;
+    const refused = badBase(base);
+    if (refused) return { unmeasured: refused };
     // One cache for the whole process, not one per shape. Several shapes share
     // a transaction, and refetching it is both slower and ruder to a public
     // service this project does not pay for.
@@ -249,8 +316,14 @@ export default {
       async transaction(hash) {
         const key = cacheKey(hash, 'tx');
         if (!cache.has(key)) {
-          cache.set(key, await getJson(`${base}/transactions/${transactionHash(hash)}`));
+          const asked = transactionHash(hash);
+          cache.set(key, isTransaction(await getJson(`${base}/transactions/${asked}`), asked));
         }
+        return cache.get(key);
+      },
+      async account(id) {
+        const key = cacheKey(id, 'account');
+        if (!cache.has(key)) cache.set(key, await getJson(`${base}/accounts/${id}`));
         return cache.get(key);
       },
       async operations(hash) {
@@ -258,7 +331,7 @@ export default {
         if (!cache.has(key)) {
           const body = await getJson(
             `${base}/transactions/${transactionHash(hash)}/operations?limit=200`);
-          cache.set(key, body.notFound ? missingCollection(body) : (body._embedded?.records ?? []));
+          cache.set(key, recordsOf(body, 'operations'));
         }
         return cache.get(key);
       },
@@ -280,7 +353,7 @@ export default {
         if (!cache.has(key)) {
           const body = await getJson(
             `${base}/transactions/${transactionHash(hash)}/effects?limit=200`);
-          cache.set(key, body.notFound ? missingCollection(body) : (body._embedded?.records ?? []));
+          cache.set(key, recordsOf(body, 'effects'));
         }
         return cache.get(key);
       },
@@ -330,7 +403,7 @@ export default {
       const all = gone.length === present.length;
       if (gone.length && (all || !READS_PARTIAL_HISTORY.has(shape.id))) {
         return {
-          unmeasured: `${base} no longer holds ${gone.length === 1 ? 'transaction' : 'transactions'} `
+          unmeasured: `${hostOf(base)} no longer holds ${gone.length === 1 ? 'transaction' : 'transactions'} `
             + `${gone.join(', ')}${all || present.length === 1 ? '' : ` (${present.filter(Boolean).length} of ${present.length} still served)`}. `
             + 'Testnet history is cleared to the genesis ledger a few times a year and Horizon '
             + 'trims it by ledger in between, so this is almost certainly the network rather than '
@@ -354,6 +427,22 @@ export default {
   },
 };
 
+/** The Stellar Asset Contract movements of one kind, across every operation record. */
+const balanceChanges = (ops, type) => ops
+  .flatMap((op) => op.asset_balance_changes ?? []).filter((c) => c.type === type);
+
+/** The trade effects of one account. Horizon emits one per side of a fill. */
+const tradesOf = (effects, account) => effects
+  .filter((e) => /^(liquidity_pool_)?trade$/.test(e.type) && e.account === account);
+
+const assetOf = (r, prefix = '') => (r[`${prefix}asset_type`] === 'native'
+  ? 'native' : `${r[`${prefix}asset_code`]}:${r[`${prefix}asset_issuer`]}`);
+
+/** What a signer key is, by the first letter of its strkey. */
+const SIGNER_KIND = {
+  G: 'ed25519', T: 'pre_auth_tx', X: 'hash_x', P: 'ed25519_signed_payload',
+};
+
 const answers = {
 
   A1: async (api, txs) => {
@@ -365,9 +454,14 @@ const answers = {
     return value({ subaccount_id: String(op.to_muxed_id) });
   },
 
-  A2: () => unsupported(
-    'a muxed contract address is a contract-side concept; Horizon serves no '
-    + 'operation record naming it'),
+  A2: async (api, txs) => {
+    const [move] = balanceChanges(await api.operations(txs[0].hash), 'transfer');
+    if (!move) return absent('the operation record carries no transfer among its asset_balance_changes');
+    if (move.destination_muxed_id === undefined) {
+      return absent('the balance change carries no destination_muxed_id');
+    }
+    return value({ multiplexing_id: String(move.destination_muxed_id) });
+  },
 
   A3: async (api, txs) => {
     const ops = await api.operations(txs[0].hash);
@@ -482,7 +576,17 @@ const answers = {
     if (!op) return absent('Horizon serves no operation record for this transaction');
     const type = op.asset_type ?? null;
     if (type === null) return absent('the trustline record names no asset type');
-    return value({ asset_type: type === 'liquidity_pool_shares' ? 'pool_share' : type });
+    // The pair is on the effect Horizon emits when the trustline creates its
+    // pool. A trustline on a pool that already existed has no such effect, and
+    // this adapter does not follow the pool id from there.
+    const made = (await api.effects(txs[0].hash)).find((e) => e.type === 'liquidity_pool_created');
+    const pair = made?.liquidity_pool?.reserves?.map((r) => r.asset);
+    if (pair?.length !== 2) return unasked('this adapter reads the pair only from liquidity_pool_created');
+    return value({
+      asset_type: type === 'liquidity_pool_shares' ? 'pool_share' : type,
+      asset_a: pair[0],
+      asset_b: pair[1],
+    });
   },
 
   C5: async (api, txs) => {
@@ -492,9 +596,18 @@ const answers = {
     return value({ asset_codes: codes });
   },
 
-  D1: () => unsupported(
-    'the trustline flag state after the operation lives in the ledger entry '
-    + 'changes, which Horizon does not serve'),
+  D1: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (op?.type !== 'set_trust_line_flags') return absent('no set_trust_line_flags record');
+    // The operation's own flags, which is where the corpus derives it from too.
+    const set = op.set_flags ?? [];
+    const clear = op.clear_flags ?? [];
+    return value({
+      state: set.includes(2) ? 'maintain_liabilities'
+        : set.includes(1) ? 'authorized'
+          : clear.includes(1) ? 'unauthorized' : 'unchanged',
+    });
+  },
 
   D2: async (api, txs) => {
     const ops = await api.operations(txs[0].hash);
@@ -563,24 +676,23 @@ const answers = {
       });
     }
     return elsewhere(
-      'the stored record serves successful:false and result_codes:null, and neither the '
+      'the stored record serves successful:false and no result_codes, and neither the '
       + 'operations endpoint nor the effects endpoint names a reason either, so the answer '
       + 'is in result_xdr and a reader of the JSON reaches it by decoding that itself');
   },
 
-  D6: async (api, txs) => {
-    const ops = await api.operations(txs[0].hash);
-    const map = { change_trust: 'change_trust', set_trust_line_flags: 'set_trust_line_flags' };
-    const order = ops.map((op) => map[op.type] ?? op.type);
-    // The states the trustline passed through. A trustline created by
-    // change_trust begins unauthorized; the set_trust_line_flags that follows
-    // is what moves it, and Horizon names the flags it set.
-    const flags = ops.find((op) => op.type === 'set_trust_line_flags');
-    const set = flags?.set_flags ?? [];
-    const after = set.includes(2) || set.includes('authorized_to_maintain_liabilites')
-      ? 'maintain_liabilities'
-      : (set.includes(1) || set.includes('authorized')) ? 'authorized' : 'unauthorized';
-    return value({ states: ['absent', 'unauthorized', after], operation_order: order });
+  D6: () => unsupported(
+    'Horizon serves the flags an operation set and not the flags the trustline was created '
+    + 'with, so it does not say which state came between the two operations'),
+
+  D7: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (op?.signer_key === undefined) return absent('the operation record carries no signer_key');
+    const kind = SIGNER_KIND[op.signer_key[0]] ?? 'unknown';
+    return value({
+      signer_kind: kind,
+      payload_bytes: kind === 'ed25519_signed_payload' ? decodeStrkey(op.signer_key).declared : 0,
+    });
   },
 
   E1: async (api, txs) => {
@@ -602,7 +714,10 @@ const answers = {
       // What was revoked and who holds the reserve now: the question's two
       // halves. This answered payment_present alone, which the shape's guard
       // forces to false for every reader.
-      revoked: op?.type === 'revoke_sponsorship' ? 'ledger_entry' : String(op?.type ?? 'unknown'),
+      // A signer revocation carries signer_key; every other field on this record
+      // names a ledger entry.
+      revoked: op?.type !== 'revoke_sponsorship' ? String(op?.type ?? 'unknown')
+        : (op.signer_key === undefined ? 'ledger_entry' : 'signer'),
       reserve_now_held_by: moved.now_held_by,
       payment_present: ops.some((o) => o.type === 'payment'),
     });
@@ -672,21 +787,16 @@ const answers = {
   F1: async (api, txs) => {
     const tx = await api.transaction(txs[0].hash);
     if (tx.notFound) return vanished();
+    // The record says that a transaction failed and not how: there is no
+    // result_codes field on it, and decoding result_xdr here would be this kit
+    // answering and then crediting Horizon.
+    if (!tx.result_codes?.transaction) {
+      return elsewhere(`the record serves successful:${tx.successful} and fee_charged:${tx.fee_charged}; `
+        + 'which failure it was is in result_xdr, which a reader of the JSON has to decode');
+    }
     return value({
       succeeded: Boolean(tx.successful),
-      // failure_arm is deliberately absent.
-      //
-      // Horizon's transaction record says that a transaction failed and does
-      // not say how: there is no result_codes field on this record, and the
-      // only thing carrying the failure arm is result_xdr, which is the raw
-      // bytes. Decoding those here would be this kit answering the question and
-      // then crediting Horizon with the answer.
-      //
-      // Left out, so the cell reports that this kit does not extract the field
-      // from this reader rather than accusing Horizon of getting it wrong.
-      ...(tx.result_codes?.transaction
-        ? { failure_arm: String(tx.result_codes.transaction) }
-        : {}),
+      failure_arm: String(tx.result_codes.transaction),
       fee_charged_stroops: String(tx.fee_charged),
     });
   },
@@ -742,18 +852,59 @@ const answers = {
     return value({ states });
   },
 
-  F6: () => unsupported(
-    'Horizon timestamps a transaction to the second in created_at and serves no '
-    + 'millisecond close time'),
+  F6: () => elsewhere(
+    'created_at and closed_at are given to the second; the millisecond close time is in the '
+    + 'header_xdr of the ledger record, which a reader of the JSON has to decode'),
 
-  F7: () => unsupported('Horizon serves no contract events'),
-  G1: () => unsupported('Horizon serves no contract events'),
-  G2: () => unsupported('Horizon serves no Soroban authorization entries'),
-  G3: () => unsupported('Horizon serves no contract call arguments'),
-  G4: () => unsupported(
-    'the created entry appears only in the ledger entry changes, which Horizon '
-    + 'does not serve'),
-  G5: () => unsupported('Horizon serves no Soroban authorization entries'),
+  // asset_balance_changes covers Stellar Asset Contracts only. A transfer of
+  // any other token leaves nothing here, which is a limit of the field and not
+  // one this corpus exercises.
+  F7: async (api, txs) => {
+    const moves = balanceChanges(await api.operations(txs[0].hash), 'transfer');
+    if (!moves.length) return absent('no transfer among the asset_balance_changes');
+    return value({ transfers: moves.map((m) => `${m.from}->${m.to}:${toStroops(m.amount)}`) });
+  },
+
+  G1: async (api, txs) => {
+    const ops = await api.operations(txs[0].hash);
+    const sum = (xs) => xs.reduce((n, x) => n + BigInt(toStroops(x.amount)), 0n);
+    const contract = sum(balanceChanges(ops, 'transfer'));
+    const classic = sum(ops.filter((op) => op.type === 'payment'));
+    return value({
+      total_movement: (contract + classic).toString(),
+      contract_movement: contract.toString(),
+      classic_movement: classic.toString(),
+    });
+  },
+
+  G2: () => elsewhere(
+    'the authorization entries are in envelope_xdr and in no decoded field of the record'),
+
+  G3: async (api, txs) => {
+    const ops = await api.operations(txs[0].hash);
+    const [move] = balanceChanges(ops, 'mint');
+    if (!move) return absent('no mint among the asset_balance_changes');
+    return value({ amount: toStroops(move.amount), called: move.type });
+  },
+
+  G4: async (api, txs) => {
+    const effects = await api.effects(txs[0].hash);
+    const made = effects.filter((e) => e.type === 'account_created');
+    if (!made.length) return absent('no account_created effect');
+    return value({
+      created_entries: made.map((e) => `${e.account}:native:${toStroops(e.starting_balance)}`).sort(),
+    });
+  },
+
+  G5: () => elsewhere(
+    'the authorization entries are in envelope_xdr and in no decoded field of the record'),
+
+  G6: async (api, txs) => {
+    const effects = await api.effects(txs[0].hash);
+    const made = effects.filter((e) => e.type === 'trustline_created');
+    if (!made.length) return absent('no trustline_created effect');
+    return value({ trustlines_created: made.length });
+  },
 
   F8: async (api, txs) => {
     const [op] = await api.operations(txs[0].hash);
@@ -788,25 +939,49 @@ const answers = {
     const inner = tx.inner_transaction;
     if (!inner) return absent('the record names no inner transaction');
     if (inner.fee_charged === undefined) {
-      // Not a defect. The specification defines the inner fee as always zero,
-      // a placeholder kept for binary compatibility, and Horizon declines to
-      // repeat it while serving the real fee on the envelope record. Declining
-      // to publish a meaningless number is the better behaviour, so there is
-      // nothing here to grade.
-      return unsupported(
-        'the inner transaction object omits fee_charged, which the specification '
-        + `defines as always zero; the real fee is served as ${tx.fee_charged}`);
+      // Not a defect: Horizon serves the fee that was charged and leaves out
+      // the inner field, which holds a placeholder since protocol 25.
+      return elsewhere(
+        'the inner transaction object omits fee_charged; the field is in result_xdr, and the '
+        + `fee that was charged is served as ${tx.fee_charged}`);
     }
-    return value({ inner_fee_charged: String(inner.fee_charged) });
+    return value({
+      inner_fee_charged: String(inner.fee_charged),
+      outer_fee_charged: String(tx.fee_charged),
+    });
   },
 
-  H3: () => unsupported(
-    'the trades that filled the operation are served on a separate trades '
-    + 'endpoint rather than on the operation record'),
+  H3: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    const fills = tradesOf(await api.effects(txs[0].hash), op?.source_account);
+    if (!fills.length) return absent('no trade effect names what filled this operation');
+    return value({
+      fills: fills.map((e) => (e.type === 'trade'
+        ? `order_book:${e.seller}:${assetOf(e, 'bought_')}:${toStroops(e.bought_amount)}`
+        : `liquidity_pool:${encodeStrkey('liquidityPool', Buffer.from(e.liquidity_pool.id, 'hex'))}`
+          + `:${e.sold.asset}:${toStroops(e.sold.amount)}`)),
+      trade_count: fills.length,
+    });
+  },
 
-  H4: () => unsupported(
-    'the two balance movements appear in the ledger entry changes, which Horizon '
-    + 'does not serve'),
+  H4: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op?.reserves_deposited) return absent('the deposit record carries no reserves_deposited');
+    return value({
+      balances_moved: [
+        ...op.reserves_deposited.map((r) => `${r.asset}:-${toStroops(r.amount)}`),
+        `pool_share:${toStroops(op.shares_received)}`,
+      ].sort(),
+    });
+  },
+
+  H7: async (api, txs) => {
+    const [op] = await api.operations(txs[0].hash);
+    if (!op?.reserves_received) return absent('the withdrawal record carries no reserves_received');
+    return value({
+      amounts_returned: op.reserves_received.map((r) => `${r.asset}:${toStroops(r.amount)}`).sort(),
+    });
+  },
 
   H5: async (api, txs) => {
     const [outer, inner] = txs;
@@ -872,10 +1047,20 @@ const answers = {
     // is Horizon saying it did not: an absence that is an answer rather than a
     // silence.
     const effects = await api.effects(txs[0].hash);
-    const sponsorshipEffects = (effects ?? []).filter((e) => /sponsorship/.test(String(e.type)));
+    // Who holds the reserve is on the account's balance line, which is the
+    // state now. It stands for this transaction only while the line has not
+    // been touched since.
+    const line = (await api.account(clawback.from)).balances?.find((b) => (
+      b.asset_code === clawback.asset_code && b.asset_issuer === clawback.asset_issuer));
+    if (line?.last_modified_ledger !== txs[0].ledger) {
+      return unasked('the balance line has changed since this transaction, so Horizon no longer '
+        + 'serves who held its reserve then');
+    }
+    const sponsorshipEffects = effects.filter((e) => /sponsorship/.test(String(e.type)));
     return value({
       amount_stroops: toStroops(clawback.amount),
       reserve_accounting_changed: sponsorshipEffects.length > 0,
+      reserve_held_by: line.sponsor ?? clawback.from,
     });
   },
 
@@ -885,37 +1070,12 @@ const answers = {
     if (op.to_muxed_id === undefined) {
       return absent('the path payment record carries no to_muxed_id field');
     }
-    // The route is not on the operation record, so ask the trades endpoint
-    // before concluding that it is not served at all.
-    // Through getJson, so a refusal is a refusal. This used to be a bare
-    // fetch that turned every failure into "no records", which bypassed the
-    // Unmeasurable machinery and the 429 case entirely: ask too fast, get
-    // told to slow down, and the kit concluded that the route "is not served
-    // anywhere" and published that as a finding against Horizon. That is the
-    // sentence the withdrawal of F-004 was written about, a claim about
-    // everywhere made from a sample, and the adapter could still make it when
-    // one of the two places refused our request for our own reasons.
-    const trades = await getJson(`${api.base}/operations/${numericId(op.id, 'operation id')}/trades`);
-    const records = trades?._embedded?.records ?? [];
-    if (records.length) {
-      const route = records.map((tr) => (
-        tr.base_liquidity_pool_id || tr.counter_liquidity_pool_id ? 'liquidity_pool' : 'order_book'));
-      return value({ subaccount_id: String(op.to_muxed_id), route });
-    }
-
-    // The operation reports path [] and the trades endpoint is empty, but
-    // Horizon does say what filled this payment: a liquidity_pool_trade effect
-    // names the pool. Reading only the first two and concluding the route is
-    // unavailable was this kit's mistake, not Horizon's.
-    const effects = await api.effects(txs[0].hash);
-    if (effects.notFound) return vanished();
-    const fills = effects.filter((e) => e.type === 'liquidity_pool_trade'
-      || e.type === 'trade');
+    // The operation reports path [] for a payment that crossed one pool. What
+    // filled it is in the effects.
+    const fills = tradesOf(await api.effects(txs[0].hash), op.source_account);
     if (!fills.length) {
-      return absent(
-        'the operation record reports path [], the trades endpoint returns no records, '
-        + 'and no trade effect names what filled this payment, so the route is not '
-        + 'served anywhere');
+      return absent('the operation record reports path [] and no trade effect names what filled '
+        + 'this payment');
     }
     const route = fills.map((e) => (e.type === 'liquidity_pool_trade' ? 'liquidity_pool' : 'order_book'));
     return value({ subaccount_id: String(op.to_muxed_id), route });

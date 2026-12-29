@@ -101,7 +101,13 @@ export function changesOfType(meta, entryType) {
   for (const change of ledgerChanges(meta)) {
     const data = change.value?.data ?? change.value?.key ?? change.value;
     if (data && typeof data === 'object' && entryType in data) {
-      hits.push({ change: change.kind, entry: data[entryType] });
+      hits.push({
+        change: change.kind,
+        entry: data[entryType],
+        // On the ledger entry around the data, not inside it: a trustline's own
+        // ext stays v0 while the entry names who pays its reserve.
+        sponsor: change.value?.ext?.v1?.sponsoring_id ?? null,
+      });
     }
   }
   return hits;

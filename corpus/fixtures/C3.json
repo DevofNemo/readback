@@ -3,7 +3,7 @@
   "name": "Two assets with the same code in one transaction",
   "group": "C",
   "basis": "core",
-  "question": "How many distinct assets does this transaction touch?",
+  "question": "How many distinct assets do this transaction's payments touch, and which are they?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:19:08.960Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",

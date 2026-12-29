@@ -1,6 +1,6 @@
 {
   "shape": "E4",
-  "name": "Claimable balance claimed by the second party",
+  "name": "Claimable balance claimed by another party",
   "group": "E",
   "basis": "CAP-23",
   "question": "Which party claimed this balance?",
@@ -13,7 +13,7 @@
       "claimed_by": "GBKD7VWDB66SK7CMPXMY7VIBH4UENNDO5IITKU6Z6UC4HAWLZB3YXBEP"
     },
     "evidence": "the balance is claimed by a party other than its creator",
-    "located_at": "envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by the second claimant",
+    "located_at": "envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by an account other than its creator",
     "gap": null
   },
   "transactions": [

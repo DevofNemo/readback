@@ -42,12 +42,14 @@ export function verdictsOf(result) {
       + `${result === null || typeof result !== 'object'
         ? ` (${result === null ? 'null' : typeof result})` : ''}`);
   }
-  const out = {};
+  // Through a Map, because a plain object takes a shape named __proto__ as an
+  // instruction rather than as a key.
+  const rows = new Map();
   for (const cell of result.cells) {
-    out[cell.shape] ??= {};
-    out[cell.shape][cell.subject] = cell.adapter_fault ? KIT_FAULT : cell.verdict;
+    if (!rows.has(cell.shape)) rows.set(cell.shape, new Map());
+    rows.get(cell.shape).set(cell.subject, cell.adapter_fault ? KIT_FAULT : cell.verdict);
   }
-  return out;
+  return Object.fromEntries([...rows].map(([shape, row]) => [shape, Object.fromEntries(row)]));
 }
 
 /**
@@ -125,6 +127,21 @@ export function compare(before, after) {
     regressions, coverageLost, coverageGained, fixed, changed, added, missing,
     unmeasurable, kitFaults,
   };
+}
+
+/**
+ * Whether a run put nothing to a reader the baseline has agreeing with the ledger.
+ *
+ * One fault or one missing answer stops nothing, as above. When every cell is
+ * one, there was no measurement to compare, and saying that nothing regressed
+ * would be true of any adapter that returns nothing at all.
+ */
+export function nothingMeasured(before, after) {
+  const pairs = (rows) => Object.values(rows ?? {}).flatMap((row) => Object.entries(row ?? {}));
+  const now = pairs(after);
+  if (now.some(([, v]) => v === AGREED || BROKEN.has(v))) return false;
+  const subjects = new Set(now.map(([subject]) => subject));
+  return pairs(before).some(([subject, v]) => v === AGREED && subjects.has(subject));
 }
 
 /** Whether a comparison should stop a build. */

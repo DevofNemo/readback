@@ -3,7 +3,7 @@
   "name": "Contract event with no matching operation",
   "group": "F",
   "basis": "Soroban",
-  "question": "Which transfers happened in this transaction?",
+  "question": "Between which accounts did this transaction transfer, and how much?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:47:14.510Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",

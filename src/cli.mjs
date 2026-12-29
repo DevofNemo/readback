@@ -6,8 +6,10 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { loadCorpus, loadSubjects, run, resultHash } from './runner.mjs';
+import { isLocal, localReport } from './local.mjs';
+import { guardProcess, loadCorpus, loadSubjects, run, resultHash } from './runner.mjs';
 import { buildReport } from './report.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -19,6 +21,17 @@ const MARK = {
   crashed: 'crash',
   undefined: '-   ',
   unmeasured: 'n/m  ',
+};
+
+/**
+ * Text from a reader or a service, made safe to print.
+ *
+ * A newline or an escape code in it could write lines of its own into a log,
+ * a summary that was never measured among them.
+ */
+const clean = (text, limit = 400) => {
+  const t = String(text).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ');
+  return t.length > limit ? `${t.slice(0, limit)}...` : t;
 };
 
 /**
@@ -106,6 +119,12 @@ does need both, and that is what generate/capture.mjs is for.
 
 const args = parse(process.argv.slice(2));
 
+// With --json the document is the only thing on stdout. An adapter that prints
+// runs in this process, so everything else is sent to stderr.
+const toStdout = process.stdout.write.bind(process.stdout);
+if (args.json) process.stdout.write = process.stderr.write.bind(process.stderr);
+const printDocument = (doc) => toStdout(`${JSON.stringify(doc, null, 2)}\n`);
+
 if (args.command === 'help' || args.command === '--help' || args.command === '-h') {
   process.stdout.write(HELP);
   process.exit(0);
@@ -137,7 +156,8 @@ if (corpus.missing.length) {
   for (const [id, why] of unusable) {
     console.error(`corpus incomplete, the fixture for ${id} ${why}`);
   }
-  console.error('run generate/capture.mjs to rebuild it.');
+  console.error('bring it back with `git checkout -- corpus`. generate/capture.mjs makes a new one, '
+    + 'which needs the network and the Stellar CLI.');
   // 2, not 1: the kit is broken, no reader was judged. Exiting 1 here made a
   // corrupted corpus indistinguishable from a conformance failure, which is
   // the distinction this exit code exists to make.
@@ -207,7 +227,7 @@ if (args.command === 'list') {
     // The same list the table shows, in the shape a script can read. The flag
     // was accepted here and printed the table, so `readback list --json | jq`
     // failed to parse with nothing to say why.
-    console.log(JSON.stringify({
+    printDocument({
       corpus_version: corpus.version ?? null,
       // The digest, because a list of shapes means nothing without saying
       // which corpus it came from: it is what ties a run to its attestation.
@@ -230,7 +250,7 @@ if (args.command === 'list') {
           hash: t.hash, ledger: t.ledger,
         })),
       })),
-    }, null, 2));
+    });
     process.exit(0);
   }
 
@@ -249,6 +269,7 @@ if (args.command === 'list') {
   process.exit(0);
 }
 
+const runIsOver = guardProcess('readback');
 const { subjects, skipped } = await loadSubjects(args.subjects);
 
 if (args.subjects) {
@@ -268,6 +289,7 @@ if (args.subjects) {
 }
 
 if (args.command === 'subjects') {
+  runIsOver();
   // Which shapes exist has nothing to do with which readers exist, and these
   // were accepted and dropped: `subjects --shape A1` listed all six and said
   // nothing about the shape it was handed.
@@ -287,7 +309,7 @@ if (args.command === 'subjects') {
   if (args.json) {
     // Accepted and ignored before this, so `readback subjects --json` printed
     // a table and a script reading it got a parse error with no explanation.
-    console.log(JSON.stringify({
+    printDocument({
       count: subjects.length + skipped.length,
       subjects: [
         ...subjects.map((s) => ({
@@ -308,7 +330,7 @@ if (args.command === 'subjects') {
           reason: s.reason ?? null,
         })),
       ],
-    }, null, 2));
+    });
     process.exit(0);
   }
 
@@ -325,7 +347,7 @@ if (args.command === 'subjects') {
     console.log(`${s.id.padEnd(idWidth)}  ${String(s.subject_class).padEnd(classWidth)}  ${s.describe}`);
   }
   for (const s of skipped) {
-    console.log(`${s.id.padEnd(idWidth)}  ${'skipped'.padEnd(classWidth)}  ${s.reason}`);
+    console.log(`${s.id.padEnd(idWidth)}  ${'skipped'.padEnd(classWidth)}  ${clean(s.reason)}`);
   }
   process.exit(0);
 }
@@ -353,6 +375,10 @@ if (args.command === 'report') {
   const target = path.resolve(args.out ?? path.join(root, 'out'));
   try {
     await fs.mkdir(target, { recursive: true });
+    // mkdir succeeds on a directory that is there and read-only.
+    const probe = path.join(target, `.${process.pid}.${randomUUID()}.tmp`);
+    await fs.writeFile(probe, '', { flag: 'wx' });
+    await fs.rm(probe);
   } catch (e) {
     const why = e?.code === 'EEXIST' ? 'it is a file, not a directory'
       : e?.code === 'ENOTDIR' ? 'part of that path is a file, not a directory'
@@ -368,7 +394,7 @@ if (!subjects.length) {
   // With the reason for each, which this exit used to withhold: a run that
   // measured nothing said only that it measured nothing, and the one line
   // explaining why was printed further down, after this exit.
-  for (const s of skipped) console.error(`  ${s.id}: ${s.reason}`);
+  for (const s of skipped) console.error(`  ${clean(s.id)}: ${clean(s.reason)}`);
   // Also the tool failing rather than a reader being wrong: an adapter that
   // would not build leaves nothing to measure.
   process.exit(2);
@@ -392,7 +418,7 @@ let lastShape = null;
 // command anybody runs.
 if (printing && skipped.length && args.command !== 'subjects') {
   for (const s of skipped) {
-    console.error(`skipped ${s.id}: ${s.reason}`);
+    console.error(`skipped ${clean(s.id)}: ${clean(s.reason)}`);
   }
   console.error('');
 }
@@ -413,18 +439,23 @@ const result = await run({
       console.log(`    asks: ${shape.question}`);
       lastShape = cell.shape;
     }
-    const detail = cell.detail ? `  ${cell.detail}` : '';
+    const detail = cell.detail ? `  ${clean(cell.detail)}` : '';
     // A crash this kit caused is named as such here too, so that somebody
     // watching a run is not left thinking the subject fell over.
     const mark = cell.adapter_fault ? 'KIT  ' : MARK[cell.verdict];
-    console.log(`    ${mark} ${cell.subject.padEnd(10)}${detail}`);
+    console.log(`    ${mark} ${clean(cell.subject).padEnd(10)}${detail}`);
+    if (cell.verdict === 'wrong') {
+      console.log(`          ledger: ${clean(JSON.stringify(cell.expected))}`);
+      console.log(`          reader: ${clean(JSON.stringify(cell.actual))}`);
+    }
   } : null,
 });
+runIsOver();
 
 result.result_hash = await resultHash(result);
 
 if (args.json) {
-  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+  printDocument(result);
 } else {
   const t = result.tally;
   console.log('\n--------------------------------------------------');
@@ -452,13 +483,13 @@ if (args.command === 'report') {
   //
   // Written to a temporary name and renamed, so the pair swaps in at once per
   // file and a run that dies halfway leaves the previous pair intact rather
-  // than half of a new one. The temporary name carries the pid, so two reports
-  // cannot collide on it.
+  // than half of a new one. The temporary name cannot be guessed and must not
+  // exist, so nothing planted under it is followed.
   const staged = [];
   const stage = async (name, contents) => {
-    const tmp = path.join(outDir, `.${name}.${process.pid}.tmp`);
-    await fs.writeFile(tmp, contents);
+    const tmp = path.join(outDir, `.${name}.${process.pid}.${randomUUID()}.tmp`);
     staged.push([tmp, path.join(outDir, name)]);
+    await fs.writeFile(tmp, contents, { flag: 'wx' });
   };
   const commit = async () => {
     for (const [tmp, final] of staged) await fs.rename(tmp, final);
@@ -469,7 +500,6 @@ if (args.command === 'report') {
     staged.length = 0;
   };
 
-  await stage('result.json', `${JSON.stringify(result, null, 2)}\n`);
   // The sightings are run separately, because they are about SDK builds rather
   // than about the corpus. If a run exists, the report shows it.
   let sightings = null;
@@ -484,27 +514,36 @@ if (args.command === 'report') {
     crosscheck = JSON.parse(
       await fs.readFile(path.join(root, 'crosscheck', 'result.json'), 'utf8'));
   } catch { /* no cross-check run yet */ }
-  let html;
+  const local = isLocal(result);
+  const names = local ? ['local-result.json', 'local-report.html'] : ['result.json', 'index.html'];
   try {
-    html = buildReport(result, corpus, sightings, crosscheck);
+    await stage(names[0], `${JSON.stringify(result, null, 2)}\n`);
+    await stage(names[1], local
+      ? localReport(result, Object.fromEntries(corpus.shapes.map((s) => [s.id, s.question])))
+      : buildReport(result, corpus, sightings, crosscheck));
+    await commit();
   } catch (e) {
-    if (!e?.reportFault) throw e;
-    // The staged result.json goes too: a report that could not build its page
+    // The staged document goes too: a report that could not build its page
     // should leave the directory as it found it, not a fresh document beside a
     // stale page.
     await discard();
-    console.error(`readback: ${e.message}`);
+    // A fault in the report's own code keeps its stack trace.
+    if (!e?.reportFault && !e?.syscall) throw e;
+    console.error(`readback: ${e.reportFault ? '' : 'the report could not be written: '}${e.message}`);
     process.exit(2);
   }
-  await stage('index.html', html);
-  await commit();
   // To stderr when the document has gone to stdout, or the document stops
   // being parseable: --json is documented as printing the result document,
   // and it printed the document followed by two sentences, so piping it into
   // anything that reads JSON failed on the first line after the closing brace.
   const say = args.json ? console.error : console.log;
-  say(`\nwrote ${path.join(outDir, 'index.html')}`);
-  say(`wrote ${path.join(outDir, 'result.json')}`);
+  say('');
+  if (local) {
+    say('this run holds wrong answers nobody has reported, so it is written as a local report,');
+    say('for you to work from and not for publication.');
+  }
+  say(`wrote ${path.join(outDir, names[1])}`);
+  say(`wrote ${path.join(outDir, names[0])}`);
 }
 
 // `run` is the test command, so a disagreement makes it fail: that is what CI

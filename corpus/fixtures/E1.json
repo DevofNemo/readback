@@ -14,8 +14,8 @@
       "starting_balance": "0"
     },
     "evidence": "the account belongs to one party and its reserve is paid by another",
-    "located_at": "meta ledger entry changes -> account entry with a sponsoring id distinct from the owner",
-    "gap": null
+    "located_at": "envelope -> tx -> the begin_sponsoring_future_reserves operation, its source_account and its sponsored_id",
+    "gap": "The sponsor here is also the account that sent the transaction and paid its fee, so a reader that reports the fee payer as the reserve payer agrees."
   },
   "transactions": [
     {

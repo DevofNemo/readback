@@ -47,6 +47,9 @@ async function request(url, init = {}) {
     if (e?.name === 'TimeoutError' || abort.aborted) {
       throw new Error(`${url} did not answer within ${TIMEOUT_MS}ms`);
     }
+    // fetch says only "fetch failed"; the reason is on the cause.
+    const why = e?.cause?.code ?? e?.cause?.message;
+    if (why) throw new Error(`${url} could not be reached: ${why}`, { cause: e });
     throw e;
   }
 }

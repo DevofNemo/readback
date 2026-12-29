@@ -3,7 +3,7 @@
   "name": "Claimable balance created by a differing source, then clawed back",
   "group": "X",
   "basis": "CAP-23 + CAP-35",
-  "question": "Who created this set-aside balance, and what became of it?",
+  "question": "Which balance was set aside and later clawed back, and who created it?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:39:34.480Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",

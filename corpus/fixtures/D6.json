@@ -21,7 +21,7 @@
       "intermediate_state": "unauthorized between the two operations"
     },
     "evidence": "creation and authorization happen in one transaction, in a sequence a reader must keep",
-    "located_at": "envelope.operations in order: change_trust then set_trust_line_flags",
+    "located_at": "meta ledger entry changes -> the trustline entry flags, at creation and after set_trust_line_flags",
     "gap": null
   },
   "transactions": [

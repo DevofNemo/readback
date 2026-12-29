@@ -16,7 +16,9 @@
 // The library is the subject here, never the authority. Expected answers come
 // from the canonical decoder and are already frozen into the fixtures.
 
-import { xdr, StrKey } from '@stellar/stellar-sdk';
+import {
+  xdr, StrKey, SignerKey, TransactionBuilder, Networks,
+} from '@stellar/stellar-sdk';
 
 // The generated wrapper types carry their bytes under a property rather than
 // being buffers themselves, and they do not agree on which one: AssetCode4,
@@ -76,51 +78,24 @@ function open(tx) {
     envelope: xdr.TransactionEnvelope.fromXDR(tx.xdr.envelope, 'base64'),
     result: xdr.TransactionResult.fromXDR(tx.xdr.result, 'base64'),
     meta: tx.xdr.meta ? xdr.TransactionMeta.fromXDR(tx.xdr.meta, 'base64') : null,
+    envelopeXdr: tx.xdr.envelope,
     hash: tx.hash,
     ledger: tx.ledger,
   };
 }
 
-/**
- * A SignerKey as the strkey the ledger names it by.
- *
- * The SDK hands these over as XDR unions whose toString is base64, so the
- * obvious String(k) produced "AAAAAPilm..." where the corpus holds
- * "GD4KLGWS...". Both describe the same 32 bytes; the difference is this
- * adapter's presentation, and grading one against the other would report an
- * encoding choice as a reader's wrong answer.
- *
- * Decoded through the SDK's own SignerKey rather than by reaching into the
- * object, because the union's accessor names differ between the class form and
- * the decoded form this adapter otherwise works in.
- */
-function signerStrkey(key) {
-  // Read off the wire bytes rather than through the SDK's object, because
-  // xdr.SignerKey.fromXDR returns a typed wrapper (SignerKeyEd25519) with a
-  // `value`, not a union with `switch()`, and which of the two you get depends
-  // on the SDK version. The encoding does not: SignerKey is a 4-byte
-  // big-endian discriminant followed by the key's own body.
-  // Plain indexing rather than readUInt32BE, and Buffer.from through the
-  // project's own helper, because this file is also served to the browser
-  // against a small Buffer shim: the shim's Bytes extends Uint8Array and has no
-  // readUInt32BE, so the published page crashed on this shape while the command
-  // line handled it, and scripts/check-browser.mjs caught the difference.
-  const raw = Buffer.from(String(key), 'base64');
-  if (raw.length < 4) return String(key);
-  const type = ((raw[0] << 24) | (raw[1] << 16) | (raw[2] << 8) | raw[3]) >>> 0;
-  const payload = raw.subarray(4);
-  try {
-    // 0 ed25519, 1 pre-authorized transaction, 2 hash(x), 3 CAP-40 signed
-    // payload, which carries its own length and so is encoded whole.
-    if (type === 0 && payload.length === 32) return StrKey.encodeEd25519PublicKey(payload);
-    if (type === 1 && payload.length === 32) return StrKey.encodePreAuthTx(payload);
-    if (type === 2 && payload.length === 32) return StrKey.encodeSha256Hash(payload);
-    if (type === 3) return StrKey.encodeSignedPayload(payload);
-  } catch {
-    return String(key);
-  }
-  return String(key);
+/** The transaction's own hash, and the inner one of a fee bump, computed from the bytes. */
+function hashes(tx, fixture) {
+  const passphrase = fixture.network === 'public' ? Networks.PUBLIC : Networks.TESTNET;
+  const built = TransactionBuilder.fromXDR(tx.envelopeXdr, passphrase);
+  return {
+    own: hex(built.hash()),
+    inner: built.innerTransaction ? hex(built.innerTransaction.hash()) : null,
+  };
 }
+
+/** A SignerKey as the strkey the ledger names it by. */
+const signerStrkey = (key) => SignerKey.encodeSignerKey(key);
 
 /** The transaction body, whether or not a fee-bump envelope wraps it. */
 function body(envelope) {
@@ -188,8 +163,12 @@ function changes(meta) {
       // The entry itself travels with its type. The walk reported only the kind
       // of change and the kind of entry, so anything that needed a balance, an
       // address or a sponsorship counter had to decode the meta a second time.
-      out.push({ kind: c.kind, entryType: typed.kind ?? null, entry: typed.value ?? null });
-
+      out.push({
+        kind: c.kind,
+        entryType: typed.kind ?? null,
+        entry: typed.value ?? null,
+        sponsor: arm(c.value?.ext).value?.sponsoringId ?? null,
+      });
     }
   }
   return out;
@@ -250,9 +229,8 @@ function movements(meta, entryType) {
 /**
  * Who stopped sponsoring and who stopped being sponsored.
  *
- * For a trustline the sponsorship is not on the trustline at all: its extension
- * stays v0, and the accounting is the two account entries' num_sponsoring and
- * num_sponsored.
+ * Read from the two account entries' num_sponsoring and num_sponsored. The
+ * sponsored entry names its sponsor too, in the ledger entry's own extension.
  */
 function sponsorship(meta) {
   const counters = new Map();
@@ -288,7 +266,12 @@ function transferParts(event) {
     if (a.kind === 'scvSymbol' || a.kind === 'scvString') return String(a.value);
     return String(a.value ?? t);
   };
-  const d = arm(event.data ?? {});
+  // A transfer to a muxed destination carries a map, and the amount is one of
+  // its entries.
+  const data = arm(event.data ?? {});
+  const d = data.kind === 'scvMap'
+    ? arm((data.value ?? []).find((e) => String(arm(e.key).value) === 'amount')?.val ?? {})
+    : data;
   const amount = d.kind === 'scvI128'
     ? ((BigInt(d.value.hi) << 64n) + BigInt(d.value.lo)).toString()
     : (d.value === undefined ? null : String(d.value));
@@ -377,14 +360,16 @@ const answers = {
 
   A3: ([tx]) => {
     const sources = [];
+    const own = accountId(body(tx.envelope).sourceAccount);
     ops(tx.envelope).forEach((op, index) => {
-      if (op.sourceAccount) sources.push({ index, source: accountId(op.sourceAccount) });
+      const source = op.sourceAccount ? accountId(op.sourceAccount) : own;
+      if (source !== own) sources.push({ index, source });
     });
     return value({ operation_sources: sources });
   },
 
-  A4: ([outer, inner]) => value({
-    identity_hash: inner?.hash ?? null,
+  A4: ([outer], fixture) => value({
+    identity_hash: hashes(outer, fixture).inner,
     fee_paid_by: accountId(arm(outer.envelope).value.tx.feeSource),
   }),
 
@@ -547,22 +532,48 @@ const answers = {
       const k = opArm(o).kind;
       return map[k] ?? k;
     });
-    // The states the trustline passed through, which is what the question asks.
-    // A trustline created by change_trust begins unauthorized; the
-    // set_trust_line_flags that follows is what moves it.
-    const flags = ops(tx.envelope).map(opArm).find((o) => o.kind === 'setTrustLineFlags');
-    const setBits = Number(flags?.value?.setFlags ?? 0);
-    const after = (setBits & 2) === 2 ? 'maintain_liabilities'
-      : (setBits & 1) === 1 ? 'authorized' : 'unauthorized';
-    return value({ states: ['absent', 'unauthorized', after], operation_order: order });
+    // The states the trustline passed through, read from its flags as the meta
+    // records them: created with some, then updated to others.
+    if (!tx.meta) return unsupported('no meta in this fixture');
+    const lines = changes(tx.meta).filter((c) => c.entryType === 'trustline');
+    const at = (kind) => lines.find((c) => c.kind === kind)?.entry?.flags;
+    const [first, last] = [at('ledgerEntryCreated'), at('ledgerEntryUpdated')];
+    if (first === undefined || last === undefined) {
+      return absent('the meta holds no trustline that was created and then updated');
+    }
+    const name = (flags) => ((Number(flags) & 2) === 2 ? 'maintain_liabilities'
+      : (Number(flags) & 1) === 1 ? 'authorized' : 'unauthorized');
+    return value({ states: ['absent', name(first), name(last)], operation_order: order });
+  },
+
+  D7: ([tx]) => {
+    const { signer } = opArm(ops(tx.envelope)[0]).value;
+    if (!signer) return absent('the operation adds no signer');
+    const kinds = {
+      signerKeyTypeEd25519: 'ed25519',
+      signerKeyTypePreAuthTx: 'pre_auth_tx',
+      signerKeyTypeHashX: 'hash_x',
+      signerKeyTypeEd25519SignedPayload: 'ed25519_signed_payload',
+    };
+    const { kind, value: key } = arm(signer.key);
+    return value({
+      signer_kind: kinds[kind] ?? kind,
+      payload_bytes: key?.payload === undefined ? 0 : B(key.payload).length,
+    });
   },
 
   E1: ([tx]) => {
     const create = ops(tx.envelope).map(opArm).find((o) => o.kind === 'createAccount');
     if (!create) return absent('no account creation in this transaction');
+    const owner = StrKey.encodeEd25519PublicKey(B(arm(create.value.destination).value));
+    // Whoever began sponsoring this account, which need not be the account
+    // that pays the fee.
+    const begin = ops(tx.envelope).find((o) => opArm(o).kind === 'beginSponsoringFutureReserves'
+      && StrKey.encodeEd25519PublicKey(B(arm(opArm(o).value.sponsoredId).value)) === owner);
+    if (!begin) return absent('no operation in this transaction sponsors the created account');
     return value({
-      owner: StrKey.encodeEd25519PublicKey(B(arm(create.value.destination).value)),
-      reserve_paid_by: accountId(body(tx.envelope).sourceAccount),
+      owner,
+      reserve_paid_by: accountId(begin.sourceAccount ?? body(tx.envelope).sourceAccount),
     });
   },
 
@@ -726,9 +737,15 @@ const answers = {
     }),
   }),
 
-  F6: () => unsupported(
-    'the millisecond close time lives in the ledger header, which this library '
-    + 'does not expose through any transaction-level type'),
+  F6: (_, fixture) => {
+    if (!fixture.ledger_header?.xdr) return unsupported('no ledger header in this fixture');
+    const { header } = xdr.LedgerHeaderHistoryEntry.fromXDR(fixture.ledger_header.xdr, 'base64');
+    const ext = arm(header.scpValue.ext);
+    const ms = ext.value?.closeTimeMs;
+    return ms === undefined
+      ? absent(`the close value extension is ${ext.kind}, which carries no milliseconds`)
+      : value({ close_time_ms: str(ms) });
+  },
 
   F7: ([tx]) => {
     if (!tx.meta) return unsupported('no meta in this fixture');
@@ -745,14 +762,17 @@ const answers = {
 
   G1: ([tx]) => {
     if (!tx.meta) return unsupported('no meta in this fixture');
-    const transfers = contractEvents(tx.meta).filter((e) => eventName(e) === 'transfer');
-    // The total the question asks for, summed in BigInt because an i128 does
-    // not fit anywhere else, with the classic side alongside it.
+    // A classic payment leaves a transfer event as well, so a movement is taken
+    // from the event for a contract call and from the operation for a payment,
+    // never from both.
+    const kinds = ops(tx.envelope).map(opArm);
+    const isCall = kinds.some((o) => o.kind === 'invokeHostFunction');
+    const transfers = isCall
+      ? contractEvents(tx.meta).filter((e) => eventName(e) === 'transfer') : [];
     const contractTotal = transfers
       .map(transferParts)
       .reduce((n, d) => n + BigInt(d.amount ?? 0), 0n);
-    const classicTotal = ops(tx.envelope)
-      .map(opArm).filter((o) => o.kind === 'payment')
+    const classicTotal = kinds.filter((o) => o.kind === 'payment')
       .reduce((n, o) => n + BigInt(o.value.amount ?? 0), 0n);
     return value({
       total_movement: (contractTotal + classicTotal).toString(),
@@ -807,6 +827,13 @@ const answers = {
     });
   },
 
+  G6: ([tx]) => {
+    if (!tx.meta) return unsupported('no meta in this fixture');
+    const created = changes(tx.meta)
+      .filter((c) => c.kind === 'ledgerEntryCreated' && c.entryType === 'trustline');
+    return value({ trustlines_created: created.length });
+  },
+
   G5: ([tx]) => {
     const invoke = opArm(ops(tx.envelope)[0]).value;
     const auth = invoke.auth ?? [];
@@ -841,7 +868,10 @@ const answers = {
     if (outer.kind !== 'txFeeBumpInnerSuccess' && outer.kind !== 'txFeeBumpInnerFailed') {
       return absent(`the result arm is ${outer.kind}, not a fee bump`);
     }
-    return value({ inner_fee_charged: str(outer.value.result.feeCharged) });
+    return value({
+      inner_fee_charged: str(outer.value.result.feeCharged),
+      outer_fee_charged: str(tx.result.feeCharged),
+    });
   },
 
   H3: ([tx]) => {
@@ -922,10 +952,10 @@ const answers = {
     });
   },
 
-  H5: ([outer, inner]) => value({
-    envelope_hash: outer.hash,
-    inner_hash: inner?.hash ?? null,
-  }),
+  H5: ([outer], fixture) => {
+    const { own, inner } = hashes(outer, fixture);
+    return value({ envelope_hash: own, inner_hash: inner });
+  },
 
   H6: ([tx]) => {
     const r = opResult(tx.result);
@@ -936,24 +966,28 @@ const answers = {
     return value({ balance_id: balanceStrkey(id) });
   },
 
-  X1: ([outer, inner]) => {
+  X1: ([outer], fixture) => {
     const pay = opArm(ops(outer.envelope)[0]).value;
     const id = muxedId(pay.destination);
     if (id === null) return absent('the inner destination is not reported as a muxed account');
     return value({
-      identity_hash: inner?.hash ?? null,
+      identity_hash: hashes(outer, fixture).inner,
       fee_paid_by: accountId(arm(outer.envelope).value.tx.feeSource),
       subaccount_id: id,
     });
   },
 
   X2: ([tx]) => {
+    if (!tx.meta) return unsupported('no meta in this fixture');
     const moved = sponsorship(tx.meta);
+    const line = changes(tx.meta)
+      .find((c) => c.entryType === 'trustline' && c.kind === 'ledgerEntryUpdated');
     return value({
       amount_stroops: str(opArm(ops(tx.envelope)[0]).value.amount),
       // Whether the reserve accounting moved at all, which is the other half of
       // this composition. It used to be a sentence asserting a sponsor.
       reserve_accounting_changed: moved.released_by !== null || moved.now_held_by !== null,
+      reserve_held_by: line?.sponsor ? accountId(line.sponsor) : null,
     });
   },
 

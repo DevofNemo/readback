@@ -46,7 +46,7 @@
       "group_name": "Identity and address",
       "name": "Operation source differs from transaction source",
       "basis": "core",
-      "question": "Which account performed the payment in this transaction?",
+      "question": "Which operations were performed by an account other than the transaction source, and by which account?",
       "truth": "envelope -> tx -> operations[1].source_account, the one that differs from the transaction source",
       "severity_if_wrong": "high",
       "primary": [
@@ -59,7 +59,7 @@
       "group_name": "Identity and address",
       "name": "Fee paid by a different account",
       "basis": "CAP-15",
-      "question": "Which hash identifies this transaction, and which account paid its fee?",
+      "question": "Which hash identifies the inner transaction, and which account paid the fee?",
       "truth": "envelope.tx_fee_bump.tx.inner_tx hash for identity, fee_source for the payer",
       "severity_if_wrong": "high",
       "primary": [
@@ -137,7 +137,7 @@
       "id": "B4",
       "group": "B",
       "group_name": "Amount and precision",
-      "name": "Path payment with a zero destination minimum",
+      "name": "Path payment with a destination minimum of one stroop",
       "basis": "core",
       "question": "What minimum did the sender accept for the destination?",
       "truth": "envelope.operations[0].body.path_payment_strict_send.dest_min",
@@ -208,7 +208,7 @@
       "group_name": "Asset identity",
       "name": "Pool share with no issuer",
       "basis": "CAP-38",
-      "question": "Which asset does this trustline refer to, and who issues it?",
+      "question": "What kind of asset does this trustline refer to, and which two assets is the pool made of?",
       "truth": "envelope.operations[0].body.change_trust.line -> pool_share, which carries no issuer",
       "severity_if_wrong": "high",
       "primary": [
@@ -223,7 +223,7 @@
       "group_name": "Asset identity",
       "name": "Asset code of digits only",
       "basis": "core",
-      "question": "Which asset code does this payment name?",
+      "question": "Which asset codes do these payments name?",
       "truth": "envelope -> tx -> operations[*].body.payment.asset.asset_code, both of them, as text",
       "severity_if_wrong": "high",
       "primary": [
@@ -291,12 +291,13 @@
       "group_name": "Authorization and trustlines",
       "name": "Trustline that cannot be closed because a pool references it",
       "basis": "CAP-38",
-      "question": "Can this zero-balance trustline be closed?",
+      "question": "Can this trustline be closed, and which result codes say so?",
       "truth": "result -> result.tx_failed[0].op_inner.change_trust",
       "severity_if_wrong": "medium",
       "primary": [
         "transaction_result",
-        "operation_result"
+        "operation_result",
+        "closable"
       ]
     },
     {
@@ -306,7 +307,7 @@
       "name": "Trustline created and authorized in one transaction",
       "basis": "core",
       "question": "What states did this trustline pass through in this transaction?",
-      "truth": "envelope.operations in order: change_trust then set_trust_line_flags",
+      "truth": "meta ledger entry changes -> the trustline entry flags, at creation and after set_trust_line_flags",
       "severity_if_wrong": "medium",
       "primary": [
         "states"
@@ -346,11 +347,12 @@
       "group_name": "Sponsorship and set-aside balances",
       "name": "Sponsorship revoked",
       "basis": "CAP-33",
-      "question": "Why did the reserve move, and was there a payment?",
+      "question": "What did this operation revoke the sponsorship of, and was there a payment?",
       "truth": "envelope -> tx -> operations[0].body.revoke_sponsorship, which names what was revoked. Who holds the reserve afterwards is in the meta, as the owner account num_sponsored falling to zero while the sponsor num_sponsoring falls with it: it is recorded in the answer and not graded, because the readers disagree about it and that disagreement has not been reported to anybody yet",
       "severity_if_wrong": "high",
       "primary": [
-        "revoked"
+        "revoked",
+        "payment_present"
       ]
     },
     {
@@ -359,7 +361,7 @@
       "group_name": "Sponsorship and set-aside balances",
       "name": "Claimable balance with several claimants and time conditions",
       "basis": "CAP-23",
-      "question": "Who may claim this balance and under what conditions?",
+      "question": "Who may claim this balance, and under what conditions did the creating operation put them?",
       "truth": "envelope.operations[0].body.create_claimable_balance.claimants[].v0.predicate",
       "severity_if_wrong": "high",
       "primary": [
@@ -372,10 +374,10 @@
       "id": "E4",
       "group": "E",
       "group_name": "Sponsorship and set-aside balances",
-      "name": "Claimable balance claimed by the second party",
+      "name": "Claimable balance claimed by another party",
       "basis": "CAP-23",
       "question": "Which party claimed this balance?",
-      "truth": "envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by the second claimant",
+      "truth": "envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by an account other than its creator",
       "severity_if_wrong": "medium",
       "primary": [
         "claimed_by",
@@ -388,7 +390,7 @@
       "group_name": "Sponsorship and set-aside balances",
       "name": "Claimable balance with a nested predicate",
       "basis": "CAP-23",
-      "question": "What condition governs this balance?",
+      "question": "What condition did the creating operation put on this balance?",
       "truth": "claimants[0].v0.predicate, a recursive tree of and/or/not",
       "severity_if_wrong": "high",
       "primary": [
@@ -402,7 +404,7 @@
       "name": "Trustline whose sponsor is later removed",
       "basis": "CAP-33",
       "question": "Who holds this trustline's reserve now?",
-      "truth": "meta ledger entry changes -> account entries: the owner num_sponsored falls to zero and the sponsor num_sponsoring falls with it. The trustline entry keeps ext v0 throughout, so the answer is not on the trustline",
+      "truth": "meta ledger entry changes -> the trustline's ledger entry, whose ext.v1.sponsoring_id is set before and null after; the owner's num_sponsored and the sponsor's num_sponsoring fall with it",
       "severity_if_wrong": "medium",
       "primary": [
         "revoked_entry",
@@ -420,7 +422,8 @@
       "severity_if_wrong": "critical",
       "primary": [
         "succeeded",
-        "failure_arm"
+        "failure_arm",
+        "fee_charged_stroops"
       ]
     },
     {
@@ -429,7 +432,7 @@
       "group_name": "Transaction level and new protocol",
       "name": "Transaction with preconditions",
       "basis": "CAP-21",
-      "question": "What preconditions did this transaction carry?",
+      "question": "What minimum sequence age, minimum ledger gap and extra signers does this transaction require?",
       "truth": "envelope.tx.cond -> v2 {min_seq_age, min_seq_ledger_gap, extra_signers}",
       "severity_if_wrong": "medium",
       "primary": [
@@ -470,7 +473,7 @@
       "group_name": "Transaction level and new protocol",
       "name": "Three distinct states of a memo",
       "basis": "core",
-      "question": "Does this transaction carry a memo, and of what kind?",
+      "question": "Do these transactions carry a memo, and of what kind?",
       "truth": "envelope.tx.memo, where absent, empty text and a hash are three distinct states",
       "severity_if_wrong": "high",
       "primary": [
@@ -483,7 +486,7 @@
       "group_name": "Transaction level and new protocol",
       "name": "Millisecond ledger close time",
       "basis": "CAP-88",
-      "question": "At what time did the ledger holding this transaction close?",
+      "question": "At what time, in milliseconds, did the ledger holding this transaction close?",
       "truth": "ledger header scp_value.ext -> signed_ms.close_time_ms, in milliseconds",
       "severity_if_wrong": "high",
       "primary": [
@@ -496,7 +499,7 @@
       "group_name": "Transaction level and new protocol",
       "name": "Contract event with no matching operation",
       "basis": "Soroban",
-      "question": "Which transfers happened in this transaction?",
+      "question": "Between which accounts did this transaction transfer, and how much?",
       "truth": "meta contract events -> transfer, with no classic operation to match it",
       "severity_if_wrong": "critical",
       "primary": [
@@ -563,7 +566,7 @@
       "group_name": "The Soroban seam",
       "name": "Balance created with no classic operation",
       "basis": "CAP-73",
-      "question": "Where did this balance come from?",
+      "question": "Which ledger entry did this transaction create, and with what balance?",
       "truth": "meta ledger entry changes -> an account entry created, with no classic operation",
       "severity_if_wrong": "critical",
       "primary": [
@@ -576,7 +579,7 @@
       "group_name": "The Soroban seam",
       "name": "Delegated authentication",
       "basis": "CAP-71",
-      "question": "Which address granted the authorization for this transfer?",
+      "question": "Which address do the credentials on this call name, and which delegates?",
       "truth": "auth[0].credentials -> address_with_delegates, the account plus its recursive delegate list",
       "severity_if_wrong": "high",
       "primary": [
@@ -590,7 +593,7 @@
       "group_name": "The Soroban seam",
       "name": "Trustline created by a contract, with no operation to key on",
       "basis": "CAP-73",
-      "question": "Can this account hold an asset it could not hold before?",
+      "question": "How many trustlines did this contract call create?",
       "truth": "meta ledger entry changes -> the created trustline entry and the asset it names. change_trust_operations is zero by construction here, since the guard requires the sole operation to be a host function invocation, so it is recorded and not graded",
       "severity_if_wrong": "critical",
       "primary": [
@@ -601,7 +604,7 @@
       "id": "H1",
       "group": "H",
       "group_name": "What the operation does not say",
-      "name": "Merge amount lives only in the result",
+      "name": "Merge amount is not on the operation",
       "basis": "core",
       "question": "How much was transferred by this account merge?",
       "truth": "result.tx_success[0].op_inner.account_merge.success, an int64 of stroops",
@@ -614,22 +617,23 @@
       "id": "H2",
       "group": "H",
       "group_name": "What the operation does not say",
-      "name": "Inner result fee is always zero",
+      "name": "The inner result's fee is not the fee",
       "basis": "CAP-15",
-      "question": "What fee did the inner transaction pay?",
-      "truth": "result.tx_fee_bump_inner_success.result.fee_charged, defined by the specification as always zero",
+      "question": "What does the inner result's fee field read, and what fee was actually charged?",
+      "truth": "result.fee_charged for the fee, and result.tx_fee_bump_inner_success.result.fee_charged for the inner field, which reads zero from protocol 25 on",
       "severity_if_wrong": "high",
       "primary": [
-        "inner_fee_charged"
+        "inner_fee_charged",
+        "outer_fee_charged"
       ]
     },
     {
       "id": "H3",
       "group": "H",
       "group_name": "What the operation does not say",
-      "name": "One offer operation, many trades of mixed types",
+      "name": "One path payment, many trades of mixed types",
       "basis": "CAP-38",
-      "question": "Which trades filled this offer operation?",
+      "question": "Which trades filled this path payment?",
       "truth": "result -> result.tx_success[0].op_inner.path_payment_strict_send.success.offers",
       "severity_if_wrong": "high",
       "primary": [
@@ -667,7 +671,7 @@
       "id": "H6",
       "group": "H",
       "group_name": "What the operation does not say",
-      "name": "Set-aside balance whose identity is only in the result",
+      "name": "Set-aside balance whose identity is not on the operation",
       "basis": "CAP-23",
       "question": "What is the identity of the balance this operation set aside?",
       "truth": "result.tx_success[0].op_inner.create_claimable_balance.success, absent from the operation",
@@ -680,7 +684,7 @@
       "id": "H7",
       "group": "H",
       "group_name": "What the operation does not say",
-      "name": "Pool withdrawal whose amounts are only in the meta",
+      "name": "Pool withdrawal whose amounts are not on the operation",
       "basis": "CAP-38",
       "question": "How much of each asset actually came back out of this pool?",
       "truth": "meta ledger entry changes: the balance deltas on the two returned legs, one a trustline and one the account entry",
@@ -695,7 +699,7 @@
       "group_name": "Compositions",
       "name": "Fee-bumped payment to a muxed account",
       "basis": "CAP-15 + CAP-27",
-      "question": "Which hash identifies this transaction, who paid the fee, and which subaccount received the payment?",
+      "question": "Which hash identifies the inner transaction, who paid the fee, and which subaccount received the payment?",
       "truth": "inner tx hash, tx_fee_bump.tx.fee_source, and the inner payment destination muxed id",
       "severity_if_wrong": "high",
       "primary": [
@@ -710,12 +714,13 @@
       "group_name": "Compositions",
       "name": "Clawback through a sponsored trustline",
       "basis": "CAP-33 + CAP-35",
-      "question": "Why did the balance fall, and who still holds the reserve?",
-      "truth": "clawback operation for the balance, sponsoring id for the reserve, two separate books",
+      "question": "How much did the balance fall by, who holds the reserve, and did that change?",
+      "truth": "operations[0].body.clawback for the amount; meta ledger entry changes -> the trustline's ledger entry, ext.v1.sponsoring_id before and after, for the reserve",
       "severity_if_wrong": "high",
       "primary": [
         "amount_stroops",
-        "reserve_accounting_changed"
+        "reserve_accounting_changed",
+        "reserve_held_by"
       ]
     },
     {
@@ -724,7 +729,7 @@
       "group_name": "Compositions",
       "name": "Path payment through a pool to a muxed account",
       "basis": "CAP-38 + CAP-27",
-      "question": "What route filled this payment, and which subaccount received it?",
+      "question": "What kind of venue filled this payment, and which subaccount received it?",
       "truth": "result.tx_success[0].op_inner.path_payment_strict_send.success.offers -> liquidity_pool, and the envelope destination muxed id",
       "severity_if_wrong": "high",
       "primary": [
@@ -738,7 +743,7 @@
       "group_name": "Compositions",
       "name": "Claimable balance created by a differing source, then clawed back",
       "basis": "CAP-23 + CAP-35",
-      "question": "Who created this set-aside balance, and what became of it?",
+      "question": "Which balance was set aside and later clawed back, and who created it?",
       "truth": "the creating operation's own source_account, then clawback_claimable_balance",
       "severity_if_wrong": "high",
       "primary": [

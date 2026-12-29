@@ -3,7 +3,7 @@
   "name": "Contract amount above the classic maximum",
   "group": "G",
   "basis": "SEP-41",
-  "question": "What amount did this contract transfer move?",
+  "question": "What amount does this contract call carry?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:50:19.440Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
@@ -15,7 +15,7 @@
       "width": "i128"
     },
     "evidence": "a contract amount sits above the ceiling the classic ledger can represent",
-    "located_at": "invoke_contract.args[2] as i128, above the int64 ceiling",
+    "located_at": "envelope -> tx -> operations[0].body.invoke_host_function.host_function.invoke_contract.args[1], the amount of a mint",
     "gap": "This amount is above the int64 ceiling but below 2^64, so its high word is zero and a reader that read only the low 64 bits answers it correctly. The shape demonstrates that the classic ceiling is exceeded; it does not yet discriminate a reader that truncates to 64 bits, which needs a capture at or above 2^64."
   },
   "transactions": [

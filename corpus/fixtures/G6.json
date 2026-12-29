@@ -3,7 +3,7 @@
   "name": "Trustline created by a contract, with no operation to key on",
   "group": "G",
   "basis": "CAP-73",
-  "question": "Can this account hold an asset it could not hold before?",
+  "question": "How many trustlines did this contract call create?",
   "network": "testnet",
   "captured_at": "2026-12-15T09:15:04.451Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
@@ -19,7 +19,7 @@
       ]
     },
     "evidence": "a trustline appears in the ledger entry changes with no change_trust operation to key on",
-    "located_at": "meta ledger entry changes -> a trustline created, with no change_trust operation anywhere in the transaction",
+    "located_at": "meta ledger entry changes -> the created trustline entry and the asset it names. change_trust_operations is zero by construction here, since the guard requires the sole operation to be a host function invocation, so it is recorded and not graded",
     "gap": null
   },
   "transactions": [

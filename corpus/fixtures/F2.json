@@ -3,7 +3,7 @@
   "name": "Transaction with preconditions",
   "group": "F",
   "basis": "CAP-21",
-  "question": "What preconditions did this transaction carry?",
+  "question": "What minimum sequence age, minimum ledger gap and extra signers does this transaction require?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:15:04.358Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
@@ -15,11 +15,15 @@
       "extra_signers": [
         "GD4KLGWSDGD3ARRVXHK7Z237T76QKGDD7GELTWTROWZPV3VX4CJOP5EL"
       ],
-      "extra_signer_count": 1
+      "extra_signer_count": 1,
+      "time_bounds": {
+        "min_time": "0",
+        "max_time": "1797283201"
+      }
     },
     "evidence": "the transaction carries v2 preconditions that most readers never surface",
     "located_at": "envelope.tx.cond -> v2 {min_seq_age, min_seq_ledger_gap, extra_signers}",
-    "gap": null
+    "gap": "min_seq_age is not set in this capture: it reads 0, so a reader that never opens the field and defaults to 0 agrees. The time bound the transaction also carries is recorded and not compared."
   },
   "transactions": [
     {

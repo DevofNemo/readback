@@ -3,7 +3,7 @@
   "name": "Balance created with no classic operation",
   "group": "G",
   "basis": "CAP-73",
-  "question": "Where did this balance come from?",
+  "question": "Which ledger entry did this transaction create, and with what balance?",
   "network": "testnet",
   "captured_at": "2026-12-14T21:48:04.005Z",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",

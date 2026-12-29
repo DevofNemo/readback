@@ -1,10 +1,12 @@
 {
-  "corpus_digest": "b05a5bf321656733",
+  "corpus_digest": "b9f5fb0b4964983f",
   "generated_from": "corpus/caps.json, corpus/shapes.json, corpus/fixtures, out/coverage.json",
   "schema": "schema-xdr, pinned to the release scripts/protocol-diff.mjs verifies",
   "changes": {
     "CAP-15": {
       "title": "Fee-bump transactions",
+      "protocol": "13",
+      "protocol_source": "core/cap-0015.md",
       "why_it_matters": "a transaction can be paid for by an account that did not sign it, so attributing the fee to the signer is wrong",
       "shapes": [
         "A4",
@@ -18,11 +20,12 @@
         "Stellar-transaction.x:TransactionResult.result::txFEE_BUMP_INNER_SUCCESS"
       ],
       "arms_not_reached": [],
-      "arms_not_observable": [],
       "gap": null
     },
     "CAP-18": {
       "title": "Fine-grained control of authorization",
+      "protocol": "13",
+      "protocol_source": "core/cap-0018.md",
       "why_it_matters": "a trustline can be authorized only to maintain liabilities, which is neither authorized nor unauthorized",
       "shapes": [
         "D1",
@@ -31,11 +34,12 @@
       "arms_attributed": 0,
       "arms_reached": [],
       "arms_not_reached": [],
-      "arms_not_observable": [],
       "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
     },
     "CAP-21": {
       "title": "Generalized transaction preconditions",
+      "protocol": "19",
+      "protocol_source": "core/cap-0021.md",
       "why_it_matters": "a transaction can carry time, ledger, sequence-age and signer preconditions that a reader showing only a time bound will not report",
       "shapes": [
         "F2"
@@ -45,11 +49,12 @@
         "Stellar-transaction.x:Preconditions::PRECOND_V2"
       ],
       "arms_not_reached": [],
-      "arms_not_observable": [],
       "gap": null
     },
     "CAP-23": {
       "title": "Two-part payments with claimable balances",
+      "protocol": "14",
+      "protocol_source": "core/cap-0023.md",
       "why_it_matters": "value can sit in a balance entry owned by nobody, with a predicate tree deciding who may claim it and when",
       "shapes": [
         "E3",
@@ -67,11 +72,12 @@
         "Stellar-transaction.x:OperationResult.tr::CLAIM_CLAIMABLE_BALANCE"
       ],
       "arms_not_reached": [],
-      "arms_not_observable": [],
       "gap": null
     },
     "CAP-27": {
       "title": "First-class multiplexed accounts",
+      "protocol": "13",
+      "protocol_source": "core/cap-0027.md",
       "why_it_matters": "one Stellar account can address many users, and a reader that reduces the address to its base loses which user was paid",
       "shapes": [
         "A1",
@@ -79,20 +85,18 @@
         "X1",
         "X3"
       ],
-      "arms_attributed": 0,
-      "arms_reached": [],
-      "arms_not_reached": [],
-      "arms_not_observable": [
-        {
-          "arm": "Stellar-transaction.x:MuxedAccount::KEY_TYPE_MUXED_ED25519",
-          "why": "the canonical decoder renders a muxed account as an M-strkey string rather than a keyed union, so no key in its output names this arm and a name-based match cannot see it. The shapes beside this change exercise it on the ledger regardless."
-        }
+      "arms_attributed": 1,
+      "arms_reached": [
+        "Stellar-transaction.x:MuxedAccount::KEY_TYPE_MUXED_ED25519"
       ],
-      "gap": "the arms this change introduced are rendered as strkey strings by the canonical decoder, so arm coverage cannot see them either way; this is a limit of the measurement and not a gap in the corpus, and the shapes above exercise the change on the ledger regardless"
+      "arms_not_reached": [],
+      "gap": null
     },
     "CAP-33": {
       "title": "Sponsored reserves",
-      "why_it_matters": "the account that owns an entry and the account that paid its reserve can be different, and only one of them is visible on the entry itself",
+      "protocol": "14/15",
+      "protocol_source": "core/cap-0033.md",
+      "why_it_matters": "the account that owns an entry and the account that paid its reserve can be different; both are on the ledger entry, the owner in the data and the sponsor in its extension",
       "shapes": [
         "E1",
         "E2",
@@ -109,11 +113,12 @@
         "Stellar-transaction.x:OperationResult.tr::REVOKE_SPONSORSHIP"
       ],
       "arms_not_reached": [],
-      "arms_not_observable": [],
       "gap": null
     },
     "CAP-35": {
       "title": "Asset clawback",
+      "protocol": "17",
+      "protocol_source": "core/cap-0035.md",
       "why_it_matters": "an issuer can remove value from a holder with no transfer, so a balance can fall with nothing received anywhere",
       "shapes": [
         "D2",
@@ -131,11 +136,12 @@
         "Stellar-transaction.x:OperationResult.tr::SET_TRUST_LINE_FLAGS"
       ],
       "arms_not_reached": [],
-      "arms_not_observable": [],
       "gap": null
     },
     "CAP-38": {
       "title": "Automated market makers",
+      "protocol": "18",
+      "protocol_source": "core/cap-0038.md",
       "why_it_matters": "a payment can fill against a pool rather than an order book, and the trade has no counterparty account to name",
       "shapes": [
         "C4",
@@ -147,36 +153,36 @@
       ],
       "arms_attributed": 6,
       "arms_reached": [
-        "Stellar-ledger-entries.x:LedgerKey::LIQUIDITY_POOL",
         "Stellar-transaction.x:Operation.body::LIQUIDITY_POOL_DEPOSIT",
         "Stellar-transaction.x:OperationResult.tr::LIQUIDITY_POOL_DEPOSIT",
         "Stellar-transaction.x:Operation.body::LIQUIDITY_POOL_WITHDRAW",
         "Stellar-transaction.x:OperationResult.tr::LIQUIDITY_POOL_WITHDRAW",
         "Stellar-transaction.x:ClaimAtom::CLAIM_ATOM_TYPE_LIQUIDITY_POOL"
       ],
-      "arms_not_reached": [],
-      "arms_not_observable": [],
-      "gap": null
+      "arms_not_reached": [
+        "Stellar-ledger-entries.x:LedgerKey::LIQUIDITY_POOL"
+      ],
+      "gap": "1 of 6 attributed arms are not reached by any shape"
     },
     "CAP-40": {
       "title": "Signed-payload signers",
+      "protocol": "19",
+      "protocol_source": "core/cap-0040.md",
       "why_it_matters": "a signer key can be longer than an account key, so storage sized for an account cannot hold one and ingestion stops rather than reporting a wrong value",
       "shapes": [
         "D7"
       ],
-      "arms_attributed": 0,
-      "arms_reached": [],
-      "arms_not_reached": [],
-      "arms_not_observable": [
-        {
-          "arm": "Stellar-types.x:SignerKey::SIGNER_KEY_TYPE_ED25519_SIGNED_PAYLOAD",
-          "why": "the canonical decoder renders a signer key as a P-strkey string rather than a keyed union, the same reason the muxed arms above are invisible to a name-based match. D7 exercises it on the ledger regardless, and src/strkey.mjs decodes it including its declared payload length."
-        }
+      "arms_attributed": 1,
+      "arms_reached": [
+        "Stellar-types.x:SignerKey::SIGNER_KEY_TYPE_ED25519_SIGNED_PAYLOAD"
       ],
-      "gap": "the arms this change introduced are rendered as strkey strings by the canonical decoder, so arm coverage cannot see them either way; this is a limit of the measurement and not a gap in the corpus, and the shapes above exercise the change on the ledger regardless"
+      "arms_not_reached": [],
+      "gap": null
     },
     "CAP-71": {
       "title": "Soroban authorization with delegated signers",
+      "protocol": "27",
+      "protocol_source": "core/cap-0071.md",
       "why_it_matters": "an authorization can name delegates alongside the address, so the signer and the authorizer are not the same field",
       "shapes": [
         "G5"
@@ -184,11 +190,12 @@
       "arms_attributed": 0,
       "arms_reached": [],
       "arms_not_reached": [],
-      "arms_not_observable": [],
       "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
     },
     "CAP-73": {
       "title": "Allow SAC to create G-account balances",
+      "protocol": "26",
+      "protocol_source": "core/cap-0073.md",
       "why_it_matters": "a Stellar Asset Contract can give a classic account a balance through a contract call, so a trustline appears with no operation to key on and a transfer is recorded in contract events rather than in an operation. A reader that keys on operations sees neither.",
       "shapes": [
         "G4",
@@ -197,28 +204,27 @@
       "arms_attributed": 0,
       "arms_reached": [],
       "arms_not_reached": [],
-      "arms_not_observable": [],
       "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
     },
     "CAP-84": {
       "title": "Multiplexed contract addresses",
+      "protocol": "30",
+      "protocol_source": "core/cap-0084.md",
       "why_it_matters": "a contract address can carry a multiplexing id of its own, which a reader built for muxed accounts alone will not decode",
       "shapes": [
         "A2"
       ],
-      "arms_attributed": 0,
-      "arms_reached": [],
-      "arms_not_reached": [],
-      "arms_not_observable": [
-        {
-          "arm": "Stellar-contract.x:SCAddress::SC_ADDRESS_TYPE_MUXED_CONTRACT",
-          "why": "rendered as a W-strkey string for the same reason as the muxed account above, and invisible to the same method."
-        }
+      "arms_attributed": 1,
+      "arms_reached": [
+        "Stellar-contract.x:SCAddress::SC_ADDRESS_TYPE_MUXED_CONTRACT"
       ],
-      "gap": "the arms this change introduced are rendered as strkey strings by the canonical decoder, so arm coverage cannot see them either way; this is a limit of the measurement and not a gap in the corpus, and the shapes above exercise the change on the ledger regardless"
+      "arms_not_reached": [],
+      "gap": null
     },
     "CAP-88": {
       "title": "Ledger close time in milliseconds",
+      "protocol": "30",
+      "protocol_source": "core/cap-0088.md",
       "why_it_matters": "close time gained sub-second precision, and a reader truncating to seconds reports two ledgers as closing at the same instant",
       "shapes": [
         "F6"
@@ -226,11 +232,12 @@
       "arms_attributed": 0,
       "arms_reached": [],
       "arms_not_reached": [],
-      "arms_not_observable": [],
       "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
     },
     "SAC": {
       "title": "Stellar Asset Contract",
+      "protocol": "20",
+      "protocol_source": "core/cap-0046-06.md",
       "why_it_matters": "the same asset is visible to the classic ledger and to the contract world at once, and the two views can disagree",
       "shapes": [
         "G1"
@@ -238,11 +245,12 @@
       "arms_attributed": 0,
       "arms_reached": [],
       "arms_not_reached": [],
-      "arms_not_observable": [],
       "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
     },
     "SEP-41": {
       "title": "Token interface",
+      "protocol": null,
+      "protocol_source": null,
       "why_it_matters": "contract token movements are reported as events rather than operations, so a reader watching operations alone sees nothing move",
       "shapes": [
         "G3"
@@ -250,11 +258,12 @@
       "arms_attributed": 0,
       "arms_reached": [],
       "arms_not_reached": [],
-      "arms_not_observable": [],
       "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
     },
     "Soroban": {
       "title": "Smart contract invocation",
+      "protocol": "20",
+      "protocol_source": "core/cap-0046.md",
       "why_it_matters": "value can move inside a host function call with no classic operation describing it",
       "shapes": [
         "F7",
@@ -266,11 +275,12 @@
         "Stellar-transaction.x:OperationResult.tr::INVOKE_HOST_FUNCTION"
       ],
       "arms_not_reached": [],
-      "arms_not_observable": [],
       "gap": null
     },
     "core": {
       "title": "Core protocol, no single change",
+      "protocol": null,
+      "protocol_source": null,
       "why_it_matters": "the oldest and most used parts of the protocol, where a reader's mistakes are quietest because nobody thinks to test them",
       "shapes": [
         "A3",
@@ -295,7 +305,6 @@
       "arms_attributed": 0,
       "arms_reached": [],
       "arms_not_reached": [],
-      "arms_not_observable": [],
       "gap": "no union arm is attributed to this change here, so arm coverage says nothing about it; the shapes above are what covers it"
     }
   },
@@ -307,6 +316,9 @@
       "question": "Which subaccount number does this payment name?",
       "rests_on": [
         "CAP-27"
+      ],
+      "protocols": [
+        "13"
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -338,6 +350,9 @@
       "rests_on": [
         "CAP-84"
       ],
+      "protocols": [
+        "30"
+      ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
         "multiplexing_id"
@@ -364,9 +379,12 @@
       "shape": "A3",
       "group": "A",
       "name": "Operation source differs from transaction source",
-      "question": "Which account performed the payment in this transaction?",
+      "question": "Which operations were performed by an account other than the transaction source, and by which account?",
       "rests_on": [
         "core"
+      ],
+      "protocols": [
+        null
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -381,7 +399,7 @@
           }
         ]
       },
-      "located_at": "envelope.operations[0].source_account, which is not the transaction source",
+      "located_at": "envelope -> tx -> operations[1].source_account, the one that differs from the transaction source",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:12:39.383Z",
@@ -398,9 +416,12 @@
       "shape": "A4",
       "group": "A",
       "name": "Fee paid by a different account",
-      "question": "Which hash identifies this transaction, and which account paid its fee?",
+      "question": "Which hash identifies the inner transaction, and which account paid the fee?",
       "rests_on": [
         "CAP-15"
+      ],
+      "protocols": [
+        "13"
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -437,6 +458,9 @@
       "rests_on": [
         "CAP-27"
       ],
+      "protocols": [
+        "13"
+      ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
         "subaccount_id"
@@ -445,7 +469,7 @@
         "subaccount_id": "987654321",
         "base_account": "GDYOVAMST7BSPNE62GQFPINHOJJXE3H6LJUCT6X3UR5NEPVNPVIVNJT2"
       },
-      "located_at": "envelope.operations[0].body.destination -> muxed_ed25519.id",
+      "located_at": "envelope -> tx -> operations[0].body.account_merge, which is the destination",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:13:14.034Z",
@@ -465,6 +489,9 @@
       "question": "Which account owns the action in this transaction?",
       "rests_on": [
         "core"
+      ],
+      "protocols": [
+        null
       ],
       "severity_if_wrong": "medium",
       "fields_asked_for": [
@@ -497,6 +524,9 @@
       "rests_on": [
         "core"
       ],
+      "protocols": [
+        null
+      ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
         "stroops"
@@ -525,6 +555,9 @@
       "question": "What exact amount did this payment move?",
       "rests_on": [
         "core"
+      ],
+      "protocols": [
+        null
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -555,6 +588,9 @@
       "rests_on": [
         "core"
       ],
+      "protocols": [
+        null
+      ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
         "price_n",
@@ -580,10 +616,13 @@
     {
       "shape": "B4",
       "group": "B",
-      "name": "Path payment with a zero destination minimum",
+      "name": "Path payment with a destination minimum of one stroop",
       "question": "What minimum did the sender accept for the destination?",
       "rests_on": [
         "core"
+      ],
+      "protocols": [
+        null
       ],
       "severity_if_wrong": "medium",
       "fields_asked_for": [
@@ -612,6 +651,9 @@
       "question": "What total amount moved across this transaction's operations?",
       "rests_on": [
         "core"
+      ],
+      "protocols": [
+        null
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
@@ -644,6 +686,9 @@
       "rests_on": [
         "core"
       ],
+      "protocols": [
+        null
+      ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
         "asset_code",
@@ -674,6 +719,9 @@
       "question": "Which asset did this payment move, and is it the native asset?",
       "rests_on": [
         "core"
+      ],
+      "protocols": [
+        null
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
@@ -707,6 +755,9 @@
       "rests_on": [
         "core"
       ],
+      "protocols": [
+        null
+      ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
         "asset_count",
@@ -737,9 +788,12 @@
       "shape": "C4",
       "group": "C",
       "name": "Pool share with no issuer",
-      "question": "Which asset does this trustline refer to, and who issues it?",
+      "question": "What kind of asset does this trustline refer to, and which two assets is the pool made of?",
       "rests_on": [
         "CAP-38"
+      ],
+      "protocols": [
+        "18"
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -770,9 +824,12 @@
       "shape": "C5",
       "group": "C",
       "name": "Asset code of digits only",
-      "question": "Which asset code does this payment name?",
+      "question": "Which asset codes do these payments name?",
       "rests_on": [
         "core"
+      ],
+      "protocols": [
+        null
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -784,7 +841,7 @@
           "42"
         ]
       },
-      "located_at": "envelope.operations[0].body.payment.asset.asset_code, as text and not a number",
+      "located_at": "envelope -> tx -> operations[*].body.payment.asset.asset_code, both of them, as text",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:20:29.037Z",
@@ -805,6 +862,9 @@
       "rests_on": [
         "CAP-18"
       ],
+      "protocols": [
+        "13"
+      ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
         "state"
@@ -814,7 +874,7 @@
         "clear_flags": 1,
         "state": "maintain_liabilities"
       },
-      "located_at": "meta ledger entry changes -> trust_line.flags, three states not two",
+      "located_at": "envelope -> tx -> operations[0].body.set_trust_line_flags.set_flags and .clear_flags; the meta trustline entry confirms the state they produce",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:21:59.049Z",
@@ -834,6 +894,9 @@
       "question": "Why did this balance fall, and was it a payment?",
       "rests_on": [
         "CAP-35"
+      ],
+      "protocols": [
+        "17"
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
@@ -868,6 +931,9 @@
       "rests_on": [
         "CAP-35"
       ],
+      "protocols": [
+        "17"
+      ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
         "balance_id",
@@ -900,6 +966,9 @@
       "rests_on": [
         "CAP-18"
       ],
+      "protocols": [
+        "13"
+      ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
         "offers_removed"
@@ -926,21 +995,25 @@
       "shape": "D5",
       "group": "D",
       "name": "Trustline that cannot be closed because a pool references it",
-      "question": "Can this zero-balance trustline be closed?",
+      "question": "Can this trustline be closed, and which result codes say so?",
       "rests_on": [
         "CAP-38"
+      ],
+      "protocols": [
+        "18"
       ],
       "severity_if_wrong": "medium",
       "fields_asked_for": [
         "transaction_result",
-        "operation_result"
+        "operation_result",
+        "closable"
       ],
       "expected": {
         "transaction_result": "tx_failed",
         "operation_result": "cannot_delete",
         "closable": false
       },
-      "located_at": "result.operations[0] -> change_trust_result: op_cannot_delete",
+      "located_at": "result -> result.tx_failed[0].op_inner.change_trust",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:25:59.482Z",
@@ -961,6 +1034,9 @@
       "rests_on": [
         "core"
       ],
+      "protocols": [
+        null
+      ],
       "severity_if_wrong": "medium",
       "fields_asked_for": [
         "states"
@@ -977,7 +1053,7 @@
         ],
         "intermediate_state": "unauthorized between the two operations"
       },
-      "located_at": "envelope.operations in order: change_trust then set_trust_line_flags",
+      "located_at": "meta ledger entry changes -> the trustline entry flags, at creation and after set_trust_line_flags",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:24:58.965Z",
@@ -998,6 +1074,9 @@
       "rests_on": [
         "CAP-40"
       ],
+      "protocols": [
+        "19"
+      ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
         "signer_kind",
@@ -1008,7 +1087,7 @@
         "payload_bytes": 64,
         "key_data_bytes": 100
       },
-      "located_at": "envelope set_options signer -> an ed25519_signed_payload key, whose payload is longer than a 32-byte account key",
+      "located_at": "envelope -> tx -> operations[0].body.set_options.signer: the key decodes as a CAP-40 signed payload whose declared payload is 64 bytes. The strkey data section is 100 bytes, which is the 32-byte account key plus a 4-byte length plus that payload: both numbers are recorded in the answer and the question asks for the payload",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-17T22:12:29.540Z",
@@ -1029,6 +1108,9 @@
       "rests_on": [
         "CAP-33"
       ],
+      "protocols": [
+        "14/15"
+      ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
         "owner",
@@ -1039,7 +1121,7 @@
         "reserve_paid_by": "GDL22UTKRPTLQJCOUGZOZUHRGAYAFAHLFI4SB3K7MTOEIEAZK47NYDK3",
         "starting_balance": "0"
       },
-      "located_at": "meta ledger entry changes -> account entry with a sponsoring id distinct from the owner",
+      "located_at": "envelope -> tx -> the begin_sponsoring_future_reserves operation, its source_account and its sponsored_id",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:29:58.968Z",
@@ -1056,13 +1138,17 @@
       "shape": "E2",
       "group": "E",
       "name": "Sponsorship revoked",
-      "question": "Why did the reserve move, and was there a payment?",
+      "question": "What did this operation revoke the sponsorship of, and was there a payment?",
       "rests_on": [
         "CAP-33"
       ],
+      "protocols": [
+        "14/15"
+      ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
-        "revoked"
+        "revoked",
+        "payment_present"
       ],
       "expected": {
         "revoked": "ledger_entry",
@@ -1070,7 +1156,7 @@
         "reserve_now_held_by": "GDSBQN2HPCY7XUWZ3M7DWT7XTKVV7MFPMTCGOD4XA5JCFWWWA7PQGC7Z",
         "payment_present": false
       },
-      "located_at": "envelope.operations[0].body.revoke_sponsorship, with no payment",
+      "located_at": "envelope -> tx -> operations[0].body.revoke_sponsorship, which names what was revoked. Who holds the reserve afterwards is in the meta, as the owner account num_sponsored falling to zero while the sponsor num_sponsoring falls with it: it is recorded in the answer and not graded, because the readers disagree about it and that disagreement has not been reported to anybody yet",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:28:19.006Z",
@@ -1087,9 +1173,12 @@
       "shape": "E3",
       "group": "E",
       "name": "Claimable balance with several claimants and time conditions",
-      "question": "Who may claim this balance and under what conditions?",
+      "question": "Who may claim this balance, and under what conditions did the creating operation put them?",
       "rests_on": [
         "CAP-23"
+      ],
+      "protocols": [
+        "14"
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -1130,10 +1219,13 @@
     {
       "shape": "E4",
       "group": "E",
-      "name": "Claimable balance claimed by the second party",
+      "name": "Claimable balance claimed by another party",
       "question": "Which party claimed this balance?",
       "rests_on": [
         "CAP-23"
+      ],
+      "protocols": [
+        "14"
       ],
       "severity_if_wrong": "medium",
       "fields_asked_for": [
@@ -1144,7 +1236,7 @@
         "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534",
         "claimed_by": "GBKD7VWDB66SK7CMPXMY7VIBH4UENNDO5IITKU6Z6UC4HAWLZB3YXBEP"
       },
-      "located_at": "envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by the second claimant",
+      "located_at": "envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by an account other than its creator",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:28:58.985Z",
@@ -1161,9 +1253,12 @@
       "shape": "E5",
       "group": "E",
       "name": "Claimable balance with a nested predicate",
-      "question": "What condition governs this balance?",
+      "question": "What condition did the creating operation put on this balance?",
       "rests_on": [
         "CAP-23"
+      ],
+      "protocols": [
+        "14"
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -1195,6 +1290,9 @@
       "rests_on": [
         "CAP-33"
       ],
+      "protocols": [
+        "14/15"
+      ],
       "severity_if_wrong": "medium",
       "fields_asked_for": [
         "revoked_entry",
@@ -1206,7 +1304,7 @@
         "reserve_released_by": "GBJCCNW4KVMYKWNOEEL6VRZCAV5ZYUVJQPXT6KCHW2UAHK2LMKPMF4YN",
         "reserve_now_held_by": "GBU5LYST4TAEI3F5UWGUHLZNZUHN4CUAEM75GQZR6KUGNYTRMFZJY2EX"
       },
-      "located_at": "meta ledger entry changes -> trust_line entry sponsoring id, after revocation",
+      "located_at": "meta ledger entry changes -> the trustline's ledger entry, whose ext.v1.sponsoring_id is set before and null after; the owner's num_sponsored and the sponsor's num_sponsoring fall with it",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:29:39.009Z",
@@ -1227,10 +1325,14 @@
       "rests_on": [
         "core"
       ],
+      "protocols": [
+        null
+      ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
         "succeeded",
-        "failure_arm"
+        "failure_arm",
+        "fee_charged_stroops"
       ],
       "expected": {
         "succeeded": false,
@@ -1254,9 +1356,12 @@
       "shape": "F2",
       "group": "F",
       "name": "Transaction with preconditions",
-      "question": "What preconditions did this transaction carry?",
+      "question": "What minimum sequence age, minimum ledger gap and extra signers does this transaction require?",
       "rests_on": [
         "CAP-21"
+      ],
+      "protocols": [
+        "19"
       ],
       "severity_if_wrong": "medium",
       "fields_asked_for": [
@@ -1271,7 +1376,11 @@
         "extra_signers": [
           "GD4KLGWSDGD3ARRVXHK7Z237T76QKGDD7GELTWTROWZPV3VX4CJOP5EL"
         ],
-        "extra_signer_count": 1
+        "extra_signer_count": 1,
+        "time_bounds": {
+          "min_time": "0",
+          "max_time": "1797283201"
+        }
       },
       "located_at": "envelope.tx.cond -> v2 {min_seq_age, min_seq_ledger_gap, extra_signers}",
       "provenance": {
@@ -1293,6 +1402,9 @@
       "question": "How many operations does this transaction contain?",
       "rests_on": [
         "core"
+      ],
+      "protocols": [
+        null
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -1323,6 +1435,9 @@
       "rests_on": [
         "core"
       ],
+      "protocols": [
+        null
+      ],
       "severity_if_wrong": "medium",
       "fields_asked_for": [
         "to"
@@ -1349,9 +1464,12 @@
       "shape": "F5",
       "group": "F",
       "name": "Three distinct states of a memo",
-      "question": "Does this transaction carry a memo, and of what kind?",
+      "question": "Do these transactions carry a memo, and of what kind?",
       "rests_on": [
         "core"
+      ],
+      "protocols": [
+        null
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -1401,9 +1519,12 @@
       "shape": "F6",
       "group": "F",
       "name": "Millisecond ledger close time",
-      "question": "At what time did the ledger holding this transaction close?",
+      "question": "At what time, in milliseconds, did the ledger holding this transaction close?",
       "rests_on": [
         "CAP-88"
+      ],
+      "protocols": [
+        "30"
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -1432,9 +1553,12 @@
       "shape": "F7",
       "group": "F",
       "name": "Contract event with no matching operation",
-      "question": "Which transfers happened in this transaction?",
+      "question": "Between which accounts did this transaction transfer, and how much?",
       "rests_on": [
         "Soroban"
+      ],
+      "protocols": [
+        "20"
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
@@ -1471,6 +1595,9 @@
       "rests_on": [
         "core"
       ],
+      "protocols": [
+        null
+      ],
       "severity_if_wrong": "medium",
       "fields_asked_for": [
         "bytes_hex"
@@ -1500,6 +1627,9 @@
       "question": "What is this asset's total movement across both worlds?",
       "rests_on": [
         "SAC"
+      ],
+      "protocols": [
+        "20"
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
@@ -1540,6 +1670,9 @@
       "rests_on": [
         "Soroban"
       ],
+      "protocols": [
+        "20"
+      ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
         "authorized_by"
@@ -1570,6 +1703,9 @@
       "rests_on": [
         "SEP-41"
       ],
+      "protocols": [
+        null
+      ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
         "amount",
@@ -1581,7 +1717,7 @@
         "int64_max": "9223372036854775807",
         "width": "i128"
       },
-      "located_at": "invoke_contract.args[2] as i128, above the int64 ceiling",
+      "located_at": "envelope -> tx -> operations[0].body.invoke_host_function.host_function.invoke_contract.args[1], the amount of a mint",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:50:19.440Z",
@@ -1598,9 +1734,12 @@
       "shape": "G4",
       "group": "G",
       "name": "Balance created with no classic operation",
-      "question": "Where did this balance come from?",
+      "question": "Which ledger entry did this transaction create, and with what balance?",
       "rests_on": [
         "CAP-73"
+      ],
+      "protocols": [
+        "26"
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
@@ -1633,9 +1772,12 @@
       "shape": "G5",
       "group": "G",
       "name": "Delegated authentication",
-      "question": "Which address granted the authorization for this transfer?",
+      "question": "Which address do the credentials on this call name, and which delegates?",
       "rests_on": [
         "CAP-71"
+      ],
+      "protocols": [
+        "27"
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -1670,9 +1812,12 @@
       "shape": "G6",
       "group": "G",
       "name": "Trustline created by a contract, with no operation to key on",
-      "question": "Can this account hold an asset it could not hold before?",
+      "question": "How many trustlines did this contract call create?",
       "rests_on": [
         "CAP-73"
+      ],
+      "protocols": [
+        "26"
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
@@ -1688,7 +1833,7 @@
           "invoke_host_function"
         ]
       },
-      "located_at": "meta ledger entry changes -> a trustline created, with no change_trust operation anywhere in the transaction",
+      "located_at": "meta ledger entry changes -> the created trustline entry and the asset it names. change_trust_operations is zero by construction here, since the guard requires the sole operation to be a host function invocation, so it is recorded and not graded",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-15T09:15:04.451Z",
@@ -1704,10 +1849,13 @@
     {
       "shape": "H1",
       "group": "H",
-      "name": "Merge amount lives only in the result",
+      "name": "Merge amount is not on the operation",
       "question": "How much was transferred by this account merge?",
       "rests_on": [
         "core"
+      ],
+      "protocols": [
+        null
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
@@ -1733,21 +1881,25 @@
     {
       "shape": "H2",
       "group": "H",
-      "name": "Inner result fee is always zero",
-      "question": "What fee did the inner transaction pay?",
+      "name": "The inner result's fee is not the fee",
+      "question": "What does the inner result's fee field read, and what fee was actually charged?",
       "rests_on": [
         "CAP-15"
       ],
+      "protocols": [
+        "13"
+      ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
-        "inner_fee_charged"
+        "inner_fee_charged",
+        "outer_fee_charged"
       ],
       "expected": {
         "inner_fee_charged": "0",
         "outer_fee_charged": "200",
         "meaning": "the inner field is a placeholder kept for binary compatibility"
       },
-      "located_at": "result.tx_fee_bump_inner_success.result.fee_charged, defined by the specification as always zero",
+      "located_at": "result.fee_charged for the fee, and result.tx_fee_bump_inner_success.result.fee_charged for the inner field, which reads zero from protocol 25 on",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:32:29.429Z",
@@ -1763,10 +1915,13 @@
     {
       "shape": "H3",
       "group": "H",
-      "name": "One offer operation, many trades of mixed types",
-      "question": "Which trades filled this offer operation?",
+      "name": "One path payment, many trades of mixed types",
+      "question": "Which trades filled this path payment?",
       "rests_on": [
         "CAP-38"
+      ],
+      "protocols": [
+        "18"
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -1785,7 +1940,7 @@
         "distinct_atom_types": 2,
         "mixed_types_present": true
       },
-      "located_at": "result.tx_success[0].op_inner.path_payment_strict_receive.success.offers, a variable list of mixed claim atom types",
+      "located_at": "result -> result.tx_success[0].op_inner.path_payment_strict_send.success.offers",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T22:54:28.970Z",
@@ -1806,6 +1961,9 @@
       "rests_on": [
         "CAP-38"
       ],
+      "protocols": [
+        "18"
+      ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
         "balances_moved"
@@ -1820,9 +1978,9 @@
           "pool_share:1000000000"
         ],
         "trustline_entries_changed": 2,
-        "pool_changes": 2
+        "pool_changes": 1
       },
-      "located_at": "meta ledger entry changes -> two trustline entries and one liquidity_pool entry",
+      "located_at": "meta ledger entry changes: the trustline entries for the issued asset and the pool share, and the account entry for the native leg",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:35:54.000Z",
@@ -1842,6 +2000,9 @@
       "question": "Under which hash can this transaction be found?",
       "rests_on": [
         "CAP-15"
+      ],
+      "protocols": [
+        "13"
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -1874,10 +2035,13 @@
     {
       "shape": "H6",
       "group": "H",
-      "name": "Set-aside balance whose identity is only in the result",
+      "name": "Set-aside balance whose identity is not on the operation",
       "question": "What is the identity of the balance this operation set aside?",
       "rests_on": [
         "CAP-23"
+      ],
+      "protocols": [
+        "14"
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -1903,10 +2067,13 @@
     {
       "shape": "H7",
       "group": "H",
-      "name": "Pool withdrawal whose amounts are only in the meta",
+      "name": "Pool withdrawal whose amounts are not on the operation",
       "question": "How much of each asset actually came back out of this pool?",
       "rests_on": [
         "CAP-38"
+      ],
+      "protocols": [
+        "18"
       ],
       "severity_if_wrong": "critical",
       "fields_asked_for": [
@@ -1927,9 +2094,9 @@
           "min_amount_b": "10000000"
         },
         "amounts_present_on_operation": false,
-        "pool_changes": 2
+        "pool_changes": 1
       },
-      "located_at": "meta trustline changes for the two assets; the operation names only the floors it would accept",
+      "located_at": "meta ledger entry changes: the balance deltas on the two returned legs, one a trustline and one the account entry",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-15T00:24:19.032Z",
@@ -1946,10 +2113,14 @@
       "shape": "X1",
       "group": "X",
       "name": "Fee-bumped payment to a muxed account",
-      "question": "Which hash identifies this transaction, who paid the fee, and which subaccount received the payment?",
+      "question": "Which hash identifies the inner transaction, who paid the fee, and which subaccount received the payment?",
       "rests_on": [
         "CAP-15",
         "CAP-27"
+      ],
+      "protocols": [
+        "13",
+        "13"
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -1983,23 +2154,29 @@
       "shape": "X2",
       "group": "X",
       "name": "Clawback through a sponsored trustline",
-      "question": "Why did the balance fall, and who still holds the reserve?",
+      "question": "How much did the balance fall by, who holds the reserve, and did that change?",
       "rests_on": [
         "CAP-33",
         "CAP-35"
       ],
+      "protocols": [
+        "14/15",
+        "17"
+      ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
         "amount_stroops",
-        "reserve_accounting_changed"
+        "reserve_accounting_changed",
+        "reserve_held_by"
       ],
       "expected": {
         "from": "GABZJENRNWSXWYLBCQPXYTDMZ7P2V6JIR57TLYNUNZ4IKDR3HBY5YHCL",
         "asset": "SPCLAW:GAMIGM33XNC7H3JQ5ZTOODZTKHEG5ZBCCGHPSNNOGDAW6KSH3UOOUKTZ",
         "amount_stroops": "150000000",
+        "reserve_held_by": "GCVDBPXLV2CQGY2BR2N7SZFZLZFLKG22X3WRPXKV4PUBVDQMPICQ3I6M",
         "reserve_accounting_changed": false
       },
-      "located_at": "clawback operation for the balance, sponsoring id for the reserve, two separate books",
+      "located_at": "operations[0].body.clawback for the amount; meta ledger entry changes -> the trustline's ledger entry, ext.v1.sponsoring_id before and after, for the reserve",
       "provenance": {
         "network": "testnet",
         "captured_at": "2026-12-14T21:37:58.979Z",
@@ -2016,10 +2193,14 @@
       "shape": "X3",
       "group": "X",
       "name": "Path payment through a pool to a muxed account",
-      "question": "What route filled this payment, and which subaccount received it?",
+      "question": "What kind of venue filled this payment, and which subaccount received it?",
       "rests_on": [
         "CAP-38",
         "CAP-27"
+      ],
+      "protocols": [
+        "18",
+        "13"
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
@@ -2050,10 +2231,14 @@
       "shape": "X4",
       "group": "X",
       "name": "Claimable balance created by a differing source, then clawed back",
-      "question": "Who created this set-aside balance, and what became of it?",
+      "question": "Which balance was set aside and later clawed back, and who created it?",
       "rests_on": [
         "CAP-23",
         "CAP-35"
+      ],
+      "protocols": [
+        "14",
+        "17"
       ],
       "severity_if_wrong": "high",
       "fields_asked_for": [
