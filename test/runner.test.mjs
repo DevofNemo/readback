@@ -14,8 +14,10 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { isMeasurement, loadCorpus, measurementSplit, resultHash, run, tallyOf } from '../src/runner.mjs';
+import { adapterDigest, filesDigest } from '../src/runid.mjs';
 import { SEVERITIES, VERDICTS } from '../src/verdict.mjs';
 
 /** One cell, with only the fields the counts look at. */
@@ -152,7 +154,7 @@ test('the published run satisfies the same invariants', async () => {
   // tally written by an older version of this code would fail here.
   const fs = await import('node:fs/promises');
   const path = await import('node:path');
-  const root = path.dirname(new URL(import.meta.url).pathname);
+  const root = path.dirname(fileURLToPath(import.meta.url));
 
   let result;
   try {
@@ -251,7 +253,7 @@ test('the published run uses only the vocabulary this kit declares', async () =>
   // end: what the run actually produced.
   const fs = await import('node:fs/promises');
   const path = await import('node:path');
-  const root = path.dirname(new URL(import.meta.url).pathname);
+  const root = path.dirname(fileURLToPath(import.meta.url));
 
   let result;
   try {
@@ -343,4 +345,83 @@ test('a slow adapter that does answer is not cut off', async () => {
   const result = await run({ corpus, subjects: [slow], shapeIds: [shape.id] });
   assert.equal(result.cells[0].verdict, 'handled',
     'an adapter that answered correctly, slowly, was not graded as answering');
+});
+
+const cellFor = async (answers, shapeId = 'B1') => {
+  const corpus = await loadCorpus();
+  const subjects = answers.map((answer, i) => ({ id: `s${i}`, subject_class: 'test', answer }));
+  return run({ corpus, subjects, shapeIds: [shapeId] });
+};
+
+test('one adapter cannot change what the next one is graded against', async () => {
+  const { cells } = await cellFor([
+    (shape, fixture) => {
+      fixture.truth.answer.asset_codes.length = 0;
+      fixture.transactions.length = 0;
+      shape.primary.length = 0;
+      return { unasked: 'x' };
+    },
+    (shape, fixture) => (fixture.transactions.length === 1 && shape.primary.length === 1
+      ? { value: { asset_codes: ['0042', '42'] } } : { unasked: 'the fixture was changed' }),
+  ], 'C5');
+  assert.equal(cells[1].verdict, 'handled');
+});
+
+test('an answer JSON cannot hold still leaves a result that can be written', async () => {
+  const cycle = {}; cycle.self = cycle;
+  let deep = []; for (let i = 0; i < 20000; i += 1) deep = [deep];
+  const right = 9223372036854775807n;
+  const result = await cellFor([
+    () => ({ value: { stroops: right, cycle, deep, at: Date.now() } }),
+    () => ({ value: { stroops: right } }),
+    () => ({ value: { stroops: deep } }),
+  ]);
+  const written = JSON.parse(JSON.stringify(result));
+  assert.equal(written.cells[0].verdict, 'handled');
+  assert.deepEqual(written.cells[0].actual, { stroops: '9223372036854775807' });
+  assert.deepEqual(written.cells[1].actual, written.cells[0].actual, 'an ignored key was kept');
+  assert.equal(written.cells[2].adapter_fault, true, 'a reply this kit could not read is its own fault');
+  assert.equal(await resultHash(written), await resultHash(result));
+});
+
+test('a document whose fields are of the wrong kind has no hash', async () => {
+  const doc = (patch) => ({ corpus_version: '1', corpus_digest: 'd', cells: [{ ...cell('handled'), ...patch }] });
+  await resultHash(doc({}));
+  for (const patch of [{ verdict: ['handled'] }, { verdict: 'fine' }, { subject: ['js-sdk'] },
+    { adapter_scope: 'no' }]) {
+    await assert.rejects(() => resultHash(doc(patch)), /the cell for/, JSON.stringify(patch));
+  }
+});
+
+test('the adapters digest covers what grades and separates each file from the next', async () => {
+  const os = await import('node:os');
+  const fs = await import('node:fs/promises');
+  const path = await import('node:path');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'readback-digest-'));
+  try {
+    for (const d of ['src', 'readers', 'adapters']) {
+      await fs.cp(path.join(root, d), path.join(dir, d), {
+        recursive: true,
+        filter: (f) => !/[\\/]target$|[\\/]readback-[^\\/]*$/.test(f),
+      });
+    }
+    const was = await adapterDigest(dir);
+    assert.equal(was, await adapterDigest(root));
+    for (const file of ['src/verdict.mjs', 'src/runner.mjs', 'src/canonical.mjs', 'src/validate.mjs',
+      'src/strkey.mjs', 'src/xdrpath.mjs', 'src/external.mjs', 'readers/go/go.sum']) {
+      const text = await fs.readFile(path.join(dir, file), 'utf8');
+      await fs.appendFile(path.join(dir, file), '\n');
+      assert.notEqual(await adapterDigest(dir), was, `${file} is outside the digest`);
+      await fs.writeFile(path.join(dir, file), text);
+    }
+    // One file's name and text moved to the end of the file before it.
+    await fs.writeFile(path.join(dir, 'a'), 'one');
+    await fs.writeFile(path.join(dir, 'b'), 'two');
+    const two = await filesDigest(dir, ['a', 'b']);
+    await fs.writeFile(path.join(dir, 'a'), 'onebtwo');
+    assert.notEqual(await filesDigest(dir, ['a']), two);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
 });

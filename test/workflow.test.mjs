@@ -27,6 +27,10 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WORKFLOWS = path.join(root, '.github', 'workflows');
 
+/** A workflow without its comments. A command named in one is not a command run. */
+const readWorkflow = async (file) => (await fs.readFile(path.join(WORKFLOWS, file), 'utf8'))
+  .split('\n').map((l) => l.replace(/(^|\s)#.*$/, '')).join('\n');
+
 /**
  * Duplicate keys, by indentation.
  *
@@ -97,6 +101,35 @@ test('every workflow parses and repeats no key', async () => {
   }
 });
 
+test('the composite action repeats no key and pins what it uses', async () => {
+  const text = await fs.readFile(path.join(root, 'action.yml'), 'utf8');
+  assert.deepEqual(duplicateKeys(text), []);
+  assert.match(text, /^runs:\n {2}using: composite/m);
+
+  // A tag can be moved to other code after it was read; a commit cannot.
+  const ci = await fs.readFile(path.join(WORKFLOWS, 'check.yml'), 'utf8');
+  for (const [name, file] of [['action.yml', text], ['check.yml', ci]]) {
+    const used = [...file.matchAll(/^\s*(?:- )?uses: (\S+)/gm)].map((m) => m[1]);
+    assert.ok(used.length > 0, `${name} uses nothing`);
+    const loose = used.filter((u) => u !== './' && !/@[0-9a-f]{40}$/.test(u));
+    assert.deepEqual(loose, [], `${name} follows a tag or a branch`);
+  }
+});
+
+test('no step in the workflow is switched off', async () => {
+  const text = await readWorkflow('check.yml');
+  assert.doesNotMatch(text, /continue-on-error/, 'a step that may fail checks nothing');
+
+  // Two reasons not to run something: the decoder came from the cache, and the
+  // public network is asked on a schedule.
+  const allowed = new Set([
+    "steps.decoder-cache.outputs.cache-hit != 'true'",
+    "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'",
+  ]);
+  const conditions = [...text.matchAll(/^\s*(?:- )?if:\s*(.+?)\s*$/gm)].map((m) => m[1]);
+  assert.deepEqual(conditions.filter((c) => !allowed.has(c)), []);
+});
+
 test('one workflow runs on push, and it names the jobs the README relies on', async () => {
   const files = (await fs.readdir(WORKFLOWS)).filter((f) => /\.ya?ml$/.test(f));
 
@@ -130,7 +163,7 @@ test('one workflow runs on push, and it names the jobs the README relies on', as
  * decoder are known, and so is the step that installs it.
  */
 test('every job that runs a decoder-dependent script installs the decoder', async () => {
-  const text = await fs.readFile(path.join(WORKFLOWS, 'check.yml'), 'utf8');
+  const text = await readWorkflow('check.yml');
 
   // Scripts that cannot run without the stellar CLI on PATH. The list was
   // wrong in both directions when first written, from grepping for the word
@@ -191,18 +224,27 @@ test('CI runs every check the release chain runs', async () => {
 
   let ci = '';
   for (const file of (await fs.readdir(WORKFLOWS)).filter((f) => /\.ya?ml$/.test(f))) {
-    ci += await fs.readFile(path.join(WORKFLOWS, file), 'utf8');
+    ci += await readWorkflow(file);
   }
 
   const missing = [...new Set(chain)].filter((script) => !ci.includes(script));
   assert.deepEqual(missing, [],
     `the release chain runs these and CI does not: ${missing.join(', ')}`);
 
+  // Run by node, and as strictly as the chain runs it. Without --require most
+  // of these report what they could not check and pass.
+  const steps = [...pkg.scripts.release.matchAll(/node ((?:scripts|sightings|crosscheck)\/[a-z-]+\.mjs)([^&)|]*)/g)];
+  const lax = steps.filter(([, script, rest]) => {
+    const runs = ci.split('\n').filter((l) => new RegExp(`(?:^|run:|&&|\\|)\\s*node ${script}\\b`).test(l));
+    return !runs.length || (rest.includes('--require') && !runs.every((l) => l.includes('--require')));
+  }).map(([step]) => step.trim());
+  assert.deepEqual(lax, [], 'CI does not run these, or runs them without --require');
+
   // And in a job that runs on push. The first attempt at closing the gap above
   // put all five steps in the crosscheck job, which is gated on schedule and
   // workflow_dispatch, so they were present in the file, named in the diff,
   // and never ran once. Naming a check is not running it.
-  const text = await fs.readFile(path.join(WORKFLOWS, 'check.yml'), 'utf8');
+  const text = await readWorkflow('check.yml');
   const lines = text.split('\n');
   const jobs = new Map();
   let current = null;
@@ -253,6 +295,10 @@ test('every gate in the release chain is set for the step it gates', async () =>
       const text = await fs.readFile(path.join(root, dir, name), 'utf8');
       for (const [, gate] of text.matchAll(/process\.env\.(READBACK_REQUIRE_[A-Z_]+)/g)) {
         (readers[gate] ??= new Set()).add(`${dir}/${name}`);
+      }
+      // The browser gate is read in the module the three page checks share.
+      if (/import \{[^}]*BROWSER_REQUIRED/.test(text)) {
+        (readers.READBACK_REQUIRE_BROWSER ??= new Set()).add(`${dir}/${name}`);
       }
     }
   }

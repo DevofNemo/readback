@@ -374,3 +374,15 @@ test('no generated request makes the server answer with a failure of its own', a
       `${complaints.length} generated requests were answered badly`);
   });
 });
+
+test('a ledger serves its transactions, as the root says', async () => {
+  await withServer(async () => {
+    const all = (await (await fetch(`${base}/transactions`)).json())._embedded.records;
+    const { ledger } = all[0];
+    const res = await fetch(`${base}/ledgers/${ledger}/transactions`);
+    assert.equal(res.status, 200);
+    assert.deepEqual((await res.json())._embedded.records, all.filter((t) => t.ledger === ledger));
+    assert.equal((await fetch(`${base}/ledgers/1/transactions`)).status, 404);
+    assert.equal((await fetch(`${base}/ledgers/${ledger}/effects`)).status, 404);
+  });
+});

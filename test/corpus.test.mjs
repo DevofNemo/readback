@@ -260,3 +260,15 @@ test('re-attesting keeps what the record says about the contract', async () => {
   assert.equal(typeof record.code_bytes, 'number');
   assert.equal(typeof record.built_with?.source, 'string');
 });
+
+test('the list of sources names the transactions the fixtures hold', async () => {
+  // A page takes a shape's links from this list and its answer from the fixture.
+  const { sources } = JSON.parse(await fs.readFile(path.join(root, 'corpus/sources.json'), 'utf8'));
+  const { shapes } = JSON.parse(await fs.readFile(path.join(root, 'corpus/shapes.json'), 'utf8'));
+  for (const { id } of shapes) {
+    const fixture = JSON.parse(
+      await fs.readFile(path.join(root, 'corpus/fixtures', `${id}.json`), 'utf8'));
+    assert.deepEqual(sources[id], fixture.transactions.map((t) => t.hash), id);
+  }
+  assert.equal(Object.keys(sources).length, shapes.length);
+});

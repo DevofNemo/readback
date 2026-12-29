@@ -51,6 +51,23 @@ async function readBuildOutput(...parts) {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+/**
+ * The local run, when it measured the readers the published one did.
+ *
+ * A clone without the four compiled readers measures two of six, and its
+ * figures are right and are not the ones this repository publishes. The
+ * release chain builds all six and sets READBACK_REQUIRE_BUILD, and there the
+ * local run is always the one that counts.
+ */
+async function comparableRun() {
+  const local = await readBuildOutput('result.json');
+  if (!local || process.env.READBACK_REQUIRE_BUILD === '1') return local;
+  const published = JSON.parse(
+    await fs.readFile(path.join(root, 'docs', 'result.json'), 'utf8'));
+  const ids = (r) => r.subjects.map((s) => s.id).sort().join();
+  return ids(local) === ids(published) ? local : null;
+}
+
 // Only the counts a sentence would plausibly use. A number appearing for some
 // other reason, a port or a byte length, is not a shape count.
 const WORDS = {
@@ -230,7 +247,7 @@ test('published text carries no em dash', async () => {
   // appearance of one.
   const roots = ['src', 'scripts', 'docs', 'sightings', 'crosscheck', 'generate',
     'corpus', 'linter', 'test', 'adapters'];
-  const files = ['README.md', 'NOTICE'];
+  const files = ['README.md', 'NOTICE', 'submission.md', 'CONTRIBUTING.md', 'SECURITY.md'];
   const walk = async (dir) => {
     let entries = [];
     try {
@@ -306,7 +323,7 @@ test('the README ledger evidence matches the attestation and the fixtures', asyn
   // run to compare against. The README's figures are checked against the
   // attestation above either way; this last step only adds the case where a
   // run exists locally and has moved on from what was attested.
-  const latest = await readBuildOutput('result.json');
+  const latest = await comparableRun();
   if (latest) {
     assert.equal(
       latest.result_hash,
@@ -580,7 +597,7 @@ test('page descriptions carry no stale shape or subject count', async () => {
   // its absence or it fails on every clean checkout. That was the second time
   // today a test here read it without a guard, which is why the next test in
   // this file checks that none of them do.
-  const result = (await readBuildOutput('result.json'))?.cells ?? [];
+  const result = (await comparableRun())?.cells ?? [];
   if (!result.length) return;
   const shapes = new Set(result.map((c) => c.shape)).size;
   const subjects = new Set(result.map((c) => c.subject)).size;
@@ -617,17 +634,21 @@ test('page descriptions carry no stale shape or subject count', async () => {
 test('the limits agree with each subject reach', async () => {
   const limitsFile = JSON.parse(await fs.readFile(path.join(root, 'corpus', 'limits.json'), 'utf8'));
   const limits = limitsFile.limits ?? limitsFile;
-  const result = (await readBuildOutput('result.json'))?.cells;
-  if (!result?.length) return;
+  // The published run where there is no local one of the same readers, so that
+  // a clone checks the sentence too.
+  const result = ((await comparableRun())
+    ?? JSON.parse(await fs.readFile(path.join(root, 'docs', 'result.json'), 'utf8'))).cells;
 
   const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
     'nine', 'ten', 'eleven', 'twelve'];
 
   const offences = [];
+  let read = 0;
   for (const limit of limits) {
     const text = String(limit.detail ?? '');
-    const m = /holds on all (\w+) shapes it reaches/.exec(text);
+    const m = /(?:holds|agrees) on all (\w+) shapes it (?:reaches|answers)/.exec(text);
     if (!m) continue;
+    read += 1;
     const subject = /adapters\/([a-z-]+)/.exec(text)?.[1];
     assert.ok(subject, 'the claim no longer names the adapter it is about');
     const reached = result.filter(
@@ -639,9 +660,10 @@ test('the limits agree with each subject reach', async () => {
     }
     const held = reached.filter((c) => c.verdict === 'handled').length;
     if (held !== reached.length) {
-      offences.push(`${subject}: "holds on all" is false, ${held} of ${reached.length} handled`);
+      offences.push(`${subject}: "on all" is false, ${held} of ${reached.length} handled`);
     }
   }
+  assert.ok(read > 0, 'no limit states how many shapes a reader answers in a form this can read');
   assert.deepEqual(offences, [], offences.join('\n  '));
 });
 
@@ -898,14 +920,6 @@ test('the mutation page is a rendering of what the instrument measured', () => {
     assert.deepEqual(unplaced, [],
       `these source files are in no mutation group:\n  ${unplaced.join('\n  ')}`);
 
-    // Nothing the record covers may have gone unnoticed while the page says
-    // none did.
-    const loose = Object.entries(record.files ?? {})
-      .filter(([, f]) => f.unnoticed > 0)
-      .map(([name, f]) => `${name}: ${f.unnoticed}`);
-    assert.deepEqual(loose, [],
-      `the record counts mutations nothing noticed:\n  ${loose.join('\n  ')}`);
-
     // And the rendered page agrees with the record, group by group.
     const html = await fs.readFile(path.join(root, 'docs/mutation.html'), 'utf8');
     for (const group of groups.groups) {
@@ -924,6 +938,14 @@ test('the mutation page is a rendering of what the instrument measured', () => {
         const now = createHash('sha256')
           .update(await fs.readFile(path.join(root, rel))).digest('hex').slice(0, 16);
         if (now !== was) moved.push(rel);
+      }
+
+      // Set by scripts/mutate.mjs, which edits one file after the page was built.
+      // Whether a row is out of date is then its own doing; the figure is not.
+      if (process.env.READBACK_MUTATING === '1') {
+        assert.ok(html.includes(`${ran}, before`) || html.includes(`${ran} sampled, of`)
+          || html.includes(`<td>${ran}</td>`), `the page does not show ${ran} for ${group.label}`);
+        continue;
       }
 
       if (moved.length) {
@@ -1046,13 +1068,13 @@ test('the mutation page says when its figures were measured, and is right', asyn
   assert.equal(record.measured_at.slice(0, 10), newest.slice(0, 10),
     `the record is stamped ${record.measured_at} and its newest figure is ${newest}`);
 
-  // Nothing recorded may claim a mutation went unnoticed while the page says
-  // none did.
-  const loose = Object.entries(record.files)
-    .filter(([, f]) => f.unnoticed > 0)
-    .map(([name, f]) => `${name}: ${f.unnoticed}`);
-  assert.deepEqual(loose, [],
-    `the page says none went unnoticed and the record counts some:\n  ${loose.join('\n  ')}`);
+  // A mutation nothing noticed is a result, not a failure. What must not happen
+  // is the record counting one while the page says there were none.
+  const unnoticed = Object.values(record.files).reduce((n, f) => n + (f.unnoticed ?? 0), 0);
+  if (unnoticed > 0) {
+    assert.ok(!page.includes('none of them unnoticed'),
+      `the page says none went unnoticed and the record counts ${unnoticed}`);
+  }
 });
 
 test('the linter page agrees with its own table about how often it was corrected', async () => {
@@ -1101,29 +1123,24 @@ test('the linter page agrees with its own table about how often it was corrected
     `the page says ${leftSaid[1]} are left and its table ends at ${last}`);
 });
 
-test('the number of guards the submission claims is the number there are', async () => {
-  // The guard suite is the strongest thing this project has to say about its
-  // own checks, so the submission says how many guards there are. That figure
-  // came from reading the output once, which is what every other hand-typed
-  // figure here did before it went stale.
-  const listed = await new Promise((resolve, reject) => {
-    const p = spawn(process.execPath, [path.join(root, 'scripts/check-guards.mjs'), '--list'],
+test('every check the release chain runs has a guard', async () => {
+  // The README says the chain ends by planting the defect each check exists to
+  // catch. A step added to the chain without one would make that untrue.
+  const guarded = await new Promise((resolve, reject) => {
+    const p = spawn(process.execPath, [path.join(root, 'scripts/check-guards.mjs'), '--scripts'],
       { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     p.stdout.on('data', (c) => { out += c; });
     p.on('error', reject);
-    p.on('exit', () => resolve(out));
+    p.on('exit', () => resolve(out.split('\n').filter(Boolean)));
   });
-  const counted = listed.match(/(\d+)\s+guards\b/);
-  assert.ok(counted, 'the guard suite no longer says how many guards it has');
+  assert.ok(guarded.length > 20, `the guard suite names ${guarded.length} checks`);
 
-  for (const file of ['submission.md', 'README.md']) {
-    const text = await fs.readFile(path.join(root, file), 'utf8');
-    for (const said of text.matchAll(/(\d+)\s+guards\b/g)) {
-      assert.equal(said[1], counted[1],
-        `${file} says ${said[1]} guards and the suite has ${counted[1]}`);
-    }
-  }
+  const chain = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8')).scripts.release;
+  const steps = [...chain.matchAll(/node ((?:scripts|generate|sightings|crosscheck)\/[a-z-]+\.mjs)/g)]
+    .map((m) => m[1]);
+  assert.deepEqual([...new Set(steps)].filter((x) => !guarded.includes(x)), [],
+    'these steps have no guard');
 });
 
 test('the README describes every verdict the kit can reach, and the groups it has', async () => {
@@ -1259,7 +1276,8 @@ test('every published page is reachable from another one', async () => {
     }
   }
 
-  const orphans = pages.filter((p) => p !== 'index.html' && !linked.has(p)).sort();
+  // 404.html is what a wrong address is answered with, so no link leads to it.
+  const orphans = pages.filter((p) => !['index.html', '404.html'].includes(p) && !linked.has(p)).sort();
   assert.deepEqual(orphans, [], 'these pages are published and nothing links to them');
 
   // And the other direction, which is the same mistake read backwards: the

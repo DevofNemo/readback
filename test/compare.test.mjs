@@ -9,7 +9,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compare, failed, verdictsOf } from '../src/compare.mjs';
+import { compare, failed, nothingMeasured, verdictsOf } from '../src/compare.mjs';
 
 const cells = (rows) => ({ cells: rows.map(([shape, subject, verdict]) => ({ shape, subject, verdict })) });
 
@@ -133,4 +133,19 @@ test('a fault in the baseline is not credited to the subject as a fix', async ()
   );
   assert.deepEqual(diff.fixed, [], 'the subject was credited with fixing this kit');
   assert.equal(diff.changed.length, 1);
+});
+
+test('a run with no measurement at all is told apart from one with nothing to report', () => {
+  const before = { H1: { x: 'handled' }, H2: { x: 'handled' } };
+  assert.equal(nothingMeasured(before, { H1: { x: 'kit-fault' }, H2: { x: 'unmeasured' } }), true);
+  assert.equal(nothingMeasured(before, { H1: { x: 'kit-fault' }, H2: { x: 'handled' } }), false);
+  assert.equal(nothingMeasured(before, { H1: { x: 'crashed' } }), false);
+  // A reader the baseline never saw agreeing has nothing to lose.
+  assert.equal(nothingMeasured({ H1: { y: 'handled' } }, { H1: { x: 'undefined' } }), false);
+});
+
+test('a shape named __proto__ is a key like any other', () => {
+  const v = verdictsOf(cells([['__proto__', 'x', 'handled']]));
+  assert.deepEqual(Object.keys(v), ['__proto__']);
+  assert.equal({}.x, undefined);
 });

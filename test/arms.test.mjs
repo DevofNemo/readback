@@ -22,6 +22,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { armId, declaredArms } from '../src/arms.mjs';
 
@@ -165,7 +166,7 @@ test('every arm in the real schema has an id of its own', async () => {
   // arm that shares an id with another arm is counted once, so the reached and
   // declared figures were both short and neither could be checked.
   const arms = await declaredArms(path.join(
-    path.dirname(new URL(import.meta.url).pathname), '..', 'schema-xdr'));
+    path.dirname(fileURLToPath(import.meta.url)), '..', 'schema-xdr'));
   const ids = arms.map(armId);
   const seen = new Map();
   for (const id of ids) seen.set(id, (seen.get(id) ?? 0) + 1);
@@ -236,7 +237,7 @@ test('no arm in the real schema is void where the schema declares a field', asyn
   // it. A field is descriptive rather than part of an arm's identity, so it
   // can go wrong without moving any published figure; this holds it directly.
   const arms = await declaredArms(path.join(
-    path.dirname(new URL(import.meta.url).pathname), '..', 'schema-xdr'));
+    path.dirname(fileURLToPath(import.meta.url)), '..', 'schema-xdr'));
   const withField = arms.filter((a) => a.field).length;
   assert.ok(withField > 300,
     `only ${withField} of ${arms.length} arms carry a field; the schema declares more`);
@@ -360,7 +361,7 @@ test('the real schema has no arm whose field came from a switch line', async () 
   // The published symptom of the above: a field containing a bracket is not a
   // field, it is a fragment of the declaration the parser was standing on.
   const arms = await declaredArms(path.join(
-    path.dirname(new URL(import.meta.url).pathname), '..', 'schema-xdr'));
+    path.dirname(fileURLToPath(import.meta.url)), '..', 'schema-xdr'));
   const fragments = arms.filter((a) => a.field && /[()[\]{}<>]/.test(a.field));
   assert.deepEqual(fragments, [],
     `fields that are not fields: ${fragments.map((a) => `${armId(a)}=${a.field}`).join(', ')}`);
@@ -380,7 +381,7 @@ test('the denominator says how many schema files it was read from', async () => 
   // who quotes the ratio can see how many files it was read from.
   const fs = await import('node:fs/promises');
   const path = await import('node:path');
-  const { fileURLToPath } = await import('node:url');
+
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
   const { declaredArms } = await import('../src/arms.mjs');

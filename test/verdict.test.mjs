@@ -338,3 +338,36 @@ test('an answer that is not a document is the adapter\'s fault, not the subject\
   // And an object that carries them is still graded as before.
   assert.equal(grade(shape, truth, { value: { x: 1, y: 2 } }).verdict, 'handled');
 });
+
+test('the order of a list counts only where it is part of the answer', () => {
+  const assets = { id: 'C3', primary: ['distinct_assets'], severity_if_wrong: 'critical' };
+  const truth = { distinct_assets: ['USD:A', 'USD:B'] };
+  const says = (list) => grade(assets, truth, { value: { distinct_assets: list } }).verdict;
+  assert.equal(says(['USD:B', 'USD:A']), 'handled');
+  assert.equal(says(['USD:B']), 'wrong');
+  assert.equal(says(['USD:B', 'USD:B']), 'wrong');
+  assert.equal(says(['USD:A', 'USD:A', 'USD:B']), 'wrong');
+
+  // E3 holds two lists read side by side, so there the order is the answer.
+  const claims = { id: 'E3', primary: ['claimants'], severity_if_wrong: 'high' };
+  assert.equal(grade(claims, { claimants: ['a', 'b'] }, { value: { claimants: ['b', 'a'] } }).verdict,
+    'wrong');
+});
+
+test('a value that cannot be compared is the adapter\'s fault, not a wrong answer', () => {
+  const shape = { id: 'B1', primary: ['x'], severity_if_wrong: 'critical' };
+  class Long {}
+  for (const v of [Promise.resolve('1'), new Set(['1']), Object('1'), new Long()]) {
+    const r = grade(shape, { x: '1' }, { value: { x: v } });
+    assert.equal(r.adapter_fault, true, `${v?.constructor?.name} was graded`);
+  }
+  // What a separate program would send as JSON is still an answer.
+  assert.equal(grade(shape, { x: '1' }, { value: { x: { low: 1, high: 0 } } }).verdict, 'wrong');
+});
+
+test('keys nobody compares do not reach the result', () => {
+  const shape = { id: 'B1', primary: ['x', 'y'], severity_if_wrong: 'critical' };
+  const truth = { x: '1', y: '2' };
+  assert.deepEqual(grade(shape, truth, { value: { x: '1', y: '2', took: 9 } }).actual, truth);
+  assert.deepEqual(grade(shape, truth, { value: { x: '1', took: 9 } }).actual, { x: '1' });
+});

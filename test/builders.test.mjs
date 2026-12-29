@@ -15,7 +15,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -28,7 +28,7 @@ async function builderModules() {
     const group = path.basename(file, '.mjs');
     // Imported for real rather than read as text: a module that throws on load
     // is exactly the failure this is here for, and reading it would not notice.
-    const mod = await import(path.join(dir, file));
+    const mod = await import(pathToFileURL(path.join(dir, file)).href);
     loaded.push({ group, file: `generate/shapes/${file}`, mod });
   }
   return loaded;
