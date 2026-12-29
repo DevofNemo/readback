@@ -1,6 +1,6 @@
 {
   "note": "stellar-core's own captured LedgerCloseMeta goldens, decoded with the decoder this kit calls canonical. Every golden decoding is the agreement check the RFP asks for. The arms they reach and this corpus does not are the useful part: a list of what a reader could meet that nothing here tests, written by the people who wrote the protocol.",
-  "measured_at": "2026-12-29T19:19:18.050Z",
+  "measured_at": "2026-12-29T20:02:39.760Z",
   "source": "stellar/stellar-core/test-lcm-current",
   "revision": "3c9814a3f4f4ad2acd85ba053836c110d9700c78",
   "suites": {

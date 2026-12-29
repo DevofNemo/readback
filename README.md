@@ -37,7 +37,7 @@ Then, if you like:
 ```
 npm run verify                   # this run's hash, read back from the Stellar testnet
 npm run report                   # run again and write out/index.html
-npm run list                     # each shape and its question
+npm run list                     # each shape, by id and name
 npm run serve                    # replay the corpus over HTTP for your own indexer
 ```
 
@@ -110,7 +110,8 @@ silent. If the software has no endpoint for the question, the cell is `not cover
 
 `npm run run` exits 1 when a reader answers a shape wrongly, so CI and a pre-commit hook can use it.
 On a fresh clone it exits 0, because no graded answer is wrong. `npm run report` writes the page and
-exits 0. It stops on a wrong answer that no disclosed finding covers. Exit 2 is
+exits 0. It stops when one of the six published readers has a wrong answer that no disclosed
+finding covers. For your own reader it writes a local report instead, marked as not for publication. Exit 2 is
 reserved for the tool itself failing: a bad argument, a missing fixture, an adapter that does not
 load. A reader that cannot be reached is `unmeasured` and does not change the exit code.
 
@@ -314,8 +315,8 @@ hash of its run is on testnet for anyone to read back; and the findings it withd
   time. On 29 December the last stage of this instrument was found to count every survivor as caught.
   It has been repaired, and [the mutation
   page](https://devofnemo.github.io/readback/mutation.html) says what the older figures are worth.
-- **What does nothing run?** [The cold page](https://devofnemo.github.io/readback/cold.html) lists code
-  that no step of the release chain reaches.
+- **What does nothing run?** [The cold page](https://devofnemo.github.io/readback/cold.html) counts code
+  that no step of the release chain reached when it was last measured.
 - **Do the published figures match the files behind them?** The figures listed by
   `node scripts/check-claims.mjs --verbose` are read back out of the files that produced them, and one
   that no longer agrees stops the chain. The rest are not checked.
@@ -354,7 +355,7 @@ node scripts/build-docs.mjs        the published pages
 node scripts/check-preview.mjs     every page points at a link-preview card that is there
 node scripts/check-layout.mjs      links, anchors, duplicate ids, nothing scrolls sideways
 node scripts/check-browser.mjs     the page's own run agrees with the recorded one
-node scripts/check-interactions.mjs every control on every page does what it says
+node scripts/check-interactions.mjs the controls on the report and the try page do what they say
 node scripts/check-built.mjs       the published pages are what the sources produce
 node scripts/check-guards.mjs      the planted defects, each of which has to be caught
 ```

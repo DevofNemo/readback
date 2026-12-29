@@ -4,7 +4,7 @@
     {
       "id": "no-replay-harness",
       "heading": "The replay server feeds only indexers that read from Horizon",
-      "detail": "node src/serve.mjs serves the fifty-four shapes over HTTP the way Horizon serves a transaction, in ledger order, with no network and no accounts. It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core, from Stellar RPC's getLedgers or from a Galexie data lake cannot use it, and that includes wallet-backend. The server does not look at what your indexer wrote: comparing your tables with the ledger is yours to do, and the ledger's answer for every shape is in docs/truth.json. One indexer is measured another way: adapters/wallet-backend calls wallet-backend's own Go packages, with no database and no service around them, and it agrees on all eleven shapes it answers.",
+      "detail": "The command `node src/serve.mjs` serves the fifty-four shapes over HTTP the way Horizon serves a transaction, in ledger order, with no network and no accounts. It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core, from Stellar RPC's getLedgers or from a Galexie data lake cannot use it, and that includes wallet-backend. The server does not look at what your indexer wrote: comparing your tables with the ledger is yours to do, and the ledger's answer for every shape is in docs/truth.json. One indexer is measured another way: adapters/wallet-backend calls wallet-backend's own Go packages, with no database and no service around them, and it agrees on all eleven shapes it answers.",
       "where": "src/serve.mjs"
     },
     {

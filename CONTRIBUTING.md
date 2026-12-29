@@ -37,7 +37,7 @@ tree afterwards: `docs/*.html`, `docs/result.json`, `corpus/roundtrip.json`,
 rewrites the binary hash in `adapters/wallet-backend/REVISION`. None of that is a change you
 made; review it, and commit it when it belongs with your change.
 
-The clone is also not small. The repository is about 94 MB on GitHub and a clone with history
+The clone is also not small. The repository is about 100 MB on GitHub and a clone with history
 comes to roughly 100 MB, because four compiled readers of about 56 MB each are in the history.
 `.gitignore` keeps them out now. A shallow clone is enough for everything in this file:
 `git clone --depth 1`.

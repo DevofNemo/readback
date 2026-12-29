@@ -38,9 +38,9 @@
       "survivors": [
         "1060:26 ?. -> ."
       ],
-      "of_file": "0d7a561a6c007c43",
-      "measured_with": "8a158eaa688e2779",
-      "measured_at": "2026-12-29T19:16:47Z"
+      "of_file": "0bd52df4918caa20",
+      "measured_with": "5abd9d0f5914720f",
+      "measured_at": "2026-12-29T19:57:50Z"
     },
     "src/shell.mjs": {
       "sites": 22,
@@ -593,12 +593,12 @@
       "measured_at": "2026-12-29T17:55:38Z"
     },
     "linter/main.go": {
-      "sites": 39,
+      "sites": 40,
       "sampled": 8,
-      "run": 8,
-      "set_aside": 0,
+      "run": 7,
+      "set_aside": 1,
       "caught_by": {
-        "oracle": 4,
+        "oracle": 3,
         "measures": 0,
         "tests": 0,
         "timeout": 0
@@ -606,13 +606,13 @@
       "unnoticed": 4,
       "survivors": [
         "41:30 false -> true",
-        "180:22 > -> >=",
-        "232:21 > -> >=",
-        "256:38 > -> >="
+        "181:22 > -> >=",
+        "233:21 > -> >=",
+        "257:38 > -> >="
       ],
-      "of_file": "b9704f56e454d55b",
-      "measured_with": "392d3fb928afd08d",
-      "measured_at": "2026-12-29T17:55:50Z"
+      "of_file": "7cd28805c24c6004",
+      "measured_with": "5abd9d0f5914720f",
+      "measured_at": "2026-12-29T19:57:22Z"
     },
     "linter/sarif.go": {
       "sites": 4,
@@ -737,9 +737,9 @@
         "101:63 !== -> ===",
         "107:28 && -> ||"
       ],
-      "of_file": "002061a7b389d345",
-      "measured_with": "392d3fb928afd08d",
-      "measured_at": "2026-12-29T18:07:45Z"
+      "of_file": "cf5b0bac3f553390",
+      "measured_with": "5abd9d0f5914720f",
+      "measured_at": "2026-12-29T19:56:11Z"
     },
     "scripts/wallet-backend.mjs": {
       "sites": 13,
@@ -939,9 +939,9 @@
         "602:20 ?. -> .",
         "630:57 .length -> .length + 1"
       ],
-      "of_file": "ee20d39ec66b2912",
-      "measured_with": "8a158eaa688e2779",
-      "measured_at": "2026-12-29T19:08:56Z"
+      "of_file": "0ee425303062b934",
+      "measured_with": "5abd9d0f5914720f",
+      "measured_at": "2026-12-29T19:56:55Z"
     },
     "scripts/check-contract.mjs": {
       "sites": 31,
@@ -1086,9 +1086,9 @@
         "175:14 .length -> .length + 1",
         "178:20 .length -> .length + 1"
       ],
-      "of_file": "834b94850f90ff92",
-      "measured_with": "392d3fb928afd08d",
-      "measured_at": "2026-12-29T18:03:59Z"
+      "of_file": "daa2ef51a6e55823",
+      "measured_with": "5abd9d0f5914720f",
+      "measured_at": "2026-12-29T19:57:11Z"
     },
     "scripts/check-syntax.mjs": {
       "sites": 10,
@@ -1405,5 +1405,5 @@
       "measured_at": "2026-12-29T18:10:47Z"
     }
   },
-  "measured_at": "2026-12-29T19:16:47Z"
+  "measured_at": "2026-12-29T19:57:50Z"
 }

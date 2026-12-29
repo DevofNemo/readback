@@ -15,7 +15,7 @@ run that includes it does touch the network. Measuring your own reader does not.
 git clone https://github.com/DevofNemo/readback && cd readback
 npm ci
 node src/cli.mjs subjects          # the readers currently wired up
-node src/cli.mjs list              # the 54 shapes and what each one asks
+node src/cli.mjs list              # the 54 shapes, by id and name
 ```
 
 ## Before you write anything

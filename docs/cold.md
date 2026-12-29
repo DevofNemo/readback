@@ -4,9 +4,7 @@
 > `corpus/cold.json`, so the markdown here reads with gaps where the numbers go. The page with
 > the numbers in it is at https://devofnemo.github.io/readback/cold.html
 
-Every defect found in this kit was found by running something and pushing it to an edge. Not one
-was found by reading the code. That makes "what has never been run" the question worth being able
-to answer, and until this page there was no answer to it.
+Code that nothing runs can be broken without anybody noticing. This page counts it.
 
 The usual answer, test coverage, would have been misleading here. Most of this project is not
 imported by the test suite at all: the checks are commands the release chain runs, the capture
@@ -20,7 +18,7 @@ because it pointed the wrong way. The guard suite copies the project into a temp
 so that a planted defect cannot be left behind, and 495 of the 1146 profiles from one chain run
 came from there. The merge kept only paths inside the repository and dropped all of them, which
 made the figure for `scripts/` 150 lines worse than the truth by counting every failure path as
-unreached at the moment the guards had just run all 31 of them. A run from a copy of this project
+unreached at the moment the guards had just run them. A run from a copy of this project
 is a run of this project, and those profiles are merged now.
 
 <!--cold-total-->
@@ -41,9 +39,9 @@ single blind spot in the project: if one of the shape builders is broken today, 
 add a shape finds out, and nobody before them.
 
 Cold code in `scripts/` is mostly what a check does when it has something to complain about, and
-it is small because of the guard suite: every check in the chain is planted
-with the defect it exists to catch and shown to fail on it, which runs 31 failure paths that
-nothing else reaches. Those runs are counted here. The guards are on
+it is small because of the guard suite: most checks in the chain are run
+against a planted defect and have to fail on it, which runs failure paths that nothing else
+reaches. Those runs are counted here. The guards are on
 [their own page](mutation.html). What is left is the handful of complaints no planted defect
 produces.
 

@@ -76,9 +76,9 @@ Test collections for the ledger exist. This one adds four things:
 
 Node.js runs the kit, with one dependency, the Stellar SDK. Three readers are separate Rust and Go programs, and the wallet-backend reader is built inside wallet-backend's own source. The contract is Soroban. The site is static and is generated from the files the measurements write.
 
-The release chain runs 300 tests, derives every stored answer again, opens each page at three screen widths and presses the controls on it. For most of its checks it also plants the defect that the check exists to catch, and fails if the check stays silent. A script compares the main published figures with the files that measured them.
+The release chain runs 300 tests, derives every stored answer again, opens each page at three screen widths and presses the controls on the two pages that have them. For most of its checks it also plants the defect that the check exists to catch, and fails if the check stays silent. A script compares the main published figures with the files that measured them.
 
-On 29 December we found that the last stage of our mutation test had counted every survivor as caught. It has been repaired, and its page says what the older figures are worth.
+On 29 December we found that the last stage of our mutation test had counted every survivor as caught. It has been repaired, and its page says what the older figures are worth. Measured again, 216 of 562 sampled changes went unnoticed.
 
 ## Known limits
 
@@ -96,7 +96,7 @@ The site lists all 16 recorded limits.
 
 ## What was built when
 
-Submissions opened on 14 December at 16:00 UTC. The first commit is dated 13 December, and 41 commits are earlier than the opening. They hold a first version: 51 shapes, five readers, the linter, the site, the GitHub action and a script that recorded a run in the contract, which was already deployed.
+Submissions opened on 14 December at 16:00 UTC. The first commit is dated 13 December, and 41 commits are earlier than the opening. They hold a first version: 51 shapes, five readers, the linter, the three JavaScript SDK reproductions, a first hardening guide, the public-network cross-check, the baseline check, the site, the GitHub action and a script that recorded a run in the contract, which was already deployed.
 
 Built since the opening:
 
