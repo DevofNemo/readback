@@ -10,7 +10,7 @@
     {
       "id": "no-generator",
       "heading": "The generator needs testnet, and there is no offline one",
-      "detail": "generate/shapes/ builds every shape on testnet: it creates and funds accounts and submits the transactions. It needs testnet and friendbot, and it builds for the testnet passphrase only. The request for proposals asks for a generator that works offline and for both networks, and this is not one. A build that fails the shape's own check writes no fixture. The builders show one way of reaching each shape, chosen by the author, and a different construction might test a reader differently.",
+      "detail": "The code in `generate/shapes/` builds every shape on testnet: it creates and funds accounts and submits the transactions. It needs testnet and friendbot, and it builds for the testnet passphrase only. The request for proposals asks for a generator that works offline and for both networks, and this is not one. A build that fails the shape's own check writes no fixture. The builders show one way of reaching each shape, chosen by the author, and a different construction might test a reader differently.",
       "where": "generate/build.mjs"
     },
     {

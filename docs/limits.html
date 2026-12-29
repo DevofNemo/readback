@@ -739,7 +739,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-29 20:00:46Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-29 21:09:34Z</div>
     <div class="srow"><i class="dot"></i>3b3d0da3cdcc44a9&hellip;</div>
   </div>
 </aside>
@@ -758,7 +758,7 @@
 <p>The command <code>node src/serve.mjs</code> serves the fifty-four shapes over HTTP the way Horizon serves a transaction, in ledger order, with no network and no accounts. It serves transactions and ledgers and nothing else: no accounts, no operations, no effects, no streaming. An indexer that ingests from captive core, from Stellar RPC&#39;s getLedgers or from a Galexie data lake cannot use it, and that includes wallet-backend. The server does not look at what your indexer wrote: comparing your tables with the ledger is yours to do, and the ledger&#39;s answer for every shape is in docs/truth.json. One indexer is measured another way: adapters/wallet-backend calls wallet-backend&#39;s own Go packages, with no database and no service around them, and it agrees on all eleven shapes it answers.</p>
 <p class="small">Check it: <a class="hash" href="https://github.com/DevofNemo/readback/blob/main/src/serve.mjs">src/serve.mjs</a></p>
 <h2 id="no-generator">The generator needs testnet, and there is no offline one</h2>
-<p>Generate/shapes/ builds every shape on testnet: it creates and funds accounts and submits the transactions. It needs testnet and friendbot, and it builds for the testnet passphrase only. The request for proposals asks for a generator that works offline and for both networks, and this is not one. A build that fails the shape&#39;s own check writes no fixture. The builders show one way of reaching each shape, chosen by the author, and a different construction might test a reader differently.</p>
+<p>The code in <code>generate/shapes/</code> builds every shape on testnet: it creates and funds accounts and submits the transactions. It needs testnet and friendbot, and it builds for the testnet passphrase only. The request for proposals asks for a generator that works offline and for both networks, and this is not one. A build that fails the shape&#39;s own check writes no fixture. The builders show one way of reaching each shape, chosen by the author, and a different construction might test a reader differently.</p>
 <p class="small">Check it: <a class="hash" href="https://github.com/DevofNemo/readback/blob/main/generate/build.mjs">generate/build.mjs</a></p>
 <h2 id="valid-input-only">It holds only valid ledger data</h2>
 <p>Every fixture is a transaction a ledger accepted, so its XDR is well formed. Several of the sightings the request for proposals lists are defects on hostile input: a length or a depth taken from the message and trusted, which crashes a reader or exhausts its memory. This corpus cannot reach those. The linter looks for the pattern in Go source, which is not the same as testing it.</p>
