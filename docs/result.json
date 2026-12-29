@@ -2,69 +2,75 @@
   "kit": "readback",
   "tool_version": "0.1.0",
   "corpus_version": "0.1.0",
-  "corpus_digest": "b05a5bf321656733",
-  "adapters": "5bb29f8213295c50",
+  "corpus_digest": "b9f5fb0b4964983f",
+  "adapters": "fa6407179662a77549a0fb5ec0c6d9a19d6ff8150513af102749751f3300eee1",
   "shape_count": 54,
   "network": "testnet",
   "derived_by": "stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)",
-  "started": "2026-12-29T11:54:34.836Z",
-  "finished": "2026-12-29T11:54:43.266Z",
+  "started": "2026-12-29T19:17:37.500Z",
+  "finished": "2026-12-29T19:17:46.340Z",
   "subjects": [
     {
       "id": "go-sdk",
       "subject_class": "sdk",
       "describe": "github.com/stellar/go-stellar-sdk reading stored XDR, as a separate program",
-      "version": "go-stellar-sdk v0.9.0"
+      "version": "go-stellar-sdk v0.9.0",
+      "endpoint": null
     },
     {
       "id": "horizon",
       "subject_class": "api",
       "describe": "Horizon REST API, read as an application developer reads it",
-      "version": null
+      "version": null,
+      "endpoint": "horizon-testnet.stellar.org"
     },
     {
       "id": "ingest-sdk",
       "subject_class": "pipeline",
       "describe": "github.com/stellar/go-stellar-sdk/ingest, the layer indexers build on",
-      "version": "go-stellar-sdk v0.9.0 ingest + token_transfer"
+      "version": "go-stellar-sdk v0.9.0 ingest + token_transfer",
+      "endpoint": null
     },
     {
       "id": "js-sdk",
       "subject_class": "sdk",
       "describe": "@stellar/stellar-sdk reading stored XDR",
-      "version": "17.5.0"
+      "version": "17.5.0",
+      "endpoint": null
     },
     {
       "id": "rust-xdr",
       "subject_class": "sdk",
       "describe": "the stellar-xdr crate reading stored XDR, as a separate program",
-      "version": "stellar-xdr 30.0.0"
+      "version": "stellar-xdr 30.0.0",
+      "endpoint": null
     },
     {
       "id": "wallet-backend",
       "subject_class": "indexer",
       "describe": "wallet-backend's participants and token transfer processors, called as a library",
-      "version": "stellar/wallet-backend b6676f8f"
+      "version": "stellar/wallet-backend b6676f8f",
+      "endpoint": null
     }
   ],
   "subjects_skipped": [],
   "measurement": {
-    "frozen": 87,
-    "live": 35,
+    "frozen": 97,
+    "live": 46,
     "live_subjects": [
       "horizon"
     ],
     "note": "Frozen measurements read bytes captured once and stored in this repository; they stay true as long as the bytes do. Live measurements were taken against a running service at the time stated, and say nothing about that service afterwards."
   },
   "tally": {
-    "handled": 122,
+    "handled": 143,
     "crashed": 0,
     "wrong": 0,
-    "undefined": 202,
+    "undefined": 181,
     "unmeasured": 0,
     "adapter_fault": 0,
-    "adapter_scope": 178,
-    "measured": 122,
+    "adapter_scope": 171,
+    "measured": 143,
     "cells": 324
   },
   "cells": [
@@ -160,9 +166,14 @@
       "group": "A",
       "subject": "wallet-backend",
       "subject_class": "indexer",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "wallet-backend documents that ingestion normalises muxed addresses to their base address before storage (internal/indexer/types), so a sub-account id is out of scope by design here rather than silently dropped",
+      "expected": {
+        "subaccount_id": "1234567890123456789"
+      },
+      "actual": {
+        "subaccount_id": "1234567890123456789"
+      },
       "evidence": "7401c1061ac8740cdcdd2735ba77124fc2b9b5a211afd2eba47eb183a5744e5f",
       "source": "frozen",
       "reproduce": "readback run --shape A1 --subject wallet-backend",
@@ -175,7 +186,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4",
@@ -188,9 +199,14 @@
       "group": "A",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "a muxed contract address is a contract-side concept; Horizon serves no operation record naming it",
+      "expected": {
+        "multiplexing_id": "7654321"
+      },
+      "actual": {
+        "multiplexing_id": "7654321"
+      },
       "evidence": "a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4",
       "source": "live",
       "reproduce": "readback run --shape A2 --subject horizon",
@@ -236,7 +252,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4",
@@ -249,9 +265,14 @@
       "group": "A",
       "subject": "wallet-backend",
       "subject_class": "indexer",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "wallet-backend documents that ingestion normalises muxed addresses to their base address before storage (internal/indexer/types), so a sub-account id is out of scope by design here rather than silently dropped",
+      "expected": {
+        "multiplexing_id": "7654321"
+      },
+      "actual": {
+        "multiplexing_id": "7654321"
+      },
       "evidence": "a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4",
       "source": "frozen",
       "reproduce": "readback run --shape A2 --subject wallet-backend",
@@ -264,7 +285,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40",
@@ -350,7 +371,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40",
@@ -365,7 +386,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40",
@@ -380,7 +401,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "77bcf07e2130cef68535e2a38a2a19155b2ac73ed26a8682d88d4534f25a3f51",
@@ -450,7 +471,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "77bcf07e2130cef68535e2a38a2a19155b2ac73ed26a8682d88d4534f25a3f51",
@@ -463,9 +484,16 @@
       "group": "A",
       "subject": "wallet-backend",
       "subject_class": "indexer",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "wallet-backend's participants processor attributes the fee bump to its fee payer correctly, but derives no transaction identity hash, which this shape also asks for",
+      "expected": {
+        "identity_hash": "9f99c5c9078125650ed95ddf365931a6c3a4ba86dece9c8a3a00a9b669198afb",
+        "fee_paid_by": "GDILY54225B4JYKABVUOAQJSFNHV5YL4JBRUJ4C7PS3BYDIZI53U2K5V"
+      },
+      "actual": {
+        "identity_hash": "9f99c5c9078125650ed95ddf365931a6c3a4ba86dece9c8a3a00a9b669198afb",
+        "fee_paid_by": "GDILY54225B4JYKABVUOAQJSFNHV5YL4JBRUJ4C7PS3BYDIZI53U2K5V"
+      },
       "evidence": "77bcf07e2130cef68535e2a38a2a19155b2ac73ed26a8682d88d4534f25a3f51",
       "source": "frozen",
       "reproduce": "readback run --shape A4 --subject wallet-backend",
@@ -563,9 +591,14 @@
       "group": "A",
       "subject": "wallet-backend",
       "subject_class": "indexer",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "wallet-backend documents that ingestion normalises muxed addresses to their base address before storage (internal/indexer/types), so a sub-account id is out of scope by design here rather than silently dropped",
+      "expected": {
+        "subaccount_id": "987654321"
+      },
+      "actual": {
+        "subaccount_id": "987654321"
+      },
       "evidence": "e98827ff289dceeb88de85268bbbab03e2f804149daa9525c88b475ae0339cac",
       "source": "frozen",
       "reproduce": "readback run --shape A5 --subject wallet-backend",
@@ -578,7 +611,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "92ef2ea8c3fda2bdecde2392687258d8450b0d989c9169f9e44aa09b34943ca5",
@@ -644,7 +677,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "92ef2ea8c3fda2bdecde2392687258d8450b0d989c9169f9e44aa09b34943ca5",
@@ -659,7 +692,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "92ef2ea8c3fda2bdecde2392687258d8450b0d989c9169f9e44aa09b34943ca5",
@@ -764,7 +797,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "8f041cdc6ba34cb30d400bf1738afa6a659d756b1b540fea46a4797337949c70",
@@ -869,7 +902,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "c20d1d0d12107f112c83695d48b293cc53c8c3eaaaa6e2060ebd256ddc16eadb",
@@ -889,8 +922,8 @@
         "price_d": 2147483646
       },
       "actual": {
-        "price_d": 2147483646,
-        "price_n": 2147483647
+        "price_n": 2147483647,
+        "price_d": 2147483646
       },
       "evidence": "9ca347898aabeef279745537715b494715bf665ceb11c2689f80f31c496cb5fe",
       "source": "frozen",
@@ -964,8 +997,8 @@
         "price_d": 2147483646
       },
       "actual": {
-        "price_d": 2147483646,
-        "price_n": 2147483647
+        "price_n": 2147483647,
+        "price_d": 2147483646
       },
       "evidence": "9ca347898aabeef279745537715b494715bf665ceb11c2689f80f31c496cb5fe",
       "source": "frozen",
@@ -979,7 +1012,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "9ca347898aabeef279745537715b494715bf665ceb11c2689f80f31c496cb5fe",
@@ -994,13 +1027,13 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
       "source": "frozen",
       "reproduce": "readback run --shape B4 --subject go-sdk",
-      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
+      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own. The case it was first written for, a minimum of exactly zero, cannot be captured: stellar-core refuses it."
     },
     {
       "shape": "B4",
@@ -1018,7 +1051,7 @@
       "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
       "source": "live",
       "reproduce": "readback run --shape B4 --subject horizon",
-      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
+      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own. The case it was first written for, a minimum of exactly zero, cannot be captured: stellar-core refuses it."
     },
     {
       "shape": "B4",
@@ -1033,7 +1066,7 @@
       "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
       "source": "frozen",
       "reproduce": "readback run --shape B4 --subject ingest-sdk",
-      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
+      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own. The case it was first written for, a minimum of exactly zero, cannot be captured: stellar-core refuses it."
     },
     {
       "shape": "B4",
@@ -1051,7 +1084,7 @@
       "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
       "source": "frozen",
       "reproduce": "readback run --shape B4 --subject js-sdk",
-      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
+      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own. The case it was first written for, a minimum of exactly zero, cannot be captured: stellar-core refuses it."
     },
     {
       "shape": "B4",
@@ -1060,13 +1093,13 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
       "source": "frozen",
       "reproduce": "readback run --shape B4 --subject rust-xdr",
-      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
+      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own. The case it was first written for, a minimum of exactly zero, cannot be captured: stellar-core refuses it."
     },
     {
       "shape": "B4",
@@ -1075,13 +1108,13 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5",
       "source": "frozen",
       "reproduce": "readback run --shape B4 --subject wallet-backend",
-      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured."
+      "gap": "This capture's destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own. The case it was first written for, a minimum of exactly zero, cannot be captured: stellar-core refuses it."
     },
     {
       "shape": "B5",
@@ -1180,7 +1213,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "d0d37b03dc8b255fdf0c1ac94b21f9dfd5a77a9d0f92d01dbdb9a9ee759d88bf",
@@ -1195,7 +1228,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "087470f90ff46866990a85ee60b462298f0817372c968d7f12caaa0942a3d56a",
@@ -1265,7 +1298,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "087470f90ff46866990a85ee60b462298f0817372c968d7f12caaa0942a3d56a",
@@ -1280,7 +1313,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "087470f90ff46866990a85ee60b462298f0817372c968d7f12caaa0942a3d56a",
@@ -1295,7 +1328,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b",
@@ -1369,7 +1402,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b",
@@ -1384,7 +1417,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b",
@@ -1399,7 +1432,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "88cba5dab355dd0e61f293cee0b74745de85328c4dab1bb10c1fee7ca7df3c99",
@@ -1481,7 +1514,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "88cba5dab355dd0e61f293cee0b74745de85328c4dab1bb10c1fee7ca7df3c99",
@@ -1496,7 +1529,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "88cba5dab355dd0e61f293cee0b74745de85328c4dab1bb10c1fee7ca7df3c99",
@@ -1511,7 +1544,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2",
@@ -1524,18 +1557,17 @@
       "group": "C",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "this kit's adapter does not extract asset_a, asset_b from this reader, so the shape was not fully put to it",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
       "expected": {
         "asset_type": "pool_share",
         "asset_a": "native",
         "asset_b": "POOLED:GBCZ4K3NIDDR2SH7WM2QXDHB646FPN75YHGNBXQIMWUT77VJ2GX2AQPF"
       },
       "actual": {
-        "asset_type": "pool_share"
+        "asset_type": "pool_share",
+        "asset_a": "native",
+        "asset_b": "POOLED:GBCZ4K3NIDDR2SH7WM2QXDHB646FPN75YHGNBXQIMWUT77VJ2GX2AQPF"
       },
       "evidence": "0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2",
       "source": "live",
@@ -1586,7 +1618,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2",
@@ -1601,7 +1633,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2",
@@ -1616,7 +1648,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7",
@@ -1694,7 +1726,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7",
@@ -1709,7 +1741,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7",
@@ -1724,7 +1756,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6",
@@ -1737,9 +1769,14 @@
       "group": "D",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "the trustline flag state after the operation lives in the ledger entry changes, which Horizon does not serve",
+      "expected": {
+        "state": "maintain_liabilities"
+      },
+      "actual": {
+        "state": "maintain_liabilities"
+      },
       "evidence": "a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6",
       "source": "live",
       "reproduce": "readback run --shape D1 --subject horizon",
@@ -1785,7 +1822,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6",
@@ -1800,7 +1837,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6",
@@ -1815,7 +1852,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223",
@@ -1836,8 +1873,7 @@
       },
       "actual": {
         "fell_because": "clawback",
-        "amount_stroops": "200000000",
-        "payment_present": false
+        "amount_stroops": "200000000"
       },
       "evidence": "abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223",
       "source": "live",
@@ -1871,9 +1907,8 @@
         "amount_stroops": "200000000"
       },
       "actual": {
-        "amount_stroops": "200000000",
         "fell_because": "clawback",
-        "payment_present": false
+        "amount_stroops": "200000000"
       },
       "evidence": "abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223",
       "source": "frozen",
@@ -1887,7 +1922,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223",
@@ -1902,7 +1937,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223",
@@ -1917,7 +1952,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1",
@@ -1938,9 +1973,9 @@
         "clawback_succeeded": true
       },
       "actual": {
-        "clawback_succeeded": true,
         "balance_id": "BAAMWFOFNDLRJTELBXSHGZRSWW5MHTVSHMDQ7EGVANFIHDIH63OXFJSGYQ",
-        "claimed": false
+        "claimed": false,
+        "clawback_succeeded": true
       },
       "evidence": "47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1",
       "source": "live",
@@ -1991,7 +2026,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1",
@@ -2006,7 +2041,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1",
@@ -2021,7 +2056,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "a5047418fcbfa077c361f313bce4a5ad7125df0e95d4c7bf21672d712de8ae80",
@@ -2082,7 +2117,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "a5047418fcbfa077c361f313bce4a5ad7125df0e95d4c7bf21672d712de8ae80",
@@ -2097,7 +2132,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "a5047418fcbfa077c361f313bce4a5ad7125df0e95d4c7bf21672d712de8ae80",
@@ -2112,7 +2147,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de",
@@ -2127,7 +2162,7 @@
       "subject_class": "api",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "the stored record serves successful:false and result_codes:null, and neither the operations endpoint nor the effects endpoint names a reason either, so the answer is in result_xdr and a reader of the JSON reaches it by decoding that itself",
+      "detail": "the stored record serves successful:false and no result_codes, and neither the operations endpoint nor the effects endpoint names a reason either, so the answer is in result_xdr and a reader of the JSON reaches it by decoding that itself",
       "served_elsewhere": true,
       "evidence": "b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de",
       "source": "live",
@@ -2143,12 +2178,13 @@
       "severity": "none",
       "expected": {
         "transaction_result": "tx_failed",
-        "operation_result": "cannot_delete"
+        "operation_result": "cannot_delete",
+        "closable": false
       },
       "actual": {
-        "closable": false,
+        "transaction_result": "tx_failed",
         "operation_result": "cannot_delete",
-        "transaction_result": "tx_failed"
+        "closable": false
       },
       "evidence": "b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de",
       "source": "frozen",
@@ -2164,7 +2200,8 @@
       "severity": "none",
       "expected": {
         "transaction_result": "tx_failed",
-        "operation_result": "cannot_delete"
+        "operation_result": "cannot_delete",
+        "closable": false
       },
       "actual": {
         "transaction_result": "tx_failed",
@@ -2183,7 +2220,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de",
@@ -2198,7 +2235,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de",
@@ -2213,7 +2250,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66",
@@ -2226,26 +2263,9 @@
       "group": "D",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "handled",
+      "verdict": "undefined",
       "severity": "none",
-      "expected": {
-        "states": [
-          "absent",
-          "unauthorized",
-          "authorized"
-        ]
-      },
-      "actual": {
-        "states": [
-          "absent",
-          "unauthorized",
-          "authorized"
-        ],
-        "operation_order": [
-          "change_trust",
-          "set_trust_line_flags"
-        ]
-      },
+      "detail": "Horizon serves the flags an operation set and not the flags the trustline was created with, so it does not say which state came between the two operations",
       "evidence": "496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66",
       "source": "live",
       "reproduce": "readback run --shape D6 --subject horizon",
@@ -2285,10 +2305,6 @@
           "absent",
           "unauthorized",
           "authorized"
-        ],
-        "operation_order": [
-          "change_trust",
-          "set_trust_line_flags"
         ]
       },
       "evidence": "496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66",
@@ -2303,7 +2319,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66",
@@ -2318,7 +2334,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66",
@@ -2333,7 +2349,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
@@ -2346,11 +2362,16 @@
       "group": "D",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "no adapter written for this shape",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
+      "expected": {
+        "signer_kind": "ed25519_signed_payload",
+        "payload_bytes": 64
+      },
+      "actual": {
+        "signer_kind": "ed25519_signed_payload",
+        "payload_bytes": 64
+      },
       "evidence": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
       "source": "live",
       "reproduce": "readback run --shape D7 --subject horizon",
@@ -2376,11 +2397,16 @@
       "group": "D",
       "subject": "js-sdk",
       "subject_class": "sdk",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "no adapter written for this shape",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
+      "expected": {
+        "signer_kind": "ed25519_signed_payload",
+        "payload_bytes": 64
+      },
+      "actual": {
+        "signer_kind": "ed25519_signed_payload",
+        "payload_bytes": 64
+      },
       "evidence": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
       "source": "frozen",
       "reproduce": "readback run --shape D7 --subject js-sdk",
@@ -2393,7 +2419,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
@@ -2413,8 +2439,8 @@
         "payload_bytes": 64
       },
       "actual": {
-        "payload_bytes": 64,
-        "signer_kind": "ed25519_signed_payload"
+        "signer_kind": "ed25519_signed_payload",
+        "payload_bytes": 64
       },
       "evidence": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
       "source": "frozen",
@@ -2428,13 +2454,13 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7",
       "source": "frozen",
       "reproduce": "readback run --shape E1 --subject go-sdk",
-      "gap": null
+      "gap": "The sponsor here is also the account that sent the transaction and paid its fee, so a reader that reports the fee payer as the reserve payer agrees."
     },
     {
       "shape": "E1",
@@ -2454,7 +2480,7 @@
       "evidence": "58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7",
       "source": "live",
       "reproduce": "readback run --shape E1 --subject horizon",
-      "gap": null
+      "gap": "The sponsor here is also the account that sent the transaction and paid its fee, so a reader that reports the fee payer as the reserve payer agrees."
     },
     {
       "shape": "E1",
@@ -2469,7 +2495,7 @@
       "evidence": "58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7",
       "source": "frozen",
       "reproduce": "readback run --shape E1 --subject ingest-sdk",
-      "gap": null
+      "gap": "The sponsor here is also the account that sent the transaction and paid its fee, so a reader that reports the fee payer as the reserve payer agrees."
     },
     {
       "shape": "E1",
@@ -2489,7 +2515,7 @@
       "evidence": "58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7",
       "source": "frozen",
       "reproduce": "readback run --shape E1 --subject js-sdk",
-      "gap": null
+      "gap": "The sponsor here is also the account that sent the transaction and paid its fee, so a reader that reports the fee payer as the reserve payer agrees."
     },
     {
       "shape": "E1",
@@ -2498,13 +2524,13 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7",
       "source": "frozen",
       "reproduce": "readback run --shape E1 --subject rust-xdr",
-      "gap": null
+      "gap": "The sponsor here is also the account that sent the transaction and paid its fee, so a reader that reports the fee payer as the reserve payer agrees."
     },
     {
       "shape": "E1",
@@ -2513,13 +2539,13 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7",
       "source": "frozen",
       "reproduce": "readback run --shape E1 --subject wallet-backend",
-      "gap": null
+      "gap": "The sponsor here is also the account that sent the transaction and paid its fee, so a reader that reports the fee payer as the reserve payer agrees."
     },
     {
       "shape": "E2",
@@ -2528,7 +2554,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de",
@@ -2544,11 +2570,11 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "revoked": "ledger_entry"
+        "revoked": "ledger_entry",
+        "payment_present": false
       },
       "actual": {
         "revoked": "ledger_entry",
-        "reserve_now_held_by": "GDPDFC47AU5M5NFM43KJ6QYS6D7O5ONDHXPWIBRPGE36QFJ6WUYYFVNT",
         "payment_present": false
       },
       "evidence": "81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de",
@@ -2579,11 +2605,11 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "revoked": "ledger_entry"
+        "revoked": "ledger_entry",
+        "payment_present": false
       },
       "actual": {
         "revoked": "ledger_entry",
-        "reserve_now_held_by": "GDSBQN2HPCY7XUWZ3M7DWT7XTKVV7MFPMTCGOD4XA5JCFWWWA7PQGC7Z",
         "payment_present": false
       },
       "evidence": "81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de",
@@ -2598,7 +2624,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de",
@@ -2613,7 +2639,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de",
@@ -2628,7 +2654,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c",
@@ -2656,10 +2682,6 @@
       },
       "actual": {
         "claimant_count": 2,
-        "predicates": [
-          "before_relative_time",
-          "not"
-        ],
         "claimants": [
           "GC7BXS4MBOYVLFGYXC2WABH2C5PQUOASALVJ73CPYLGOFCXTOAKJFBUO",
           "GCWGQSZ2III6QVOV44B22M3BVNSCC42XXDIWWIHWRO4XUA3OE7POICKF"
@@ -2716,10 +2738,6 @@
         "conditions": [
           "before_relative_time:3600",
           "not(before_absolute_time:1797287313)"
-        ],
-        "predicates": [
-          "before_relative_time",
-          "not"
         ]
       },
       "evidence": "be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c",
@@ -2734,7 +2752,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c",
@@ -2749,7 +2767,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c",
@@ -2764,7 +2782,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d",
@@ -2784,8 +2802,8 @@
         "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534"
       },
       "actual": {
-        "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534",
-        "claimed_by": "GBKD7VWDB66SK7CMPXMY7VIBH4UENNDO5IITKU6Z6UC4HAWLZB3YXBEP"
+        "claimed_by": "GBKD7VWDB66SK7CMPXMY7VIBH4UENNDO5IITKU6Z6UC4HAWLZB3YXBEP",
+        "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534"
       },
       "evidence": "f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d",
       "source": "live",
@@ -2819,8 +2837,8 @@
         "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534"
       },
       "actual": {
-        "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534",
-        "claimed_by": "GBKD7VWDB66SK7CMPXMY7VIBH4UENNDO5IITKU6Z6UC4HAWLZB3YXBEP"
+        "claimed_by": "GBKD7VWDB66SK7CMPXMY7VIBH4UENNDO5IITKU6Z6UC4HAWLZB3YXBEP",
+        "balance_id": "BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534"
       },
       "evidence": "f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d",
       "source": "frozen",
@@ -2834,7 +2852,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d",
@@ -2849,7 +2867,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d",
@@ -2864,7 +2882,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999",
@@ -2883,7 +2901,6 @@
         "predicate": "and(not(before_relative_time:60),or(before_absolute_time:1797370149,before_relative_time:604800))"
       },
       "actual": {
-        "predicate_depth": 3,
         "predicate": "and(not(before_relative_time:60),or(before_absolute_time:1797370149,before_relative_time:604800))"
       },
       "evidence": "5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999",
@@ -2917,7 +2934,6 @@
         "predicate": "and(not(before_relative_time:60),or(before_absolute_time:1797370149,before_relative_time:604800))"
       },
       "actual": {
-        "predicate_depth": 3,
         "predicate": "and(not(before_relative_time:60),or(before_absolute_time:1797370149,before_relative_time:604800))"
       },
       "evidence": "5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999",
@@ -2932,7 +2948,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999",
@@ -2947,7 +2963,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999",
@@ -2962,7 +2978,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f",
@@ -3032,7 +3048,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f",
@@ -3047,7 +3063,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f",
@@ -3062,7 +3078,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340",
@@ -3077,17 +3093,8 @@
       "subject_class": "api",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this kit's adapter does not extract failure_arm from this reader, so the shape was not fully put to it",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
-      "expected": {
-        "succeeded": false,
-        "failure_arm": "tx_failed"
-      },
-      "actual": {
-        "succeeded": false,
-        "fee_charged_stroops": "100"
-      },
+      "detail": "the record serves successful:false and fee_charged:100; which failure it was is in result_xdr, which a reader of the JSON has to decode",
+      "served_elsewhere": true,
       "evidence": "611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340",
       "source": "live",
       "reproduce": "readback run --shape F1 --subject horizon",
@@ -3117,7 +3124,8 @@
       "severity": "none",
       "expected": {
         "succeeded": false,
-        "failure_arm": "tx_failed"
+        "failure_arm": "tx_failed",
+        "fee_charged_stroops": "100"
       },
       "actual": {
         "succeeded": false,
@@ -3136,7 +3144,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340",
@@ -3151,7 +3159,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340",
@@ -3166,13 +3174,13 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478",
       "source": "frozen",
       "reproduce": "readback run --shape F2 --subject go-sdk",
-      "gap": null
+      "gap": "min_seq_age is not set in this capture: it reads 0, so a reader that never opens the field and defaults to 0 agrees. The time bound the transaction also carries is recorded and not compared."
     },
     {
       "shape": "F2",
@@ -3198,7 +3206,7 @@
       "evidence": "be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478",
       "source": "live",
       "reproduce": "readback run --shape F2 --subject horizon",
-      "gap": null
+      "gap": "min_seq_age is not set in this capture: it reads 0, so a reader that never opens the field and defaults to 0 agrees. The time bound the transaction also carries is recorded and not compared."
     },
     {
       "shape": "F2",
@@ -3213,7 +3221,7 @@
       "evidence": "be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478",
       "source": "frozen",
       "reproduce": "readback run --shape F2 --subject ingest-sdk",
-      "gap": null
+      "gap": "min_seq_age is not set in this capture: it reads 0, so a reader that never opens the field and defaults to 0 agrees. The time bound the transaction also carries is recorded and not compared."
     },
     {
       "shape": "F2",
@@ -3239,7 +3247,7 @@
       "evidence": "be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478",
       "source": "frozen",
       "reproduce": "readback run --shape F2 --subject js-sdk",
-      "gap": null
+      "gap": "min_seq_age is not set in this capture: it reads 0, so a reader that never opens the field and defaults to 0 agrees. The time bound the transaction also carries is recorded and not compared."
     },
     {
       "shape": "F2",
@@ -3248,13 +3256,13 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478",
       "source": "frozen",
       "reproduce": "readback run --shape F2 --subject rust-xdr",
-      "gap": null
+      "gap": "min_seq_age is not set in this capture: it reads 0, so a reader that never opens the field and defaults to 0 agrees. The time bound the transaction also carries is recorded and not compared."
     },
     {
       "shape": "F2",
@@ -3263,13 +3271,13 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478",
       "source": "frozen",
       "reproduce": "readback run --shape F2 --subject wallet-backend",
-      "gap": null
+      "gap": "min_seq_age is not set in this capture: it reads 0, so a reader that never opens the field and defaults to 0 agrees. The time bound the transaction also carries is recorded and not compared."
     },
     {
       "shape": "F3",
@@ -3278,7 +3286,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "36452553698fec513c033af2ef4c1465309e59cf654b56311c38026b87d8830f",
@@ -3344,7 +3352,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "36452553698fec513c033af2ef4c1465309e59cf654b56311c38026b87d8830f",
@@ -3377,7 +3385,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "d2366c31421fd032f5aaa447b300f45438c91f4a39d4c286c52600f52f3f6acf",
@@ -3443,7 +3451,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "d2366c31421fd032f5aaa447b300f45438c91f4a39d4c286c52600f52f3f6acf",
@@ -3458,7 +3466,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "d2366c31421fd032f5aaa447b300f45438c91f4a39d4c286c52600f52f3f6acf",
@@ -3473,7 +3481,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375",
@@ -3603,7 +3611,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375",
@@ -3618,7 +3626,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375",
@@ -3633,7 +3641,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d",
@@ -3648,7 +3656,8 @@
       "subject_class": "api",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "Horizon timestamps a transaction to the second in created_at and serves no millisecond close time",
+      "detail": "created_at and closed_at are given to the second; the millisecond close time is in the header_xdr of the ledger record, which a reader of the JSON has to decode",
+      "served_elsewhere": true,
       "evidence": "177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d",
       "source": "live",
       "reproduce": "readback run --shape F6 --subject horizon",
@@ -3674,9 +3683,14 @@
       "group": "F",
       "subject": "js-sdk",
       "subject_class": "sdk",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "the millisecond close time lives in the ledger header, which this library does not expose through any transaction-level type",
+      "expected": {
+        "close_time_ms": "1797282968250"
+      },
+      "actual": {
+        "close_time_ms": "1797282968250"
+      },
       "evidence": "177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d",
       "source": "frozen",
       "reproduce": "readback run --shape F6 --subject js-sdk",
@@ -3689,7 +3703,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d",
@@ -3704,7 +3718,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d",
@@ -3719,7 +3733,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56",
@@ -3732,9 +3746,18 @@
       "group": "F",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "Horizon serves no contract events",
+      "expected": {
+        "transfers": [
+          "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
+        ]
+      },
+      "actual": {
+        "transfers": [
+          "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
+        ]
+      },
       "evidence": "562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56",
       "source": "live",
       "reproduce": "readback run --shape F7 --subject horizon",
@@ -3753,7 +3776,6 @@
         ]
       },
       "actual": {
-        "transfer_events": 1,
         "transfers": [
           "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
         ]
@@ -3778,8 +3800,7 @@
       "actual": {
         "transfers": [
           "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
-        ],
-        "transfer_events": 1
+        ]
       },
       "evidence": "562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56",
       "source": "frozen",
@@ -3793,7 +3814,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56",
@@ -3814,7 +3835,6 @@
         ]
       },
       "actual": {
-        "transfer_events": 1,
         "transfers": [
           "GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK->GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000"
         ]
@@ -3831,7 +3851,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a",
@@ -3897,7 +3917,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a",
@@ -3912,7 +3932,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a",
@@ -3927,26 +3947,33 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
       "source": "frozen",
       "reproduce": "readback run --shape G1 --subject go-sdk",
-      "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
+      "gap": "There is no classic payment here, and there cannot be one: a transaction with a contract call holds exactly one operation. So this measures the contract side only. Adding an asset up across both worlds needs more than one transaction."
     },
     {
       "shape": "G1",
       "group": "G",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "Horizon serves no contract events",
+      "expected": {
+        "total_movement": "2500000000",
+        "contract_movement": "2500000000"
+      },
+      "actual": {
+        "total_movement": "2500000000",
+        "contract_movement": "2500000000"
+      },
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
       "source": "live",
       "reproduce": "readback run --shape G1 --subject horizon",
-      "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
+      "gap": "There is no classic payment here, and there cannot be one: a transaction with a contract call holds exactly one operation. So this measures the contract side only. Adding an asset up across both worlds needs more than one transaction."
     },
     {
       "shape": "G1",
@@ -3960,15 +3987,13 @@
         "contract_movement": "2500000000"
       },
       "actual": {
-        "classic_movement": "0",
-        "contract_movement": "2500000000",
         "total_movement": "2500000000",
-        "transfer_events": 1
+        "contract_movement": "2500000000"
       },
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
       "source": "frozen",
       "reproduce": "readback run --shape G1 --subject ingest-sdk",
-      "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
+      "gap": "There is no classic payment here, and there cannot be one: a transaction with a contract call holds exactly one operation. So this measures the contract side only. Adding an asset up across both worlds needs more than one transaction."
     },
     {
       "shape": "G1",
@@ -3983,14 +4008,12 @@
       },
       "actual": {
         "total_movement": "2500000000",
-        "contract_movement": "2500000000",
-        "classic_movement": "0",
-        "transfer_events": 1
+        "contract_movement": "2500000000"
       },
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
       "source": "frozen",
       "reproduce": "readback run --shape G1 --subject js-sdk",
-      "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
+      "gap": "There is no classic payment here, and there cannot be one: a transaction with a contract call holds exactly one operation. So this measures the contract side only. Adding an asset up across both worlds needs more than one transaction."
     },
     {
       "shape": "G1",
@@ -3999,26 +4022,33 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
       "source": "frozen",
       "reproduce": "readback run --shape G1 --subject rust-xdr",
-      "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
+      "gap": "There is no classic payment here, and there cannot be one: a transaction with a contract call holds exactly one operation. So this measures the contract side only. Adding an asset up across both worlds needs more than one transaction."
     },
     {
       "shape": "G1",
       "group": "G",
       "subject": "wallet-backend",
       "subject_class": "indexer",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "wallet-backend reports 2500000000 moved in total but keeps one balance book, so it does not say which part moved in the classic ledger and which in the contract world",
+      "expected": {
+        "total_movement": "2500000000",
+        "contract_movement": "2500000000"
+      },
+      "actual": {
+        "total_movement": "2500000000",
+        "contract_movement": "2500000000"
+      },
       "evidence": "5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95",
       "source": "frozen",
       "reproduce": "readback run --shape G1 --subject wallet-backend",
-      "gap": "This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the \"both worlds\" half of this shape rests on the asset being a SAC rather than on two measured legs."
+      "gap": "There is no classic payment here, and there cannot be one: a transaction with a contract call holds exactly one operation. So this measures the contract side only. Adding an asset up across both worlds needs more than one transaction."
     },
     {
       "shape": "G2",
@@ -4027,7 +4057,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252",
@@ -4042,7 +4072,8 @@
       "subject_class": "api",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "Horizon serves no Soroban authorization entries",
+      "detail": "the authorization entries are in envelope_xdr and in no decoded field of the record",
+      "served_elsewhere": true,
       "evidence": "826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252",
       "source": "live",
       "reproduce": "readback run --shape G2 --subject horizon",
@@ -4088,7 +4119,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252",
@@ -4103,7 +4134,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252",
@@ -4136,9 +4167,16 @@
       "group": "G",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "Horizon serves no contract call arguments",
+      "expected": {
+        "amount": "9223372036854776807",
+        "called": "mint"
+      },
+      "actual": {
+        "amount": "9223372036854776807",
+        "called": "mint"
+      },
       "evidence": "5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a",
       "source": "live",
       "reproduce": "readback run --shape G3 --subject horizon",
@@ -4206,7 +4244,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a",
@@ -4221,7 +4259,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db",
@@ -4234,9 +4272,18 @@
       "group": "G",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "the created entry appears only in the ledger entry changes, which Horizon does not serve",
+      "expected": {
+        "created_entries": [
+          "GC75PBEERJV5WUJC2DIP3VRFLNLRTDA5QDX2L3STEX52UPWDRFNS4YGD:native:50000000"
+        ]
+      },
+      "actual": {
+        "created_entries": [
+          "GC75PBEERJV5WUJC2DIP3VRFLNLRTDA5QDX2L3STEX52UPWDRFNS4YGD:native:50000000"
+        ]
+      },
       "evidence": "4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db",
       "source": "live",
       "reproduce": "readback run --shape G4 --subject horizon",
@@ -4270,7 +4317,6 @@
         ]
       },
       "actual": {
-        "entries_created": 1,
         "created_entries": [
           "GC75PBEERJV5WUJC2DIP3VRFLNLRTDA5QDX2L3STEX52UPWDRFNS4YGD:native:50000000"
         ]
@@ -4287,7 +4333,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db",
@@ -4302,7 +4348,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db",
@@ -4317,13 +4363,13 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75",
       "source": "frozen",
       "reproduce": "readback run --shape G5 --subject go-sdk",
-      "gap": null
+      "gap": "The network rejected this authorization: both signatures are void and the transaction failed. The shape shows how delegated credentials are laid out, not a delegation that was accepted."
     },
     {
       "shape": "G5",
@@ -4332,11 +4378,12 @@
       "subject_class": "api",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "Horizon serves no Soroban authorization entries",
+      "detail": "the authorization entries are in envelope_xdr and in no decoded field of the record",
+      "served_elsewhere": true,
       "evidence": "ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75",
       "source": "live",
       "reproduce": "readback run --shape G5 --subject horizon",
-      "gap": null
+      "gap": "The network rejected this authorization: both signatures are void and the transaction failed. The shape shows how delegated credentials are laid out, not a delegation that was accepted."
     },
     {
       "shape": "G5",
@@ -4351,7 +4398,7 @@
       "evidence": "ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75",
       "source": "frozen",
       "reproduce": "readback run --shape G5 --subject ingest-sdk",
-      "gap": null
+      "gap": "The network rejected this authorization: both signatures are void and the transaction failed. The shape shows how delegated credentials are laid out, not a delegation that was accepted."
     },
     {
       "shape": "G5",
@@ -4383,7 +4430,7 @@
       "evidence": "ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75",
       "source": "frozen",
       "reproduce": "readback run --shape G5 --subject js-sdk",
-      "gap": null
+      "gap": "The network rejected this authorization: both signatures are void and the transaction failed. The shape shows how delegated credentials are laid out, not a delegation that was accepted."
     },
     {
       "shape": "G5",
@@ -4392,13 +4439,13 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75",
       "source": "frozen",
       "reproduce": "readback run --shape G5 --subject rust-xdr",
-      "gap": null
+      "gap": "The network rejected this authorization: both signatures are void and the transaction failed. The shape shows how delegated credentials are laid out, not a delegation that was accepted."
     },
     {
       "shape": "G5",
@@ -4407,13 +4454,13 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75",
       "source": "frozen",
       "reproduce": "readback run --shape G5 --subject wallet-backend",
-      "gap": null
+      "gap": "The network rejected this authorization: both signatures are void and the transaction failed. The shape shows how delegated credentials are laid out, not a delegation that was accepted."
     },
     {
       "shape": "G6",
@@ -4422,7 +4469,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
@@ -4435,11 +4482,14 @@
       "group": "G",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "no adapter written for this shape",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
+      "expected": {
+        "trustlines_created": 1
+      },
+      "actual": {
+        "trustlines_created": 1
+      },
       "evidence": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
       "source": "live",
       "reproduce": "readback run --shape G6 --subject horizon",
@@ -4465,11 +4515,14 @@
       "group": "G",
       "subject": "js-sdk",
       "subject_class": "sdk",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "no adapter written for this shape",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
+      "expected": {
+        "trustlines_created": 1
+      },
+      "actual": {
+        "trustlines_created": 1
+      },
       "evidence": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
       "source": "frozen",
       "reproduce": "readback run --shape G6 --subject js-sdk",
@@ -4482,7 +4535,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
@@ -4501,7 +4554,6 @@
         "trustlines_created": 1
       },
       "actual": {
-        "change_trust_operations": 0,
         "trustlines_created": 1
       },
       "evidence": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
@@ -4625,10 +4677,12 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "inner_fee_charged": "0"
+        "inner_fee_charged": "0",
+        "outer_fee_charged": "200"
       },
       "actual": {
-        "inner_fee_charged": "0"
+        "inner_fee_charged": "0",
+        "outer_fee_charged": "200"
       },
       "evidence": "4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed",
       "source": "frozen",
@@ -4642,7 +4696,8 @@
       "subject_class": "api",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "the inner transaction object omits fee_charged, which the specification defines as always zero; the real fee is served as 200",
+      "detail": "the inner transaction object omits fee_charged; the field is in result_xdr, and the fee that was charged is served as 200",
+      "served_elsewhere": true,
       "evidence": "4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed",
       "source": "live",
       "reproduce": "readback run --shape H2 --subject horizon",
@@ -4656,10 +4711,12 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "inner_fee_charged": "0"
+        "inner_fee_charged": "0",
+        "outer_fee_charged": "200"
       },
       "actual": {
-        "inner_fee_charged": "0"
+        "inner_fee_charged": "0",
+        "outer_fee_charged": "200"
       },
       "evidence": "4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed",
       "source": "frozen",
@@ -4674,10 +4731,12 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "inner_fee_charged": "0"
+        "inner_fee_charged": "0",
+        "outer_fee_charged": "200"
       },
       "actual": {
-        "inner_fee_charged": "0"
+        "inner_fee_charged": "0",
+        "outer_fee_charged": "200"
       },
       "evidence": "4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed",
       "source": "frozen",
@@ -4692,10 +4751,12 @@
       "verdict": "handled",
       "severity": "none",
       "expected": {
-        "inner_fee_charged": "0"
+        "inner_fee_charged": "0",
+        "outer_fee_charged": "200"
       },
       "actual": {
-        "inner_fee_charged": "0"
+        "inner_fee_charged": "0",
+        "outer_fee_charged": "200"
       },
       "evidence": "4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed",
       "source": "frozen",
@@ -4709,7 +4770,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed",
@@ -4734,8 +4795,7 @@
         "fills": [
           "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
           "liquidity_pool:LAOVV2BRKBLXL27PWM72RQPINTPHN6DW6XEXEBRILF6PGYZVDIYVFZMW:HOPTWO:GAX7QCVRG25QH5HVUC5UMVFIDP6ANAXSASR7K2F6HP3MO6CZ4BOEJ6FQ:191752894"
-        ],
-        "trade_count": 2
+        ]
       },
       "evidence": "f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c",
       "source": "frozen",
@@ -4747,9 +4807,20 @@
       "group": "H",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "the trades that filled the operation are served on a separate trades endpoint rather than on the operation record",
+      "expected": {
+        "fills": [
+          "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
+          "liquidity_pool:LAOVV2BRKBLXL27PWM72RQPINTPHN6DW6XEXEBRILF6PGYZVDIYVFZMW:HOPTWO:GAX7QCVRG25QH5HVUC5UMVFIDP6ANAXSASR7K2F6HP3MO6CZ4BOEJ6FQ:191752894"
+        ]
+      },
+      "actual": {
+        "fills": [
+          "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
+          "liquidity_pool:LAOVV2BRKBLXL27PWM72RQPINTPHN6DW6XEXEBRILF6PGYZVDIYVFZMW:HOPTWO:GAX7QCVRG25QH5HVUC5UMVFIDP6ANAXSASR7K2F6HP3MO6CZ4BOEJ6FQ:191752894"
+        ]
+      },
       "evidence": "f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c",
       "source": "live",
       "reproduce": "readback run --shape H3 --subject horizon",
@@ -4784,7 +4855,6 @@
         ]
       },
       "actual": {
-        "trade_count": 2,
         "fills": [
           "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
           "liquidity_pool:LAOVV2BRKBLXL27PWM72RQPINTPHN6DW6XEXEBRILF6PGYZVDIYVFZMW:HOPTWO:GAX7QCVRG25QH5HVUC5UMVFIDP6ANAXSASR7K2F6HP3MO6CZ4BOEJ6FQ:191752894"
@@ -4812,8 +4882,7 @@
         "fills": [
           "order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000",
           "liquidity_pool:LAOVV2BRKBLXL27PWM72RQPINTPHN6DW6XEXEBRILF6PGYZVDIYVFZMW:HOPTWO:GAX7QCVRG25QH5HVUC5UMVFIDP6ANAXSASR7K2F6HP3MO6CZ4BOEJ6FQ:191752894"
-        ],
-        "trade_count": 2
+        ]
       },
       "evidence": "f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c",
       "source": "frozen",
@@ -4827,7 +4896,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c",
@@ -4842,7 +4911,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543",
@@ -4855,9 +4924,22 @@
       "group": "H",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "the two balance movements appear in the ledger entry changes, which Horizon does not serve",
+      "expected": {
+        "balances_moved": [
+          "DEPOST:GCS6RJISXILPMAVGOK3KFLMNV2Y2GURFUJ3GA7HAR4W3XYPW5TA6YQA6:-1000000000",
+          "native:-1000000000",
+          "pool_share:1000000000"
+        ]
+      },
+      "actual": {
+        "balances_moved": [
+          "DEPOST:GCS6RJISXILPMAVGOK3KFLMNV2Y2GURFUJ3GA7HAR4W3XYPW5TA6YQA6:-1000000000",
+          "native:-1000000000",
+          "pool_share:1000000000"
+        ]
+      },
       "evidence": "723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543",
       "source": "live",
       "reproduce": "readback run --shape H4 --subject horizon",
@@ -4868,9 +4950,22 @@
       "group": "H",
       "subject": "ingest-sdk",
       "subject_class": "pipeline",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "the ingestion layer pairs a state change with its new value into a single Change, so it counts three where the raw meta holds six; the two are not comparable and no disagreement is claimed",
+      "expected": {
+        "balances_moved": [
+          "DEPOST:GCS6RJISXILPMAVGOK3KFLMNV2Y2GURFUJ3GA7HAR4W3XYPW5TA6YQA6:-1000000000",
+          "native:-1000000000",
+          "pool_share:1000000000"
+        ]
+      },
+      "actual": {
+        "balances_moved": [
+          "DEPOST:GCS6RJISXILPMAVGOK3KFLMNV2Y2GURFUJ3GA7HAR4W3XYPW5TA6YQA6:-1000000000",
+          "native:-1000000000",
+          "pool_share:1000000000"
+        ]
+      },
       "evidence": "723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543",
       "source": "frozen",
       "reproduce": "readback run --shape H4 --subject ingest-sdk",
@@ -4895,8 +4990,7 @@
           "DEPOST:GCS6RJISXILPMAVGOK3KFLMNV2Y2GURFUJ3GA7HAR4W3XYPW5TA6YQA6:-1000000000",
           "native:-1000000000",
           "pool_share:1000000000"
-        ],
-        "trustline_entries_changed": 2
+        ]
       },
       "evidence": "723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543",
       "source": "frozen",
@@ -4910,7 +5004,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543",
@@ -4925,7 +5019,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543",
@@ -4940,7 +5034,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee",
@@ -5010,7 +5104,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee",
@@ -5025,7 +5119,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee",
@@ -5130,7 +5224,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e",
@@ -5145,7 +5239,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86",
@@ -5158,11 +5252,20 @@
       "group": "H",
       "subject": "horizon",
       "subject_class": "api",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "no adapter written for this shape",
-      "adapter_scope": true,
-      "says_nothing_about_subject": true,
+      "expected": {
+        "amounts_returned": [
+          "WTHDRW:GATMXIJEGN5O6L4LDSRVCKF4V4BDT7WB7TUSPIKLER26OS32FF2MRLUP:500000000",
+          "native:500000000"
+        ]
+      },
+      "actual": {
+        "amounts_returned": [
+          "WTHDRW:GATMXIJEGN5O6L4LDSRVCKF4V4BDT7WB7TUSPIKLER26OS32FF2MRLUP:500000000",
+          "native:500000000"
+        ]
+      },
       "evidence": "13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86",
       "source": "live",
       "reproduce": "readback run --shape H7 --subject horizon",
@@ -5200,9 +5303,7 @@
         "amounts_returned": [
           "WTHDRW:GATMXIJEGN5O6L4LDSRVCKF4V4BDT7WB7TUSPIKLER26OS32FF2MRLUP:500000000",
           "native:500000000"
-        ],
-        "shares_burned": "500000000",
-        "amounts_present_on_operation": false
+        ]
       },
       "evidence": "13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86",
       "source": "frozen",
@@ -5216,7 +5317,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86",
@@ -5231,7 +5332,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86",
@@ -5246,7 +5347,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "4d0ce7951833fd2640d7b7fe3fd637d3a4f83f2f4938ac891145e28f0e80f5e3",
@@ -5320,7 +5421,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "4d0ce7951833fd2640d7b7fe3fd637d3a4f83f2f4938ac891145e28f0e80f5e3",
@@ -5333,9 +5434,18 @@
       "group": "X",
       "subject": "wallet-backend",
       "subject_class": "indexer",
-      "verdict": "undefined",
+      "verdict": "handled",
       "severity": "none",
-      "detail": "wallet-backend documents that ingestion normalises muxed addresses to their base address before storage (internal/indexer/types), so a sub-account id is out of scope by design here rather than silently dropped",
+      "expected": {
+        "identity_hash": "15074556cd8b2ea8ce8945acf4d22b146680f62b6b6c1a896364cea1e3201e3e",
+        "fee_paid_by": "GD2KNUVMTEWL6B2BAKA6XYKCM3AYWL2O7FE3QX2HFMJZLBKJTLYEYFTL",
+        "subaccount_id": "555000111222"
+      },
+      "actual": {
+        "identity_hash": "15074556cd8b2ea8ce8945acf4d22b146680f62b6b6c1a896364cea1e3201e3e",
+        "fee_paid_by": "GD2KNUVMTEWL6B2BAKA6XYKCM3AYWL2O7FE3QX2HFMJZLBKJTLYEYFTL",
+        "subaccount_id": "555000111222"
+      },
       "evidence": "4d0ce7951833fd2640d7b7fe3fd637d3a4f83f2f4938ac891145e28f0e80f5e3",
       "source": "frozen",
       "reproduce": "readback run --shape X1 --subject wallet-backend",
@@ -5348,13 +5458,13 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "frozen",
       "reproduce": "readback run --shape X2 --subject go-sdk",
-      "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
+      "gap": null
     },
     {
       "shape": "X2",
@@ -5365,16 +5475,18 @@
       "severity": "none",
       "expected": {
         "amount_stroops": "150000000",
-        "reserve_accounting_changed": false
+        "reserve_accounting_changed": false,
+        "reserve_held_by": "GCVDBPXLV2CQGY2BR2N7SZFZLZFLKG22X3WRPXKV4PUBVDQMPICQ3I6M"
       },
       "actual": {
         "amount_stroops": "150000000",
-        "reserve_accounting_changed": false
+        "reserve_accounting_changed": false,
+        "reserve_held_by": "GCVDBPXLV2CQGY2BR2N7SZFZLZFLKG22X3WRPXKV4PUBVDQMPICQ3I6M"
       },
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "live",
       "reproduce": "readback run --shape X2 --subject horizon",
-      "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
+      "gap": null
     },
     {
       "shape": "X2",
@@ -5389,7 +5501,7 @@
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "frozen",
       "reproduce": "readback run --shape X2 --subject ingest-sdk",
-      "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
+      "gap": null
     },
     {
       "shape": "X2",
@@ -5400,16 +5512,18 @@
       "severity": "none",
       "expected": {
         "amount_stroops": "150000000",
-        "reserve_accounting_changed": false
+        "reserve_accounting_changed": false,
+        "reserve_held_by": "GCVDBPXLV2CQGY2BR2N7SZFZLZFLKG22X3WRPXKV4PUBVDQMPICQ3I6M"
       },
       "actual": {
         "amount_stroops": "150000000",
-        "reserve_accounting_changed": false
+        "reserve_accounting_changed": false,
+        "reserve_held_by": "GCVDBPXLV2CQGY2BR2N7SZFZLZFLKG22X3WRPXKV4PUBVDQMPICQ3I6M"
       },
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "frozen",
       "reproduce": "readback run --shape X2 --subject js-sdk",
-      "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
+      "gap": null
     },
     {
       "shape": "X2",
@@ -5418,13 +5532,13 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "frozen",
       "reproduce": "readback run --shape X2 --subject rust-xdr",
-      "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
+      "gap": null
     },
     {
       "shape": "X2",
@@ -5437,7 +5551,7 @@
       "evidence": "e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f",
       "source": "frozen",
       "reproduce": "readback run --shape X2 --subject wallet-backend",
-      "gap": "This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured."
+      "gap": null
     },
     {
       "shape": "X3",
@@ -5446,7 +5560,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce",
@@ -5524,7 +5638,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce",
@@ -5539,7 +5653,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "wallet-backend documents that ingestion normalises muxed addresses to their base address before storage (internal/indexer/types), so a sub-account id is out of scope by design here rather than silently dropped",
+      "detail": "wallet-backend records the sub-account id 42424242 but its state changes do not name the pool that filled the payment",
       "evidence": "7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce",
       "source": "frozen",
       "reproduce": "readback run --shape X3 --subject wallet-backend",
@@ -5552,7 +5666,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd",
@@ -5572,8 +5686,8 @@
         "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5"
       },
       "actual": {
-        "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5",
-        "balance_id": "BAAD7JLJOPVMNAYRT57NVZTMPDMR35UAJYGQ5S4HA2CPPXDD4FJWYPMPD4"
+        "balance_id": "BAAD7JLJOPVMNAYRT57NVZTMPDMR35UAJYGQ5S4HA2CPPXDD4FJWYPMPD4",
+        "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5"
       },
       "evidence": "8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd",
       "source": "live",
@@ -5607,8 +5721,8 @@
         "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5"
       },
       "actual": {
-        "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5",
-        "balance_id": "BAAD7JLJOPVMNAYRT57NVZTMPDMR35UAJYGQ5S4HA2CPPXDD4FJWYPMPD4"
+        "balance_id": "BAAD7JLJOPVMNAYRT57NVZTMPDMR35UAJYGQ5S4HA2CPPXDD4FJWYPMPD4",
+        "created_by": "GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5"
       },
       "evidence": "8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd",
       "source": "frozen",
@@ -5622,7 +5736,7 @@
       "subject_class": "sdk",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks this reader about the amount and result groups only",
+      "detail": "this adapter asks this reader about amounts, results and muxed accounts only",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd",
@@ -5637,7 +5751,7 @@
       "subject_class": "indexer",
       "verdict": "undefined",
       "severity": "none",
-      "detail": "this adapter asks wallet-backend only what its participants and token transfer processors derive, which does not reach this shape",
+      "detail": "this adapter does not put this question to wallet-backend",
       "adapter_scope": true,
       "says_nothing_about_subject": true,
       "evidence": "8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd",
@@ -5646,5 +5760,5 @@
       "gap": null
     }
   ],
-  "result_hash": "68e17928cf384920b1c6c25646d7815c9fe5d25c903d66984807bc74ff5cc097"
+  "result_hash": "3b3d0da3cdcc44a9b3821480e1aae5bad72bb4f990482c1ad355ed2b67508a7c"
 }

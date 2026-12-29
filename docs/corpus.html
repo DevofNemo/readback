@@ -5,9 +5,9 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f1219">
 <title>The corpus - Readback</title>
-<meta name="description" content="The 54 transaction shapes, what each one asks, and where the ledger keeps the answer.">
-<meta property="og:description" content="The 54 transaction shapes, what each one asks, and where the ledger keeps the answer.">
-<meta name="twitter:description" content="The 54 transaction shapes, what each one asks, and where the ledger keeps the answer.">
+<meta name="description" content="The 54 transaction shapes, what each one asks, and the answer the ledger holds.">
+<meta property="og:description" content="The 54 transaction shapes, what each one asks, and the answer the ledger holds.">
+<meta name="twitter:description" content="The 54 transaction shapes, what each one asks, and the answer the ledger holds.">
 <meta property="og:image" content="https://devofnemo.github.io/readback/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,15 +21,9 @@
 <meta name="twitter:title" content="The corpus - Readback">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%230e0f11%22%2F%3E%3Cpath%20d%3D%22M8%2010l5.5%206-5.5%206%22%20fill%3D%22none%22%20stroke%3D%22%2359ca6b%22%20stroke-width%3D%223.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M24%2010l-5.5%206%205.5%206%22%20fill%3D%22none%22%20stroke%3D%22%23fa8c33%22%20stroke-width%3D%223.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <style>
-  /* A terminal window on one side and a server panel on the other, which is
-     what this kit actually is: a command you run against a node, and a console
-     that shows what came back. The window is the macOS one, with its own
-     title bar and its lights; the sidebar is the panel, with the node's state,
-     the meters and the pages; the console in the middle replays the recorded
-     run, line by line, while the matrix fills in behind it. Panel chrome is
-     set in the interface face. Everything a machine said keeps the monospace
-     it was printed in. The lights and the verdicts share one set of colours:
-     green agreed, red disagreed, amber wants attention. */
+  /* A terminal window with a panel beside it. Panel chrome is set in the
+     interface face; everything a machine said keeps the monospace it was
+     printed in. Green agreed, red disagreed, amber wants attention. */
   :root {
     color-scheme: dark;
     --desk: #090a0e;
@@ -41,16 +35,11 @@
     --term: #06070b;
     --line: #222936;
     --line2: #323a4a;
+    /* What a control is outlined with: 3:1 against the card behind it. */
+    --edge: #687286;
     --fg: #ccd3de;
     --dim: #8a92a3;
-    /* 4.5:1 on the window background. It was #586071, which measures 2.97:1,
-       and it carries the small print on every page: the run metadata, the
-       sidebar labels, the measured counts, the navigation sub-labels and the
-       console timings. Small grey text that cannot be read is not restraint. */
-    /* Measured, not chosen: against the page background #757d89 clears 4.5:1,
-       but the rows that use it sit on a lighter panel, where it came out at
-       4.39:1 across twenty-six page instances. This clears the threshold on
-       both. The earlier value, #586071, was 2.97:1. */
+    /* The dimmest text there is: at least 4.5:1 on every background it sits on. */
     --faint: #848c99;
     --acc: #a996f5;
     --ok: #3fd07e;
@@ -105,11 +94,22 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .wtitle b { color: #dfe4ec; font-weight: 600; }
-  .wmeta { font-family: var(--mono); font-size: .68rem; color: var(--faint); white-space: nowrap; }
-  @media (max-width: 40rem) { .wmeta { display: none; } }
+  .wmeta { font-family: var(--mono); font-size: .7rem; color: var(--faint); white-space: nowrap; }
+  .tlinks { display: none; gap: .3rem; }
+  .tlinks a { color: #dfe4ec; font-size: .78rem; padding: .25rem .5rem; border-radius: 5px;
+              border: 1px solid var(--edge); text-decoration: none; }
+  @media (max-width: 54rem) {
+    .titlebar { grid-template-columns: 4rem minmax(0, 1fr) auto; }
+    .wmeta { display: none; }
+    .tlinks { display: flex; }
+  }
+  @media (max-width: 40rem) {
+    .titlebar { grid-template-columns: minmax(0, 1fr) auto; }
+    .lights { display: none; }
+    .wtitle { text-align: left; }
+  }
 
-  /* Visible the moment it is focused, and out of the way otherwise. Without
-     it a keyboard reader walks the whole panel again on every page. */
+  /* Skips the panel, which a keyboard would otherwise walk on every page. */
   .skip {
     position: absolute; left: -9999px; top: 0; z-index: 20;
     background: var(--acc); color: #10101a; font-family: var(--ui); font-size: .85rem;
@@ -118,19 +118,15 @@
   .skip:focus { left: 0; }
   /* The second one sits below the first so both are readable when focused. */
   .skip + .skip:focus { top: 2.6rem; }
-  /* Said to a screen reader, drawn for nobody. A table of 324 cells needs a
-     sentence saying what it is before the first cell makes any sense.
-     It said 255 until today, the product of a corpus and a reader set that
-     both stopped existing two sizes ago. It shipped in the stylesheet of
-     every page, unread by the claim check, which does not scan stylesheets
-     and which had no working test for this figure anywhere else either. */
+  /* Said to a screen reader and not drawn: table captions, cell reasons, status. */
   .visually-hidden {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
   table.matrix th[scope="row"] { font-weight: 500; text-align: left; }
   .pane:focus { outline: none; }
-  a:focus-visible, .skip:focus-visible, nav.pages a:focus-visible {
+  a:focus-visible, .why:focus-visible, [role="region"]:focus-visible,
+  [role="log"]:focus-visible {
     outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 3px;
   }
   .shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
@@ -140,23 +136,21 @@
   .side {
     background: var(--side); border-right: 1px solid var(--line);
     padding: 1rem .85rem 1.4rem; position: sticky; top: 2.3rem;
-    max-height: calc(100vh - 2.3rem); overflow: auto; min-width: 0;
+    max-height: calc(100vh - 5rem); overflow: auto; min-width: 0;
   }
   .sgroup { margin-bottom: 1.3rem; }
   .slabel {
-    font-size: .63rem; letter-spacing: .09em; text-transform: uppercase;
+    font-size: .7rem; letter-spacing: .09em; text-transform: uppercase;
     color: var(--faint); font-weight: 600; margin: 0 .3rem .45rem;
   }
   .srow {
     display: flex; align-items: center; gap: .45rem; padding: .22rem .3rem;
     font-family: var(--mono); font-size: .72rem; color: var(--dim); min-width: 0;
   }
-  .srow b { color: var(--fg); font-weight: 500; overflow-wrap: anywhere; }
-  /* .62rem is 9.92px, which is below the floor anything meant to be read should
-     sit at, and these two labels are the only thing on the page that says
-     whether an answer came from stored bytes or a live service. Measured at
-     both widths on all thirteen pages, they were the one element under 10px. */
-  .shint { margin-left: auto; font-size: .72rem; color: var(--faint); white-space: nowrap; }
+  .srow b { color: var(--fg); font-weight: 500; overflow-wrap: break-word; }
+  
+  .shint { margin-left: auto; font-size: .72rem; color: var(--faint); text-align: right; }
+  .srow b { flex: 0 1 auto; }
   .dot {
     width: .46rem; height: .46rem; border-radius: 50%; flex: none; background: var(--faint);
   }
@@ -171,16 +165,14 @@
              transition: width .25s linear; }
   .meter i.ok { background: var(--ok); }
   .mlab { display: flex; justify-content: space-between; gap: .5rem;
-          font-family: var(--mono); font-size: .68rem; color: var(--faint); margin: 0 .3rem; }
+          font-family: var(--mono); font-size: .7rem; color: var(--faint); margin: 0 .3rem; }
   .mlab b { color: var(--dim); font-weight: 500; }
 
-  /* The panel says what each page is for, because a list of twelve names tells
-     a first-time reader which pages exist and nothing about which one they
-     want. Grouped by what you would be doing, not by what the file is. */
+  /* The panel says what each page is for, grouped by what a visitor is doing. */
   nav.pages { display: flex; flex-direction: column; gap: 0; }
-  .pgroup { margin-bottom: .85rem; }
+  .pgroup { margin: .85rem 0; }
   .plabel {
-    font-size: .6rem; letter-spacing: .09em; text-transform: uppercase;
+    font-size: .7rem; letter-spacing: .09em; text-transform: uppercase;
     color: var(--faint); font-weight: 600; margin: 0 .45rem .3rem;
   }
   nav.pages a {
@@ -193,7 +185,7 @@
     overflow: hidden; text-overflow: ellipsis;
   }
   nav.pages a .pn {
-    display: block; font-style: normal; font-size: .66rem; color: var(--faint);
+    display: block; font-style: normal; font-size: .7rem; color: var(--faint);
     line-height: 1.35; margin-top: .05rem;
   }
   nav.pages a:hover { background: #1a1f2b; }
@@ -204,9 +196,7 @@
   nav.pages a.cta .dot { background: var(--acc); box-shadow: 0 0 7px rgba(169, 150, 245, .5); }
   nav.pages a.cta .pl { color: #e9e4ff; }
 
-  /* What a visitor can do here, said once, directly under the run they have
-     just watched. Three things, each a verb, because a reader who has to work
-     out what a page is for usually stops working it out. */
+  /* What a visitor can do here. */
   .who { margin: 1.4rem 0 1.1rem; }
   .found {
     font-size: .9rem; color: var(--fg); line-height: 1.6; margin: 0 0 1rem;
@@ -226,13 +216,13 @@
   @media (max-width: 44rem) { .roles { grid-template-columns: 1fr; } }
   .ways {
     display: grid; gap: .6rem; margin: 0 0 1.9rem;
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
   }
   .way {
     background: linear-gradient(180deg, #171427 0%, var(--sunk) 100%);
     border: 1px solid #2e2947; border-top: 2px solid var(--acc);
     border-radius: var(--r); padding: .8rem .9rem; min-width: 0;
-    display: flex; flex-direction: column; gap: .3rem;
+    display: flex; flex-direction: column; gap: .3rem; position: relative;
   }
   .way b { font-size: .92rem; color: #eef1f6; font-weight: 600; }
   .way span { font-size: .82rem; color: var(--dim); line-height: 1.5; flex: 1; }
@@ -240,10 +230,13 @@
     font-family: var(--mono); font-size: .74rem; text-decoration: none; color: var(--acc);
     margin-top: .2rem;
   }
+  /* The whole card is the target, not only the line of text in it. */
+  .way a::after { content: ""; position: absolute; inset: 0; }
+  .way:hover { border-color: var(--acc); }
   .way a:hover { color: #cabdff; text-decoration: underline; }
 
-  /* On a narrow screen the panel would fill the first screen before the
-     console, so it moves below the pane and reads as a status footer. */
+  /* On a narrow screen the panel would fill the first screen, so it moves below
+     the pane and the title bar links to it. */
   @media (max-width: 54rem) {
     .shell { grid-template-columns: minmax(0, 1fr); }
     .pane { order: 1; padding: 1.2rem 1.1rem 1.6rem; }
@@ -264,13 +257,11 @@
   .statusbar .chip { display: flex; align-items: center; gap: .38rem; white-space: nowrap; }
   .statusbar .chip b { color: var(--fg); font-weight: 600; }
   .statusbar .chip b.bad { color: var(--no); }
-  /* The result hash is 64 characters and the bar is narrower than that on a
-     phone, where nowrap clipped the tail with no scroll and no selection. It
-     wraps now; the deliberate short form in the sidebar is unaffected. */
+  /* Sixty-four characters do not fit a phone, so the hash wraps. */
   .statusbar .grow { margin-left: auto; overflow-wrap: anywhere; white-space: normal; }
   .statusbar .barlabel {
     color: var(--faint); text-transform: uppercase; letter-spacing: .07em;
-    font-size: .63rem; font-weight: 600;
+    font-size: .7rem; font-weight: 600;
   }
 
   /* ---- the console ---- */
@@ -288,8 +279,8 @@
   }
   .btn {
     font: inherit; font-family: var(--mono); font-size: .7rem; color: var(--dim);
-    background: #161b26; border: 1px solid var(--line2); border-radius: 5px;
-    padding: .18rem .55rem; cursor: pointer;
+    background: #161b26; border: 1px solid var(--edge); border-radius: 5px;
+    padding: .3rem .65rem; cursor: pointer; text-decoration: none;
   }
   .btn:hover { color: var(--fg); border-color: #465063; }
   .btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
@@ -298,11 +289,11 @@
     font-family: var(--mono); font-size: .73rem; line-height: 1.85;
     scrollbar-width: thin;
   }
-  @media (max-width: 40rem) { .console .out { height: 16rem; font-size: .68rem; } }
+  @media (max-width: 40rem) { .console .out { height: 16rem; font-size: .7rem; } }
   .l[hidden] { display: none; }
   .l { display: grid; grid-template-columns: 3.6rem 6.2rem minmax(0, 1fr) 3.9rem;
        gap: 0 .7rem; align-items: baseline; }
-  /* 4.5:1 on the console's darker ground. #39414f measured 1.96:1. */
+  /* 4.5:1 on the console's darker ground. */
   .l .ix { color: #707884; }
   .l .su { color: var(--info); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .l .ms { color: var(--dim); overflow-wrap: anywhere; min-width: 0; }
@@ -340,7 +331,7 @@
   .pitch b { color: var(--fg); font-weight: 600; }
   /* Shown only inside noscript, where the page's own tools cannot run. */
   .pitch.nojs {
-    border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border: 1px solid var(--line); border-left: 3px solid var(--acc);
     border-radius: 4px; padding: .8rem 1rem; margin-bottom: 2rem;
   }
   h2 {
@@ -349,20 +340,16 @@
     text-wrap: balance; display: flex; align-items: baseline; gap: .5rem;
   }
   h2::before {
-    content: "▸"; color: var(--acc); font-size: .72em; font-family: var(--mono);
+    content: "▸"; content: "▸" / ""; color: var(--acc); font-size: .72em; font-family: var(--mono);
   }
   p { margin: .75rem 0; max-width: 44rem; font-size: .9rem; color: #b9c1cf; }
   a { color: var(--acc); text-underline-offset: 3px; }
-  /* An XDR path is one long token with no spaces, and the window clips, so a
-     phone cut it dead at the edge with no ellipsis and no way to scroll: the
-     corpus page showed envelope.operations[0].body.invoke_host_fur and the
-     sentence read as if it ended there. Breaking anywhere is ugly on a path
-     and unreadable is worse. */
+  /* An XDR path is one long token, and the window clips what does not fit. */
   code { font-family: var(--mono); font-size: .86em; color: var(--hi);
          background: #151a24; padding: .08em .34em; border-radius: 4px;
          overflow-wrap: anywhere; }
 
-  .figcap { font-family: var(--mono); font-size: .69rem; color: var(--faint);
+  .figcap { font-family: var(--mono); font-size: .7rem; color: var(--faint);
             margin: -1.2rem 0 1.6rem; max-width: 46rem; }
 
   .runline { display: flex; flex-wrap: wrap; gap: .2rem 1.3rem; margin: 0;
@@ -376,7 +363,7 @@
     border: 1px solid var(--line); border-radius: var(--r); overflow: hidden;
   }
   .stat { padding: .7rem .85rem; background: var(--sunk); min-width: 0; }
-  .stat .k { font-family: var(--mono); font-size: .65rem; color: var(--faint);
+  .stat .k { font-family: var(--mono); font-size: .7rem; color: var(--faint);
              display: block; letter-spacing: .05em; text-transform: uppercase; }
   .stat .n { font-family: var(--mono); font-size: 1.35rem; font-weight: 600; display: block;
              margin-top: .1rem; line-height: 1.3; font-variant-numeric: tabular-nums;
@@ -421,64 +408,66 @@
   .v.handled { color: var(--ok); }
   .v.wrong { color: var(--no); font-weight: 700; }
   .v.crashed { color: var(--hi); }
-  /* The word "not covered" and the dashes in the matrix, at 1.82:1 before.
-     This is a verdict, not decoration: a reader who cannot see it reads an
-     empty cell as missing data. */
-  .v.undefined { color: #757d89; }
+  /* Three reasons a cell holds no verdict, told apart by word and by colour. */
+  .v.undefined { color: var(--faint); }
+  .v.raw { color: var(--info); }
+  .v.none { color: #c9b27c; }
   .v.unmeasured { color: var(--faint); font-style: italic; }
-  /* The sightings catalogue reports what each upstream build does, in its own
-     three words, and refused was painted the same green as ok. They are not
-     the same: a build that rejects the input has not read it correctly, it has
-     declined to read it, which is safe but different. Same family, so the
-     defect still reads as gone, and distinguishable, so the two columns can be
-     told apart without opening the detail below. */
-  .v.refused { color: var(--ok); opacity: .72; font-style: italic; }
+  /* A build that rejects the input is safe, and has not read it correctly either. */
+  .v.refused { color: #35a566; font-style: italic; }
   .mark { font-family: var(--mono); font-size: .86em; color: var(--ok); }
   .mark.off { color: var(--no); }
   .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .8rem;
             color: var(--dim); margin: .3rem 0 .8rem; }
 
-  .mwrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line);
+  /* A cell with no verdict is a control: pressing it says why. */
+  .why { background: #171c28; border: 0; cursor: pointer; margin: -.3rem -.4rem;
+         padding: .3rem .4rem; min-width: 1.9rem; text-align: left; border-radius: 3px; }
+  .why:hover, .why[aria-pressed="true"] { background: #252c3b; }
+  html:not(.js) .why { cursor: default; }
+  html:not(.js) .whybar { display: none; }
+  .whybar { margin: 0; max-width: none; padding: .6rem .9rem; min-height: 2.9rem;
+            border-top: 1px solid var(--line2); background: #10131a; font-size: .8rem;
+            position: sticky; bottom: 0; z-index: 4; }
+  .card.m { overflow: clip; }
+  .whybar b { color: #eef1f6; font-family: var(--mono); font-weight: 600; }
+
+  /* Positioned, so that text hidden from sight is clipped with the row it is in. */
+  .mwrap { position: relative; overflow-x: auto; max-width: 100%; border: 1px solid var(--line);
            border-radius: var(--r); background: var(--sunk); }
-  .card .mwrap { border: 0; border-radius: 0; }
+  .card .mwrap { border: 0; border-radius: 0; max-height: 76vh; overflow: auto; }
   table.matrix { border-collapse: collapse; width: 100%; font-family: var(--mono);
                  font-size: .72rem; }
   table.matrix th, table.matrix td { padding: .3rem .7rem; text-align: left;
     border-bottom: 1px solid #1a2029; }
-  /* The shape and its name stay put while the reader columns scroll. On a
-     phone the table is wider than the window, and once the last two readers
-     were on screen the row had lost its identity: a column of handled and
-     dashes with nothing saying which shape they belonged to. */
+  /* The reader names stay put while rows scroll, and the shape id while columns
+     scroll. The name column scrolls away. */
   table.matrix tbody th:first-child, table.matrix td:first-child {
     position: sticky; left: 0; background: var(--sunk); z-index: 1; }
   table.matrix thead th:first-child { position: sticky; left: 0; z-index: 3; }
   table.matrix thead th { background: #10131a; border-bottom: 1px solid var(--line2);
-    font-weight: 500; font-size: .67rem; color: var(--dim); position: sticky; top: 0;
+    font-weight: 500; font-size: .7rem; color: var(--dim); position: sticky; top: 0;
     letter-spacing: .04em; text-transform: uppercase; }
-  table.matrix th:first-child { width: 4.5rem; }
-  table.matrix th:nth-child(2) { width: 38%; }
-  td.sid { white-space: nowrap; color: var(--acc); font-weight: 500; }
-  td.sname { color: #b9c1cf; font-family: var(--ui); font-size: .78rem; }
+  .m th:first-child { width: 4.5rem; }
+  .m th:nth-child(2) { width: 38%; }
+  @media (max-width: 44rem) {
+    .m th, .m td { padding-inline: .5rem !important; }
+    .m .sname { min-width: 6.6rem; font-size: .72rem; }
+  }
+  .sid a { color: inherit; }
+  .sid { white-space: nowrap; color: var(--acc); font-weight: 500; }
+  .sname { color: #b9c1cf; font-family: var(--ui); font-size: .78rem; overflow-wrap: anywhere; }
+  .m .sname { overflow-wrap: normal; }
+  .m .sname .hash { white-space: nowrap; }
   tr.grp td { background: #10131a; border-bottom: 1px solid var(--line2);
-    font-weight: 600; font-size: .67rem; color: var(--dim); letter-spacing: .05em;
+    font-weight: 600; font-size: .7rem; color: var(--dim); letter-spacing: .05em;
     text-transform: uppercase; }
   tbody tr:hover td { background: #121620; }
-  /* The matrix fills in as the replay passes each cell. Without script every
-     cell is already there, so the page is complete whether or not it runs. */
-  /* Dimmed only while the replay is actually running. It used to be dimmed
-     from the start, lit one cell at a time by the replay, and the replay only
-     began when the console scrolled into view. The console sits thousands of
-     pixels above the matrix on a phone, so a reader who arrived at the matrix
-     another way, including through this page's own #public link, found a
-     table of 324 cells at 14% opacity: the verdicts barely legible and the
-     not-covered dashes invisible, which reads as missing data rather than as
-     an animation that never started. The table is now readable by default and
-     the animation is what asks for the dimming, not the other way round. */
-  /* The replay controls drive an effect and nothing else. Without script they
-     would sit there doing nothing, so they are not shown at all: a control
-     that cannot act is worse than no control. */
+  
+  /* Dimmed only while the replay runs, so the matrix is readable without it. */
+  /* Without script the replay controls would do nothing, so they are not shown. */
   html:not(.js) [data-act] { display: none; }
-  html.js .m.replaying .v { opacity: .14; transition: opacity .18s linear; }
+  html.js .m.replaying .v { opacity: .55; transition: opacity .18s linear; }
   html.js .m.replaying .v.lit { opacity: 1; }
   html.js .m .v.hit { background: rgba(169, 150, 245, .22); border-radius: 3px; }
   @media (prefers-reduced-motion: reduce) {
@@ -488,24 +477,26 @@
   .finding { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
              padding: .85rem .95rem; margin: .85rem 0; }
   .finding.alert { border-left: 3px solid var(--no); }
+  @media (max-width: 44rem) {
+    .finding dl { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
+    .finding dd { padding-bottom: .4rem; }
+  }
   .finding .top { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: baseline;
                   margin-bottom: .6rem; }
   .fid { font-family: var(--mono); font-size: .74rem; font-weight: 600; color: var(--dim); }
   .finding.alert .fid { color: var(--no); }
   .ftitle { font-weight: 600; font-size: .92rem; color: #e6eaf1; }
-  .tags { font-family: var(--mono); font-size: .68rem; color: var(--faint); }
+  .tags { font-family: var(--mono); font-size: .7rem; color: var(--faint); }
   .finding dl { display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
     gap: .3rem 1rem; margin: 0; font-size: .84rem; }
-  .finding dt { font-family: var(--mono); color: var(--faint); font-size: .68rem;
+  .finding dt { font-family: var(--mono); color: var(--faint); font-size: .7rem;
                 letter-spacing: .04em; text-transform: uppercase; padding-top: .3em; }
   .finding dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: #b9c1cf; }
   .finding p { max-width: 46rem; margin: .3rem 0; }
   .hash { font-family: var(--mono); font-size: .72rem; word-break: break-all;
           overflow-wrap: anywhere; color: var(--faint); }
-  /* Every transaction hash on these pages opens the record it was measured
-     from. For most of the findings that record is the evidence: the field the
-     reader could not give you is missing from the page the link opens. */
-  a.hash.tx { color: var(--dim); text-decoration-color: var(--line-bright); }
+  /* Every transaction hash opens the record it was measured from. */
+  a.hash.tx { color: var(--dim); text-decoration-color: var(--line2); }
   a.hash.tx:hover { color: var(--acc); }
   .bad { color: var(--no); }
 
@@ -516,7 +507,7 @@
   .tally b { display: block; font-family: var(--mono); font-size: 1.15rem; font-weight: 600;
              line-height: 1.3; font-variant-numeric: tabular-nums; color: #eef1f6; }
   .tally b.bad { color: var(--no); }
-  .tally small { display: block; font-family: var(--mono); font-size: .67rem;
+  .tally small { display: block; font-family: var(--mono); font-size: .7rem;
                  color: var(--faint); letter-spacing: .03em; }
 
   .attest { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
@@ -524,11 +515,27 @@
             font-size: .72rem; color: var(--dim); overflow-wrap: anywhere; line-height: 1.95; }
   .attest b { color: var(--fg); font-weight: 600; }
   footer { margin-top: 1.1rem; font-size: .76rem; color: var(--faint); }
+  footer.statusbar { margin: 0; }
+  .legal { flex-basis: 100%; margin: .2rem 0 0; max-width: none; color: var(--faint);
+           font-family: var(--ui); font-size: .74rem; }
+
+  /* ---- the first screen ---- */
+  .result { font-size: 1rem; color: var(--fg); max-width: 46rem; margin: 0 0 .8rem;
+            padding-left: .8rem; border-left: 3px solid var(--ok); }
+  .result.bad { border-left-color: var(--no); color: var(--fg); }
+  .result b { color: #eef1f6; }
+  .pane pre.cmd { margin: .9rem 0 .7rem; max-width: 46rem; }
+  .pane pre.cmd code { white-space: pre-wrap; }
+  .go { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+  .go .btn { font-size: .78rem; padding: .4rem .8rem; color: #e9e4ff; }
+  .narrow { display: none; }
+  @media (max-width: 44rem) { .narrow { display: inline; } }
+  .small { font-size: .8rem; color: var(--faint); max-width: 46rem; }
 
   /* ---- the try page: a form that looks like the panel it sits in ---- */
   .sel {
     font: inherit; font-family: var(--mono); font-size: .78rem; color: var(--fg);
-    background: var(--term); border: 1px solid var(--line2); border-radius: var(--r);
+    background: var(--term); border: 1px solid var(--edge); border-radius: var(--r);
     padding: .4rem .5rem; width: 100%; max-width: 32rem;
   }
   .ask { margin: .9rem 0 1rem; }
@@ -537,35 +544,30 @@
     display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
     gap: .25rem .9rem; margin: 0;
   }
-  .ask dl.meta dt { font-family: var(--mono); font-size: .67rem; color: var(--faint);
+  .ask dl.meta dt { font-family: var(--mono); font-size: .7rem; color: var(--faint);
                     letter-spacing: .04em; text-transform: uppercase; padding-top: .25em; }
   .ask dl.meta dd { margin: 0; min-width: 0; font-family: var(--mono); font-size: .74rem;
                     color: var(--dim); overflow-wrap: anywhere; }
   .ask dl.meta dd a.txlink { color: var(--acc); }
-  /* The label column is sized to its widest label, and the widest one here is
-     "if a reader gets this wrong" at 186px. On a 320px screen the list is 204px
-     across, which left 4px for the value: the transaction hash rendered one
-     character per line and ran 1212px tall, and the card grew from 753px to
-     3227px. Below the width where both columns fit, they stack. */
+  /* Below this width the two columns do not both fit, so they stack. */
   @media (max-width: 30rem) {
     .ask dl.meta { grid-template-columns: minmax(0, 1fr); gap: 0 0; }
     .ask dl.meta dt { padding-top: .5em; }
     .ask dl.meta dd { padding-bottom: .15em; }
   }
-  .flab { display: block; font-family: var(--mono); font-size: .67rem; color: var(--faint);
+  .flab { display: block; font-family: var(--mono); font-size: .7rem; color: var(--faint);
           letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .3rem; }
   textarea {
     font: inherit; font-family: var(--mono); font-size: .76rem; line-height: 1.7;
-    color: var(--fg); background: var(--term); border: 1px solid var(--line2);
+    color: var(--fg); background: var(--term); border: 1px solid var(--edge);
     border-radius: var(--r); padding: .6rem .7rem; width: 100%; resize: vertical;
-    /* width:100% on a content-box element measures the content alone, so the
-       padding and border added 24px on top of it: the box ran 9px past the
-       card, which clips with overflow:hidden, and the right border, both right
-       corners and the right side of the focus ring were cut off. A focus
-       indicator drawn on three sides is a focus indicator that is wrong. */
+    /* Without this the padding and border push the box past its card. */
     box-sizing: border-box;
   }
   textarea:focus-visible, .sel:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+  textarea::placeholder { color: var(--faint); opacity: 1; }
+  /* A phone zooms the page when a field under 16px takes focus. */
+  @media (pointer: coarse) { textarea, .sel { font-size: 16px; } }
   .row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; }
   .graded { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .9rem; }
   .vhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem .9rem; }
@@ -582,20 +584,21 @@
   .cmpv.hi { color: var(--hi); }
   .cmpv.ok { color: var(--ok); }
   .cmpv.no { color: var(--no); }
-  .btn[disabled] { opacity: .5; cursor: default; }
+  .btn[disabled], .btn[aria-disabled="true"] { opacity: .5; cursor: default; }
 
   /* ---- dropping source on the page ---- */
   .drop {
     display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem;
-    border: 1px dashed var(--line2); border-radius: var(--r); background: var(--term);
+    border: 1px dashed var(--edge); border-radius: var(--r); background: var(--term);
     padding: .8rem .9rem; margin: 0 0 .9rem;
   }
   .drop.over { border-color: var(--acc); background: #141225; }
   .dhint { font-family: var(--mono); font-size: .72rem; color: var(--faint); }
+  @media (pointer: coarse) { .dhint .drag { display: none; } }
   .lf { border-top: 1px solid var(--line); padding-top: .8rem; margin-top: .8rem; }
   .lf:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
   .lf .lwhere { font-family: var(--mono); font-size: .74rem; color: var(--acc); }
-  .lf .lcheck { font-family: var(--mono); font-size: .67rem; color: var(--faint);
+  .lf .lcheck { font-family: var(--mono); font-size: .7rem; color: var(--faint);
                 letter-spacing: .04em; text-transform: uppercase; margin-left: .5rem; }
   .lf .lsnip { font-family: var(--mono); font-size: .76rem; color: var(--hi);
                margin: .3rem 0 .35rem; overflow-wrap: anywhere; }
@@ -631,53 +634,85 @@
   .twrap th, .twrap td { text-align: left; padding: .35rem .7rem;
                          border-bottom: 1px solid #1a2029; }
   .twrap thead tr { background: #10131a; }
-  .twrap thead th { border-bottom: 1px solid var(--line2); font-size: .67rem; font-weight: 500;
+  .twrap thead th { border-bottom: 1px solid var(--line2); font-size: .7rem; font-weight: 500;
                     color: var(--dim); letter-spacing: .04em; text-transform: uppercase; }
   .twrap thead th:empty { padding-block: .18rem; }
   .twrap tbody tr:last-child td { border-bottom: 0; }
-  .twrap td code { background: none; padding: 0; color: var(--acc); }
+  .twrap td code { background: none; padding: 0; color: var(--acc); font-size: inherit; }
+  .twrap td code { overflow-wrap: break-word; }
+  .twrap td:first-child code { white-space: nowrap; }
+  .twrap td:nth-child(2) > code:only-child { overflow-wrap: normal; }
+  .twrap td:last-child code { overflow-wrap: anywhere; }
+  .twrap td:last-child:not(:first-child) { min-width: 6rem; }
+  .twrap:has(td code) td:nth-child(n+3):last-child { min-width: 11rem; }
+
+  .pane { overflow-wrap: break-word; }
+  /* A linked section and a focused control clear the title bar. */
+  html { scroll-padding-block: 3.5rem 1rem; -webkit-text-size-adjust: 100%; }
+
+  @media print {
+    :root { color-scheme: light; --win: #fff; --side: #fff; --sunk: #fff; --term: #fff;
+            --fg: #111; --dim: #333; --faint: #444; --acc: #3d2b9e; --ok: #14662f;
+            --no: #a3140c; --hi: #7a5200; --info: #0b5677; --line: #bbb; --line2: #999; }
+    body, .win { background: #fff; box-shadow: none; }
+    .win { border: 0; overflow: visible; }
+    .side, .titlebar, .console, .statusbar .chip, .whybar, .skip, .go { display: none; }
+    .shell { display: block; }
+    .pane h1, .pane h2, .pane h3, .pane b, .pane strong, .ftitle, .stat .n, .tally b,
+    .chead .t { color: #111; }
+    .pane p, .pane li, .pane dd, .pane pre code, .sname { color: #222; }
+    code, .way, .role, .attest, table.matrix th, table.matrix td, .twrap thead tr,
+    .chead { background: #fff !important; }
+    .card .mwrap { max-height: none; overflow: visible; }
+    .m .v { opacity: 1 !important; }
+    .finding, .way, .role, tr { break-inside: avoid; }
+  }
 </style>
 <script>document.documentElement.className = 'js';</script>
 <a class="skip" href="#content">Skip to the page</a>
 <a class="skip" href="#sitenav">Skip to the navigation</a>
 <div class="desk">
 <div class="win">
-  <div class="titlebar">
+  <header class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &middot; The corpus</span>
-    <span class="wmeta">corpus 0.1.0 · b05a5bf3</span>
-  </div>
+    <span class="wmeta">corpus 0.1.0 · b9f5fb0b</span>
+    <nav class="tlinks" aria-label="Shortcuts"><a href="#pages">Pages</a><a href="https://github.com/DevofNemo/readback">Source</a></nav>
+  </header>
   <div class="shell">
-<aside class="side" id="sitenav" tabindex="-1">
+<aside class="side" id="sitenav" tabindex="-1" aria-label="Run status">
   <div class="sgroup">
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · b05a5bf3</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · b9f5fb0b</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
-    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>go-sdk</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>go-sdk</b><span class="shint">stored bytes</span></div>
     <div class="srow"><i class="dot hi" aria-hidden="true"></i><b>horizon</b><span class="shint">asked live</span></div>
-    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>ingest-sdk</b><span class="shint">from frozen bytes</span></div>
-    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>js-sdk</b><span class="shint">from frozen bytes</span></div>
-    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>rust-xdr</b><span class="shint">from frozen bytes</span></div>
-    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>wallet-backend</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>ingest-sdk</b><span class="shint">stored bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>js-sdk</b><span class="shint">stored bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>rust-xdr</b><span class="shint">stored bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>wallet-backend</b><span class="shint">stored bytes</span></div>
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">122/324</b></div>
-    <div class="meter"><i data-meter="measured" style="width:38%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">122/122</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">143/324</b></div>
+    <div class="meter"><i data-meter="measured" style="width:44%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">143/143</b></div>
     <div class="meter"><i class="ok" data-meter="agreed" style="width:100%"></i></div>
   </div>
   <div class="sgroup">
     <div class="slabel">pages</div>
-    <nav class="pages">
+    <nav class="pages" id="pages" aria-label="Pages">
+      <a href="https://github.com/DevofNemo/readback"><i class="dot" aria-hidden="true"></i><span class="pl">Source on GitHub<em class="pn">clone it, run it</em></span></a>
     <div class="pgroup">
       <div class="plabel">what this run found</div>
       <a href="index.html"><i class="dot" aria-hidden="true"></i><span class="pl">conformance run<em class="pn">54 shapes against 6 readers</em></span></a>
       <a href="hardening.html"><i class="dot" aria-hidden="true"></i><span class="pl">hardening guide<em class="pn">what to fix, and how it bites</em></span></a>
+      <a href="limits.html"><i class="dot" aria-hidden="true"></i><span class="pl">limits<em class="pn">what this does not do</em></span></a>
+      <a href="withdrawn.html"><i class="dot" aria-hidden="true"></i><span class="pl">withdrawn findings<em class="pn">what it got wrong</em></span></a>
     </div>
     <div class="pgroup">
       <div class="plabel">use it on your own software</div>
@@ -687,6 +722,7 @@
     </div>
     <div class="pgroup">
       <div class="plabel">what it rests on</div>
+      <a href="evidence.html"><i class="dot" aria-hidden="true"></i><span class="pl">evidence<em class="pn">where the answers come from</em></span></a>
       <a href="corpus.html" aria-current="page"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 54 shapes, and what each asks</em></span></a>
       <a href="coverage.html"><i class="dot" aria-hidden="true"></i><span class="pl">coverage<em class="pn">what it reaches, and what it misses</em></span></a>
       <a href="manifest.html"><i class="dot" aria-hidden="true"></i><span class="pl">manifest<em class="pn">per protocol change</em></span></a>
@@ -703,474 +739,651 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-29 11:54:34Z</div>
-    <div class="srow"><i class="dot"></i>68e17928cf384920&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-29 19:17:37Z</div>
+    <div class="srow"><i class="dot"></i>3b3d0da3cdcc44a9&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
 
 <h1>The corpus</h1>
 <p>54 transaction shapes in 9 groups. Every one is valid, every one has been constructed on a live network, and every one is a place where a reasonable assumption about the ledger turns out to be false.</p>
-<p>This page is generated from <code>corpus/shapes.json</code> and the captured fixtures. Each entry gives the question a reader is asked, where the canonical answer lives, and the transaction it was captured from.</p>
-<div class="twrap"><table><thead><tr><th>what</th><th>value</th></tr></thead><tbody><tr><td>shapes</td><td>54</td></tr><tr><td>network</td><td>testnet</td></tr><tr><td>decoder</td><td>stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)</td></tr></tbody></table></div>
-<p>These bytes are what the network served when the corpus was captured, and that is not quite the same as what it serves now. Re-running the capture returns different meta for a handful of transactions, and not the same handful each time, even though every one of them closed years of ledgers ago. The answer the canonical decoder derives from those bytes does not change, which is why the corpus is pinned to the stored bytes rather than re-fetched: a re-capture would move the corpus digest, and with it the result hash the attestation names, without moving a single answer. The capture script reports this when it happens rather than writing it in quietly.</p>
+<p>This page is generated from <code>corpus/shapes.json</code> and the captured fixtures. Each entry gives the question a reader is asked, the answer the ledger holds, where it lives, and the transaction it was captured from. A reader is graded on the fields listed under the answer and on nothing else. The same answers are in <code>docs/truth.json</code>.</p>
+<div class="twrap"><table><thead><tr><th scope="col">what</th><th scope="col">value</th></tr></thead><tbody><tr><td>shapes</td><td>54</td></tr><tr><td>network</td><td>testnet</td></tr><tr><td>decoder</td><td>stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390)</td></tr></tbody></table></div>
+<p>These bytes are what the network served when the corpus was captured, and that is not quite the same as what it serves now. Re-running the capture returns different meta for a handful of transactions, and not the same handful each time, even though every one of them had closed before the capture ran. The answer the canonical decoder derives from those bytes does not change, which is why the corpus is pinned to the stored bytes rather than re-fetched: a re-capture would move the corpus digest, and with it the result hash the attestation names, without moving a single answer. The capture script reports this when it happens rather than writing it in quietly.</p>
 <h2>A. Identity and address</h2>
-<h3>A1. Payment to a muxed account</h3>
+<h3 id="A1">A1. Payment to a muxed account</h3>
 <p><em>CAP-27</em></p>
 <p><strong>Asks.</strong> Which subaccount number does this payment name?</p>
-<p><strong>The ledger&#39;s answer.</strong> The destination is a muxed account whose subaccount number only the transaction records.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>subaccount_id</code></td><td><code>&quot;1234567890123456789&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>base_account</code>, <code>destination_strkey</code>.</p>
+<p><strong>What makes it unusual.</strong> The destination is a muxed account whose subaccount number only the transaction records.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.destination -&gt; muxed_ed25519.id</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/7401c1061ac8740cdcdd2735ba77124fc2b9b5a211afd2eba47eb183a5744e5f"><code>7401c1061ac8740cdcdd2735ba77124fc2b9b5a211afd2eba47eb183a5744e5f</code></a></li></ul>
-<h3>A2. Transfer to a muxed contract address</h3>
+<h3 id="A2">A2. Transfer to a muxed contract address</h3>
 <p><em>CAP-84</em></p>
 <p><strong>Asks.</strong> Which multiplexing identifier does this transfer name?</p>
-<p><strong>The ledger&#39;s answer.</strong> The destination is SC_ADDRESS_TYPE_MUXED_CONTRACT, a contract id carrying a uint64.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>multiplexing_id</code></td><td><code>&quot;7654321&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>base_contract</code>, <code>destination_strkey</code>.</p>
+<p><strong>What makes it unusual.</strong> The destination is SC_ADDRESS_TYPE_MUXED_CONTRACT, a contract id carrying a uint64.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.invoke_host_function.host_function.invoke_contract.args[1].address -&gt; muxed_contract.id</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4"><code>a6d9657698d47b0c2fd9b18d0c48316167edfbe59507a231c05068eca46f3dc4</code></a></li></ul>
-<h3>A3. Operation source differs from transaction source</h3>
+<h3 id="A3">A3. Operation source differs from transaction source</h3>
 <p><em>core</em></p>
-<p><strong>Asks.</strong> Which account performed the payment in this transaction?</p>
-<p><strong>The ledger&#39;s answer.</strong> At least one operation carries its own source account.</p>
+<p><strong>Asks.</strong> Which operations were performed by an account other than the transaction source, and by which account?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>operation_sources</code></td><td><code>[{&quot;index&quot;:1,&quot;source&quot;:&quot;GCGPN4QN5Y4O6Z6UMCWVXJJLT6GP3K3EUDJMEGG5RZDGOBB7SJL23524&quot;}]</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>transaction_source</code>.</p>
+<p><strong>What makes it unusual.</strong> At least one operation carries its own source account.</p>
 <p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[1].source_account, the one that differs from the transaction source</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40"><code>ebac456603ecedc553d4a0dea47dc8977ae11c5b06c1ae62d3c155aadd873e40</code></a></li></ul>
-<h3>A4. Fee paid by a different account</h3>
+<h3 id="A4">A4. Fee paid by a different account</h3>
 <p><em>CAP-15</em></p>
-<p><strong>Asks.</strong> Which hash identifies this transaction, and which account paid its fee?</p>
-<p><strong>The ledger&#39;s answer.</strong> Fee-bump envelope with a fee source distinct from the inner transaction source.</p>
+<p><strong>Asks.</strong> Which hash identifies the inner transaction, and which account paid the fee?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>identity_hash</code></td><td><code>&quot;9f99c5c9078125650ed95ddf365931a6c3a4ba86dece9c8a3a00a9b669198afb&quot;</code></td></tr><tr><td><code>fee_paid_by</code></td><td><code>&quot;GDILY54225B4JYKABVUOAQJSFNHV5YL4JBRUJ4C7PS3BYDIZI53U2K5V&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>inner_source</code>.</p>
+<p><strong>What makes it unusual.</strong> Fee-bump envelope with a fee source distinct from the inner transaction source.</p>
 <p><strong>Found at.</strong> <code>envelope.tx_fee_bump.tx.inner_tx hash for identity, fee_source for the payer</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/77bcf07e2130cef68535e2a38a2a19155b2ac73ed26a8682d88d4534f25a3f51"><code>77bcf07e2130cef68535e2a38a2a19155b2ac73ed26a8682d88d4534f25a3f51</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/9f99c5c9078125650ed95ddf365931a6c3a4ba86dece9c8a3a00a9b669198afb"><code>9f99c5c9078125650ed95ddf365931a6c3a4ba86dece9c8a3a00a9b669198afb</code></a></li></ul>
-<h3>A5. Account merge into a muxed account</h3>
+<h3 id="A5">A5. Account merge into a muxed account</h3>
 <p><em>CAP-27</em></p>
 <p><strong>Asks.</strong> Which subaccount received the merged balance?</p>
-<p><strong>The ledger&#39;s answer.</strong> Account merge destination is a muxed account.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>subaccount_id</code></td><td><code>&quot;987654321&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>base_account</code>.</p>
+<p><strong>What makes it unusual.</strong> Account merge destination is a muxed account.</p>
 <p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[0].body.account_merge, which is the destination</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/e98827ff289dceeb88de85268bbbab03e2f804149daa9525c88b475ae0339cac"><code>e98827ff289dceeb88de85268bbbab03e2f804149daa9525c88b475ae0339cac</code></a></li></ul>
-<h3>A6. Transaction signed by a non-source signer</h3>
+<h3 id="A6">A6. Transaction signed by a non-source signer</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> Which account owns the action in this transaction?</p>
-<p><strong>The ledger&#39;s answer.</strong> One signature, whose hint does not derive from the source account key.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>action_owner</code></td><td><code>&quot;GAIKHAWGUIJZ2X5CUVVMHCTJC2HZ2UC64WSI4KXB7T3RM2TFVXSRA3ZQ&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>signature_count</code>, <code>signature_hint</code>, <code>hint_matches_source</code>.</p>
+<p><strong>What makes it unusual.</strong> One signature, whose hint does not derive from the source account key.</p>
 <p><strong>Found at.</strong> <code>envelope.tx.source_account, independent of which key signed</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Severity of a wrong answer.</strong> Medium.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/92ef2ea8c3fda2bdecde2392687258d8450b0d989c9169f9e44aa09b34943ca5"><code>92ef2ea8c3fda2bdecde2392687258d8450b0d989c9169f9e44aa09b34943ca5</code></a></li></ul>
 <h2>B. Amount and precision</h2>
-<h3>B1. Maximum amount</h3>
+<h3 id="B1">B1. Maximum amount</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What exact amount did this payment move?</p>
-<p><strong>The ledger&#39;s answer.</strong> Payment amount equals the signed 64-bit maximum exactly.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>stroops</code></td><td><code>&quot;9223372036854775807&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>units</code>.</p>
+<p><strong>What makes it unusual.</strong> Payment amount equals the signed 64-bit maximum exactly.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.amount, an int64 count of stroops</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/8f041cdc6ba34cb30d400bf1738afa6a659d756b1b540fea46a4797337949c70"><code>8f041cdc6ba34cb30d400bf1738afa6a659d756b1b540fea46a4797337949c70</code></a></li></ul>
-<h3>B2. A single stroop</h3>
+<h3 id="B2">B2. A single stroop</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What exact amount did this payment move?</p>
-<p><strong>The ledger&#39;s answer.</strong> Payment amount is the smallest representable value.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>stroops</code></td><td><code>&quot;1&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>units</code>.</p>
+<p><strong>What makes it unusual.</strong> Payment amount is the smallest representable value.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.amount, an int64 count of stroops</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/c20d1d0d12107f112c83695d48b293cc53c8c3eaaaa6e2060ebd256ddc16eadb"><code>c20d1d0d12107f112c83695d48b293cc53c8c3eaaaa6e2060ebd256ddc16eadb</code></a></li></ul>
-<h3>B3. Offer price as a large ratio</h3>
+<h3 id="B3">B3. Offer price as a large ratio</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What price was this offer placed at?</p>
-<p><strong>The ledger&#39;s answer.</strong> Price is held as two large int32 fields whose ratio no float represents exactly.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>price_n</code></td><td><code>2147483647</code></td></tr><tr><td><code>price_d</code></td><td><code>2147483646</code></td></tr></tbody></table></div>
+<p><strong>What makes it unusual.</strong> Price is held as two large int32 fields whose ratio no float represents exactly.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.manage_sell_offer.price -&gt; {n, d} as a ratio</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/9ca347898aabeef279745537715b494715bf665ceb11c2689f80f31c496cb5fe"><code>9ca347898aabeef279745537715b494715bf665ceb11c2689f80f31c496cb5fe</code></a></li></ul>
-<h3>B4. Path payment with a zero destination minimum</h3>
+<h3 id="B4">B4. Path payment with a destination minimum of one stroop</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What minimum did the sender accept for the destination?</p>
-<p><strong>The ledger&#39;s answer.</strong> The destination minimum is present and is a value in its own right.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>dest_min_stroops</code></td><td><code>&quot;1&quot;</code></td></tr></tbody></table></div>
+<p><strong>What makes it unusual.</strong> The destination minimum is present and is a value in its own right.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.path_payment_strict_send.dest_min</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
-<p><strong>Partial coverage.</strong> This capture&#39;s destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own; the case it is named for, a minimum of exactly zero as distinct from an absent one, is not yet captured.</p>
+<p><strong>Severity of a wrong answer.</strong> Medium.</p>
+<p><strong>Partial coverage.</strong> This capture&#39;s destination minimum is 1, not zero. The shape demonstrates that the field is present and carries a value of its own. The case it was first written for, a minimum of exactly zero, cannot be captured: stellar-core refuses it.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5"><code>7373043027c3b3e6d62ad6e1695d808ac17f665a2f18c85ddec797e856df91e5</code></a></li></ul>
-<h3>B5. Multi-operation transaction whose total overflows</h3>
+<h3 id="B5">B5. Multi-operation transaction whose total overflows</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What total amount moved across this transaction&#39;s operations?</p>
-<p><strong>The ledger&#39;s answer.</strong> Every amount is individually valid and their sum passes the signed 64-bit ceiling.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>total_stroops</code></td><td><code>&quot;18446744073709551600&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>operation_count</code>, <code>int64_max</code>, <code>excess_stroops</code>.</p>
+<p><strong>What makes it unusual.</strong> Every amount is individually valid and their sum passes the signed 64-bit ceiling.</p>
 <p><strong>Found at.</strong> <code>sum of envelope.operations[].body.payment.amount, which exceeds int64</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/d0d37b03dc8b255fdf0c1ac94b21f9dfd5a77a9d0f92d01dbdb9a9ee759d88bf"><code>d0d37b03dc8b255fdf0c1ac94b21f9dfd5a77a9d0f92d01dbdb9a9ee759d88bf</code></a></li></ul>
 <h2>C. Asset identity</h2>
-<h3>C1. Five-character asset code</h3>
+<h3 id="C1">C1. Five-character asset code</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> Which asset did this payment move?</p>
-<p><strong>The ledger&#39;s answer.</strong> A five-character code sits in the twelve-byte type, one past the four-byte boundary.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>asset_code</code></td><td><code>&quot;SHARE&quot;</code></td></tr><tr><td><code>issuer</code></td><td><code>&quot;GDZI2IIHO3SIKVKTRDWUC5YTWR3MNEK276WXZXBAWOFES647MKFLGONW&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>code_type</code>.</p>
+<p><strong>What makes it unusual.</strong> A five-character code sits in the twelve-byte type, one past the four-byte boundary.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.asset -&gt; credit_alphanum12 {asset_code, issuer}</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/087470f90ff46866990a85ee60b462298f0817372c968d7f12caaa0942a3d56a"><code>087470f90ff46866990a85ee60b462298f0817372c968d7f12caaa0942a3d56a</code></a></li></ul>
-<h3>C2. Issued asset whose code is XLM</h3>
+<h3 id="C2">C2. Issued asset whose code is XLM</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> Which asset did this payment move, and is it the native asset?</p>
-<p><strong>The ledger&#39;s answer.</strong> An issued asset whose code is XLM, which is not the native asset.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>asset_code</code></td><td><code>&quot;XLM&quot;</code></td></tr><tr><td><code>issuer</code></td><td><code>&quot;GDVND3BEU2LH7FR3PG76DBBUREDZVXZKNQJZCAFEFUQPG4ZNOWERBJMA&quot;</code></td></tr><tr><td><code>is_native</code></td><td><code>false</code></td></tr></tbody></table></div>
+<p><strong>What makes it unusual.</strong> An issued asset whose code is XLM, which is not the native asset.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.payment.asset -&gt; credit_alphanum4 with code XLM and an issuer</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b"><code>42a59f281b4169bfbedda06f7729a2c01add90b8856b0b6d079ec4184334237b</code></a></li></ul>
-<h3>C3. Two assets with the same code in one transaction</h3>
+<h3 id="C3">C3. Two assets with the same code in one transaction</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> How many distinct assets do this transaction&#39;s payments touch, and which are they?</p>
-<p><strong>The ledger&#39;s answer.</strong> One asset code, two issuers, therefore two distinct assets.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>asset_count</code></td><td><code>2</code></td></tr><tr><td><code>distinct_assets</code></td><td><code>[&quot;USD:GB22TRS2V5ZT6DHS7Q2K76SDIXRAKCGZ4GQAS5CFDESUNF634JYMLKFW&quot;,&quot;USD:GAPGYTZU3YM5RUDFPKTOEPG2ZXI3YYFHUV4U5Q2ARGAAEBAHI3SK4UAJ&quot;]</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>shared_code</code>.</p>
+<p><strong>What makes it unusual.</strong> One asset code, two issuers, therefore two distinct assets.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[].body.payment.asset, two codes equal, two issuers distinct</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/88cba5dab355dd0e61f293cee0b74745de85328c4dab1bb10c1fee7ca7df3c99"><code>88cba5dab355dd0e61f293cee0b74745de85328c4dab1bb10c1fee7ca7df3c99</code></a></li></ul>
-<h3>C4. Pool share with no issuer</h3>
+<h3 id="C4">C4. Pool share with no issuer</h3>
 <p><em>CAP-38</em></p>
-<p><strong>Asks.</strong> Which asset does this trustline refer to, and who issues it?</p>
-<p><strong>The ledger&#39;s answer.</strong> A pool share trustline, whose asset has no issuer field at all.</p>
+<p><strong>Asks.</strong> What kind of asset does this trustline refer to, and which two assets is the pool made of?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>asset_type</code></td><td><code>&quot;pool_share&quot;</code></td></tr><tr><td><code>asset_a</code></td><td><code>&quot;native&quot;</code></td></tr><tr><td><code>asset_b</code></td><td><code>&quot;POOLED:GBCZ4K3NIDDR2SH7WM2QXDHB646FPN75YHGNBXQIMWUT77VJ2GX2AQPF&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>issuer</code>.</p>
+<p><strong>What makes it unusual.</strong> A pool share trustline, whose asset has no issuer field at all.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.change_trust.line -&gt; pool_share, which carries no issuer</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2"><code>0de693c84ec87af3c3acba42101084de571bfd1e12d14a239a300725b76bf8d2</code></a></li></ul>
-<h3>C5. Asset code of digits only</h3>
+<h3 id="C5">C5. Asset code of digits only</h3>
 <p><em>core</em></p>
-<p><strong>Asks.</strong> Which asset code does this payment name?</p>
-<p><strong>The ledger&#39;s answer.</strong> Asset codes consisting only of digits, with leading zeros that must survive as text.</p>
+<p><strong>Asks.</strong> Which asset codes do these payments name?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>asset_codes</code></td><td><code>[&quot;0042&quot;,&quot;42&quot;]</code></td></tr></tbody></table></div>
+<p><strong>What makes it unusual.</strong> Asset codes consisting only of digits, with leading zeros that must survive as text.</p>
 <p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[*].body.payment.asset.asset_code, both of them, as text</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7"><code>cfeb4ca1685f862516c70ecb4c1d923bc697bd6c96a3818a7d63ca58b87982f7</code></a></li></ul>
 <h2>D. Authorization and trustlines</h2>
-<h3>D1. Half-authorized trustline</h3>
+<h3 id="D1">D1. Half-authorized trustline</h3>
 <p><em>CAP-18</em></p>
 <p><strong>Asks.</strong> What authorization state does this trustline hold?</p>
-<p><strong>The ledger&#39;s answer.</strong> Authorization is a bitfield with three reachable states, not a boolean.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>state</code></td><td><code>&quot;maintain_liabilities&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>set_flags</code>, <code>clear_flags</code>.</p>
+<p><strong>What makes it unusual.</strong> Authorization is a bitfield with three reachable states, not a boolean.</p>
 <p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[0].body.set_trust_line_flags.set_flags and .clear_flags; the meta trustline entry confirms the state they produce</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6"><code>a3751c0ffbfadbd73671bac26bfe53694d63470515b7c12c0cfcc53acff285e6</code></a></li></ul>
-<h3>D2. Clawback</h3>
+<h3 id="D2">D2. Clawback</h3>
 <p><em>CAP-35</em></p>
 <p><strong>Asks.</strong> Why did this balance fall, and was it a payment?</p>
-<p><strong>The ledger&#39;s answer.</strong> A balance falls with no payment operation anywhere in the transaction.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>fell_because</code></td><td><code>&quot;clawback&quot;</code></td></tr><tr><td><code>amount_stroops</code></td><td><code>&quot;200000000&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>from</code>, <code>asset</code>, <code>payment_present</code>.</p>
+<p><strong>What makes it unusual.</strong> A balance falls with no payment operation anywhere in the transaction.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.clawback, with no payment anywhere</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223"><code>abe71563d7bc9e642ca78e6f37bdcc392f9632b9e3f75d0f38097b52a74e0223</code></a></li></ul>
-<h3>D3. Clawback of a claimable balance</h3>
+<h3 id="D3">D3. Clawback of a claimable balance</h3>
 <p><em>CAP-35</em></p>
 <p><strong>Asks.</strong> What became of the set-aside balance?</p>
-<p><strong>The ledger&#39;s answer.</strong> A set-aside balance is destroyed by the issuer, in a transaction the ledger accepted, without ever being claimed.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>balance_id</code></td><td><code>&quot;BAAMWFOFNDLRJTELBXSHGZRSWW5MHTVSHMDQ7EGVANFIHDIH63OXFJSGYQ&quot;</code></td></tr><tr><td><code>claimed</code></td><td><code>false</code></td></tr><tr><td><code>clawback_succeeded</code></td><td><code>true</code></td></tr></tbody></table></div>
+<p><strong>What makes it unusual.</strong> A set-aside balance is destroyed by the issuer, in a transaction the ledger accepted, without ever being claimed.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.clawback_claimable_balance, destroyed unclaimed</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1"><code>47a8ebecdcaf882575a9425c67419ce54d85d26deef309f06a8481b6a1a2bce1</code></a></li></ul>
-<h3>D4. Authorization revoked while offers are open</h3>
+<h3 id="D4">D4. Authorization revoked while offers are open</h3>
 <p><em>CAP-18</em></p>
 <p><strong>Asks.</strong> What happened to the account&#39;s open offers?</p>
-<p><strong>The ledger&#39;s answer.</strong> The operation result says only success; the removal exists only in the ledger entry changes.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>offers_removed</code></td><td><code>1</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>operation_result</code>, <code>offers_named_in_result</code>.</p>
+<p><strong>What makes it unusual.</strong> The operation result says only success; the removal exists only in the ledger entry changes.</p>
 <p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; offer entry removed; the operation result says only success</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/a5047418fcbfa077c361f313bce4a5ad7125df0e95d4c7bf21672d712de8ae80"><code>a5047418fcbfa077c361f313bce4a5ad7125df0e95d4c7bf21672d712de8ae80</code></a></li></ul>
-<h3>D5. Trustline that cannot be closed because a pool references it</h3>
+<h3 id="D5">D5. Trustline that cannot be closed because a pool references it</h3>
 <p><em>CAP-38</em></p>
-<p><strong>Asks.</strong> Can this zero-balance trustline be closed?</p>
-<p><strong>The ledger&#39;s answer.</strong> A trustline at zero balance is refused closure because a pool share stands on it.</p>
+<p><strong>Asks.</strong> Can this trustline be closed, and which result codes say so?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>transaction_result</code></td><td><code>&quot;tx_failed&quot;</code></td></tr><tr><td><code>operation_result</code></td><td><code>&quot;cannot_delete&quot;</code></td></tr><tr><td><code>closable</code></td><td><code>false</code></td></tr></tbody></table></div>
+<p><strong>What makes it unusual.</strong> A trustline at zero balance is refused closure because a pool share stands on it.</p>
 <p><strong>Found at.</strong> <code>result -&gt; result.tx_failed[0].op_inner.change_trust</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Severity of a wrong answer.</strong> Medium.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de"><code>b1e716a5d68248aa8b5f2a36af78e630164a3586af5d244d5a11bcfda779f3de</code></a></li></ul>
-<h3>D6. Trustline created and authorized in one transaction</h3>
+<h3 id="D6">D6. Trustline created and authorized in one transaction</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What states did this trustline pass through in this transaction?</p>
-<p><strong>The ledger&#39;s answer.</strong> Creation and authorization happen in one transaction, in a sequence a reader must keep.</p>
-<p><strong>Found at.</strong> <code>envelope.operations in order: change_trust then set_trust_line_flags</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>states</code></td><td><code>[&quot;absent&quot;,&quot;unauthorized&quot;,&quot;authorized&quot;]</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>operation_order</code>, <code>intermediate_state</code>.</p>
+<p><strong>What makes it unusual.</strong> Creation and authorization happen in one transaction, in a sequence a reader must keep.</p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; the trustline entry flags, at creation and after set_trust_line_flags</code></p>
+<p><strong>Severity of a wrong answer.</strong> Medium.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66"><code>496c9810663fb1886f916de6129fe5c3f0684ede7f9e960a1447c8a625c3bf66</code></a></li></ul>
-<h3>D7. Signed-payload signer on an account</h3>
+<h3 id="D7">D7. Signed-payload signer on an account</h3>
 <p><em>CAP-40</em></p>
 <p><strong>Asks.</strong> What kind of signer was added, and how long is the payload its key declares?</p>
-<p><strong>The ledger&#39;s answer.</strong> A CAP-40 signer key whose payload does not fit where a 32-byte account key does.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>signer_kind</code></td><td><code>&quot;ed25519_signed_payload&quot;</code></td></tr><tr><td><code>payload_bytes</code></td><td><code>64</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>key_data_bytes</code>.</p>
+<p><strong>What makes it unusual.</strong> A CAP-40 signer key whose payload does not fit where a 32-byte account key does.</p>
 <p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[0].body.set_options.signer: the key decodes as a CAP-40 signed payload whose declared payload is 64 bytes. The strkey data section is 100 bytes, which is the 32-byte account key plus a 4-byte length plus that payload: both numbers are recorded in the answer and the question asks for the payload</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a"><code>d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a</code></a></li></ul>
 <h2>E. Sponsorship and set-aside balances</h2>
-<h3>E1. Sponsored account creation</h3>
+<h3 id="E1">E1. Sponsored account creation</h3>
 <p><em>CAP-33</em></p>
 <p><strong>Asks.</strong> Who owns this account and who paid its reserve?</p>
-<p><strong>The ledger&#39;s answer.</strong> The account belongs to one party and its reserve is paid by another.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>owner</code></td><td><code>&quot;GD6WLENDPH2UXQ7SLS5BRGIMVMY4PBFM6HXPUQYQME5OEBJB52H5ROVM&quot;</code></td></tr><tr><td><code>reserve_paid_by</code></td><td><code>&quot;GDL22UTKRPTLQJCOUGZOZUHRGAYAFAHLFI4SB3K7MTOEIEAZK47NYDK3&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>starting_balance</code>.</p>
+<p><strong>What makes it unusual.</strong> The account belongs to one party and its reserve is paid by another.</p>
 <p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; the begin_sponsoring_future_reserves operation, its source_account and its sponsored_id</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
+<p><strong>Partial coverage.</strong> The sponsor here is also the account that sent the transaction and paid its fee, so a reader that reports the fee payer as the reserve payer agrees.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7"><code>58ed2878f8f73980c23515a4af1f04c2f29bdd03eeae61661c8aa0cfb66c6df7</code></a></li></ul>
-<h3>E2. Sponsorship revoked</h3>
+<h3 id="E2">E2. Sponsorship revoked</h3>
 <p><em>CAP-33</em></p>
-<p><strong>Asks.</strong> Why did the reserve move, and was there a payment?</p>
-<p><strong>The ledger&#39;s answer.</strong> Reserve ownership changes hands with no payment in sight.</p>
+<p><strong>Asks.</strong> What did this operation revoke the sponsorship of, and was there a payment?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>revoked</code></td><td><code>&quot;ledger_entry&quot;</code></td></tr><tr><td><code>payment_present</code></td><td><code>false</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>reserve_released_by</code>, <code>reserve_now_held_by</code>.</p>
+<p><strong>What makes it unusual.</strong> Reserve ownership changes hands with no payment in sight.</p>
 <p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[0].body.revoke_sponsorship, which names what was revoked. Who holds the reserve afterwards is in the meta, as the owner account num_sponsored falling to zero while the sponsor num_sponsoring falls with it: it is recorded in the answer and not graded, because the readers disagree about it and that disagreement has not been reported to anybody yet</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de"><code>81cf3e4b1fa7e66439281a7615695952f5ea9fd67780f63690ff6ceb47eeb4de</code></a></li></ul>
-<h3>E3. Claimable balance with several claimants and time conditions</h3>
+<h3 id="E3">E3. Claimable balance with several claimants and time conditions</h3>
 <p><em>CAP-23</em></p>
-<p><strong>Asks.</strong> Who may claim this balance and under what conditions?</p>
-<p><strong>The ledger&#39;s answer.</strong> Several claimants, each under its own time condition.</p>
+<p><strong>Asks.</strong> Who may claim this balance, and under what conditions did the creating operation put them?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>claimant_count</code></td><td><code>2</code></td></tr><tr><td><code>claimants</code></td><td><code>[&quot;GC7BXS4MBOYVLFGYXC2WABH2C5PQUOASALVJ73CPYLGOFCXTOAKJFBUO&quot;,&quot;GCWGQSZ2III6QVOV44B22M3BVNSCC42XXDIWWIHWRO4XUA3OE7POICKF&quot;]</code></td></tr><tr><td><code>conditions</code></td><td><code>[&quot;before_relative_time:3600&quot;,&quot;not(before_absolute_time:1797287313)&quot;]</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>predicates</code>, <code>asset</code>, <code>amount_stroops</code>.</p>
+<p><strong>What makes it unusual.</strong> Several claimants, each under its own time condition.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.create_claimable_balance.claimants[].v0.predicate</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c"><code>be89215f4453583190c4d673268c745ce83b0a66b21683f904943dd8ff66192c</code></a></li></ul>
-<h3>E4. Claimable balance claimed by the second party</h3>
+<h3 id="E4">E4. Claimable balance claimed by another party</h3>
 <p><em>CAP-23</em></p>
 <p><strong>Asks.</strong> Which party claimed this balance?</p>
-<p><strong>The ledger&#39;s answer.</strong> The balance is claimed by a party other than its creator.</p>
-<p><strong>Found at.</strong> <code>envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by the second claimant</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>claimed_by</code></td><td><code>&quot;GBKD7VWDB66SK7CMPXMY7VIBH4UENNDO5IITKU6Z6UC4HAWLZB3YXBEP&quot;</code></td></tr><tr><td><code>balance_id</code></td><td><code>&quot;BAAGEZ7ZTRNIEZBYTJJUGPODWR3OVCZXF7KZGI6KQTQPL5YF6IGAPKN534&quot;</code></td></tr></tbody></table></div>
+<p><strong>What makes it unusual.</strong> The balance is claimed by a party other than its creator.</p>
+<p><strong>Found at.</strong> <code>envelope.operations[0].body.claim_claimable_balance.balance_id, claimed by an account other than its creator</code></p>
+<p><strong>Severity of a wrong answer.</strong> Medium.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d"><code>f37ec1a2da83a3bd469eb32796a3ff472082428e5836977eccfb176681f94a7d</code></a></li></ul>
-<h3>E5. Claimable balance with a nested predicate</h3>
+<h3 id="E5">E5. Claimable balance with a nested predicate</h3>
 <p><em>CAP-23</em></p>
-<p><strong>Asks.</strong> What condition governs this balance?</p>
-<p><strong>The ledger&#39;s answer.</strong> The claim condition is a recursive tree, not a flat field.</p>
+<p><strong>Asks.</strong> What condition did the creating operation put on this balance?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>predicate</code></td><td><code>&quot;and(not(before_relative_time:60),or(before_absolute_time:1797370149,before_relative_time:604800))&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>predicate_depth</code>, <code>root</code>.</p>
+<p><strong>What makes it unusual.</strong> The claim condition is a recursive tree, not a flat field.</p>
 <p><strong>Found at.</strong> <code>claimants[0].v0.predicate, a recursive tree of and/or/not</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999"><code>5edd69bb252f135bc5e761c909bb2a5d0139789ca22e4034562d4e9cc6a73999</code></a></li></ul>
-<h3>E6. Trustline whose sponsor is later removed</h3>
+<h3 id="E6">E6. Trustline whose sponsor is later removed</h3>
 <p><em>CAP-33</em></p>
 <p><strong>Asks.</strong> Who holds this trustline&#39;s reserve now?</p>
-<p><strong>The ledger&#39;s answer.</strong> The trustline does not move, its sponsor does: the owner&#39;s sponsored count falls to zero while the sponsor&#39;s sponsoring count falls with it.</p>
-<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; account entries: the owner num_sponsored falls to zero and the sponsor num_sponsoring falls with it. The trustline entry keeps ext v0 throughout, so the answer is not on the trustline</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>revoked_entry</code></td><td><code>&quot;trustline&quot;</code></td></tr><tr><td><code>reserve_now_held_by</code></td><td><code>&quot;GBU5LYST4TAEI3F5UWGUHLZNZUHN4CUAEM75GQZR6KUGNYTRMFZJY2EX&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>trustline_owner</code>, <code>reserve_released_by</code>.</p>
+<p><strong>What makes it unusual.</strong> The trustline does not move, its sponsor does: the owner&#39;s sponsored count falls to zero while the sponsor&#39;s sponsoring count falls with it.</p>
+<p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; the trustline&#39;s ledger entry, whose ext.v1.sponsoring_id is set before and null after; the owner&#39;s num_sponsored and the sponsor&#39;s num_sponsoring fall with it</code></p>
+<p><strong>Severity of a wrong answer.</strong> Medium.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f"><code>7eb13ae47fdf414731eb3b2cd601671202b04d57afa49cf80f30865066ddf37f</code></a></li></ul>
 <h2>F. Transaction level and new protocol</h2>
-<h3>F1. Failed transaction that still consumed a fee</h3>
+<h3 id="F1">F1. Failed transaction that still consumed a fee</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> Did this transaction charge a fee, and did it succeed?</p>
-<p><strong>The ledger&#39;s answer.</strong> The transaction failed and the fee was taken all the same.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>succeeded</code></td><td><code>false</code></td></tr><tr><td><code>failure_arm</code></td><td><code>&quot;tx_failed&quot;</code></td></tr><tr><td><code>fee_charged_stroops</code></td><td><code>&quot;100&quot;</code></td></tr></tbody></table></div>
+<p><strong>What makes it unusual.</strong> The transaction failed and the fee was taken all the same.</p>
 <p><strong>Found at.</strong> <code>result.fee_charged together with result.result -&gt; tx_failed</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340"><code>611ba7f5e8f042873f92bad1be8a315bd7e6ff7ac96474dde23150733d25a340</code></a></li></ul>
-<h3>F2. Transaction with preconditions</h3>
+<h3 id="F2">F2. Transaction with preconditions</h3>
 <p><em>CAP-21</em></p>
-<p><strong>Asks.</strong> What preconditions did this transaction carry?</p>
-<p><strong>The ledger&#39;s answer.</strong> The transaction carries v2 preconditions that most readers never surface.</p>
+<p><strong>Asks.</strong> What minimum sequence age, minimum ledger gap and extra signers does this transaction require?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>min_seq_age</code></td><td><code>&quot;0&quot;</code></td></tr><tr><td><code>min_seq_ledger_gap</code></td><td><code>1</code></td></tr><tr><td><code>extra_signers</code></td><td><code>[&quot;GD4KLGWSDGD3ARRVXHK7Z237T76QKGDD7GELTWTROWZPV3VX4CJOP5EL&quot;]</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>form</code>, <code>extra_signer_count</code>, <code>time_bounds</code>.</p>
+<p><strong>What makes it unusual.</strong> The transaction carries v2 preconditions that most readers never surface.</p>
 <p><strong>Found at.</strong> <code>envelope.tx.cond -&gt; v2 {min_seq_age, min_seq_ledger_gap, extra_signers}</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Severity of a wrong answer.</strong> Medium.</p>
+<p><strong>Partial coverage.</strong> min_seq_age is not set in this capture: it reads 0, so a reader that never opens the field and defaults to 0 agrees. The time bound the transaction also carries is recorded and not compared.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478"><code>be1b3703a21a2005457ae940f95b672d985cc11b99786a116f846966db5e7478</code></a></li></ul>
-<h3>F3. Transaction with one hundred operations</h3>
+<h3 id="F3">F3. Transaction with one hundred operations</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> How many operations does this transaction contain?</p>
-<p><strong>The ledger&#39;s answer.</strong> The transaction carries the protocol maximum number of operations.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>operation_count</code></td><td><code>100</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>protocol_maximum</code>.</p>
+<p><strong>What makes it unusual.</strong> The transaction carries the protocol maximum number of operations.</p>
 <p><strong>Found at.</strong> <code>length of envelope.tx.operations, the protocol maximum of one hundred</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/36452553698fec513c033af2ef4c1465309e59cf654b56311c38026b87d8830f"><code>36452553698fec513c033af2ef4c1465309e59cf654b56311c38026b87d8830f</code></a></li></ul>
-<h3>F4. Sequence number with a large jump</h3>
+<h3 id="F4">F4. Sequence number with a large jump</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What is this account&#39;s sequence number after the operation?</p>
-<p><strong>The ledger&#39;s answer.</strong> Sequence numbers are not contiguous and a reader must not wait for the gap to fill.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>to</code></td><td><code>&quot;26851512469366784&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>from</code>, <code>gap</code>.</p>
+<p><strong>What makes it unusual.</strong> Sequence numbers are not contiguous and a reader must not wait for the gap to fill.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.bump_sequence.bump_to, not contiguous with the previous value</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Severity of a wrong answer.</strong> Medium.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/d2366c31421fd032f5aaa447b300f45438c91f4a39d4c286c52600f52f3f6acf"><code>d2366c31421fd032f5aaa447b300f45438c91f4a39d4c286c52600f52f3f6acf</code></a></li></ul>
-<h3>F5. Three distinct states of a memo</h3>
+<h3 id="F5">F5. Three distinct states of a memo</h3>
 <p><em>core</em></p>
-<p><strong>Asks.</strong> Does this transaction carry a memo, and of what kind?</p>
-<p><strong>The ledger&#39;s answer.</strong> Absent, present but empty, and a hash are three distinct states of one field.</p>
+<p><strong>Asks.</strong> Do these transactions carry a memo, and of what kind?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>states</code></td><td><code>[{&quot;hash&quot;:&quot;525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375&quot;,&quot;kind&quot;:&quot;none&quot;,&quot;value&quot;:null},{&quot;hash&quot;:&quot;85bf86f34707253e90c73e44177754e45493ea784680a844f4f223c92a853b43&quot;,&quot;kind&quot;:&quot;text&quot;,&quot;value&quot;:&quot;readback&quot;},{&quot;hash&quot;:&quot;55b1b30d074942face0e53f4a61b623b89ed93686b12979658cbddfff126d2c0&quot;,&quot;kind&quot;:&quot;hash&quot;,&quot;value&quot;:&quot;abababababababababababababababababababababababababababababababab&quot;}]</code></td></tr></tbody></table></div>
+<p><strong>What makes it unusual.</strong> Absent, present but empty, and a hash are three distinct states of one field.</p>
 <p><strong>Found at.</strong> <code>envelope.tx.memo, where absent, empty text and a hash are three distinct states</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Partial coverage.</strong> None of these three memos is present but empty: the kinds captured are none, text, hash. So the shape shows that a memo has several states and that they are distinguishable, but not the collision it is named for, which needs a memo that is present and carries no content.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375"><code>525d73d436a2f1ca29cc36a9f61719d6e1ea755f7f29ca9e84790005274e5375</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/85bf86f34707253e90c73e44177754e45493ea784680a844f4f223c92a853b43"><code>85bf86f34707253e90c73e44177754e45493ea784680a844f4f223c92a853b43</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/55b1b30d074942face0e53f4a61b623b89ed93686b12979658cbddfff126d2c0"><code>55b1b30d074942face0e53f4a61b623b89ed93686b12979658cbddfff126d2c0</code></a></li></ul>
-<h3>F6. Millisecond ledger close time</h3>
+<h3 id="F6">F6. Millisecond ledger close time</h3>
 <p><em>CAP-88</em></p>
-<p><strong>Asks.</strong> At what time did the ledger holding this transaction close?</p>
-<p><strong>The ledger&#39;s answer.</strong> The effective close time is the millisecond field; the legacy field is it truncated.</p>
+<p><strong>Asks.</strong> At what time, in milliseconds, did the ledger holding this transaction close?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>close_time_ms</code></td><td><code>&quot;1797282968250&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>ledger</code>, <code>close_time_seconds</code>, <code>ext_arm</code>.</p>
+<p><strong>What makes it unusual.</strong> The effective close time is the millisecond field; the legacy field is it truncated.</p>
 <p><strong>Found at.</strong> <code>ledger header scp_value.ext -&gt; signed_ms.close_time_ms, in milliseconds</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d"><code>177d090a9862ac6658c5ce20a48336f1ab4b107b9b4e462e37aff6e45205335d</code></a></li></ul>
-<h3>F7. Contract event with no matching operation</h3>
+<h3 id="F7">F7. Contract event with no matching operation</h3>
 <p><em>Soroban</em></p>
-<p><strong>Asks.</strong> Which transfers happened in this transaction?</p>
-<p><strong>The ledger&#39;s answer.</strong> Value moves through a transfer event with no classic operation to match it.</p>
+<p><strong>Asks.</strong> Between which accounts did this transaction transfer, and how much?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>transfers</code></td><td><code>[&quot;GAKAFAHPE44OO6CP35MKTM7XBZPE25AQGGHNHDW5RQWMBAB2BYTVMXAK-&gt;GAEPHS3UQCDUJZNECJEOVUNHXH7DCVNOTN55QWQ6QBUDSCULIEDU3TYW:330000000&quot;]</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>operation_kinds</code>, <code>transfer_events</code>, <code>classic_payments</code>.</p>
+<p><strong>What makes it unusual.</strong> Value moves through a transfer event with no classic operation to match it.</p>
 <p><strong>Found at.</strong> <code>meta contract events -&gt; transfer, with no classic operation to match it</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56"><code>562725124ac87807b0ef18ae3a8abdbff40d57c38507dfcf17adeddb2aa1ca56</code></a></li></ul>
-<h3>F8. Data entry that is not text</h3>
+<h3 id="F8">F8. Data entry that is not text</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> What value does this data entry hold?</p>
-<p><strong>The ledger&#39;s answer.</strong> The value is raw bytes that do not survive being read as text.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>bytes_hex</code></td><td><code>&quot;fffe0080c0afeda080&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>byte_length</code>, <code>is_valid_text</code>.</p>
+<p><strong>What makes it unusual.</strong> The value is raw bytes that do not survive being read as text.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.manage_data.data_value, raw bytes and not text</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misleads a user or a downstream report.</p>
+<p><strong>Severity of a wrong answer.</strong> Medium.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a"><code>c067606aafbb9740a694616dee1dd748aa73ec436a04f75b3f95195dfb14e41a</code></a></li></ul>
 <h2>G. The Soroban seam</h2>
-<h3>G1. One asset moving in both worlds</h3>
+<h3 id="G1">G1. One asset moving in both worlds</h3>
 <p><em>SAC</em></p>
 <p><strong>Asks.</strong> What is this asset&#39;s total movement across both worlds?</p>
-<p><strong>The ledger&#39;s answer.</strong> The same asset is visible to the classic ledger and to the contract world at once.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>total_movement</code></td><td><code>&quot;2500000000&quot;</code></td></tr><tr><td><code>contract_movement</code></td><td><code>&quot;2500000000&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>operation_kinds</code>, <code>classic_movement</code>, <code>transfer_events</code>, <code>event_names</code>.</p>
+<p><strong>What makes it unusual.</strong> An asset with a classic issuer moves through a contract, and no classic payment records it.</p>
 <p><strong>Found at.</strong> <code>classic payment operations and contract transfer events for the same asset</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
-<p><strong>Partial coverage.</strong> This capture has no classic payment in it, so classic_movement is zero for want of a leg rather than for want of movement. The contract side is measured; a transaction carrying both legs of one asset at once is not yet captured, and until it is, the &quot;both worlds&quot; half of this shape rests on the asset being a SAC rather than on two measured legs.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
+<p><strong>Partial coverage.</strong> There is no classic payment here, and there cannot be one: a transaction with a contract call holds exactly one operation. So this measures the contract side only. Adding an asset up across both worlds needs more than one transaction.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95"><code>5155ae88a467c22e4883c1e33002643c2fc18a89984a70323c79ccebb1edbb95</code></a></li></ul>
-<h3>G2. Contract transfer made on behalf of another account</h3>
+<h3 id="G2">G2. Contract transfer made on behalf of another account</h3>
 <p><em>Soroban</em></p>
 <p><strong>Asks.</strong> Which account authorized this contract transfer?</p>
-<p><strong>The ledger&#39;s answer.</strong> The caller sends and pays; a different address authorizes the movement of its own balance.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>authorized_by</code></td><td><code>&quot;GD2V3IDH23KAZ4HO5R3CUAB7LKTULIFI7GAEEKIO567FRR7QOYD37XQM&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>transaction_sent_by</code>, <code>credentials_arm</code>.</p>
+<p><strong>What makes it unusual.</strong> The caller sends and pays; a different address authorizes the movement of its own balance.</p>
 <p><strong>Found at.</strong> <code>envelope.operations[0].body.invoke_host_function.auth[0].credentials -&gt; address_v2.address</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252"><code>826671f905428e49ef658f0302b682094d9f90085ffbaf1479ceea5b868af252</code></a></li></ul>
-<h3>G3. Contract amount above the classic maximum</h3>
+<h3 id="G3">G3. Contract amount above the classic maximum</h3>
 <p><em>SEP-41</em></p>
 <p><strong>Asks.</strong> What amount does this contract call carry?</p>
-<p><strong>The ledger&#39;s answer.</strong> A contract amount sits above the ceiling the classic ledger can represent.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>amount</code></td><td><code>&quot;9223372036854776807&quot;</code></td></tr><tr><td><code>called</code></td><td><code>&quot;mint&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>int64_max</code>, <code>width</code>.</p>
+<p><strong>What makes it unusual.</strong> A contract amount sits above the ceiling the classic ledger can represent.</p>
 <p><strong>Found at.</strong> <code>envelope -&gt; tx -&gt; operations[0].body.invoke_host_function.host_function.invoke_contract.args[1], the amount of a mint</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Partial coverage.</strong> This amount is above the int64 ceiling but below 2^64, so its high word is zero and a reader that read only the low 64 bits answers it correctly. The shape demonstrates that the classic ceiling is exceeded; it does not yet discriminate a reader that truncates to 64 bits, which needs a capture at or above 2^64.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a"><code>5ab3d24e61503eb8a6f2c1139f25ec3316cb274da72f10fe01032406d1dedc1a</code></a></li></ul>
-<h3>G4. Balance created with no classic operation</h3>
+<h3 id="G4">G4. Balance created with no classic operation</h3>
 <p><em>CAP-73</em></p>
-<p><strong>Asks.</strong> Where did this balance come from?</p>
-<p><strong>The ledger&#39;s answer.</strong> A ledger entry comes into existence with no classic operation that says so.</p>
+<p><strong>Asks.</strong> Which ledger entry did this transaction create, and with what balance?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>created_entries</code></td><td><code>[&quot;GC75PBEERJV5WUJC2DIP3VRFLNLRTDA5QDX2L3STEX52UPWDRFNS4YGD:native:50000000&quot;]</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>operation_kinds</code>, <code>entries_created</code>, <code>classic_setup_operations</code>.</p>
+<p><strong>What makes it unusual.</strong> A ledger entry comes into existence with no classic operation that says so.</p>
 <p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; an account entry created, with no classic operation</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db"><code>4f69d948e8866ecccc89a8c53471d17c8740854dbde6f25bbabc5603e7d1b9db</code></a></li></ul>
-<h3>G5. Delegated authentication</h3>
+<h3 id="G5">G5. Delegated authentication</h3>
 <p><em>CAP-71</em></p>
-<p><strong>Asks.</strong> Which address granted the authorization for this transfer?</p>
-<p><strong>The ledger&#39;s answer.</strong> The account signs nothing itself; approval travels as a recursive delegate tree.</p>
+<p><strong>Asks.</strong> Which address do the credentials on this call name, and which delegates?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>authorized_by</code></td><td><code>&quot;GBU7JLHTOW4BCPNLZ2LE3FBZTSVWJY5QVTZVVUXD5IBU3HGHVXKMO2RM&quot;</code></td></tr><tr><td><code>delegates</code></td><td><code>[{&quot;address&quot;:&quot;GD4MALJXGAIGWU3LM3B4OFCI2QT3HWEXRBZJ7MFJI4T2SKDCE5CAB4JU&quot;,&quot;signature&quot;:&quot;void&quot;,&quot;nested&quot;:[]}]</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>own_signature</code>.</p>
+<p><strong>What makes it unusual.</strong> The account signs nothing itself; the credentials carry a list of delegates.</p>
 <p><strong>Found at.</strong> <code>auth[0].credentials -&gt; address_with_delegates, the account plus its recursive delegate list</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
+<p><strong>Partial coverage.</strong> The network rejected this authorization: both signatures are void and the transaction failed. The shape shows how delegated credentials are laid out, not a delegation that was accepted.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75"><code>ee78704bb4813730d435610b7f6ca778cff78094a37ba74a12df0be82df90b75</code></a></li></ul>
-<h3>G6. Trustline created by a contract, with no operation to key on</h3>
+<h3 id="G6">G6. Trustline created by a contract, with no operation to key on</h3>
 <p><em>CAP-73</em></p>
-<p><strong>Asks.</strong> Can this account hold an asset it could not hold before?</p>
-<p><strong>The ledger&#39;s answer.</strong> A trustline appears in the ledger entry changes with no change_trust operation to key on.</p>
+<p><strong>Asks.</strong> How many trustlines did this contract call create?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>trustlines_created</code></td><td><code>1</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>assets_now_holdable</code>, <code>change_trust_operations</code>, <code>operation_kinds</code>.</p>
+<p><strong>What makes it unusual.</strong> A trustline appears in the ledger entry changes with no change_trust operation to key on.</p>
 <p><strong>Found at.</strong> <code>meta ledger entry changes -&gt; the created trustline entry and the asset it names. change_trust_operations is zero by construction here, since the guard requires the sole operation to be a host function invocation, so it is recorded and not graded</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6"><code>95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6</code></a></li></ul>
 <h2>H. What the operation does not say</h2>
-<h3>H1. Merge amount lives only in the result</h3>
+<h3 id="H1">H1. Merge amount is not on the operation</h3>
 <p><em>core</em></p>
 <p><strong>Asks.</strong> How much was transferred by this account merge?</p>
-<p><strong>The ledger&#39;s answer.</strong> The amount exists only in the result; the operation names a destination and nothing else.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>amount_stroops</code></td><td><code>&quot;99999999900&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>present_on_operation</code>.</p>
+<p><strong>What makes it unusual.</strong> The operation names a destination and no amount; the amount is in the result.</p>
 <p><strong>Found at.</strong> <code>result.tx_success[0].op_inner.account_merge.success, an int64 of stroops</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c"><code>4af62b0a17376d98322770d198f54f79072a7fc2ca26bf8b77cc8bf49ccb9b0c</code></a></li></ul>
-<h3>H2. Inner result fee is always zero</h3>
+<h3 id="H2">H2. The inner result&#39;s fee is not the fee</h3>
 <p><em>CAP-15</em></p>
-<p><strong>Asks.</strong> What fee did the inner transaction pay?</p>
-<p><strong>The ledger&#39;s answer.</strong> The specification defines the inner fee as always zero; the real fee is on the envelope.</p>
-<p><strong>Found at.</strong> <code>result.tx_fee_bump_inner_success.result.fee_charged, defined by the specification as always zero</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Asks.</strong> What does the inner result&#39;s fee field read, and what fee was actually charged?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>inner_fee_charged</code></td><td><code>&quot;0&quot;</code></td></tr><tr><td><code>outer_fee_charged</code></td><td><code>&quot;200&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>meaning</code>.</p>
+<p><strong>What makes it unusual.</strong> The inner fee field reads zero here; the fee charged is fee_charged on the outer result.</p>
+<p><strong>Found at.</strong> <code>result.fee_charged for the fee, and result.tx_fee_bump_inner_success.result.fee_charged for the inner field, which reads zero from protocol 25 on</code></p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed"><code>4cd22db61b5e4b3c9950220e454a7455408398a99d887c08618c9ecd3fe418ed</code></a></li></ul>
-<h3>H3. One offer operation, many trades of mixed types</h3>
+<h3 id="H3">H3. One path payment, many trades of mixed types</h3>
 <p><em>CAP-38</em></p>
-<p><strong>Asks.</strong> Which trades filled this offer operation?</p>
-<p><strong>The ledger&#39;s answer.</strong> One operation produces a variable-length list whose members are a union of claim atom types.</p>
+<p><strong>Asks.</strong> Which trades filled this path payment?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>fills</code></td><td><code>[&quot;order_book:GCB2B6X4LPGUOEWCZXJ5VDTRL7Y7LMTP4EFLSWMFHFKQFAXOSSRXZUGM:HOPONE:GAPHRNLJS6GZGZRZFJICH7Q76APO5UJENTJ54XUCNY45GBJ553N7O6NQ:200000000&quot;,&quot;liquidity_pool:LAOVV2BRKBLXL27PWM72RQPINTPHN6DW6XEXEBRILF6PGYZVDIYVFZMW:HOPTWO:GAX7QCVRG25QH5HVUC5UMVFIDP6ANAXSASR7K2F6HP3MO6CZ4BOEJ6FQ:191752894&quot;]</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>trade_count</code>, <code>atom_types</code>, <code>distinct_atom_types</code>, <code>mixed_types_present</code>.</p>
+<p><strong>What makes it unusual.</strong> One operation produces a variable-length list whose members are a union of claim atom types.</p>
 <p><strong>Found at.</strong> <code>result -&gt; result.tx_success[0].op_inner.path_payment_strict_send.success.offers</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c"><code>f6f68e27178686c2375589d059ee63a3b95a55305829f6772927d083f2cc2e5c</code></a></li></ul>
-<h3>H4. Pool deposit that moves two balances at once</h3>
+<h3 id="H4">H4. Pool deposit that moves two balances at once</h3>
 <p><em>CAP-38</em></p>
 <p><strong>Asks.</strong> Which balances moved in this pool deposit?</p>
-<p><strong>The ledger&#39;s answer.</strong> A single operation moves two balances at once and alters the pool itself.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>balances_moved</code></td><td><code>[&quot;DEPOST:GCS6RJISXILPMAVGOK3KFLMNV2Y2GURFUJ3GA7HAR4W3XYPW5TA6YQA6:-1000000000&quot;,&quot;native:-1000000000&quot;,&quot;pool_share:1000000000&quot;]</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>operation_kinds</code>, <code>trustline_entries_changed</code>, <code>pool_changes</code>.</p>
+<p><strong>What makes it unusual.</strong> One operation moves two assets and the pool share, and alters the pool itself.</p>
 <p><strong>Found at.</strong> <code>meta ledger entry changes: the trustline entries for the issued asset and the pool share, and the account entry for the native leg</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543"><code>723fb6a0883d328c4a697502a373a8e8397de82330c1a9a9636e7acaa5214543</code></a></li></ul>
-<h3>H5. One transaction under two identities</h3>
+<h3 id="H5">H5. One transaction under two identities</h3>
 <p><em>CAP-15</em></p>
 <p><strong>Asks.</strong> Under which hash can this transaction be found?</p>
-<p><strong>The ledger&#39;s answer.</strong> One transaction answers to two hashes, and a user searching by the inner one must find it.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>envelope_hash</code></td><td><code>&quot;e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee&quot;</code></td></tr><tr><td><code>inner_hash</code></td><td><code>&quot;1fece8098273723d4848da4645df2250a9b234260909635a26e4714bddee12fd&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>both_resolve</code>, <code>ledger</code>.</p>
+<p><strong>What makes it unusual.</strong> One transaction answers to two hashes, and a user searching by the inner one must find it.</p>
 <p><strong>Found at.</strong> <code>both the fee-bump envelope hash and the inner transaction hash identify it</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee"><code>e6a988b9388e258b78385774af0844f3440bed94d37753829cdbe596785ad9ee</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/1fece8098273723d4848da4645df2250a9b234260909635a26e4714bddee12fd"><code>1fece8098273723d4848da4645df2250a9b234260909635a26e4714bddee12fd</code></a></li></ul>
-<h3>H6. Set-aside balance whose identity is only in the result</h3>
+<h3 id="H6">H6. Set-aside balance whose identity is not on the operation</h3>
 <p><em>CAP-23</em></p>
 <p><strong>Asks.</strong> What is the identity of the balance this operation set aside?</p>
-<p><strong>The ledger&#39;s answer.</strong> The identity of the balance exists only in the result, and nothing can be claimed without it.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>balance_id</code></td><td><code>&quot;BAAEMKOFB6P6XTQOWTZCSYAAHQQ3H3HVCUMFT3UF33XPZEB753KLR7QC3I&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>present_on_operation</code>.</p>
+<p><strong>What makes it unusual.</strong> The operation does not name the balance it creates; the result does, and nothing can be claimed without it.</p>
 <p><strong>Found at.</strong> <code>result.tx_success[0].op_inner.create_claimable_balance.success, absent from the operation</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e"><code>8b72f92c7e313ddd7346b51c793684af3b04c0421e85e2d8701bf2d4d67e1d9e</code></a></li></ul>
-<h3>H7. Pool withdrawal whose amounts are only in the meta</h3>
+<h3 id="H7">H7. Pool withdrawal whose amounts are not on the operation</h3>
 <p><em>CAP-38</em></p>
 <p><strong>Asks.</strong> How much of each asset actually came back out of this pool?</p>
-<p><strong>The ledger&#39;s answer.</strong> The operation names floors it would accept, and what actually came back is only in the meta.</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>amounts_returned</code></td><td><code>[&quot;WTHDRW:GATMXIJEGN5O6L4LDSRVCKF4V4BDT7WB7TUSPIKLER26OS32FF2MRLUP:500000000&quot;,&quot;native:500000000&quot;]</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>operation_kinds</code>, <code>shares_burned</code>, <code>shares_burned_in_meta</code>, <code>floors_named_by_operation</code>, <code>amounts_present_on_operation</code>, <code>pool_changes</code>.</p>
+<p><strong>What makes it unusual.</strong> The operation names floors it would accept, and what actually came back is only in the meta.</p>
 <p><strong>Found at.</strong> <code>meta ledger entry changes: the balance deltas on the two returned legs, one a trustline and one the account entry</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here moves money to the wrong place or reports the wrong balance.</p>
+<p><strong>Severity of a wrong answer.</strong> Critical.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86"><code>13e78f4b2f3226942bd11c5493e13988ba494faa86b7308655f36723ca4abd86</code></a></li></ul>
 <h2>X. Compositions</h2>
-<h3>X1. Fee-bumped payment to a muxed account</h3>
+<h3 id="X1">X1. Fee-bumped payment to a muxed account</h3>
 <p><em>CAP-15 + CAP-27</em></p>
-<p><strong>Asks.</strong> Which hash identifies this transaction, who paid the fee, and which subaccount received the payment?</p>
-<p><strong>The ledger&#39;s answer.</strong> Three answers must be right at once: which hash, which payer, which subaccount.</p>
+<p><strong>Asks.</strong> Which hash identifies the inner transaction, who paid the fee, and which subaccount received the payment?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>identity_hash</code></td><td><code>&quot;15074556cd8b2ea8ce8945acf4d22b146680f62b6b6c1a896364cea1e3201e3e&quot;</code></td></tr><tr><td><code>fee_paid_by</code></td><td><code>&quot;GD2KNUVMTEWL6B2BAKA6XYKCM3AYWL2O7FE3QX2HFMJZLBKJTLYEYFTL&quot;</code></td></tr><tr><td><code>subaccount_id</code></td><td><code>&quot;555000111222&quot;</code></td></tr></tbody></table></div>
+<p><strong>What makes it unusual.</strong> Three answers must be right at once: which hash, which payer, which subaccount.</p>
 <p><strong>Found at.</strong> <code>inner tx hash, tx_fee_bump.tx.fee_source, and the inner payment destination muxed id</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/4d0ce7951833fd2640d7b7fe3fd637d3a4f83f2f4938ac891145e28f0e80f5e3"><code>4d0ce7951833fd2640d7b7fe3fd637d3a4f83f2f4938ac891145e28f0e80f5e3</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/15074556cd8b2ea8ce8945acf4d22b146680f62b6b6c1a896364cea1e3201e3e"><code>15074556cd8b2ea8ce8945acf4d22b146680f62b6b6c1a896364cea1e3201e3e</code></a></li></ul>
-<h3>X2. Clawback through a sponsored trustline</h3>
+<h3 id="X2">X2. Clawback through a sponsored trustline</h3>
 <p><em>CAP-33 + CAP-35</em></p>
-<p><strong>Asks.</strong> Why did the balance fall, and who still holds the reserve?</p>
-<p><strong>The ledger&#39;s answer.</strong> The balance and the reserve are two separate books and only one of them moved.</p>
-<p><strong>Found at.</strong> <code>clawback operation for the balance, sponsoring id for the reserve, two separate books</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
-<p><strong>Partial coverage.</strong> This capture carries no sponsorship: the trustline extension is v0 and neither account entry sponsors or is sponsored, before or after. So what it shows is a clawback that leaves the reserve books untouched, which is one half of the composition. A clawback against a genuinely sponsored trustline is not yet captured.</p>
+<p><strong>Asks.</strong> How much did the balance fall by, who holds the reserve, and did that change?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>amount_stroops</code></td><td><code>&quot;150000000&quot;</code></td></tr><tr><td><code>reserve_accounting_changed</code></td><td><code>false</code></td></tr><tr><td><code>reserve_held_by</code></td><td><code>&quot;GCVDBPXLV2CQGY2BR2N7SZFZLZFLKG22X3WRPXKV4PUBVDQMPICQ3I6M&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>from</code>, <code>asset</code>.</p>
+<p><strong>What makes it unusual.</strong> The balance fell and the trustline names the same sponsor before and after.</p>
+<p><strong>Found at.</strong> <code>operations[0].body.clawback for the amount; meta ledger entry changes -&gt; the trustline&#39;s ledger entry, ext.v1.sponsoring_id before and after, for the reserve</code></p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f"><code>e3b4bc563fc1ab05703f449770115914e0eefd216dc5f3f56ff959bf80fed70f</code></a></li></ul>
-<h3>X3. Path payment through a pool to a muxed account</h3>
+<h3 id="X3">X3. Path payment through a pool to a muxed account</h3>
 <p><em>CAP-38 + CAP-27</em></p>
-<p><strong>Asks.</strong> What route filled this payment, and which subaccount received it?</p>
-<p><strong>The ledger&#39;s answer.</strong> A pool filled the payment and the subaccount number survives only in the envelope.</p>
+<p><strong>Asks.</strong> What kind of venue filled this payment, and which subaccount received it?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>subaccount_id</code></td><td><code>&quot;42424242&quot;</code></td></tr><tr><td><code>route</code></td><td><code>[&quot;liquidity_pool&quot;]</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>result_destination</code>.</p>
+<p><strong>What makes it unusual.</strong> A pool filled the payment, and the operation result names the plain account without the subaccount number.</p>
 <p><strong>Found at.</strong> <code>result.tx_success[0].op_inner.path_payment_strict_send.success.offers -&gt; liquidity_pool, and the envelope destination muxed id</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce"><code>7d1e7734728be872f9c865f92ce83682e8982f2b1da131715ea9b3a99fbea2ce</code></a></li></ul>
-<h3>X4. Claimable balance created by a differing source, then clawed back</h3>
+<h3 id="X4">X4. Claimable balance created by a differing source, then clawed back</h3>
 <p><em>CAP-23 + CAP-35</em></p>
-<p><strong>Asks.</strong> Who created this set-aside balance, and what became of it?</p>
-<p><strong>The ledger&#39;s answer.</strong> Two assumptions fail together: who created it, and that it would eventually be claimed.</p>
+<p><strong>Asks.</strong> Which balance was set aside and later clawed back, and who created it?</p>
+<p><strong>The ledger&#39;s answer.</strong></p>
+<div class="twrap"><table><thead><tr><th scope="col">graded field</th><th scope="col">value</th></tr></thead><tbody><tr><td><code>balance_id</code></td><td><code>&quot;BAAD7JLJOPVMNAYRT57NVZTMPDMR35UAJYGQ5S4HA2CPPXDD4FJWYPMPD4&quot;</code></td></tr><tr><td><code>created_by</code></td><td><code>&quot;GD6JDPUNPLECKIWFRECC2G56XI3GL6JFN2QCF6DIO3GE6ZB6CYIZRRR5&quot;</code></td></tr></tbody></table></div>
+<p>Recorded and not graded: <code>transaction_sent_by</code>, <code>fate</code>.</p>
+<p><strong>What makes it unusual.</strong> Two assumptions fail together: who created it, and that it would eventually be claimed.</p>
 <p><strong>Found at.</strong> <code>the creating operation&#39;s own source_account, then clawback_claimable_balance</code></p>
-<p><strong>If a reader gets this wrong.</strong> A wrong answer here misattributes an action or loses a field that identifies one.</p>
+<p><strong>Severity of a wrong answer.</strong> High.</p>
 <p><strong>Captured from.</strong></p>
 <ul><li><a href="https://horizon-testnet.stellar.org/transactions/8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd"><code>8567e0fbf96a3a418242c792d89070740f4bd6bd41cf10a7522b415056ca37cd</code></a></li><li><a href="https://horizon-testnet.stellar.org/transactions/aa05ff5ab5cfa7d019c4da76898d71389476e3087d142028f896a020783ac8e2"><code>aa05ff5ab5cfa7d019c4da76898d71389476e3087d142028f896a020783ac8e2</code></a></li></ul>
     </main>
   </div>
-  <div class="statusbar">
+  <footer class="statusbar">
     
-    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">122</b></span>
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">143</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="">0</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">202</b></span>
-    <span class="chip grow">result 68e17928cf384920b1c6c25646d7815c9fe5d25c903d66984807bc74ff5cc097</span>
-  </div>
+    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">181</b></span>
+    <span class="chip grow">result 3b3d0da3cdcc44a9b3821480e1aae5bad72bb4f990482c1ad355ed2b67508a7c</span>
+    <p class="legal">&ldquo;Stellar&rdquo; is a trademark of the Stellar Development Foundation. Readback is independent software, not affiliated with, sponsored or endorsed by it.</p>
+  </footer>
 </div>
 </div>
+<script>
+(function () {
+  function mark() {
+    var heads = document.querySelectorAll('.pane h1, .pane h2, .pane h3');
+    document.querySelectorAll('.pane .mwrap, .pane .twrap, .pane pre, .pane .out').forEach(function (box) {
+      var scrolls = box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1;
+      if (!scrolls) { if (box.dataset.named) box.removeAttribute('tabindex'); return; }
+      box.tabIndex = 0;
+      if (box.hasAttribute('role')) return;
+      var under = '';
+      heads.forEach(function (h) {
+        if (h.compareDocumentPosition(box) & 4) under = h.textContent.trim();
+      });
+      box.dataset.named = '1';
+      box.setAttribute('role', 'region');
+      box.setAttribute('aria-label', (box.tagName === 'PRE' ? 'code: ' : 'table: ') + under);
+    });
+  }
+  mark();
+  window.addEventListener('resize', mark);
+}());
+</script>
 
 </html>

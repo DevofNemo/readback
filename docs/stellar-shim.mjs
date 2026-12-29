@@ -20,15 +20,17 @@ function sdk() {
   return S;
 }
 
-export const xdr = new Proxy({}, {
-  get: (_, key) => sdk().xdr[key],
-  has: (_, key) => key in sdk().xdr,
+/** One export of the library, looked up when it is used rather than on load. */
+const late = (name) => new Proxy({}, {
+  get: (_, key) => {
+    const value = sdk()[name][key];
+    return typeof value === 'function' && name !== 'xdr' ? value.bind(sdk()[name]) : value;
+  },
+  has: (_, key) => key in sdk()[name],
 });
 
-export const StrKey = new Proxy({}, {
-  get: (_, key) => {
-    const value = sdk().StrKey[key];
-    return typeof value === 'function' ? value.bind(sdk().StrKey) : value;
-  },
-  has: (_, key) => key in sdk().StrKey,
-});
+export const xdr = late('xdr');
+export const StrKey = late('StrKey');
+export const SignerKey = late('SignerKey');
+export const TransactionBuilder = late('TransactionBuilder');
+export const Networks = late('Networks');

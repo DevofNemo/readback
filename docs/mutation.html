@@ -21,15 +21,9 @@
 <meta name="twitter:title" content="Whether the checks would notice - Readback">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%230e0f11%22%2F%3E%3Cpath%20d%3D%22M8%2010l5.5%206-5.5%206%22%20fill%3D%22none%22%20stroke%3D%22%2359ca6b%22%20stroke-width%3D%223.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M24%2010l-5.5%206%205.5%206%22%20fill%3D%22none%22%20stroke%3D%22%23fa8c33%22%20stroke-width%3D%223.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <style>
-  /* A terminal window on one side and a server panel on the other, which is
-     what this kit actually is: a command you run against a node, and a console
-     that shows what came back. The window is the macOS one, with its own
-     title bar and its lights; the sidebar is the panel, with the node's state,
-     the meters and the pages; the console in the middle replays the recorded
-     run, line by line, while the matrix fills in behind it. Panel chrome is
-     set in the interface face. Everything a machine said keeps the monospace
-     it was printed in. The lights and the verdicts share one set of colours:
-     green agreed, red disagreed, amber wants attention. */
+  /* A terminal window with a panel beside it. Panel chrome is set in the
+     interface face; everything a machine said keeps the monospace it was
+     printed in. Green agreed, red disagreed, amber wants attention. */
   :root {
     color-scheme: dark;
     --desk: #090a0e;
@@ -41,16 +35,11 @@
     --term: #06070b;
     --line: #222936;
     --line2: #323a4a;
+    /* What a control is outlined with: 3:1 against the card behind it. */
+    --edge: #687286;
     --fg: #ccd3de;
     --dim: #8a92a3;
-    /* 4.5:1 on the window background. It was #586071, which measures 2.97:1,
-       and it carries the small print on every page: the run metadata, the
-       sidebar labels, the measured counts, the navigation sub-labels and the
-       console timings. Small grey text that cannot be read is not restraint. */
-    /* Measured, not chosen: against the page background #757d89 clears 4.5:1,
-       but the rows that use it sit on a lighter panel, where it came out at
-       4.39:1 across twenty-six page instances. This clears the threshold on
-       both. The earlier value, #586071, was 2.97:1. */
+    /* The dimmest text there is: at least 4.5:1 on every background it sits on. */
     --faint: #848c99;
     --acc: #a996f5;
     --ok: #3fd07e;
@@ -105,11 +94,22 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .wtitle b { color: #dfe4ec; font-weight: 600; }
-  .wmeta { font-family: var(--mono); font-size: .68rem; color: var(--faint); white-space: nowrap; }
-  @media (max-width: 40rem) { .wmeta { display: none; } }
+  .wmeta { font-family: var(--mono); font-size: .7rem; color: var(--faint); white-space: nowrap; }
+  .tlinks { display: none; gap: .3rem; }
+  .tlinks a { color: #dfe4ec; font-size: .78rem; padding: .25rem .5rem; border-radius: 5px;
+              border: 1px solid var(--edge); text-decoration: none; }
+  @media (max-width: 54rem) {
+    .titlebar { grid-template-columns: 4rem minmax(0, 1fr) auto; }
+    .wmeta { display: none; }
+    .tlinks { display: flex; }
+  }
+  @media (max-width: 40rem) {
+    .titlebar { grid-template-columns: minmax(0, 1fr) auto; }
+    .lights { display: none; }
+    .wtitle { text-align: left; }
+  }
 
-  /* Visible the moment it is focused, and out of the way otherwise. Without
-     it a keyboard reader walks the whole panel again on every page. */
+  /* Skips the panel, which a keyboard would otherwise walk on every page. */
   .skip {
     position: absolute; left: -9999px; top: 0; z-index: 20;
     background: var(--acc); color: #10101a; font-family: var(--ui); font-size: .85rem;
@@ -118,19 +118,15 @@
   .skip:focus { left: 0; }
   /* The second one sits below the first so both are readable when focused. */
   .skip + .skip:focus { top: 2.6rem; }
-  /* Said to a screen reader, drawn for nobody. A table of 324 cells needs a
-     sentence saying what it is before the first cell makes any sense.
-     It said 255 until today, the product of a corpus and a reader set that
-     both stopped existing two sizes ago. It shipped in the stylesheet of
-     every page, unread by the claim check, which does not scan stylesheets
-     and which had no working test for this figure anywhere else either. */
+  /* Said to a screen reader and not drawn: table captions, cell reasons, status. */
   .visually-hidden {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
   table.matrix th[scope="row"] { font-weight: 500; text-align: left; }
   .pane:focus { outline: none; }
-  a:focus-visible, .skip:focus-visible, nav.pages a:focus-visible {
+  a:focus-visible, .why:focus-visible, [role="region"]:focus-visible,
+  [role="log"]:focus-visible {
     outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 3px;
   }
   .shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
@@ -140,23 +136,21 @@
   .side {
     background: var(--side); border-right: 1px solid var(--line);
     padding: 1rem .85rem 1.4rem; position: sticky; top: 2.3rem;
-    max-height: calc(100vh - 2.3rem); overflow: auto; min-width: 0;
+    max-height: calc(100vh - 5rem); overflow: auto; min-width: 0;
   }
   .sgroup { margin-bottom: 1.3rem; }
   .slabel {
-    font-size: .63rem; letter-spacing: .09em; text-transform: uppercase;
+    font-size: .7rem; letter-spacing: .09em; text-transform: uppercase;
     color: var(--faint); font-weight: 600; margin: 0 .3rem .45rem;
   }
   .srow {
     display: flex; align-items: center; gap: .45rem; padding: .22rem .3rem;
     font-family: var(--mono); font-size: .72rem; color: var(--dim); min-width: 0;
   }
-  .srow b { color: var(--fg); font-weight: 500; overflow-wrap: anywhere; }
-  /* .62rem is 9.92px, which is below the floor anything meant to be read should
-     sit at, and these two labels are the only thing on the page that says
-     whether an answer came from stored bytes or a live service. Measured at
-     both widths on all thirteen pages, they were the one element under 10px. */
-  .shint { margin-left: auto; font-size: .72rem; color: var(--faint); white-space: nowrap; }
+  .srow b { color: var(--fg); font-weight: 500; overflow-wrap: break-word; }
+  
+  .shint { margin-left: auto; font-size: .72rem; color: var(--faint); text-align: right; }
+  .srow b { flex: 0 1 auto; }
   .dot {
     width: .46rem; height: .46rem; border-radius: 50%; flex: none; background: var(--faint);
   }
@@ -171,16 +165,14 @@
              transition: width .25s linear; }
   .meter i.ok { background: var(--ok); }
   .mlab { display: flex; justify-content: space-between; gap: .5rem;
-          font-family: var(--mono); font-size: .68rem; color: var(--faint); margin: 0 .3rem; }
+          font-family: var(--mono); font-size: .7rem; color: var(--faint); margin: 0 .3rem; }
   .mlab b { color: var(--dim); font-weight: 500; }
 
-  /* The panel says what each page is for, because a list of twelve names tells
-     a first-time reader which pages exist and nothing about which one they
-     want. Grouped by what you would be doing, not by what the file is. */
+  /* The panel says what each page is for, grouped by what a visitor is doing. */
   nav.pages { display: flex; flex-direction: column; gap: 0; }
-  .pgroup { margin-bottom: .85rem; }
+  .pgroup { margin: .85rem 0; }
   .plabel {
-    font-size: .6rem; letter-spacing: .09em; text-transform: uppercase;
+    font-size: .7rem; letter-spacing: .09em; text-transform: uppercase;
     color: var(--faint); font-weight: 600; margin: 0 .45rem .3rem;
   }
   nav.pages a {
@@ -193,7 +185,7 @@
     overflow: hidden; text-overflow: ellipsis;
   }
   nav.pages a .pn {
-    display: block; font-style: normal; font-size: .66rem; color: var(--faint);
+    display: block; font-style: normal; font-size: .7rem; color: var(--faint);
     line-height: 1.35; margin-top: .05rem;
   }
   nav.pages a:hover { background: #1a1f2b; }
@@ -204,9 +196,7 @@
   nav.pages a.cta .dot { background: var(--acc); box-shadow: 0 0 7px rgba(169, 150, 245, .5); }
   nav.pages a.cta .pl { color: #e9e4ff; }
 
-  /* What a visitor can do here, said once, directly under the run they have
-     just watched. Three things, each a verb, because a reader who has to work
-     out what a page is for usually stops working it out. */
+  /* What a visitor can do here. */
   .who { margin: 1.4rem 0 1.1rem; }
   .found {
     font-size: .9rem; color: var(--fg); line-height: 1.6; margin: 0 0 1rem;
@@ -226,13 +216,13 @@
   @media (max-width: 44rem) { .roles { grid-template-columns: 1fr; } }
   .ways {
     display: grid; gap: .6rem; margin: 0 0 1.9rem;
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
   }
   .way {
     background: linear-gradient(180deg, #171427 0%, var(--sunk) 100%);
     border: 1px solid #2e2947; border-top: 2px solid var(--acc);
     border-radius: var(--r); padding: .8rem .9rem; min-width: 0;
-    display: flex; flex-direction: column; gap: .3rem;
+    display: flex; flex-direction: column; gap: .3rem; position: relative;
   }
   .way b { font-size: .92rem; color: #eef1f6; font-weight: 600; }
   .way span { font-size: .82rem; color: var(--dim); line-height: 1.5; flex: 1; }
@@ -240,10 +230,13 @@
     font-family: var(--mono); font-size: .74rem; text-decoration: none; color: var(--acc);
     margin-top: .2rem;
   }
+  /* The whole card is the target, not only the line of text in it. */
+  .way a::after { content: ""; position: absolute; inset: 0; }
+  .way:hover { border-color: var(--acc); }
   .way a:hover { color: #cabdff; text-decoration: underline; }
 
-  /* On a narrow screen the panel would fill the first screen before the
-     console, so it moves below the pane and reads as a status footer. */
+  /* On a narrow screen the panel would fill the first screen, so it moves below
+     the pane and the title bar links to it. */
   @media (max-width: 54rem) {
     .shell { grid-template-columns: minmax(0, 1fr); }
     .pane { order: 1; padding: 1.2rem 1.1rem 1.6rem; }
@@ -264,13 +257,11 @@
   .statusbar .chip { display: flex; align-items: center; gap: .38rem; white-space: nowrap; }
   .statusbar .chip b { color: var(--fg); font-weight: 600; }
   .statusbar .chip b.bad { color: var(--no); }
-  /* The result hash is 64 characters and the bar is narrower than that on a
-     phone, where nowrap clipped the tail with no scroll and no selection. It
-     wraps now; the deliberate short form in the sidebar is unaffected. */
+  /* Sixty-four characters do not fit a phone, so the hash wraps. */
   .statusbar .grow { margin-left: auto; overflow-wrap: anywhere; white-space: normal; }
   .statusbar .barlabel {
     color: var(--faint); text-transform: uppercase; letter-spacing: .07em;
-    font-size: .63rem; font-weight: 600;
+    font-size: .7rem; font-weight: 600;
   }
 
   /* ---- the console ---- */
@@ -288,8 +279,8 @@
   }
   .btn {
     font: inherit; font-family: var(--mono); font-size: .7rem; color: var(--dim);
-    background: #161b26; border: 1px solid var(--line2); border-radius: 5px;
-    padding: .18rem .55rem; cursor: pointer;
+    background: #161b26; border: 1px solid var(--edge); border-radius: 5px;
+    padding: .3rem .65rem; cursor: pointer; text-decoration: none;
   }
   .btn:hover { color: var(--fg); border-color: #465063; }
   .btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
@@ -298,11 +289,11 @@
     font-family: var(--mono); font-size: .73rem; line-height: 1.85;
     scrollbar-width: thin;
   }
-  @media (max-width: 40rem) { .console .out { height: 16rem; font-size: .68rem; } }
+  @media (max-width: 40rem) { .console .out { height: 16rem; font-size: .7rem; } }
   .l[hidden] { display: none; }
   .l { display: grid; grid-template-columns: 3.6rem 6.2rem minmax(0, 1fr) 3.9rem;
        gap: 0 .7rem; align-items: baseline; }
-  /* 4.5:1 on the console's darker ground. #39414f measured 1.96:1. */
+  /* 4.5:1 on the console's darker ground. */
   .l .ix { color: #707884; }
   .l .su { color: var(--info); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .l .ms { color: var(--dim); overflow-wrap: anywhere; min-width: 0; }
@@ -340,7 +331,7 @@
   .pitch b { color: var(--fg); font-weight: 600; }
   /* Shown only inside noscript, where the page's own tools cannot run. */
   .pitch.nojs {
-    border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border: 1px solid var(--line); border-left: 3px solid var(--acc);
     border-radius: 4px; padding: .8rem 1rem; margin-bottom: 2rem;
   }
   h2 {
@@ -349,20 +340,16 @@
     text-wrap: balance; display: flex; align-items: baseline; gap: .5rem;
   }
   h2::before {
-    content: "▸"; color: var(--acc); font-size: .72em; font-family: var(--mono);
+    content: "▸"; content: "▸" / ""; color: var(--acc); font-size: .72em; font-family: var(--mono);
   }
   p { margin: .75rem 0; max-width: 44rem; font-size: .9rem; color: #b9c1cf; }
   a { color: var(--acc); text-underline-offset: 3px; }
-  /* An XDR path is one long token with no spaces, and the window clips, so a
-     phone cut it dead at the edge with no ellipsis and no way to scroll: the
-     corpus page showed envelope.operations[0].body.invoke_host_fur and the
-     sentence read as if it ended there. Breaking anywhere is ugly on a path
-     and unreadable is worse. */
+  /* An XDR path is one long token, and the window clips what does not fit. */
   code { font-family: var(--mono); font-size: .86em; color: var(--hi);
          background: #151a24; padding: .08em .34em; border-radius: 4px;
          overflow-wrap: anywhere; }
 
-  .figcap { font-family: var(--mono); font-size: .69rem; color: var(--faint);
+  .figcap { font-family: var(--mono); font-size: .7rem; color: var(--faint);
             margin: -1.2rem 0 1.6rem; max-width: 46rem; }
 
   .runline { display: flex; flex-wrap: wrap; gap: .2rem 1.3rem; margin: 0;
@@ -376,7 +363,7 @@
     border: 1px solid var(--line); border-radius: var(--r); overflow: hidden;
   }
   .stat { padding: .7rem .85rem; background: var(--sunk); min-width: 0; }
-  .stat .k { font-family: var(--mono); font-size: .65rem; color: var(--faint);
+  .stat .k { font-family: var(--mono); font-size: .7rem; color: var(--faint);
              display: block; letter-spacing: .05em; text-transform: uppercase; }
   .stat .n { font-family: var(--mono); font-size: 1.35rem; font-weight: 600; display: block;
              margin-top: .1rem; line-height: 1.3; font-variant-numeric: tabular-nums;
@@ -421,64 +408,66 @@
   .v.handled { color: var(--ok); }
   .v.wrong { color: var(--no); font-weight: 700; }
   .v.crashed { color: var(--hi); }
-  /* The word "not covered" and the dashes in the matrix, at 1.82:1 before.
-     This is a verdict, not decoration: a reader who cannot see it reads an
-     empty cell as missing data. */
-  .v.undefined { color: #757d89; }
+  /* Three reasons a cell holds no verdict, told apart by word and by colour. */
+  .v.undefined { color: var(--faint); }
+  .v.raw { color: var(--info); }
+  .v.none { color: #c9b27c; }
   .v.unmeasured { color: var(--faint); font-style: italic; }
-  /* The sightings catalogue reports what each upstream build does, in its own
-     three words, and refused was painted the same green as ok. They are not
-     the same: a build that rejects the input has not read it correctly, it has
-     declined to read it, which is safe but different. Same family, so the
-     defect still reads as gone, and distinguishable, so the two columns can be
-     told apart without opening the detail below. */
-  .v.refused { color: var(--ok); opacity: .72; font-style: italic; }
+  /* A build that rejects the input is safe, and has not read it correctly either. */
+  .v.refused { color: #35a566; font-style: italic; }
   .mark { font-family: var(--mono); font-size: .86em; color: var(--ok); }
   .mark.off { color: var(--no); }
   .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .8rem;
             color: var(--dim); margin: .3rem 0 .8rem; }
 
-  .mwrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line);
+  /* A cell with no verdict is a control: pressing it says why. */
+  .why { background: #171c28; border: 0; cursor: pointer; margin: -.3rem -.4rem;
+         padding: .3rem .4rem; min-width: 1.9rem; text-align: left; border-radius: 3px; }
+  .why:hover, .why[aria-pressed="true"] { background: #252c3b; }
+  html:not(.js) .why { cursor: default; }
+  html:not(.js) .whybar { display: none; }
+  .whybar { margin: 0; max-width: none; padding: .6rem .9rem; min-height: 2.9rem;
+            border-top: 1px solid var(--line2); background: #10131a; font-size: .8rem;
+            position: sticky; bottom: 0; z-index: 4; }
+  .card.m { overflow: clip; }
+  .whybar b { color: #eef1f6; font-family: var(--mono); font-weight: 600; }
+
+  /* Positioned, so that text hidden from sight is clipped with the row it is in. */
+  .mwrap { position: relative; overflow-x: auto; max-width: 100%; border: 1px solid var(--line);
            border-radius: var(--r); background: var(--sunk); }
-  .card .mwrap { border: 0; border-radius: 0; }
+  .card .mwrap { border: 0; border-radius: 0; max-height: 76vh; overflow: auto; }
   table.matrix { border-collapse: collapse; width: 100%; font-family: var(--mono);
                  font-size: .72rem; }
   table.matrix th, table.matrix td { padding: .3rem .7rem; text-align: left;
     border-bottom: 1px solid #1a2029; }
-  /* The shape and its name stay put while the reader columns scroll. On a
-     phone the table is wider than the window, and once the last two readers
-     were on screen the row had lost its identity: a column of handled and
-     dashes with nothing saying which shape they belonged to. */
+  /* The reader names stay put while rows scroll, and the shape id while columns
+     scroll. The name column scrolls away. */
   table.matrix tbody th:first-child, table.matrix td:first-child {
     position: sticky; left: 0; background: var(--sunk); z-index: 1; }
   table.matrix thead th:first-child { position: sticky; left: 0; z-index: 3; }
   table.matrix thead th { background: #10131a; border-bottom: 1px solid var(--line2);
-    font-weight: 500; font-size: .67rem; color: var(--dim); position: sticky; top: 0;
+    font-weight: 500; font-size: .7rem; color: var(--dim); position: sticky; top: 0;
     letter-spacing: .04em; text-transform: uppercase; }
-  table.matrix th:first-child { width: 4.5rem; }
-  table.matrix th:nth-child(2) { width: 38%; }
-  td.sid { white-space: nowrap; color: var(--acc); font-weight: 500; }
-  td.sname { color: #b9c1cf; font-family: var(--ui); font-size: .78rem; }
+  .m th:first-child { width: 4.5rem; }
+  .m th:nth-child(2) { width: 38%; }
+  @media (max-width: 44rem) {
+    .m th, .m td { padding-inline: .5rem !important; }
+    .m .sname { min-width: 6.6rem; font-size: .72rem; }
+  }
+  .sid a { color: inherit; }
+  .sid { white-space: nowrap; color: var(--acc); font-weight: 500; }
+  .sname { color: #b9c1cf; font-family: var(--ui); font-size: .78rem; overflow-wrap: anywhere; }
+  .m .sname { overflow-wrap: normal; }
+  .m .sname .hash { white-space: nowrap; }
   tr.grp td { background: #10131a; border-bottom: 1px solid var(--line2);
-    font-weight: 600; font-size: .67rem; color: var(--dim); letter-spacing: .05em;
+    font-weight: 600; font-size: .7rem; color: var(--dim); letter-spacing: .05em;
     text-transform: uppercase; }
   tbody tr:hover td { background: #121620; }
-  /* The matrix fills in as the replay passes each cell. Without script every
-     cell is already there, so the page is complete whether or not it runs. */
-  /* Dimmed only while the replay is actually running. It used to be dimmed
-     from the start, lit one cell at a time by the replay, and the replay only
-     began when the console scrolled into view. The console sits thousands of
-     pixels above the matrix on a phone, so a reader who arrived at the matrix
-     another way, including through this page's own #public link, found a
-     table of 324 cells at 14% opacity: the verdicts barely legible and the
-     not-covered dashes invisible, which reads as missing data rather than as
-     an animation that never started. The table is now readable by default and
-     the animation is what asks for the dimming, not the other way round. */
-  /* The replay controls drive an effect and nothing else. Without script they
-     would sit there doing nothing, so they are not shown at all: a control
-     that cannot act is worse than no control. */
+  
+  /* Dimmed only while the replay runs, so the matrix is readable without it. */
+  /* Without script the replay controls would do nothing, so they are not shown. */
   html:not(.js) [data-act] { display: none; }
-  html.js .m.replaying .v { opacity: .14; transition: opacity .18s linear; }
+  html.js .m.replaying .v { opacity: .55; transition: opacity .18s linear; }
   html.js .m.replaying .v.lit { opacity: 1; }
   html.js .m .v.hit { background: rgba(169, 150, 245, .22); border-radius: 3px; }
   @media (prefers-reduced-motion: reduce) {
@@ -488,24 +477,26 @@
   .finding { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
              padding: .85rem .95rem; margin: .85rem 0; }
   .finding.alert { border-left: 3px solid var(--no); }
+  @media (max-width: 44rem) {
+    .finding dl { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
+    .finding dd { padding-bottom: .4rem; }
+  }
   .finding .top { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: baseline;
                   margin-bottom: .6rem; }
   .fid { font-family: var(--mono); font-size: .74rem; font-weight: 600; color: var(--dim); }
   .finding.alert .fid { color: var(--no); }
   .ftitle { font-weight: 600; font-size: .92rem; color: #e6eaf1; }
-  .tags { font-family: var(--mono); font-size: .68rem; color: var(--faint); }
+  .tags { font-family: var(--mono); font-size: .7rem; color: var(--faint); }
   .finding dl { display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
     gap: .3rem 1rem; margin: 0; font-size: .84rem; }
-  .finding dt { font-family: var(--mono); color: var(--faint); font-size: .68rem;
+  .finding dt { font-family: var(--mono); color: var(--faint); font-size: .7rem;
                 letter-spacing: .04em; text-transform: uppercase; padding-top: .3em; }
   .finding dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: #b9c1cf; }
   .finding p { max-width: 46rem; margin: .3rem 0; }
   .hash { font-family: var(--mono); font-size: .72rem; word-break: break-all;
           overflow-wrap: anywhere; color: var(--faint); }
-  /* Every transaction hash on these pages opens the record it was measured
-     from. For most of the findings that record is the evidence: the field the
-     reader could not give you is missing from the page the link opens. */
-  a.hash.tx { color: var(--dim); text-decoration-color: var(--line-bright); }
+  /* Every transaction hash opens the record it was measured from. */
+  a.hash.tx { color: var(--dim); text-decoration-color: var(--line2); }
   a.hash.tx:hover { color: var(--acc); }
   .bad { color: var(--no); }
 
@@ -516,7 +507,7 @@
   .tally b { display: block; font-family: var(--mono); font-size: 1.15rem; font-weight: 600;
              line-height: 1.3; font-variant-numeric: tabular-nums; color: #eef1f6; }
   .tally b.bad { color: var(--no); }
-  .tally small { display: block; font-family: var(--mono); font-size: .67rem;
+  .tally small { display: block; font-family: var(--mono); font-size: .7rem;
                  color: var(--faint); letter-spacing: .03em; }
 
   .attest { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
@@ -524,11 +515,27 @@
             font-size: .72rem; color: var(--dim); overflow-wrap: anywhere; line-height: 1.95; }
   .attest b { color: var(--fg); font-weight: 600; }
   footer { margin-top: 1.1rem; font-size: .76rem; color: var(--faint); }
+  footer.statusbar { margin: 0; }
+  .legal { flex-basis: 100%; margin: .2rem 0 0; max-width: none; color: var(--faint);
+           font-family: var(--ui); font-size: .74rem; }
+
+  /* ---- the first screen ---- */
+  .result { font-size: 1rem; color: var(--fg); max-width: 46rem; margin: 0 0 .8rem;
+            padding-left: .8rem; border-left: 3px solid var(--ok); }
+  .result.bad { border-left-color: var(--no); color: var(--fg); }
+  .result b { color: #eef1f6; }
+  .pane pre.cmd { margin: .9rem 0 .7rem; max-width: 46rem; }
+  .pane pre.cmd code { white-space: pre-wrap; }
+  .go { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+  .go .btn { font-size: .78rem; padding: .4rem .8rem; color: #e9e4ff; }
+  .narrow { display: none; }
+  @media (max-width: 44rem) { .narrow { display: inline; } }
+  .small { font-size: .8rem; color: var(--faint); max-width: 46rem; }
 
   /* ---- the try page: a form that looks like the panel it sits in ---- */
   .sel {
     font: inherit; font-family: var(--mono); font-size: .78rem; color: var(--fg);
-    background: var(--term); border: 1px solid var(--line2); border-radius: var(--r);
+    background: var(--term); border: 1px solid var(--edge); border-radius: var(--r);
     padding: .4rem .5rem; width: 100%; max-width: 32rem;
   }
   .ask { margin: .9rem 0 1rem; }
@@ -537,35 +544,30 @@
     display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
     gap: .25rem .9rem; margin: 0;
   }
-  .ask dl.meta dt { font-family: var(--mono); font-size: .67rem; color: var(--faint);
+  .ask dl.meta dt { font-family: var(--mono); font-size: .7rem; color: var(--faint);
                     letter-spacing: .04em; text-transform: uppercase; padding-top: .25em; }
   .ask dl.meta dd { margin: 0; min-width: 0; font-family: var(--mono); font-size: .74rem;
                     color: var(--dim); overflow-wrap: anywhere; }
   .ask dl.meta dd a.txlink { color: var(--acc); }
-  /* The label column is sized to its widest label, and the widest one here is
-     "if a reader gets this wrong" at 186px. On a 320px screen the list is 204px
-     across, which left 4px for the value: the transaction hash rendered one
-     character per line and ran 1212px tall, and the card grew from 753px to
-     3227px. Below the width where both columns fit, they stack. */
+  /* Below this width the two columns do not both fit, so they stack. */
   @media (max-width: 30rem) {
     .ask dl.meta { grid-template-columns: minmax(0, 1fr); gap: 0 0; }
     .ask dl.meta dt { padding-top: .5em; }
     .ask dl.meta dd { padding-bottom: .15em; }
   }
-  .flab { display: block; font-family: var(--mono); font-size: .67rem; color: var(--faint);
+  .flab { display: block; font-family: var(--mono); font-size: .7rem; color: var(--faint);
           letter-spacing: .04em; text-transform: uppercase; margin: 0 0 .3rem; }
   textarea {
     font: inherit; font-family: var(--mono); font-size: .76rem; line-height: 1.7;
-    color: var(--fg); background: var(--term); border: 1px solid var(--line2);
+    color: var(--fg); background: var(--term); border: 1px solid var(--edge);
     border-radius: var(--r); padding: .6rem .7rem; width: 100%; resize: vertical;
-    /* width:100% on a content-box element measures the content alone, so the
-       padding and border added 24px on top of it: the box ran 9px past the
-       card, which clips with overflow:hidden, and the right border, both right
-       corners and the right side of the focus ring were cut off. A focus
-       indicator drawn on three sides is a focus indicator that is wrong. */
+    /* Without this the padding and border push the box past its card. */
     box-sizing: border-box;
   }
   textarea:focus-visible, .sel:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+  textarea::placeholder { color: var(--faint); opacity: 1; }
+  /* A phone zooms the page when a field under 16px takes focus. */
+  @media (pointer: coarse) { textarea, .sel { font-size: 16px; } }
   .row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; }
   .graded { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .9rem; }
   .vhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem .9rem; }
@@ -582,20 +584,21 @@
   .cmpv.hi { color: var(--hi); }
   .cmpv.ok { color: var(--ok); }
   .cmpv.no { color: var(--no); }
-  .btn[disabled] { opacity: .5; cursor: default; }
+  .btn[disabled], .btn[aria-disabled="true"] { opacity: .5; cursor: default; }
 
   /* ---- dropping source on the page ---- */
   .drop {
     display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem;
-    border: 1px dashed var(--line2); border-radius: var(--r); background: var(--term);
+    border: 1px dashed var(--edge); border-radius: var(--r); background: var(--term);
     padding: .8rem .9rem; margin: 0 0 .9rem;
   }
   .drop.over { border-color: var(--acc); background: #141225; }
   .dhint { font-family: var(--mono); font-size: .72rem; color: var(--faint); }
+  @media (pointer: coarse) { .dhint .drag { display: none; } }
   .lf { border-top: 1px solid var(--line); padding-top: .8rem; margin-top: .8rem; }
   .lf:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
   .lf .lwhere { font-family: var(--mono); font-size: .74rem; color: var(--acc); }
-  .lf .lcheck { font-family: var(--mono); font-size: .67rem; color: var(--faint);
+  .lf .lcheck { font-family: var(--mono); font-size: .7rem; color: var(--faint);
                 letter-spacing: .04em; text-transform: uppercase; margin-left: .5rem; }
   .lf .lsnip { font-family: var(--mono); font-size: .76rem; color: var(--hi);
                margin: .3rem 0 .35rem; overflow-wrap: anywhere; }
@@ -631,53 +634,85 @@
   .twrap th, .twrap td { text-align: left; padding: .35rem .7rem;
                          border-bottom: 1px solid #1a2029; }
   .twrap thead tr { background: #10131a; }
-  .twrap thead th { border-bottom: 1px solid var(--line2); font-size: .67rem; font-weight: 500;
+  .twrap thead th { border-bottom: 1px solid var(--line2); font-size: .7rem; font-weight: 500;
                     color: var(--dim); letter-spacing: .04em; text-transform: uppercase; }
   .twrap thead th:empty { padding-block: .18rem; }
   .twrap tbody tr:last-child td { border-bottom: 0; }
-  .twrap td code { background: none; padding: 0; color: var(--acc); }
+  .twrap td code { background: none; padding: 0; color: var(--acc); font-size: inherit; }
+  .twrap td code { overflow-wrap: break-word; }
+  .twrap td:first-child code { white-space: nowrap; }
+  .twrap td:nth-child(2) > code:only-child { overflow-wrap: normal; }
+  .twrap td:last-child code { overflow-wrap: anywhere; }
+  .twrap td:last-child:not(:first-child) { min-width: 6rem; }
+  .twrap:has(td code) td:nth-child(n+3):last-child { min-width: 11rem; }
+
+  .pane { overflow-wrap: break-word; }
+  /* A linked section and a focused control clear the title bar. */
+  html { scroll-padding-block: 3.5rem 1rem; -webkit-text-size-adjust: 100%; }
+
+  @media print {
+    :root { color-scheme: light; --win: #fff; --side: #fff; --sunk: #fff; --term: #fff;
+            --fg: #111; --dim: #333; --faint: #444; --acc: #3d2b9e; --ok: #14662f;
+            --no: #a3140c; --hi: #7a5200; --info: #0b5677; --line: #bbb; --line2: #999; }
+    body, .win { background: #fff; box-shadow: none; }
+    .win { border: 0; overflow: visible; }
+    .side, .titlebar, .console, .statusbar .chip, .whybar, .skip, .go { display: none; }
+    .shell { display: block; }
+    .pane h1, .pane h2, .pane h3, .pane b, .pane strong, .ftitle, .stat .n, .tally b,
+    .chead .t { color: #111; }
+    .pane p, .pane li, .pane dd, .pane pre code, .sname { color: #222; }
+    code, .way, .role, .attest, table.matrix th, table.matrix td, .twrap thead tr,
+    .chead { background: #fff !important; }
+    .card .mwrap { max-height: none; overflow: visible; }
+    .m .v { opacity: 1 !important; }
+    .finding, .way, .role, tr { break-inside: avoid; }
+  }
 </style>
 <script>document.documentElement.className = 'js';</script>
 <a class="skip" href="#content">Skip to the page</a>
 <a class="skip" href="#sitenav">Skip to the navigation</a>
 <div class="desk">
 <div class="win">
-  <div class="titlebar">
+  <header class="titlebar">
     <span class="lights" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></span>
     <span class="wtitle"><b>readback</b> &middot; Whether the checks would notice</span>
-    <span class="wmeta">corpus 0.1.0 · b05a5bf3</span>
-  </div>
+    <span class="wmeta">corpus 0.1.0 · b9f5fb0b</span>
+    <nav class="tlinks" aria-label="Shortcuts"><a href="#pages">Pages</a><a href="https://github.com/DevofNemo/readback">Source</a></nav>
+  </header>
   <div class="shell">
-<aside class="side" id="sitenav" tabindex="-1">
+<aside class="side" id="sitenav" tabindex="-1" aria-label="Run status">
   <div class="sgroup">
     <div class="slabel">node</div>
     <div class="srow"><i class="dot ok"></i><b>testnet</b></div>
     <div class="srow"><i class="dot ac"></i><b>stellar 30.0.1</b></div>
-    <div class="srow"><i class="dot"></i>corpus 0.1.0 · b05a5bf3</div>
+    <div class="srow"><i class="dot"></i>corpus 0.1.0 · b9f5fb0b</div>
   </div>
   <div class="sgroup">
     <div class="slabel">readers</div>
-    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>go-sdk</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>go-sdk</b><span class="shint">stored bytes</span></div>
     <div class="srow"><i class="dot hi" aria-hidden="true"></i><b>horizon</b><span class="shint">asked live</span></div>
-    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>ingest-sdk</b><span class="shint">from frozen bytes</span></div>
-    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>js-sdk</b><span class="shint">from frozen bytes</span></div>
-    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>rust-xdr</b><span class="shint">from frozen bytes</span></div>
-    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>wallet-backend</b><span class="shint">from frozen bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>ingest-sdk</b><span class="shint">stored bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>js-sdk</b><span class="shint">stored bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>rust-xdr</b><span class="shint">stored bytes</span></div>
+    <div class="srow"><i class="dot ok" aria-hidden="true"></i><b>wallet-backend</b><span class="shint">stored bytes</span></div>
   </div>
   <div class="sgroup">
     <div class="slabel">coverage</div>
-    <div class="mlab"><span>measured</span><b data-meter-label="measured">122/324</b></div>
-    <div class="meter"><i data-meter="measured" style="width:38%"></i></div>
-    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">122/122</b></div>
+    <div class="mlab"><span>measured</span><b data-meter-label="measured">143/324</b></div>
+    <div class="meter"><i data-meter="measured" style="width:44%"></i></div>
+    <div class="mlab"><span>agreed</span><b data-meter-label="agreed">143/143</b></div>
     <div class="meter"><i class="ok" data-meter="agreed" style="width:100%"></i></div>
   </div>
   <div class="sgroup">
     <div class="slabel">pages</div>
-    <nav class="pages">
+    <nav class="pages" id="pages" aria-label="Pages">
+      <a href="https://github.com/DevofNemo/readback"><i class="dot" aria-hidden="true"></i><span class="pl">Source on GitHub<em class="pn">clone it, run it</em></span></a>
     <div class="pgroup">
       <div class="plabel">what this run found</div>
       <a href="index.html"><i class="dot" aria-hidden="true"></i><span class="pl">conformance run<em class="pn">54 shapes against 6 readers</em></span></a>
       <a href="hardening.html"><i class="dot" aria-hidden="true"></i><span class="pl">hardening guide<em class="pn">what to fix, and how it bites</em></span></a>
+      <a href="limits.html"><i class="dot" aria-hidden="true"></i><span class="pl">limits<em class="pn">what this does not do</em></span></a>
+      <a href="withdrawn.html"><i class="dot" aria-hidden="true"></i><span class="pl">withdrawn findings<em class="pn">what it got wrong</em></span></a>
     </div>
     <div class="pgroup">
       <div class="plabel">use it on your own software</div>
@@ -687,6 +722,7 @@
     </div>
     <div class="pgroup">
       <div class="plabel">what it rests on</div>
+      <a href="evidence.html"><i class="dot" aria-hidden="true"></i><span class="pl">evidence<em class="pn">where the answers come from</em></span></a>
       <a href="corpus.html"><i class="dot" aria-hidden="true"></i><span class="pl">corpus<em class="pn">the 54 shapes, and what each asks</em></span></a>
       <a href="coverage.html"><i class="dot" aria-hidden="true"></i><span class="pl">coverage<em class="pn">what it reaches, and what it misses</em></span></a>
       <a href="manifest.html"><i class="dot" aria-hidden="true"></i><span class="pl">manifest<em class="pn">per protocol change</em></span></a>
@@ -703,93 +739,79 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-29 11:54:34Z</div>
-    <div class="srow"><i class="dot"></i>68e17928cf384920&hellip;</div>
+    <div class="srow"><i class="dot"></i>2026-12-29 19:17:37Z</div>
+    <div class="srow"><i class="dot"></i>3b3d0da3cdcc44a9&hellip;</div>
   </div>
 </aside>
     <main class="pane" id="content" tabindex="-1">
 
 <h1>Whether the checks would notice</h1>
-<blockquote><p>The figures and the table on this page are filled in when the site is built, from what <code>scripts/mutate.mjs</code> wrote, so the markdown here reads with gaps where they go. The page with them in it is at https://devofnemo.github.io/readback/mutation.html</p></blockquote>
-<p>Every other document here answers whether this kit measures correctly. None of them answers whether the checks would catch it if it stopped. A suite can pass on a hundred and forty assertions and be blind to the line that decides a verdict, and the only way to find out is to break that line on purpose and see whether anything says so.</p>
-<p>This is the one measurement here that the release chain does not run, because a full sweep takes hours. So it is the likeliest of them to be stale, and it was the only one carrying no date at all while this project&#39;s front page promises that its measurements age visibly. Every run now writes what it measured and when into <code>corpus/mutation.json</code>. The most recent run was on 2026-12-29; that file says, per file, when each of the figures it covers was taken, and a figure it does not cover was measured before it started keeping the record.</p>
-<p><code>node scripts/mutate.mjs</code> changes one operator or one literal in the measuring code, re-runs the measurement, and reports what nothing noticed. It works in a copy of the repository rather than in the repository itself, because the first version mutated the tree in place, and a test being written at the time reported a function throwing on every input, which was the mutation and not the function.</p>
-<p>A mutation is caught in one of three ways, tried in order so that the cheap check runs first:</p>
-<div class="twrap"><table><thead><tr><th>stage</th><th>what it is</th><th>cost</th></tr></thead><tbody><tr><td>the fingerprint</td><td>the run hash, the re-derived ground truth and the coverage counts</td><td>about thirteen seconds</td></tr><tr><td>the module&#39;s own test file</td><td><code>test/&lt;module&gt;.test.mjs</code>, when there is one</td><td>about one second</td></tr><tr><td>the full suite</td><td>everything in <code>test/</code></td><td>about nineteen seconds</td></tr></tbody></table></div>
-<p>The fingerprint grew twice, and both times because it was asking the wrong question of a file. It began as the result hash alone, which covers what the readers answered: a mutation in <code>src/arms.mjs</code> could not move it, because that file reads the XDR definitions and drives the coverage figures rather than the run, so every one of its mutations reached the slow stage and several were reported as unnoticed when the thing that would have noticed was never asked. Then <code>corpus/checks.mjs</code>, where every fixture&#39;s answer is derived: the run compares readers against the stored answer, so a mutation there changes how an answer is derived while the stored answer, and therefore the whole run, stays as it was. <code>scripts/check-truth.mjs</code> re-derives all fifty-four from their own bytes in a second and a half, and that is the question to ask of that file.</p>
-<p>A mutation can also hang rather than answer wrongly. Inverting a comparison in the brace walker in <code>src/arms.mjs</code> leaves it reading past the end of the file, and with no timeout the whole run stopped on it, which is what happened once: a run that stops reports nothing about the mutations it never reached. A hang is a behaviour change like any other, so it counts as caught.</p>
-<p>A mutation that gets past all three is reported as a path and a line. It is not reported as a score, and the script exits 0 whatever it finds: a gate at zero survivors would be met by deleting mutation operators, which is the one change that improves the number without improving anything else.</p>
-<h2>src/verdict.mjs</h2>
-<p>This is the file that decides what a verdict is, so it was measured first.</p>
-<div class="twrap"><table><thead><tr><th>run</th><th>sites</th><th>caught by hash</th><th>caught by suite</th><th>not noticed</th></tr></thead><tbody><tr><td>First</td><td>62</td><td>23</td><td>21</td><td>15</td></tr><tr><td>After removing two terms that could not decide a condition</td><td>60</td><td>24</td><td>23</td><td>11</td></tr><tr><td>After <code>test/verdict.test.mjs</code></td><td>58</td><td>24</td><td>34</td><td>0</td></tr></tbody></table></div>
-<p>Two mutations in each run do not parse, and are set aside rather than counted as caught: counting them would flatter the result.</p>
-<p>The first run is the useful one to read. Twenty-three of its mutations changed an answer and the hash said so immediately, which is the engine working as intended. The fifteen that survived divided into two kinds, and only one kind was a missing test.</p>
-<p>Four were not changes at all. <code>sameValue</code> opened its structure branch with <code>Array.isArray(a) || Array.isArray(b) || typeof a === &#39;object&#39; || ...</code>, and arrays are objects, and null has already returned a line above, so neither <code>Array.isArray</code> call could ever decide that condition. Inverting a term that cannot change the result is not a change, and the tool was right to report it: a condition carrying terms that cannot fail is a condition nobody can reason about. They were removed, and the result hash did not move.</p>
-<p>The other eleven were branches no test entered. Every optional chain in <code>grade</code> guards against a malformed reply, and a run only reaches the paths the corpus contains: the corpus contains well-formed replies about real values. So an adapter returning <code>null</code>, or a bare string, would have thrown inside the measurement and taken the run down with it, rather than being reported as this kit&#39;s own fault, which is what it is. The same held for a shape missing the fields it grades by, for a thrown value that is not an <code>Error</code>, for a <code>BigInt</code> nested in an answer rather than standing on its own, and for an object compared against the literal text a careless stringify produces.</p>
-<p>Writing those tests turned up a real defect rather than a hypothetical one. The guard that refuses to grade a shape with an empty list of compared keys sat after two places that already walk that list, so it was unreachable for exactly the case it was written for, and such a shape threw instead of being reported. It runs first now.</p>
-<h2>src/arms.mjs</h2>
-<p>Every coverage figure rests on the arm set this file derives, and it had only ever been run against the real schema: 583 arms across nine files, which nobody can check by reading.</p>
-<div class="twrap"><table><thead><tr><th>run</th><th>sites</th><th>not noticed</th></tr></thead><tbody><tr><td>First</td><td>46</td><td>10</td></tr><tr><td>After <code>test/arms.test.mjs</code></td><td>46</td><td>9</td></tr></tbody></table></div>
-<p>Two of the survivors were defects rather than gaps, and both were invisible to every figure this project publishes, because a field is descriptive while an arm&#39;s identity is its union and its case. Leaving the inline-aggregate flag set swallows every plain declaration after one, and four arms in the real schema came out void with no count moving. And the contextual name was built from two parts tested separately, so one part alone produced a union called <code>Parent.undefined</code> while the number of unions stayed the same.</p>
-<p>Writing a test for a nested declaration then turned up a third, which is the one worth reading. <code>OperationResult</code> declares <code>opINNER</code> as an inline union whose closing brace and field name are on separate lines, and only the one-line form was recognised, so the <code>union switch (OperationType type)</code> line was read as the declaration and its last token became the field: that arm carried a field called <code>type)</code> through every published figure.</p>
-<p>The nine that remain are boundary conditions in the brace walker that the schema never reaches: reading one character past the end of a file, or popping a nesting stack on <code>&lt;</code> where <code>&lt;=</code> would do. Inverting them changes nothing because no input stands on that boundary. They are left, and said so here, rather than killed with a test written to the mutation instead of to the schema.</p>
-<h2>src/runner.mjs</h2>
-<div class="twrap"><table><thead><tr><th>run</th><th>sites</th><th>not noticed</th></tr></thead><tbody><tr><td>First</td><td>37</td><td>27</td></tr><tr><td>After <code>test/runner.test.mjs</code></td><td>39</td><td>11</td></tr></tbody></table></div>
-<p>Twenty-seven of thirty-seven is the worst result here, and it has one cause. The result hash covers the cells, so changing an answer moves it; it does not cover the counts taken over those cells. Every count the page prints, including <code>measured</code>, which is the figure that says how much of somebody else&#39;s software was actually read, was assembled inside <code>run()</code>, which needs subjects, a corpus and in one case a live network. Nothing could reach them without a full measurement, so nothing checked them, and a wrong total could have sat beside a right table.</p>
-<p>They are a pure function of the cells now, and the tests check the arithmetic on cells written out by hand: that the five verdicts account for every cell, that an adapter fault stays inside <code>crashed</code> while being excluded from <code>measured</code>, that frozen and live add up to <code>measured</code>, that an empty run is zeros and not <code>NaN</code>, and that an unknown verdict leaves the sum short rather than landing in the wrong bucket.</p>
-<p>It also found something larger than a missing test. The hash this project asks people to check its page against, and writes onto the ledger, covered only the shape, the subject, the verdict and the severity of each cell. The figure a reader got wrong, the transaction a finding points at, whether it has been disclosed and whether the answer came from stored bytes or a live service were all outside it, so a run could publish a different wrong amount under a different transaction link and still match the hash on chain. All of those are in it now.</p>
-<h2>corpus/checks.mjs</h2>
-<p>This is where every fixture&#39;s answer comes from, so a mistake in it is a wrong ground truth, which is the one defect this project cannot survive: a wrong answer here becomes a finding against somebody else&#39;s software.</p>
-<div class="twrap"><table><thead><tr><th>run</th><th>sites</th><th>caught by the fingerprint</th><th>caught by the suite</th><th>not noticed</th></tr></thead><tbody><tr><td>First</td><td>249</td><td>134</td><td>115</td><td>0</td></tr></tbody></table></div>
-<p>Nothing in it survived. Two mutations do not parse and are set aside. The reason this file does so much better than the three above it is not that it is better written; it is that <code>scripts/check-truth.mjs</code> re-derives all fifty-four answers from their own bytes on every release, so a check that stops agreeing with the bytes it reads is caught in a second and a half. The others above had no equivalent until their own tests were written, because the result hash answers a different question.</p>
+<p>The other pages say what this kit measured. This one asks a different question: if a line of the measuring code broke, would anything say so? The only way to find out is to break it on purpose.</p>
+<p><code>node scripts/mutate.mjs</code> changes one operator or one literal at a time, in a copy of the repository, and runs the checks again. A change that nothing notices is reported with its file and line. The most recent run was on 2026-12-29. The release chain does not repeat it, because it takes hours; the chain only refuses a figure whose file has changed since it was measured.</p>
+<h2>The figures</h2>
+<div class="twrap"><table><thead><tr><th scope="col">files</th><th scope="col">mutations run</th><th scope="col">not noticed</th></tr></thead><tbody><tr><td>the report, the shell and the command line</td><td>31 sampled, of 380</td><td>6</td></tr><tr><td><code>corpus/checks.mjs</code>, where every expected answer is derived</td><td>40 sampled, of 395</td><td>17</td></tr><tr><td>the six subject adapters</td><td>23 sampled, of 404</td><td>0</td></tr><tr><td>the four figure-producing scripts</td><td>32 sampled, of 138</td><td>21</td></tr><tr><td><code>strkey</code>, <code>canonical</code>, <code>compare</code>, <code>validate</code>, <code>xdrpath</code>, <code>external</code></td><td>45 sampled, of 211</td><td>2</td></tr><tr><td><code>src/verdict.mjs</code>, which decides what a verdict is</td><td>40 sampled, of 104</td><td>0</td></tr><tr><td>the three page builders</td><td>22 sampled, of 96</td><td>5</td></tr><tr><td><code>src/arms.mjs</code>, which derives the coverage denominator</td><td>7 sampled, of 53</td><td>2</td></tr><tr><td><code>fetch</code>, <code>runid</code>, <code>serve</code></td><td>23 sampled, of 122</td><td>9</td></tr><tr><td><code>src/runner.mjs</code>, which puts the corpus to each reader</td><td>39 sampled, of 107</td><td>0</td></tr><tr><td>the Go linter</td><td>19 sampled, of 256</td><td>8</td></tr><tr><td>the check scripts the release chain runs</td><td>140 sampled, of 626</td><td>83</td></tr><tr><td>the remaining scripts and tools</td><td>48 sampled, of 143</td><td>36</td></tr><tr><td>the sightings and the attestation</td><td>40 sampled, of 268</td><td>22</td></tr><tr><td><code>generate/lib/drift.mjs</code>, which reads what a re-capture changed</td><td>8 sampled, of 12</td><td>4</td></tr><tr><td><code>linter/wasm.go</code>, the linter&#39;s browser entry point</td><td>6</td><td>1</td></tr></tbody></table></div>
+<p>The record holds 563 mutations, 216 of them unnoticed. 15 of the rows that have been taken are samples: mutations spread across the files the row names rather than one at every site in them.</p>
+<p>An unnoticed change is a place where the checks are blind. Some are harmless: a comparison no input stands on, or a message whose wording nothing tests. Others are gaps. The lines are listed in <code>corpus/mutation.json</code>, so you can see which are which.</p>
+<p>The script does not fail when it finds survivors. A gate at zero would be met by removing mutation operators, which improves the number and nothing else.</p>
+<h2>What the older figures were worth</h2>
+<p>Until 29 December 2026 this page said that almost nothing went unnoticed. That was wrong. The copy the last stage ran in left out <code>.git</code>, one test needs <code>.git</code>, and so the test suite failed there on unmodified code. Every change that reached that stage was counted as caught. Two more faults pointed the same way: the digest used for the page builders contained the time of the build, and Horizon was asked live, so a dropped request counted as a catch.</p>
+<p>The script now runs every stage on unmodified code first and refuses to start unless all of them pass. It asks Horizon once and keeps the answers, resets the copy after each change, and requires a failing test to fail twice. Every file in the table was measured again with it.</p>
+<h2>How a change is noticed</h2>
+<div class="twrap"><table><thead><tr><th scope="col">stage</th><th scope="col">what it asks</th></tr></thead><tbody><tr><td>the measurement</td><td>does the run&#39;s hash, a re-derived answer, a coverage count or a built page change?</td></tr><tr><td>the check&#39;s planted defects</td><td>for a check script: do all of the defects planted for it still make it fail?</td></tr><tr><td>the tests</td><td>does a test in <code>test/</code> fail that passed before?</td></tr></tbody></table></div>
+<p>A change that makes the code run forever is stopped after a time limit and counted separately. A change that does not parse is set aside and not counted.</p>
 <h2>The six subject adapters</h2>
-<p>These are the code that puts the corpus to each reader, so a mistake in one is an accusation against software this project does not own. The run hash is the right question for all six: a mutation changes what that reader answers, which changes a cell.</p>
-<div class="twrap"><table><thead><tr><th>files</th><th>mutations run</th><th>not noticed</th></tr></thead><tbody><tr><td><code>js-sdk</code>, <code>rust-xdr</code>, <code>go-sdk</code></td><td>6</td><td>0</td></tr><tr><td><code>horizon</code>, <code>ingest-sdk</code>, <code>wallet-backend</code></td><td>9</td><td>0</td></tr></tbody></table></div>
-<h2>The report and the pages</h2>
-<div class="twrap"><table><thead><tr><th>files</th><th>mutations run</th><th>not noticed</th></tr></thead><tbody><tr><td>the report, the shell and the command line</td><td>272 sampled, of 388</td><td>0</td></tr><tr><td><code>corpus/checks.mjs</code>, where every expected answer is derived</td><td>4 sampled, of 379</td><td>0</td></tr><tr><td>the six subject adapters</td><td>15 sampled, of 352</td><td>0</td></tr><tr><td>the four figure-producing scripts</td><td>16 sampled, of 139</td><td>0</td></tr><tr><td><code>strkey</code>, <code>canonical</code>, <code>compare</code>, <code>validate</code>, <code>xdrpath</code>, <code>external</code></td><td>22 sampled, of 187</td><td>0</td></tr><tr><td><code>src/verdict.mjs</code>, which decides what a verdict is</td><td>4 sampled, of 88</td><td>0</td></tr><tr><td>the three page builders</td><td>11 sampled, of 89</td><td>0</td></tr><tr><td><code>src/arms.mjs</code>, which derives the coverage denominator</td><td>3 sampled, of 53</td><td>0</td></tr><tr><td><code>fetch</code>, <code>runid</code>, <code>serve</code></td><td>15 sampled, of 106</td><td>0</td></tr><tr><td><code>src/runner.mjs</code>, which puts the corpus to each reader</td><td>81</td><td>0</td></tr><tr><td>the Go linter</td><td>10 sampled, of 245</td><td>0</td></tr><tr><td>the check scripts the release chain runs</td><td>268 sampled, of 520</td><td>0</td></tr><tr><td>the remaining scripts and tools</td><td>19 sampled, of 114</td><td>0</td></tr><tr><td>the sightings and the attestation</td><td>68 sampled, of 148</td><td>0</td></tr><tr><td><code>generate/lib/drift.mjs</code>, which reads what a re-capture changed</td><td>12</td><td>0</td></tr><tr><td><code>linter/wasm.go</code>, the linter&#39;s browser entry point</td><td>3 sampled, of 8</td><td>0</td></tr></tbody></table></div>
-<p>Every file in <code>src/</code> is in that list. 823 mutations, none of them unnoticed. 14 of the rows that have been taken are samples: mutations spread across the files the row names rather than one at every site in them.</p>
-<p>For most of this page&#39;s history the last two rows read nine and eleven, and the twenty were described here as boundary conditions in the two parts that walk something: reading one character past the end of a file, popping a nesting stack on <code>&lt;</code> where <code>&lt;=</code> would do, optional chains guarding values the real input never leaves empty. The argument was that each was a change that could not alter the result on any input this kit has, and that killing them with tests written to the mutation rather than to the schema would raise the number and measure nothing.</p>
-<p>They are gone, and not because the argument was acted on. Nothing was written for them. What happened is that the instruments grew for other reasons: the fingerprint gained the re-derived ground truth and the coverage counts, those two files got test files of their own, and the suite roughly doubled. Measured again against all of that, every one of the twenty is caught. The argument that they could not matter was wrong, or at least unprovable, and the honest conclusion is that a survivor is a question that has not been asked yet rather than a line that does not matter.</p>
+<p>These put the corpus to each reader, so a mistake in one could accuse software this project does not own.</p>
+<div class="twrap"><table><thead><tr><th scope="col">files</th><th scope="col">mutations run</th><th scope="col">not noticed</th></tr></thead><tbody><tr><td><code>js-sdk</code>, <code>rust-xdr</code>, <code>go-sdk</code></td><td>10</td><td>0</td></tr><tr><td><code>horizon</code>, <code>ingest-sdk</code>, <code>wallet-backend</code></td><td>13</td><td>0</td></tr></tbody></table></div>
 <h2>The Go linter</h2>
-<p>The linter produces findings published against somebody else&#39;s software, and until it was measured it was covered only by its own Go tests. None of the three things in the fingerprint reads Go at all, and the operator list was written for JavaScript: run against <code>linter/checks.go</code> it found 41 sites, every one of them in <code>true</code>, <code>false</code> or <code>.length</code>, and not a single comparison the checks actually make. With Go&#39;s own operators it finds 178 in that file alone.</p>
-<p>The question to ask of it is its own Go tests plus the findings it makes on the pinned wallet-backend revision, compared by file, line and check rather than by count, because a mutation that drops one finding and invents another keeps the count and is not the same linter. Four tenths of a second and one tenth.</p>
-<div class="twrap"><table><thead><tr><th>files</th><th>mutations run</th><th>not noticed</th></tr></thead><tbody><tr><td><code>checks.go</code>, <code>main.go</code>, <code>sarif.go</code></td><td>10</td><td>0</td></tr><tr><td><code>wasm.go</code>, the browser entry point</td><td>3</td><td>0</td></tr></tbody></table></div>
-<p>Seventy of those changed the linter without changing its own tests or its findings on real code, and were caught further out, by the check that compares the browser build against the command line. <code>go test</code> alone would not have seen them.</p>
+<p>The question for the linter is its own Go tests, and whether its findings on the pinned wallet-backend revision stay the same by file, line and check.</p>
+<div class="twrap"><table><thead><tr><th scope="col">files</th><th scope="col">mutations run</th><th scope="col">not noticed</th></tr></thead><tbody><tr><td><code>checks.go</code>, <code>main.go</code>, <code>sarif.go</code></td><td>19</td><td>8</td></tr><tr><td><code>wasm.go</code>, the browser entry point</td><td>6</td><td>1</td></tr></tbody></table></div>
 <h2>The checks themselves</h2>
-<p>A check cannot be measured by running itself after mutating it: that is a question with no fixed point. It can be measured by running every defect it is supposed to catch. Each check has two or three planted defects of different kinds in <code>scripts/check-guards.mjs</code>, so a weakening has to leave all of them caught rather than one.</p>
-<p>The figure for them is in the table above. Of the mutations measured when this was first run, seventy-nine were caught by a guard that stopped firing, which is the question nothing was asking before, and the rest by the suite.</p>
+<p>A check cannot test itself. <code>scripts/check-guards.mjs</code> plants a defect for most checks in the release chain, requires the check to fail with the message that names the defect, restores the file, and moves on. It also weakens one check on purpose and requires itself to say so.</p>
+<p>What that leaves is a defect nobody has thought of planting.</p>
 <h2>What is not measured this way</h2>
-<p>Seventeen files are outside it, and naming them is part of the number meaning anything.</p>
-<p>Most are the corpus builders under <code>generate/</code>. Not everything under that directory is exempt: <code>generate/lib/drift.mjs</code> decides what a re-capture reports about a difference, it is a function of two fixtures and nothing else, and it is in the table above.</p>
-<p>Those builders wrote the corpus once. It is frozen into this repository and every published figure is measured against the stored bytes, so a mutation in the code that produced them cannot change a figure: there is nothing for it to move. Re-running them would write a different corpus, which is a different question from whether this one is measured correctly. <code>generate/attest.mjs</code> is the exception and is in the table above, because it is also what verifies the attestation, and that half can be measured without spending a ledger write. The half that writes a record cannot be, and is not claimed to be.</p>
-<p><code>crosscheck/run.mjs</code> asks the public network whether the findings still reproduce. Its answer depends on somebody else&#39;s live service, so a difference between two runs is not evidence about this code.</p>
-<p>The last two are the instruments: this script and the guard suite. A measuring tool cannot be measured by itself, and the guard suite carries the one guard it can have, described below.</p>
-<h2>What this does not answer</h2>
-<p>A mutation measure asks whether the checks notice a change in the code they check. It cannot ask whether a check notices a change in itself, because mutating a check and then running that check is a question with no fixed point.</p>
-<p>That is a real gap and it is answered separately, by <code>scripts/check-guards.mjs</code>, which runs on every release. For each of sixteen checks it plants the defect that check exists to catch, asserts the check fails, restores the file, and verifies the restore before going on. Every defect is one this repository has actually had or one its own documentation calls impossible. It exists because two checks had in fact stopped checking, and a check that has stopped looks exactly like a check with nothing to complain about: both print a reassuring line and exit 0.</p>
-<p>That was the standing gap for a while: a change that weakens a check without stopping it from firing on its canonical defect would pass both. It is now narrowed rather than merely named. Each check carries two or three defects of different kinds instead of one, the check scripts are mutated with &quot;do all of this check&#39;s guards still fire&quot; as the question, and 196 mutations across nine of them went unnoticed by nothing.</p>
-<p>The suite also has the one guard it can have for itself. A check is weakened until it passes whatever it is given, and the suite has to come back saying that check&#39;s guards are asleep. If it said they fired, every line it prints would be worthless.</p>
-<p>What is left after all of that is narrower again, and is a statement about the list rather than about the instrument: a weakening that leaves every planted defect caught and loses some defect nobody has planted. The only way to narrow it further is more defects.</p>
+<p>23 files are outside it.</p>
+<p>Most are the builders under <code>generate/</code>. They wrote the corpus once, and every figure is measured against the stored bytes, so breaking them changes no figure here. <code>crosscheck/run.mjs</code> depends on live public traffic, so a difference between two runs says nothing about the code. The last are the two instruments, <code>scripts/mutate.mjs</code> and <code>scripts/check-guards.mjs</code>, and the modules in <code>scripts/lib</code> that only they load.</p>
 <h2>How to repeat it</h2>
-<pre><code>npm run mutate                               the measuring core
-node scripts/mutate.mjs                      the same thing
+<pre><code>node scripts/mutate.mjs                      the measuring core
 node scripts/mutate.mjs src/verdict.mjs      one file
-node scripts/mutate.mjs --quick              the hash stage only, no suite
-node scripts/mutate.mjs --limit 20           stop after twenty mutations
-node scripts/mutate.mjs --line 57            only the mutations on one line
-node scripts/mutate.mjs --verbose            print each fingerprint as it goes</code></pre>
-<p>The copy it works in is removed when it exits. The repository is compared against what it held at the start, and the script fails rather than reports if anything in it changed.</p>
+node scripts/mutate.mjs --all --sample 8 --jobs 2   every file, eight changes in each
+node scripts/mutate.mjs --again FILE         a file that already has a current figure
+node scripts/mutate.mjs --line 57 FILE       only the changes on one line
+node scripts/mutate.mjs --help               the other options</code></pre>
     </main>
   </div>
-  <div class="statusbar">
+  <footer class="statusbar">
     
-    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">122</b></span>
+    <span class="chip"><i class="dot ok"></i>handled <b data-count="handled">143</b></span>
     <span class="chip"><i class="dot no"></i>wrong <b data-count="wrong" class="">0</b></span>
     <span class="chip"><i class="dot hi"></i>crashed <b data-count="crashed">0</b></span>
-    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">202</b></span>
-    <span class="chip grow">result 68e17928cf384920b1c6c25646d7815c9fe5d25c903d66984807bc74ff5cc097</span>
-  </div>
+    <span class="chip"><i class="dot"></i>not covered <b data-count="undefined">181</b></span>
+    <span class="chip grow">result 3b3d0da3cdcc44a9b3821480e1aae5bad72bb4f990482c1ad355ed2b67508a7c</span>
+    <p class="legal">&ldquo;Stellar&rdquo; is a trademark of the Stellar Development Foundation. Readback is independent software, not affiliated with, sponsored or endorsed by it.</p>
+  </footer>
 </div>
 </div>
+<script>
+(function () {
+  function mark() {
+    var heads = document.querySelectorAll('.pane h1, .pane h2, .pane h3');
+    document.querySelectorAll('.pane .mwrap, .pane .twrap, .pane pre, .pane .out').forEach(function (box) {
+      var scrolls = box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1;
+      if (!scrolls) { if (box.dataset.named) box.removeAttribute('tabindex'); return; }
+      box.tabIndex = 0;
+      if (box.hasAttribute('role')) return;
+      var under = '';
+      heads.forEach(function (h) {
+        if (h.compareDocumentPosition(box) & 4) under = h.textContent.trim();
+      });
+      box.dataset.named = '1';
+      box.setAttribute('role', 'region');
+      box.setAttribute('aria-label', (box.tagName === 'PRE' ? 'code: ' : 'table: ') + under);
+    });
+  }
+  mark();
+  window.addEventListener('resize', mark);
+}());
+</script>
 
 </html>

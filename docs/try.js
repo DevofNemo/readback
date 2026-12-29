@@ -7,7 +7,7 @@
 // live run loads the SDK's browser build and the frozen fixtures only when
 // somebody asks for them.
 
-import { grade } from './verdict.mjs';
+import { grade, isReply, parseExact } from './verdict.mjs';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -17,17 +17,18 @@ const el = (tag, cls, text) => {
   return node;
 };
 
+// One line for a screen reader after each result, which otherwise appears below
+// the button that was pressed and is never announced.
+const say = (text) => { $('say').textContent = text; };
+
 let truth = null;
 
 // ---------------------------------------------------------------- grading
 
 async function loadTruth() {
   if (truth) return truth;
-  // res.ok was never looked at, so a 404 or a proxy's error page went into
-  // res.json() and came back as a parse error that says nothing about what
-  // went wrong. The page is served from the same directory as this file, so
-  // the only way this fails is that the deploy is incomplete, and that is
-  // worth saying in those words.
+  // The page and this file are served from one directory, so a failure here
+  // means an incomplete deploy, and that is worth saying in those words.
   const res = await fetch('truth.json');
   if (!res.ok) {
     throw new Error(`truth.json came back ${res.status}; this page was published without it`);
@@ -58,8 +59,11 @@ function describe(shape) {
     dl.append(dd);
   };
   row('compared on', shape.primary.join(', '));
+  if (shape.primary.some((k) => Array.isArray(shape.answer[k]))) {
+    row('order', 'lists are compared in order, the order the transaction holds them');
+  }
   row('the ledger keeps it in', shape.where);
-  row('if a reader gets this wrong', shape.severity_if_wrong);
+  row('severity of a wrong answer', shape.severity_if_wrong);
   if (shape.hashes.length) {
     // One click to the record this shape was captured from, rather than
     // sixty-four characters to copy out of a definition list.
@@ -75,11 +79,7 @@ function describe(shape) {
 
   // A starting point rather than an answer: the keys that are compared, each
   // left empty, so nobody has to guess the shape of the reply.
-  // The template is a starting point, not an eraser. Changing the shape used
-  // to overwrite whatever had been typed, with no warning and no way back, so
-  // reading a neighbouring question cost you your answer. An answer that is
-  // still the untouched template of another shape is safe to replace; one that
-  // somebody edited is not.
+  // It replaces an untouched template and never an answer somebody edited.
   const template = JSON.stringify(Object.fromEntries(shape.primary.map((k) => [k, ''])), null, 2);
   const current = $('answer').value.trim();
   const untouched = current === '' || TEMPLATES.has(current);
@@ -93,19 +93,24 @@ function describe(shape) {
 const TEMPLATES = new Set();
 
 function readReply(shape) {
-  const raw = $('answer').value.trim();
-  if (!raw) throw new Error('nothing to grade yet');
+  // Straight quotes, because a phone keyboard types curly ones.
+  const raw = $('answer').value.trim().replace(/[\u201c\u201d]/g, '"');
+  if (!raw || TEMPLATES.has(raw)) {
+    throw new Error('nothing to grade yet: fill in what your software answered');
+  }
   let parsed;
   try {
-    parsed = JSON.parse(raw);
+    parsed = parseExact(raw);
   } catch (e) {
+    if (e instanceof RangeError) throw e;
+    // A bare word where the shape asks for one value is that value: an address
+    // or a hash, pasted without its quotes.
+    if (shape.primary.length === 1 && /^[\w:.-]+$/.test(raw)) return named(shape, { value: raw });
     throw new Error(`that is not JSON: ${e.message}`);
   }
   // Either a full reply, the way an adapter returns one, or just the value,
   // which is what somebody pasting from their own output actually has.
-  if (parsed && typeof parsed === 'object'
-    && ('value' in parsed || 'absent' in parsed || 'unsupported' in parsed
-      || 'unmeasured' in parsed)) {
+  if (isReply(parsed)) {
     return named(shape, parsed);
   }
   return named(shape, { value: parsed });
@@ -114,13 +119,8 @@ function readReply(shape) {
 /**
  * Give a bare value the key the shape grades on.
  *
- * Grading reads `value[key]` for each key the shape compares, so a scalar
- * value had no key and read as null for every one of them. Pasting the
- * correct answer to a single-key shape, which is what the page invites and
- * what 37 of the 54 shapes are, came back "wrong, severity critical,
- * disagrees on stroops" with "your software: null" beside it. The page told
- * people their software returned nothing when it had returned the right
- * answer, under the most alarming label on the site.
+ * Grading reads `value[key]` for each key the shape compares, so a bare value
+ * would read as null for every one of them.
  *
  * Only done where it is unambiguous: one key to grade on, and a value that is
  * not already an object. Anything else is left exactly as pasted.
@@ -129,7 +129,7 @@ function named(shape, reply) {
   const keys = shape?.primary ?? [];
   if (keys.length !== 1) return reply;
   const v = reply.value;
-  if (v === undefined || (v !== null && typeof v === 'object')) return reply;
+  if (v === undefined || v === null || (typeof v === 'object' && !Array.isArray(v))) return reply;
   return { ...reply, value: { [keys[0]]: v } };
 }
 
@@ -147,6 +147,14 @@ function showVerdict(shape, reply) {
   out.hidden = false;
 
   const result = grade(shape, shape.answer, reply);
+  // The grader speaks to somebody writing an adapter. Here there is none, only
+  // a reply that leaves out what was asked.
+  if (result.adapter_scope && !reply.unasked) {
+    const left = shape.primary.filter((k) => reply.value?.[k] === undefined);
+    result.detail = `your answer does not mention ${left.join(', ')}, so it was not graded`;
+  }
+  say(result.verdict === 'wrong' ? `wrong, severity ${result.severity}`
+    : (VERDICT_WORD[result.verdict] ?? result.verdict));
   const head = el('div', 'vhead');
   head.append(el('span', `v ${result.verdict}`, VERDICT_WORD[result.verdict] ?? result.verdict));
   if (result.verdict === 'wrong' && result.severity !== 'none') {
@@ -181,6 +189,7 @@ function showVerdict(shape, reply) {
     + 'decoder, not from any library: '));
   where.append(el('em', null, shape.evidence));
   out.append(where);
+  out.scrollIntoView({ block: 'nearest' });
 }
 
 function pick(answer, keys) {
@@ -192,14 +201,12 @@ function fail(message) {
   out.replaceChildren();
   out.hidden = false;
   out.append(el('p', 'detail bad', message));
+  say(message);
 }
 
 async function setUpGrading() {
-  // This awaited without a guard. When truth.json failed, the function threw
-  // before wiring anything, so the shape picker stayed empty and the grade
-  // button kept its enabled look while its listener had never been attached:
-  // a control that does nothing and says nothing, on a page whose argument is
-  // that a measurement should explain itself.
+  // Without the answers nothing here can work, so the controls are disabled and
+  // the page says why.
   let data;
   try {
     data = await loadTruth();
@@ -224,6 +231,8 @@ async function setUpGrading() {
       fail(e.message);
     }
   });
+  // A verdict stands beside the answer it was given for, and no other.
+  $('answer').addEventListener('input', () => { $('out-grade').hidden = true; });
   $('absent').addEventListener('click', () => {
     showVerdict(current(), { absent: 'our record carries no such field' });
   });
@@ -244,11 +253,7 @@ function loadScript(src) {
   });
 }
 
-// index is the row number in the console's first column. It was always passed
-// as nothing, so that column, 3.6rem of it, was blank on every line of this
-// page while the front page's console numbers the same column. Every row was
-// indented past an empty space for no reason, and a reader could not refer to
-// a line by number.
+// index is the row number in the console's first column.
 function logLine(out, cls, subject, message, verdict, index) {
   const line = el('div', `l ${cls}`);
   line.append(el('span', 'ix', index === undefined ? '' : String(index).padStart(3, '0')));
@@ -264,9 +269,11 @@ const TONE = { handled: 'ok', wrong: 'no', crashed: 'hi', undefined: '', unmeasu
 const SAID = { handled: 'ok', wrong: 'WRONG', crashed: 'crash', undefined: '-', unmeasured: 'skipped' };
 
 async function runHere() {
+  // aria-disabled and not disabled, which would drop the keyboard's focus.
+  if ($('live').getAttribute('aria-disabled') === 'true') return;
   const out = $('live-out');
   out.replaceChildren();
-  $('live').disabled = true;
+  $('live').setAttribute('aria-disabled', 'true');
 
   logLine(out, 'sys', '', 'loading the SDK browser build and the frozen fixtures');
   let subject;
@@ -284,7 +291,8 @@ async function runHere() {
     ]);
   } catch (e) {
     logLine(out, 'res no', '', `could not start: ${e.message}`, 'stopped');
-    $('live').disabled = false;
+    say(`could not start: ${e.message}`);
+    $('live').removeAttribute('aria-disabled');
     return;
   }
 
@@ -319,14 +327,15 @@ async function runHere() {
   }
 
   const took = ((performance.now() - started) / 1000).toFixed(3);
-  logLine(out, 'sys done', '',
-    `handled ${tally.handled} · wrong ${tally.wrong} · crashed ${tally.crashed}`
-    + ` · not covered ${tally.undefined} · in ${took}s`);
+  const total = `handled ${tally.handled} · wrong ${tally.wrong} · crashed ${tally.crashed}`
+    + ` · not covered ${tally.undefined}`;
+  logLine(out, 'sys done', '', `${total} · in ${took}s`);
+  say(total);
   logLine(out, 'sys', '', 'the same subject file, the same bytes, on your machine');
 
   window.readbackLiveVerdicts = verdicts;
   document.documentElement.dataset.liveRun = 'done';
-  $('live').disabled = false;
+  $('live').removeAttribute('aria-disabled');
 }
 
 // ---------------------------------------------------------------- linting
@@ -359,11 +368,7 @@ function startLinter() {
       await new Promise((r) => setTimeout(r, 15));
     }
   })();
-  // A failed start must not be remembered as the answer. The rejected promise
-  // used to be kept forever, so one dropped fetch of a four megabyte download
-  // meant every later click reported the same "could not start the linter"
-  // without asking the network again, and the only way back was reloading the
-  // page. Nothing in the interface said so.
+  // A failed start is not remembered, so the next press asks the network again.
   lintReady.catch(() => { lintReady = null; });
   return lintReady;
 }
@@ -442,12 +447,14 @@ async function lintSources(files) {
   out.hidden = false;
   out.append(el('p', 'detail', 'starting the linter, which is about four megabytes and is '
     + 'fetched only now'));
+  say('starting the linter');
 
   try {
     await startLinter();
   } catch (e) {
     out.replaceChildren();
     out.append(el('p', 'detail bad', `could not start the linter: ${e.message}`));
+    say(`could not start the linter: ${e.message}`);
     return;
   }
 
@@ -469,6 +476,8 @@ async function lintSources(files) {
     + 'reported to a maintainer as one without reading the code first. Your source was read '
     + 'in this page and was not sent anywhere.'));
   out.append(note);
+  say(total ? `${total} to look at` : 'nothing to look at');
+  out.scrollIntoView({ block: 'nearest' });
   window.readbackLintCount = total;
   document.documentElement.dataset.lintRun = 'done';
 }
@@ -479,10 +488,7 @@ function setUpLinting() {
   if (!drop || !input) return;
 
   // What was last chosen, so pressing the button again lints the same thing.
-  // Several files do not fit in one textarea, so choosing them left it empty,
-  // and the button read an empty textarea and answered "paste some Go first,
-  // or choose a file" to somebody who had just chosen two: it wiped the
-  // findings it had shown a moment earlier and told them nothing was there.
+  // Several files do not fit in one textarea, which is left empty for them.
   let chosen = [];
 
   const readFiles = async (list) => {

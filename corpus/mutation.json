@@ -1,560 +1,1409 @@
 {
-  "note": "Written by scripts/mutate.mjs. One entry per file, as it stood when that file was last measured, with a digest of the file it measured so a figure cannot outlive the code it describes. The page quotes these by group.",
+  "note": "Written by scripts/mutate.mjs. One entry per file, as it stood when it was last measured: how many mutations ran, which stage caught them, which were not noticed, and a digest of the file so a figure cannot outlive the code it describes.",
   "files": {
     "generate/lib/drift.mjs": {
       "sites": 12,
-      "run": 12,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "measured_at": "2026-12-19T15:57:03Z",
-      "of_file": "2cec18c9ac3018c8"
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 4,
+        "timeout": 0
+      },
+      "unnoticed": 4,
+      "survivors": [
+        "22:14 .length -> .length + 1",
+        "22:21 > -> >=",
+        "24:30 || -> &&",
+        "24:55 || -> &&"
+      ],
+      "of_file": "2cec18c9ac3018c8",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:13:36Z"
     },
     "src/report.mjs": {
-      "sites": 266,
-      "run": 264,
-      "set_aside": 2,
-      "unnoticed": 0,
-      "of_file": "211e13a56db54196",
-      "measured_at": "2026-12-21T23:16:29Z"
+      "sites": 232,
+      "sampled": 8,
+      "run": 7,
+      "set_aside": 1,
+      "caught_by": {
+        "oracle": 6,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 1,
+      "survivors": [
+        "1060:26 ?. -> ."
+      ],
+      "of_file": "0d7a561a6c007c43",
+      "measured_with": "8a158eaa688e2779",
+      "measured_at": "2026-12-29T19:16:47Z"
     },
     "src/shell.mjs": {
-      "sites": 12,
-      "sampled": 4,
-      "run": 4,
+      "sites": 22,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 8,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
       "unnoticed": 0,
-      "of_file": "cd3c070665104589",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "of_file": "4e17afd6b3a6735c",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:20:39Z"
     },
     "src/cli.mjs": {
-      "sites": 110,
-      "sampled": 4,
-      "run": 4,
+      "sites": 115,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "18266817f1ce5a37",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "caught_by": {
+        "oracle": 0,
+        "measures": 2,
+        "tests": 1,
+        "timeout": 0
+      },
+      "unnoticed": 5,
+      "survivors": [
+        "34:11 .length -> .length + 1",
+        "278:62 === -> !==",
+        "343:51 .length -> .length + 1",
+        "385:19 === -> !==",
+        "437:20 !== -> ==="
+      ],
+      "of_file": "163ee376feb12ade",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:35:31Z"
     },
     "corpus/checks.mjs": {
-      "sites": 379,
-      "sampled": 4,
-      "run": 4,
+      "sites": 395,
+      "sampled": 40,
+      "run": 40,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "c149c61fcf769a43",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "caught_by": {
+        "oracle": 0,
+        "measures": 23,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 17,
+      "survivors": [
+        "28:11 .length -> .length + 1",
+        "167:72 ?. -> .",
+        "197:24 > -> >=",
+        "288:27 === -> !==",
+        "438:16 ?. -> .",
+        "485:28 === -> !==",
+        "548:17 .length -> .length + 1",
+        "707:25 || -> &&",
+        "759:25 .length -> .length + 1",
+        "860:24 > -> >=",
+        "958:28 && -> ||",
+        "1012:31 > -> >=",
+        "1171:54 ?. -> .",
+        "1202:28 ?. -> .",
+        "1332:17 .length -> .length + 1",
+        "1364:15 .length -> .length + 1",
+        "1411:83 .length -> .length + 1"
+      ],
+      "of_file": "a73bf3dd604c2af7",
+      "measured_with": "8a158eaa688e2779",
+      "measured_at": "2026-12-29T18:46:31Z"
     },
     "src/verdict.mjs": {
-      "sites": 88,
-      "sampled": 4,
-      "run": 4,
+      "sites": 104,
+      "sampled": 40,
+      "run": 40,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 16,
+        "tests": 24,
+        "timeout": 0
+      },
       "unnoticed": 0,
-      "of_file": "821cc3931e8ee572",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "of_file": "f284fbbd9e550570",
+      "measured_with": "8a158eaa688e2779",
+      "measured_at": "2026-12-29T18:45:02Z"
     },
     "src/subjects/go-sdk.mjs": {
       "sites": 1,
-      "sampled": 1,
       "run": 1,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 1,
+        "tests": 0,
+        "timeout": 0
+      },
       "unnoticed": 0,
       "of_file": "873aee1269bb69da",
-      "measured_at": "2026-12-19T20:18:42Z"
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:32:25Z"
     },
     "src/subjects/horizon.mjs": {
-      "sites": 143,
-      "sampled": 4,
-      "run": 4,
+      "sites": 184,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 3,
+        "tests": 5,
+        "timeout": 0
+      },
       "unnoticed": 0,
-      "of_file": "43ff7de4da0c76e5",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "of_file": "257c4431089fa768",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:36:06Z"
     },
     "src/subjects/ingest-sdk.mjs": {
       "sites": 1,
-      "sampled": 1,
       "run": 1,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 1,
+        "tests": 0,
+        "timeout": 0
+      },
       "unnoticed": 0,
       "of_file": "4496e2e7f2bf8640",
-      "measured_at": "2026-12-19T20:18:42Z"
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:35:36Z"
     },
     "src/subjects/js-sdk.mjs": {
-      "sites": 202,
-      "sampled": 4,
-      "run": 4,
+      "sites": 213,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 7,
+        "tests": 1,
+        "timeout": 0
+      },
       "unnoticed": 0,
-      "of_file": "c34ac3285f9cbdad",
-      "measured_at": "2026-12-21T18:50:26Z"
+      "of_file": "d8a5ae9aec876fd6",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:37:00Z"
     },
     "src/subjects/rust-xdr.mjs": {
       "sites": 1,
-      "sampled": 1,
       "run": 1,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 1,
+        "tests": 0,
+        "timeout": 0
+      },
       "unnoticed": 0,
       "of_file": "422773a14a1df5d9",
-      "measured_at": "2026-12-19T20:18:42Z"
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:36:11Z"
     },
     "src/subjects/wallet-backend.mjs": {
       "sites": 4,
-      "sampled": 4,
       "run": 4,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 2,
+        "tests": 2,
+        "timeout": 0
+      },
       "unnoticed": 0,
       "of_file": "a11317d683674b59",
-      "measured_at": "2026-12-19T20:18:42Z"
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:37:41Z"
     },
     "scripts/coverage.mjs": {
-      "sites": 16,
-      "sampled": 4,
-      "run": 4,
+      "sites": 13,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "8ca39dd5cb2c4909",
-      "measured_at": "2026-12-19T22:08:14Z"
+      "caught_by": {
+        "oracle": 2,
+        "measures": 3,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 3,
+      "survivors": [
+        "84:24 .length -> .length + 1",
+        "99:30 .length -> .length + 1",
+        "141:47 .length -> .length + 1"
+      ],
+      "of_file": "8518c7bac7f91f06",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:37:17Z"
     },
     "scripts/manifest.mjs": {
-      "sites": 32,
-      "sampled": 4,
-      "run": 4,
+      "sites": 34,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "34bd02f805df51b5",
-      "measured_at": "2026-12-19T20:27:46Z"
+      "caught_by": {
+        "oracle": 1,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 7,
+      "survivors": [
+        "38:29 ?. -> .",
+        "88:65 .length -> .length + 1",
+        "111:31 .length -> .length + 1",
+        "136:31 ?. -> .",
+        "140:29 ?. -> .",
+        "185:34 > -> >=",
+        "206:75 .length -> .length + 1"
+      ],
+      "of_file": "67c2cc65fc34e566",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:37:31Z"
     },
     "scripts/protocol-diff.mjs": {
       "sites": 74,
-      "sampled": 4,
-      "run": 4,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "b3c62b8999b208c2",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "caught_by": {
+        "oracle": 1,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 7,
+      "survivors": [
+        "37:51 false -> true",
+        "80:14 .length -> .length + 1",
+        "171:48 .length -> .length + 1",
+        "203:25 .length -> .length + 1",
+        "218:15 === -> !==",
+        "248:32 .length -> .length + 1",
+        "269:16 .length -> .length + 1"
+      ],
+      "of_file": "1c4d91e6b4db4033",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:37:46Z"
     },
     "scripts/hardening-check.mjs": {
       "sites": 17,
-      "sampled": 4,
-      "run": 4,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "5be42148a277a3ea",
-      "measured_at": "2026-12-19T20:27:46Z"
+      "caught_by": {
+        "oracle": 4,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 4,
+      "survivors": [
+        "68:86 .length -> .length + 1",
+        "128:23 .length -> .length + 1",
+        "169:12 !== -> ===",
+        "171:64 .length -> .length + 1"
+      ],
+      "of_file": "802fdc07c8eef7ea",
+      "measured_with": "8a158eaa688e2779",
+      "measured_at": "2026-12-29T18:37:56Z"
     },
     "src/strkey.mjs": {
       "sites": 41,
-      "sampled": 4,
-      "run": 4,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 6,
+        "tests": 2,
+        "timeout": 0
+      },
       "unnoticed": 0,
       "of_file": "30026122a81b048b",
-      "measured_at": "2026-12-20T09:37:11Z"
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:39:21Z"
     },
     "src/canonical.mjs": {
       "sites": 5,
-      "sampled": 4,
-      "run": 4,
+      "run": 5,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 1,
+        "tests": 4,
+        "timeout": 0
+      },
       "unnoticed": 0,
-      "of_file": "353cba652d51b90f",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "of_file": "07982d73c8059971",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:40:39Z"
     },
     "src/compare.mjs": {
-      "sites": 53,
-      "sampled": 4,
-      "run": 3,
-      "set_aside": 1,
-      "unnoticed": 0,
-      "of_file": "3b2a17766c554224",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "sites": 58,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 6,
+        "timeout": 0
+      },
+      "unnoticed": 2,
+      "survivors": [
+        "43:23 === -> !==",
+        "86:30 || -> &&"
+      ],
+      "of_file": "8cddeb8712a02ca2",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:40:06Z"
     },
     "src/validate.mjs": {
       "sites": 14,
-      "sampled": 4,
-      "run": 4,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 1,
+        "tests": 7,
+        "timeout": 0
+      },
       "unnoticed": 0,
       "of_file": "02b481ef7b3922f1",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:40:46Z"
     },
     "src/xdrpath.mjs": {
-      "sites": 52,
-      "sampled": 4,
-      "run": 3,
-      "set_aside": 1,
+      "sites": 55,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 3,
+        "tests": 5,
+        "timeout": 0
+      },
       "unnoticed": 0,
-      "of_file": "8cfea375129a452e",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "of_file": "62fbbb87d17e3503",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:43:28Z"
     },
     "src/external.mjs": {
-      "sites": 22,
-      "sampled": 4,
-      "run": 4,
+      "sites": 38,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 2,
+        "tests": 6,
+        "timeout": 0
+      },
       "unnoticed": 0,
-      "of_file": "c9d2f47e31664be1",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "of_file": "f565d72fba663c7a",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:44:37Z"
     },
     "scripts/build-docs.mjs": {
-      "sites": 44,
-      "sampled": 4,
-      "run": 3,
+      "sites": 49,
+      "sampled": 8,
+      "run": 7,
       "set_aside": 1,
-      "unnoticed": 0,
-      "of_file": "b98bb205307b82fe",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "caught_by": {
+        "oracle": 6,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 1,
+      "survivors": [
+        "183:38 ?. -> ."
+      ],
+      "of_file": "62829236f2353ed5",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:45:46Z"
     },
     "scripts/build-try.mjs": {
-      "sites": 8,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "de8d5e03f78f08dc",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "sites": 9,
+      "sampled": 8,
+      "run": 7,
+      "set_aside": 1,
+      "caught_by": {
+        "oracle": 5,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 2,
+      "survivors": [
+        "198:53 false -> true",
+        "235:60 ?. -> ."
+      ],
+      "of_file": "901311ce1fc5f04f",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:46:33Z"
     },
     "scripts/markdown.mjs": {
-      "sites": 37,
-      "sampled": 4,
-      "run": 4,
+      "sites": 38,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "536eb306a8e67284",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "caught_by": {
+        "oracle": 5,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 1
+      },
+      "unnoticed": 2,
+      "survivors": [
+        "117:23 .length -> .length + 1",
+        "138:15 < -> <="
+      ],
+      "of_file": "2a6e2b238d6dcaa4",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:49:07Z"
     },
     "src/arms.mjs": {
       "sites": 53,
-      "sampled": 4,
-      "run": 3,
+      "sampled": 8,
+      "run": 7,
       "set_aside": 1,
-      "unnoticed": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 2,
+        "tests": 3,
+        "timeout": 0
+      },
+      "unnoticed": 2,
+      "survivors": [
+        "52:37 .length -> .length + 1",
+        "188:28 false -> true"
+      ],
       "of_file": "771c24879fbd8470",
-      "measured_at": "2026-12-19T20:40:01Z"
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:48:24Z"
     },
     "src/fetch.mjs": {
-      "sites": 10,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "4636e9325600b5f3",
-      "measured_at": "2026-12-19T20:43:52Z"
+      "sites": 14,
+      "sampled": 8,
+      "run": 7,
+      "set_aside": 1,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 7,
+      "survivors": [
+        "47:10 ?. -> .",
+        "47:17 === -> !==",
+        "51:18 ?. -> .",
+        "51:36 ?. -> .",
+        "98:12 && -> ||",
+        "101:13 ?. -> .",
+        "115:19 && -> ||"
+      ],
+      "of_file": "7b348e8508ea3b3d",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:51:23Z"
     },
     "src/runid.mjs": {
-      "sites": 7,
-      "run": 7,
+      "sites": 8,
+      "run": 8,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 1,
+        "tests": 7,
+        "timeout": 0
+      },
       "unnoticed": 0,
-      "of_file": "ac15de3b38a8c5ab",
-      "measured_at": "2026-12-21T23:26:17Z"
+      "of_file": "9eccaa069b31e02c",
+      "measured_with": "8a158eaa688e2779",
+      "measured_at": "2026-12-29T18:41:14Z"
     },
     "src/serve.mjs": {
-      "sites": 89,
-      "sampled": 4,
-      "run": 4,
+      "sites": 100,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "3caeecfef73b0eff",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 6,
+        "timeout": 0
+      },
+      "unnoticed": 2,
+      "survivors": [
+        "48:28 || -> &&",
+        "292:34 && -> ||"
+      ],
+      "of_file": "c3b3fd55076d3e12",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:52:16Z"
     },
     "src/runner.mjs": {
-      "sites": 84,
-      "run": 81,
-      "set_aside": 3,
+      "sites": 107,
+      "sampled": 40,
+      "run": 39,
+      "set_aside": 1,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 12,
+        "tests": 27,
+        "timeout": 0
+      },
       "unnoticed": 0,
-      "of_file": "5ba1ea9b37d16505",
-      "measured_at": "2026-12-22T00:20:57Z"
+      "of_file": "2c8fefb20eed0154",
+      "measured_with": "8a158eaa688e2779",
+      "measured_at": "2026-12-29T18:51:37Z"
     },
     "linter/checks.go": {
-      "sites": 202,
-      "sampled": 4,
-      "run": 3,
-      "set_aside": 1,
-      "unnoticed": 0,
-      "of_file": "64ef0538ee9acbf0",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "sites": 213,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 5,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 3,
+      "survivors": [
+        "480:34 <= -> <",
+        "711:36 == -> !=",
+        "793:11 true -> false"
+      ],
+      "of_file": "444280a990471faa",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:55:38Z"
     },
     "linter/main.go": {
       "sites": 39,
-      "sampled": 4,
-      "run": 4,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
+      "caught_by": {
+        "oracle": 4,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 4,
+      "survivors": [
+        "41:30 false -> true",
+        "180:22 > -> >=",
+        "232:21 > -> >=",
+        "256:38 > -> >="
+      ],
       "of_file": "b9704f56e454d55b",
-      "measured_at": "2026-12-19T20:48:17Z"
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:55:50Z"
     },
     "linter/sarif.go": {
       "sites": 4,
-      "sampled": 4,
       "run": 3,
       "set_aside": 1,
-      "unnoticed": 0,
+      "caught_by": {
+        "oracle": 2,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 1,
+      "survivors": [
+        "230:57 true -> false"
+      ],
       "of_file": "c7a47c45e022d29a",
-      "measured_at": "2026-12-19T20:48:17Z"
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:55:56Z"
     },
     "scripts/baseline.mjs": {
-      "sites": 62,
-      "sampled": 4,
-      "run": 4,
+      "sites": 63,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "1a9ca525001955e7",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 3,
+        "timeout": 0
+      },
+      "unnoticed": 5,
+      "survivors": [
+        "36:93 false -> true",
+        "40:39 true -> false",
+        "137:21 === -> !==",
+        "169:46 || -> &&",
+        "257:63 .length -> .length + 1"
+      ],
+      "of_file": "b103f420d659e818",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:07:04Z"
     },
     "scripts/build-readers.mjs": {
       "sites": 0,
-      "sampled": 0,
       "run": 0,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
       "unnoticed": 0,
-      "of_file": "aed6b7456805b7bb",
-      "measured_at": "2026-12-19T21:29:34Z"
+      "of_file": "a5675d44e2db2772",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:07:04Z"
     },
     "scripts/regression.mjs": {
-      "sites": 22,
-      "sampled": 4,
-      "run": 3,
-      "set_aside": 1,
-      "unnoticed": 0,
-      "of_file": "cf4dcd2a53f0a5bd",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "sites": 29,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 1,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 7,
+      "survivors": [
+        "40:13 false -> true",
+        "95:12 === -> !==",
+        "158:102 .length -> .length + 1",
+        "210:48 === -> !==",
+        "245:50 || -> &&",
+        "246:25 !== -> ===",
+        "258:18 && -> ||"
+      ],
+      "of_file": "f06695761440fb79",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:07:21Z"
     },
     "scripts/run-tests.mjs": {
-      "sites": 4,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "300eccecc52ed3b9",
-      "measured_at": "2026-12-21T18:12:34Z"
-    },
-    "scripts/stamp-attestation.mjs": {
-      "sites": 14,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "3d5cdb68c92344a3",
-      "measured_at": "2026-12-19T21:29:34Z"
-    },
-    "scripts/wallet-backend.mjs": {
-      "sites": 12,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "fed8385dcc537424",
-      "measured_at": "2026-12-21T18:12:34Z"
-    },
-    "sightings/index.mjs": {
-      "sites": 12,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "1b510effa8ffb4ae",
-      "measured_at": "2026-12-19T21:32:39Z"
-    },
-    "sightings/run.mjs": {
-      "sites": 26,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "4e02bc338919372a",
-      "measured_at": "2026-12-19T21:32:39Z"
-    },
-    "generate/attest.mjs": {
-      "sites": 56,
-      "run": 56,
-      "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "c385286cf928af8f",
-      "measured_at": "2026-12-22T01:19:22Z"
-    },
-    "linter/wasm.go": {
-      "sites": 8,
-      "sampled": 4,
-      "run": 3,
-      "set_aside": 1,
-      "unnoticed": 0,
-      "of_file": "bce05825188bb8eb",
-      "measured_at": "2026-12-19T21:34:59Z"
-    },
-    "scripts/check-attestation.mjs": {
       "sites": 6,
       "run": 6,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "e530a7b128b484cf",
-      "measured_at": "2026-12-22T01:23:43Z"
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 3,
+        "timeout": 0
+      },
+      "unnoticed": 3,
+      "survivors": [
+        "74:15 .length -> .length + 1",
+        "81:20 || -> &&",
+        "87:53 true -> false"
+      ],
+      "of_file": "6f80e8a2ff139a8a",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:07:32Z"
+    },
+    "scripts/stamp-attestation.mjs": {
+      "sites": 14,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 8,
+      "survivors": [
+        "28:18 === -> !==",
+        "40:34 true -> false",
+        "76:14 false -> true",
+        "81:19 !== -> ===",
+        "83:14 true -> false",
+        "86:15 !== -> ===",
+        "101:63 !== -> ===",
+        "107:28 && -> ||"
+      ],
+      "of_file": "002061a7b389d345",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:07:45Z"
+    },
+    "scripts/wallet-backend.mjs": {
+      "sites": 13,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 8,
+      "survivors": [
+        "43:39 === -> !==",
+        "63:12 true -> false",
+        "72:54 true -> false",
+        "81:25 === -> !==",
+        "81:44 === -> !==",
+        "92:34 true -> false",
+        "120:6 || -> &&",
+        "126:73 .length -> .length + 1"
+      ],
+      "of_file": "195152c26bf41b40",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:08:19Z"
+    },
+    "sightings/index.mjs": {
+      "sites": 12,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 4,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 4,
+      "survivors": [
+        "46:24 < -> <=",
+        "46:31 && -> ||",
+        "58:28 < -> <=",
+        "147:15 < -> <="
+      ],
+      "of_file": "1b510effa8ffb4ae",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:12:13Z"
+    },
+    "sightings/run.mjs": {
+      "sites": 26,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 3,
+        "measures": 0,
+        "tests": 1,
+        "timeout": 0
+      },
+      "unnoticed": 4,
+      "survivors": [
+        "63:26 ?. -> .",
+        "75:70 && -> ||",
+        "76:69 && -> ||",
+        "114:54 .length -> .length + 1"
+      ],
+      "of_file": "95fd237c2f31d3cc",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:12:39Z"
+    },
+    "generate/attest.mjs": {
+      "sites": 148,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 1,
+        "measures": 0,
+        "tests": 2,
+        "timeout": 0
+      },
+      "unnoticed": 5,
+      "survivors": [
+        "40:45 ?. -> .",
+        "153:28 && -> ||",
+        "306:43 ?. -> .",
+        "540:31 || -> &&",
+        "809:38 === -> !=="
+      ],
+      "of_file": "e2a462e80cb11fa7",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:11:31Z"
+    },
+    "linter/wasm.go": {
+      "sites": 8,
+      "run": 6,
+      "set_aside": 2,
+      "caught_by": {
+        "oracle": 5,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 1,
+      "survivors": [
+        "38:9 == -> !="
+      ],
+      "of_file": "bce05825188bb8eb",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:14:13Z"
+    },
+    "scripts/check-attestation.mjs": {
+      "sites": 12,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 5,
+        "measures": 0,
+        "tests": 1,
+        "timeout": 0
+      },
+      "unnoticed": 2,
+      "survivors": [
+        "53:50 > -> >=",
+        "72:64 === -> !=="
+      ],
+      "of_file": "e2444f21b28967fc",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:57:19Z"
     },
     "scripts/check-browser.mjs": {
       "sites": 24,
-      "sampled": 4,
-      "run": 4,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "e4e6715d914402f2",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "caught_by": {
+        "oracle": 4,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 1
+      },
+      "unnoticed": 3,
+      "survivors": [
+        "98:13 .length -> .length + 1",
+        "106:66 .length -> .length + 1",
+        "186:100 || -> &&"
+      ],
+      "of_file": "6bbd04f79363dabb",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:59:14Z"
     },
     "scripts/check-built.mjs": {
-      "sites": 14,
-      "run": 14,
+      "sites": 16,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "a116887678c79d90",
-      "measured_at": "2026-12-29T11:54:21Z"
+      "caught_by": {
+        "oracle": 1,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 7,
+      "survivors": [
+        "65:34 !== -> ===",
+        "66:58 === -> !==",
+        "70:21 .length -> .length + 1",
+        "90:45 || -> &&",
+        "101:11 >= -> >",
+        "106:39 .length -> .length + 1",
+        "130:15 .length -> .length + 1"
+      ],
+      "of_file": "99226aceed99ea00",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:59:26Z"
     },
     "scripts/check-claims.mjs": {
-      "sites": 125,
-      "run": 123,
-      "set_aside": 2,
-      "unnoticed": 0,
-      "of_file": "737665d0bd0cccde",
-      "measured_at": "2026-12-22T04:11:45Z"
+      "sites": 168,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 1,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 7,
+      "survivors": [
+        "45:8 < -> <=",
+        "107:37 .length -> .length + 1",
+        "164:30 ?. -> .",
+        "342:32 ?. -> .",
+        "425:70 === -> !==",
+        "602:20 ?. -> .",
+        "630:57 .length -> .length + 1"
+      ],
+      "of_file": "ee20d39ec66b2912",
+      "measured_with": "8a158eaa688e2779",
+      "measured_at": "2026-12-29T19:08:56Z"
     },
     "scripts/check-contract.mjs": {
-      "sites": 23,
-      "run": 23,
+      "sites": 31,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "27e2ea7a40aad041",
-      "measured_at": "2026-12-22T04:41:21Z"
+      "caught_by": {
+        "oracle": 2,
+        "measures": 0,
+        "tests": 1,
+        "timeout": 0
+      },
+      "unnoticed": 5,
+      "survivors": [
+        "37:18 || -> &&",
+        "67:24 === -> !==",
+        "83:26 true -> false",
+        "128:16 false -> true",
+        "162:44 ?. -> ."
+      ],
+      "of_file": "cecff81850f3303a",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:02:32Z"
     },
     "scripts/check-corpus.mjs": {
-      "sites": 48,
-      "sampled": 4,
-      "run": 4,
-      "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "d9f77ea8dbec1282",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "sites": 55,
+      "sampled": 8,
+      "run": 7,
+      "set_aside": 1,
+      "caught_by": {
+        "oracle": 4,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 3,
+      "survivors": [
+        "91:26 ?. -> .",
+        "109:30 .length -> .length + 1",
+        "286:38 .length -> .length + 1"
+      ],
+      "of_file": "57af218b17308fb2",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:00:10Z"
     },
     "scripts/check-goldens.mjs": {
       "sites": 31,
-      "sampled": 4,
-      "run": 4,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 8,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
       "unnoticed": 0,
-      "of_file": "169d10419a5a3dba",
-      "measured_at": "2026-12-19T22:05:22Z"
+      "of_file": "0b310bfa021e8e7d",
+      "measured_with": "8a158eaa688e2779",
+      "measured_at": "2026-12-29T18:38:52Z"
     },
     "scripts/check-interactions.mjs": {
       "sites": 28,
-      "sampled": 4,
-      "run": 4,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "0482d91979576e91",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "caught_by": {
+        "oracle": 2,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 6,
+      "survivors": [
+        "92:26 && -> ||",
+        "109:18 > -> >=",
+        "178:62 > -> >=",
+        "232:66 .length -> .length + 1",
+        "272:19 >= -> >",
+        "285:5 ?. -> ."
+      ],
+      "of_file": "1d1dd71f0334b0eb",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:03:12Z"
     },
     "scripts/check-layout.mjs": {
-      "sites": 21,
-      "sampled": 4,
-      "run": 4,
+      "sites": 40,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "549a607282f0f689",
-      "measured_at": "2026-12-19T22:05:22Z"
+      "caught_by": {
+        "oracle": 4,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 4,
+      "survivors": [
+        "59:52 || -> &&",
+        "84:23 > -> >=",
+        "172:19 .length -> .length + 1",
+        "173:84 === -> !=="
+      ],
+      "of_file": "1ac5558ae3cc7a68",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:08:54Z"
     },
     "scripts/check-preview.mjs": {
       "sites": 4,
-      "sampled": 4,
       "run": 4,
       "set_aside": 0,
-      "unnoticed": 0,
+      "caught_by": {
+        "oracle": 3,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 1,
+      "survivors": [
+        "79:86 .length -> .length + 1"
+      ],
       "of_file": "878227d9ce62ea54",
-      "measured_at": "2026-12-19T22:05:22Z"
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:03:40Z"
     },
     "scripts/check-roundtrip.mjs": {
       "sites": 20,
-      "sampled": 4,
-      "run": 4,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "2d49aea9f494273a",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "caught_by": {
+        "oracle": 3,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 5,
+      "survivors": [
+        "108:16 .length -> .length + 1",
+        "136:33 ?. -> .",
+        "147:41 .length -> .length + 1",
+        "175:14 .length -> .length + 1",
+        "178:20 .length -> .length + 1"
+      ],
+      "of_file": "834b94850f90ff92",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:03:59Z"
     },
     "scripts/check-syntax.mjs": {
-      "sites": 6,
-      "sampled": 4,
-      "run": 4,
+      "sites": 10,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "0266d262bc976db1",
-      "measured_at": "2026-12-20T20:46:53Z"
+      "caught_by": {
+        "oracle": 5,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 3,
+      "survivors": [
+        "48:20 && -> ||",
+        "58:47 true -> false",
+        "62:21 .length -> .length + 1"
+      ],
+      "of_file": "2ceaa3d7b36841bf",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:05:01Z"
     },
     "scripts/check-truth.mjs": {
-      "sites": 22,
-      "sampled": 4,
-      "run": 3,
+      "sites": 27,
+      "sampled": 8,
+      "run": 7,
       "set_aside": 1,
-      "unnoticed": 0,
-      "of_file": "bcb95991fa589076",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "caught_by": {
+        "oracle": 3,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 4,
+      "survivors": [
+        "41:67 || -> &&",
+        "43:39 || -> &&",
+        "57:24 .length -> .length + 1",
+        "131:18 < -> <="
+      ],
+      "of_file": "6c93c332562a78a6",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:05:43Z"
     },
     "scripts/check-cold.mjs": {
       "sites": 67,
-      "sampled": 4,
-      "run": 4,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "3010540919a749f8",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 8,
+      "survivors": [
+        "47:22 === -> !==",
+        "124:13 === -> !==",
+        "148:36 < -> <=",
+        "171:26 < -> <=",
+        "199:11 .length -> .length + 1",
+        "220:56 === -> !==",
+        "289:15 === -> !==",
+        "305:16 === -> !=="
+      ],
+      "of_file": "0f0dace185543b2b",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T17:59:36Z"
     },
     "generate/rehearse.mjs": {
       "sites": 54,
-      "sampled": 4,
-      "run": 4,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
+      "caught_by": {
+        "oracle": 3,
+        "measures": 0,
+        "tests": 1,
+        "timeout": 0
+      },
+      "unnoticed": 4,
+      "survivors": [
+        "92:74 > -> >=",
+        "141:16 .length -> .length + 1",
+        "153:20 === -> !==",
+        "156:27 .length -> .length + 1"
+      ],
       "of_file": "fdcbb174032e41b0",
-      "measured_at": "2026-12-20T20:46:53Z"
-    },
-    "scripts/check-guards.mjs": {
-      "sites": 54,
-      "run": 52,
-      "set_aside": 2,
-      "unnoticed": 0,
-      "of_file": "4464be949375ca8a",
-      "measured_at": "2026-12-22T10:54:24Z"
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:12:22Z"
     },
     "scripts/check-hashes.mjs": {
-      "sites": 22,
-      "sampled": 4,
-      "run": 4,
+      "sites": 31,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "5e7c8833c9279d85",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "caught_by": {
+        "oracle": 3,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 5,
+      "survivors": [
+        "97:13 || -> &&",
+        "219:45 false -> true",
+        "233:13 false -> true",
+        "258:50 .length -> .length + 1",
+        "269:41 === -> !=="
+      ],
+      "of_file": "3264ce09b1ecd970",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:00:37Z"
     },
     "scripts/check-sightings.mjs": {
       "sites": 13,
-      "run": 13,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
+      "caught_by": {
+        "oracle": 2,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 6,
+      "survivors": [
+        "29:14 === -> !==",
+        "62:58 || -> &&",
+        "75:24 .length -> .length + 1",
+        "75:57 === -> !==",
+        "76:24 .length -> .length + 1",
+        "79:47 .length -> .length + 1"
+      ],
       "of_file": "dfbe24b564d427a0",
-      "measured_at": "2026-12-22T08:42:25Z"
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:03:09Z"
     },
     "scripts/check-mutation-record.mjs": {
-      "sites": 30,
-      "run": 30,
+      "sites": 37,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
-      "unnoticed": 0,
-      "of_file": "7657fdbf34749cd1",
-      "measured_at": "2026-12-22T09:22:17Z"
+      "caught_by": {
+        "oracle": 1,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 7,
+      "survivors": [
+        "31:14 === -> !==",
+        "54:16 === -> !==",
+        "88:40 .length -> .length + 1",
+        "90:44 .length -> .length + 1",
+        "102:43 .length -> .length + 1",
+        "111:9 .length -> .length + 1",
+        "118:23 .length -> .length + 1"
+      ],
+      "of_file": "301e7544ffb347c9",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:02:58Z"
     },
     "scripts/check-language.mjs": {
-      "sites": 16,
-      "run": 16,
+      "sites": 10,
+      "sampled": 8,
+      "run": 8,
       "set_aside": 0,
+      "caught_by": {
+        "oracle": 3,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 5,
+      "survivors": [
+        "58:54 >= -> >",
+        "80:45 .length -> .length + 1",
+        "80:53 === -> !==",
+        "86:14 .length -> .length + 1",
+        "86:21 > -> >="
+      ],
+      "of_file": "98b4b8426296264b",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:02:42Z"
+    },
+    "src/local.mjs": {
+      "sites": 11,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 8,
+        "timeout": 0
+      },
       "unnoticed": 0,
-      "of_file": "87e2a69fdc267b77",
-      "measured_at": "2026-12-22T09:43:58Z"
+      "of_file": "b8c3e1488b0a0397",
+      "measured_with": "8a158eaa688e2779",
+      "measured_at": "2026-12-29T18:38:30Z"
+    },
+    "scripts/lib/blank.mjs": {
+      "sites": 0,
+      "run": 0,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 0,
+      "of_file": "9b5c059e8271e51c",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:05:43Z"
+    },
+    "scripts/lib/browser.mjs": {
+      "sites": 2,
+      "run": 2,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 2,
+      "survivors": [
+        "18:70 === -> !==",
+        "38:51 ?. -> ."
+      ],
+      "of_file": "4a6b1ef9c4dc9bec",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:06:50Z"
+    },
+    "scripts/release-tag.mjs": {
+      "sites": 0,
+      "run": 0,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 0,
+      "of_file": "f184f4bd7c9daf1b",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:07:21Z"
+    },
+    "scripts/typed-arms.mjs": {
+      "sites": 16,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 3,
+        "tests": 2,
+        "timeout": 0
+      },
+      "unnoticed": 3,
+      "survivors": [
+        "42:60 ?. -> .",
+        "49:26 ?. -> .",
+        "49:80 ?. -> ."
+      ],
+      "of_file": "60483e73df7bedb1",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:08:00Z"
+    },
+    "src/write.mjs": {
+      "sites": 2,
+      "run": 2,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 0,
+        "timeout": 0
+      },
+      "unnoticed": 2,
+      "survivors": [
+        "21:34 true -> false",
+        "33:35 true -> false"
+      ],
+      "of_file": "216ae46ccbdc8e6d",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:09:11Z"
+    },
+    "generate/lib/evidence.mjs": {
+      "sites": 28,
+      "sampled": 8,
+      "run": 8,
+      "set_aside": 0,
+      "caught_by": {
+        "oracle": 0,
+        "measures": 0,
+        "tests": 3,
+        "timeout": 0
+      },
+      "unnoticed": 5,
+      "survivors": [
+        "36:27 ?. -> .",
+        "37:18 ?. -> .",
+        "38:54 || -> &&",
+        "39:4 || -> &&",
+        "134:72 ?. -> ."
+      ],
+      "of_file": "f4728ac05a7ccc9a",
+      "measured_with": "392d3fb928afd08d",
+      "measured_at": "2026-12-29T18:10:47Z"
     }
   },
-  "measured_at": "2026-12-29T11:54:21Z"
+  "measured_at": "2026-12-29T19:16:47Z"
 }

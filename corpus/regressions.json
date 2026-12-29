@@ -1,12 +1,13 @@
 {
-  "note": "Defects in a real indexer, reproduced on the commit before each fix and shown to pass on the fix itself. Written by scripts/regression.mjs, which builds the same adapter against both revisions and feeds both the same bytes.",
-  "checked_at": "2026-12-15T09:36:35.721Z",
+  "note": "Defects in a real indexer, reproduced on the commit before each fix and shown to pass on the fix itself. Written by scripts/regression.mjs, which builds the same adapter against both revisions and feeds both the same bytes. harness is a digest of that adapter, and `node scripts/regression.mjs --check` fails when it has changed since.",
+  "checked_at": "2026-12-29T16:15:32.057Z",
   "results": [
     {
       "shape": "D7",
       "issue": "stellar/wallet-backend#716 and #729",
       "fixed_by": "stellar/wallet-backend#729",
       "fix_commit": "2c87335",
+      "harness": "5439a803c8271ad5",
       "transaction": "d0e3338dd5d42c4e693c6936d8c14767cb4bde9a0a79aa5813a4af9c143f389a",
       "before": "wallet-backend cannot store this signer key: stellar address PCEVLE7FPWDE3TJRAVHHO6IXRKW437SVPOXQGCPWG5P4ZCSCJUGOGAAAABAKXK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVOV2XK5LVNYJO has a 100-byte key payload; the account_id column stores only 32-byte account/contract keys. The row carrying it cannot be encoded, so the ledger holding it does not persist",
       "after": {
@@ -23,6 +24,7 @@
       "issue": "stellar/wallet-backend#731",
       "fixed_by": "stellar/wallet-backend#734",
       "fix_commit": "c152783",
+      "harness": "5439a803c8271ad5",
       "transaction": "95401d6ba2ed205c9f7f39c0c24b49f34d7d2baaa60b9def85d619a48a5313f6",
       "before": "wallet-backend reports no trustline creation for this transaction, so an account that can now hold this asset leaves no record of how",
       "after": {
@@ -30,8 +32,7 @@
         "trustlines_created": 1
       },
       "expected": {
-        "trustlines_created": 1,
-        "change_trust_operations": 0
+        "trustlines_created": 1
       }
     }
   ]
