@@ -10,8 +10,8 @@ body:
         This issue is a claim about software other people maintain, so it asks for the
         four things that separate a defect from a shape nobody implemented.
 
-        If it looks exploitable, do not open an issue. Use the private report form on the
-        repository's Security page, https://github.com/DevofNemo/readback/security.
+        If it looks exploitable, do not put the details in an issue. SECURITY.md says how to
+        reach us: https://github.com/DevofNemo/readback/security.
   - type: input
     id: subject
     attributes:

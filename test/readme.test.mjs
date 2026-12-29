@@ -11,7 +11,7 @@
 // check passed throughout, because nothing in the project compared the two.
 //
 // This is the same failure as the stale shape count in counts.test.mjs and it
-// gets the same treatment: a test, not a resolution to be careful. A judge
+// gets the same treatment: a test, not a resolution to be careful. A reader
 // reading the README and running what it says is the most likely first contact
 // anyone has with this repository, and the two have to agree.
 
@@ -100,9 +100,8 @@ test('the release chain runs the tests and the corpus check', async () => {
 /**
  * The exit codes the README promises.
  *
- * A judge's first command is `npm run run`, and on a fresh clone it exits 1,
- * for a real finding rather than a broken install. That convention was only in
- * a code comment until it was written into the README, so it is held here: a
+ * `npm run run` exits 1 when a reader answers wrongly and 0 otherwise. The
+ * README promises it, so it is held here: a
  * later change that made a disagreement exit 0 would quietly turn the test
  * command into something CI cannot use, and a change that made `report` exit
  * non-zero would break the release chain it sits in.

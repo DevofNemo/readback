@@ -75,7 +75,7 @@ function askRoundTrip(binary, request) {
 
 async function main() {
   // --require turns a missing decoder into a failure. Without it a missing one
-  // is a skip, which is what a clone has before the readers are built: a judge
+  // is a skip, which is what a clone has before the readers are built: a reader
   // following the README runs the release chain on a fresh clone, and this is
   // its first step. It used to exit 2 there and take the whole chain down
   // before anything had been measured. CI passes --require, so a decoder that

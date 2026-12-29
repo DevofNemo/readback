@@ -312,7 +312,7 @@ const GUARDS = [
     expect: /README\.md\n\s+says 55 shapes, measured 54/,
   },
   {
-    // Real: submission.md, the document that goes to a judge, spent several
+    // Real: submission.md, the document that is sent out, spent several
     // revisions naming a result hash from two attestations earlier beside a
     // ledger it never belonged to, and nothing was reading it.
     name: 'claims: a stale attested hash on a published surface',

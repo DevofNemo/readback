@@ -1077,7 +1077,7 @@ ${!goldens ? '<p>stellar-core\'s own goldens have not been checked against this 
   implementation contradicted this decoder, this is where it would show.
 </p>
 ${arms?.compared_with_corpus !== true ? '' : `<p>
-  By name, that data reaches <b>${esc(arms.goldens_names)}</b> union arms, this corpus
+  By decoded type, that data reaches <b>${esc(arms.goldens_names)}</b> union arms, this corpus
   <b>${esc(arms.corpus_names)}</b>, and both reach <b>${esc(arms.both_names)}</b>.
   <b>${esc(arms.only_goldens?.length ?? 0)}</b> are reached by theirs alone and
   <b>${esc(arms.only_corpus?.length ?? 0)}</b> by this corpus alone; the list is in

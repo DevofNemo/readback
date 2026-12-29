@@ -32,7 +32,7 @@ for (const field of ['ledger', 'closed_at', 'transaction', 'result_hash']) {
 }
 
 // submission.md as well as the README. It is the document that goes to a
-// judge, it carries the same two figures, and it was stamped by hand: it spent
+// reader, it carries the same two figures, and it was stamped by hand: it spent
 // several revisions naming a result hash from two attestations earlier beside
 // a ledger it never belonged to. Nothing was reading it until check-claims
 // grew a check for the attested figures, and nothing was writing it either.

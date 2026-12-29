@@ -4,4 +4,4 @@ blank_issues_enabled: true
 contact_links:
   - name: Something that looks exploitable
     url: https://github.com/DevofNemo/readback/security
-    about: Do not open an issue. This page carries the policy and the private report form.
+    about: Do not put the details in an issue. This page carries the policy.

@@ -364,7 +364,7 @@ const DECLARED = [
     // long after the arm walker was fixed and the figures became 230 of 493
     // and 101 of 115. The denominator was checked, because it is written
     // after the word of, and the number in front of it was not, so the
-    // document a judge reads carried two stale figures and every check passed.
+    // document people read carried two stale figures and every check passed.
     name: 'reached arms', value: coverage?.ledger_reached,
     unit: /^\s*of \d+ ledger-reachable union arms\b/i, always: true,
   },
