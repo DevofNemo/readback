@@ -777,6 +777,8 @@ async function settle() {
  * Returns what stands in the way, or an empty string.
  */
 async function restore(to) {
+  // A repository of its own, which git clean leaves alone.
+  await fs.rm(path.join(root, GOLDENS_COPY), { recursive: true, force: true });
   for (const argv of [['reset', '-q', '--hard', to], ['clean', '-fdq']]) {
     const done = await git(...argv);
     if (!done.ok) return `git ${argv[0]}: ${done.timedOut ? 'timed out' : done.out.trim()}`;
