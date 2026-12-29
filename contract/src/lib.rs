@@ -74,14 +74,30 @@ mod test {
     }
 
     #[test]
-    #[should_panic]
-    fn refuses_a_second_record_for_the_same_run() {
+    fn refuses_any_second_record_and_keeps_the_first() {
+        use soroban_sdk::testutils::{storage::Persistent, Ledger};
+
         let e = Env::default();
+        e.ledger().set_timestamp(1_700_000_000);
         let id = e.register(Attest, ());
         let c = AttestClient::new(&e, &id);
         let run = BytesN::from_array(&e, &[3u8; 32]);
-        let hash = BytesN::from_array(&e, &[4u8; 32]);
-        c.record(&run, &hash);
-        c.record(&run, &hash);
+        let first = BytesN::from_array(&e, &[4u8; 32]);
+        let other = BytesN::from_array(&e, &[5u8; 32]);
+
+        assert!(matches!(c.try_get(&run), Err(Ok(Error::NotFound))));
+        assert_eq!(c.record(&run, &first), 1_700_000_000);
+
+        e.ledger().set_timestamp(1_800_000_000);
+        assert!(matches!(c.try_record(&run, &other), Err(Ok(Error::AlreadyRecorded))));
+        assert!(matches!(c.try_record(&run, &first), Err(Ok(Error::AlreadyRecorded))));
+        assert_eq!(c.get(&run).result_hash, first);
+        assert_eq!(c.get(&run).recorded_at, 1_700_000_000);
+
+        // Persistent storage, which is archived when it expires and not deleted.
+        // Asking for the lifetime of an entry that is not there panics.
+        e.as_contract(&id, || {
+            let _ = e.storage().persistent().get_ttl(&run);
+        });
     }
 }

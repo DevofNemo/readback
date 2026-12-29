@@ -9,6 +9,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeJson } from '../src/write.mjs';
 // The set of sightings and pinned builds to run. Normally this file's
 // neighbour; READBACK_SIGHTINGS names another module so a test can put a
 // deliberately broken set in front of this script without editing the one the
@@ -135,6 +136,6 @@ if (asJson) {
 }
 
 await fs.mkdir(path.join(root, 'out'), { recursive: true });
-await fs.writeFile(path.join(root, 'out', 'sightings.json'), `${JSON.stringify(document, null, 2)}\n`);
+await writeJson(path.join(root, 'out', 'sightings.json'), document);
 
 if (document.reproduced !== document.total) process.exitCode = 1;

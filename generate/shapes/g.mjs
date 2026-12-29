@@ -18,17 +18,18 @@ import {
   Asset,
   Keypair,
   StrKey,
-  TransactionBuilder,
   authorizeEntry,
   nativeToScVal,
-  rpc,
   xdr,
 } from '@stellar/stellar-sdk';
-import { FEE, NETWORK, issuedAsset, load, newAccount, settled, trust } from '../lib/chain.mjs';
-import { call, deployAssetContract, sendContract, soroban } from '../lib/soroban.mjs';
+import { NETWORK, issuedAsset, newAccount, trust } from '../lib/chain.mjs';
+import { call, deployAssetContract, sendAuthorized, sendContract } from '../lib/soroban.mjs';
 
 const i128 = (value) => nativeToScVal(String(value), { type: 'i128' });
 const INT64_MAX = 9223372036854775807n;
+
+/** Signs an authorization entry as one account. */
+const signedBy = (holder) => (entry, until) => authorizeEntry(entry, holder, until, NETWORK);
 
 /** A classic asset that also exists as a contract, with a holder who has some. */
 async function seamAsset(code, { amount = '1000' } = {}) {
@@ -78,55 +79,17 @@ export const G2 = {
     await trust({ holder: recipient, asset });
     const submitter = await newAccount('submitter');
 
-    // The holder authorizes the transfer; the submitter sends and pays for the
-    // transaction. prepareTransaction fills in the authorization entry for the
-    // holder, and signing it is what makes the two accounts distinct here.
-    // The authorization is an entry inside the operation, signed by the
-    // holder, not a signature on the envelope. Signing the envelope with the
-    // holder as well is what the network calls tx_bad_auth_extra: it is one
-    // signature too many, because the holder never needed to sign the
-    // transaction, only the thing being authorized.
-    const account = await soroban.getAccount(submitter.publicKey());
-    const operation = call(contractId, 'transfer', [
-      new Address(holder.publicKey()).toScVal(),
-      new Address(recipient.publicKey()).toScVal(),
-      i128(100 * 10000000),
-    ]);
-    const unprepared = new TransactionBuilder(account, {
-      fee: String(Number(FEE) * 10),
-      networkPassphrase: NETWORK,
-    }).addOperation(operation).setTimeout(120).build();
-
-    const simulated = await soroban.simulateTransaction(unprepared);
-    if (rpc.Api.isSimulationError(simulated)) {
-      throw new Error(`simulation refused it: ${simulated.error}`);
-    }
-
-    const validUntil = (await soroban.getLatestLedger()).sequence + 200;
-    const signedAuth = await Promise.all(
-      (simulated.result?.auth ?? []).map((entry) => authorizeEntry(
-        entry, holder, validUntil, NETWORK,
-      )),
-    );
-
-    const assembled = rpc.assembleTransaction(unprepared, {
-      ...simulated,
-      result: { ...simulated.result, auth: signedAuth },
-    }).build();
-    assembled.sign(submitter);
-
-    const hash = Buffer.from(assembled.hash()).toString('hex');
-    const sent = await soroban.sendTransaction(assembled);
-    if (sent.status === 'ERROR') {
-      throw new Error(`the network refused it: ${JSON.stringify(sent.errorResult ?? sent)}`);
-    }
-    for (let i = 0; i < 30; i += 1) {
-      const got = await soroban.getTransaction(hash);
-      if (got.status === 'SUCCESS') break;
-      if (got.status === 'FAILED') throw new Error('the call failed');
-      await new Promise((r) => setTimeout(r, 1000));
-    }
-    await settled(hash);
+    // The holder signs the entry inside the operation; the submitter sends and
+    // pays, which is what makes the two accounts distinct here.
+    const { hash } = await sendAuthorized({
+      source: submitter,
+      operation: call(contractId, 'transfer', [
+        new Address(holder.publicKey()).toScVal(),
+        new Address(recipient.publicKey()).toScVal(),
+        i128(100 * 10000000),
+      ]),
+      authorize: signedBy(holder),
+    });
     return [hash];
   },
 };
@@ -215,47 +178,12 @@ export const G6 = {
     // reserve, so the contract cannot create one for somebody who has not
     // agreed to it. Signing only as the issuer traps the invocation, which is
     // what the first version of this shape did.
-    const account = await load(issuer.publicKey());
-    const operation = call(contractId, 'trust', [
-      new Address(holder.publicKey()).toScVal(),
-    ]);
-    const unprepared = new TransactionBuilder(account, {
-      fee: String(Number(FEE) * 10),
-      networkPassphrase: NETWORK,
-    }).addOperation(operation).setTimeout(120).build();
-
-    const simulated = await soroban.simulateTransaction(unprepared);
-    if (rpc.Api.isSimulationError(simulated)) {
-      throw new Error(`simulation refused it: ${simulated.error}`);
-    }
-
-    const validUntil = (await soroban.getLatestLedger()).sequence + 200;
-    const signedAuth = await Promise.all(
-      (simulated.result?.auth ?? []).map((entry) => authorizeEntry(
-        entry, holder, validUntil, NETWORK,
-      )),
-    );
-
-    const assembled = rpc.assembleTransaction(unprepared, {
-      ...simulated,
-      result: { ...simulated.result, auth: signedAuth },
-    }).build();
-    assembled.sign(issuer);
-
-    const hash = Buffer.from(assembled.hash()).toString('hex');
-    const sent = await soroban.sendTransaction(assembled);
-    if (sent.status === 'ERROR') {
-      throw new Error(`the network refused it: ${JSON.stringify(sent.errorResult ?? sent)}`);
-    }
-    for (let i = 0; i < 30; i += 1) {
-      const got = await soroban.getTransaction(hash);
-      if (got.status === 'SUCCESS') return [hash];
-      if (got.status === 'FAILED') {
-        throw new Error(`the call failed: ${JSON.stringify(got.resultXdr ?? got)}`);
-      }
-      await new Promise((r) => setTimeout(r, 1000));
-    }
-    throw new Error('the call did not settle');
+    const { hash } = await sendAuthorized({
+      source: issuer,
+      operation: call(contractId, 'trust', [new Address(holder.publicKey()).toScVal()]),
+      authorize: signedBy(holder),
+    });
+    return [hash];
   },
 };
 
@@ -333,31 +261,13 @@ export const G5 = {
     await trust({ holder: recipient, asset });
     const delegate = await newAccount('delegate');
 
-    const account = await soroban.getAccount(holder.publicKey());
-    const operation = call(contractId, 'transfer', [
-      new Address(holder.publicKey()).toScVal(),
-      new Address(recipient.publicKey()).toScVal(),
-      i128(10000000),
-    ]);
-    const unprepared = new TransactionBuilder(account, {
-      fee: String(Number(FEE) * 10),
-      networkPassphrase: NETWORK,
-    }).addOperation(operation).setTimeout(120).build();
-
-    const simulated = await soroban.simulateTransaction(unprepared);
-    if (rpc.Api.isSimulationError(simulated)) {
-      throw new Error(`simulation refused it: ${simulated.error}`);
-    }
-
-    const validUntil = (await soroban.getLatestLedger()).sequence + 200;
     // The generated XDR types in this build expose their fields as plain
     // properties rather than as accessor functions, which is the same thing
     // the js-sdk subject has to work around when it reads a decoded value.
     const field = (o, name) => (typeof o?.[name] === 'function' ? o[name]() : o?.[name]);
 
-    const entries = (simulated.result?.auth ?? []).map((entry) => {
-      const signed = entry;
-      const credentials = field(signed, 'credentials');
+    const delegated = (entry, validUntil) => {
+      const credentials = field(entry, 'credentials');
       const arm = field(credentials, 'switch');
       const armName = typeof arm === 'object' ? arm?.name : arm;
       // Source-account credentials carry no address to delegate from, so the
@@ -371,7 +281,7 @@ export const G5 = {
           signature: xdr.ScVal.scvVoid(),
         });
 
-      const delegated = new xdr.SorobanAddressCredentialsWithDelegates({
+      const withDelegates = new xdr.SorobanAddressCredentialsWithDelegates({
         addressCredentials,
         delegates: [
           new xdr.SorobanDelegateSignature({
@@ -383,32 +293,24 @@ export const G5 = {
       });
 
       return new xdr.SorobanAuthorizationEntry({
-        credentials: xdr.SorobanCredentials.sorobanCredentialsAddressWithDelegates(delegated),
-        rootInvocation: field(signed, 'rootInvocation'),
+        credentials: xdr.SorobanCredentials.sorobanCredentialsAddressWithDelegates(withDelegates),
+        rootInvocation: field(entry, 'rootInvocation'),
       });
-    });
+    };
 
-    const assembled = rpc.assembleTransaction(unprepared, {
-      ...simulated,
-      result: { ...simulated.result, auth: entries },
-    }).build();
-    assembled.sign(holder);
-
-    const hash = Buffer.from(assembled.hash()).toString('hex');
-    const sent = await soroban.sendTransaction(assembled);
-    if (sent.status === 'ERROR') {
-      throw new Error(`the network refused the envelope: `
-        + `${JSON.stringify(sent.errorResult ?? sent).slice(0, 200)}`);
-    }
     // The call is expected to fail: nothing here produces a delegate signature
     // the host will accept, and the shape is what the envelope carries rather
     // than whether the transfer went through.
-    for (let i = 0; i < 30; i += 1) {
-      const got = await soroban.getTransaction(hash);
-      if (got.status === 'SUCCESS' || got.status === 'FAILED') break;
-      await new Promise((r) => setTimeout(r, 1000));
-    }
-    await settled(hash);
+    const { hash } = await sendAuthorized({
+      source: holder,
+      operation: call(contractId, 'transfer', [
+        new Address(holder.publicKey()).toScVal(),
+        new Address(recipient.publicKey()).toScVal(),
+        i128(10000000),
+      ]),
+      authorize: delegated,
+      allowFailure: true,
+    });
     return [hash];
   },
 };

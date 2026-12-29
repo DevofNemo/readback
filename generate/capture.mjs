@@ -18,6 +18,7 @@ import { decodeStdin, decoderVersion } from '../src/canonical.mjs';
 import { transactionXdr, ledgerHeaderXdr, endpoints } from '../src/fetch.mjs';
 import { checks } from '../corpus/checks.mjs';
 import { describeDrift } from './lib/drift.mjs';
+import { writeWhole } from '../src/write.mjs';
 
 // Nothing written from a transaction that was never submitted. The chain
 // helper's send-nothing mode invents accounts, sequence numbers and answers,
@@ -145,6 +146,15 @@ for (const shape of shapes) {
     const before = await fs.readFile(at, 'utf8').catch(() => null);
     if (before && before !== written) {
       const was = JSON.parse(before);
+      // Meta comes from the RPC, which keeps about seven days. After that a
+      // capture gets none, and writing that over the stored bytes would throw
+      // away something no network can return.
+      for (const t of was.transactions ?? []) {
+        const now = fixture.transactions.find((x) => x.hash === t.hash);
+        if (t.xdr?.meta && now && !now.xdr.meta) {
+          throw new Error(`the network no longer serves meta for ${t.hash}; the stored bytes are kept`);
+        }
+      }
       const only = describeDrift(was, fixture);
       // Every capture writes a new timestamp, so that difference is the
       // expected one and saying so on 54 fixtures would bury the five that
@@ -152,7 +162,7 @@ for (const shape of shapes) {
       if (only !== 'the capture timestamp') drifted.push({ id: shape.id, only });
     }
 
-    await fs.writeFile(at, written);
+    await writeWhole(at, written);
     captured.push(shape.id);
     if (!quiet) console.log(`  ok    ${shape.id.padEnd(3)} ${shape.name}`);
   } catch (e) {

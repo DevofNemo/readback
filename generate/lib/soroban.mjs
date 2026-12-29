@@ -2,7 +2,7 @@
 // Copyright 2026 Readback
 // The contract side of the ledger, for the shapes that live on the seam.
 //
-// Seven of the fifty-one shapes are about what happens when the same value
+// The contract shapes are about what happens when the same value
 // moves under contract rules rather than classic ones: an asset that exists in
 // both worlds at once, a transfer with no operation to match it, an amount
 // wider than a classic one can hold, a balance that comes into being with no
@@ -164,13 +164,51 @@ export async function sendContract({
   }
 
   for (const signer of [signers].flat().filter(Boolean)) tx.sign(signer);
+  return submit(tx, { allowFailure });
+}
+
+/**
+ * The same for a call that somebody other than its source has to authorize.
+ *
+ * Simulation says which authorization entries the call needs. `authorize` is
+ * given each one and the ledger it may be valid until, and returns it signed.
+ * The source signs the envelope and nothing else: a holder who has signed an
+ * entry must not sign the envelope too, which the network calls
+ * tx_bad_auth_extra.
+ */
+export async function sendAuthorized({ source, operation, authorize, allowFailure = false }) {
+  const account = await soroban.getAccount(source.publicKey());
+  const unprepared = new TransactionBuilder(account, {
+    fee: String(Number(FEE) * 10),
+    networkPassphrase: NETWORK,
+  }).addOperation(operation).setTimeout(120).build();
+
+  const simulated = await soroban.simulateTransaction(unprepared);
+  if (rpc.Api.isSimulationError(simulated)) {
+    throw new Error(`simulation refused it: ${simulated.error}`);
+  }
+  const validUntil = (await soroban.getLatestLedger()).sequence + 200;
+  const auth = await Promise.all(
+    (simulated.result?.auth ?? []).map((entry) => authorize(entry, validUntil)));
+
+  const tx = rpc.assembleTransaction(unprepared, {
+    ...simulated,
+    result: { ...simulated.result, auth },
+  }).build();
+  tx.sign(source);
+  return submit(tx, { allowFailure });
+}
+
+/** Send a signed transaction and wait for the ledger to hold it. */
+async function submit(tx, { allowFailure }) {
   const hash = Buffer.from(tx.hash()).toString('hex');
 
   // Built and signed, which is as far as this goes without a host.
   if (DRY) return { hash, successful: !allowFailure, result: null, dry: true };
 
   const sent = await soroban.sendTransaction(tx);
-  if (sent.status === 'ERROR' && !allowFailure) {
+  // Refused before it reached a ledger, so there is no failure on it to keep.
+  if (sent.status === 'ERROR') {
     throw new Error(`the network refused it: ${JSON.stringify(sent.errorResult ?? sent)}`);
   }
 

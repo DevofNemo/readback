@@ -20,10 +20,11 @@
 
 import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { writeJson, writeWholeSync } from '../src/write.mjs';
 
 // Nothing written from a transaction that was never submitted. The chain
 // helper's send-nothing mode invents accounts, sequence numbers and answers,
@@ -100,7 +101,7 @@ for (const id of selected) {
   const doc = JSON.parse(await fs.readFile(SOURCES, 'utf8'));
   const previous = doc.sources[id];
   doc.sources[id] = hashes;
-  await fs.writeFile(SOURCES, `${JSON.stringify(doc, null, 2)}\n`);
+  await writeJson(SOURCES, doc);
 
   // Put back on ANY exit from here, not only on a refusal.
   //
@@ -116,7 +117,7 @@ for (const id of selected) {
     const back = JSON.parse(await fs.readFile(SOURCES, 'utf8'));
     if (previous === undefined) delete back.sources[id];
     else back.sources[id] = previous;
-    await fs.writeFile(SOURCES, `${JSON.stringify(back, null, 2)}\n`);
+    await writeJson(SOURCES, back);
   };
   let keep = false;
   const onSignal = () => {
@@ -127,7 +128,7 @@ for (const id of selected) {
       const back = JSON.parse(readFileSync(SOURCES, 'utf8'));
       if (previous === undefined) delete back.sources[id];
       else back.sources[id] = previous;
-      writeFileSync(SOURCES, `${JSON.stringify(back, null, 2)}\n`);
+      writeWholeSync(SOURCES, `${JSON.stringify(back, null, 2)}\n`);
     } catch { /* leaving anyway */ }
     process.exit(130);
   };

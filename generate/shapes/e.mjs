@@ -9,7 +9,7 @@
 // nobody, held by the ledger under conditions that may never come true.
 
 import { Asset, Claimant, Keypair, Operation } from '@stellar/stellar-sdk';
-import { newAccount, send, server, trust } from '../lib/chain.mjs';
+import { newAccount, send, server } from '../lib/chain.mjs';
 
 const soon = (seconds) => String(Math.floor(Date.now() / 1000) + seconds);
 

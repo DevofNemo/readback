@@ -15,8 +15,7 @@
 // ledger's own answer with the canonical decoder, and asks the public Horizon
 // the same question.
 //
-// What this is not: it is not the fifty-one shapes re-measured on the public
-// network. Most of those shapes exist only because somebody constructed them on
+// What this is not: it is not the corpus re-measured on the public network. Most of those shapes exist only because somebody constructed them on
 // purpose, and nobody constructs a path payment through a pool to a muxed
 // account by accident. This reproduces the mechanism each finding rests on, in
 // live traffic, and says plainly where it could not.
@@ -24,25 +23,26 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { StrKey } from '@stellar/stellar-sdk';
 import { sameValue } from '../src/verdict.mjs';
-import { decodeStdin, decoderVersion } from '../src/canonical.mjs';
+import { CanonicalDecoderMissing, decodeStdin, decoderVersion } from '../src/canonical.mjs';
 import { opResults, opResultArm, arm } from '../src/xdrpath.mjs';
 import { transactionHash } from '../src/validate.mjs';
+import { writeJson } from '../src/write.mjs';
+import { getJson } from '../generate/lib/http.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '..');
 
-const TESTNET = 'https://horizon-testnet.stellar.org';
-const PUBLIC = 'https://horizon.stellar.org';
+// The two overrides let the tests put a server of their own here.
+const at = (name, fallback) => (process.env[name] || fallback).replace(/\/+$/, '');
+const TESTNET = at('READBACK_CROSSCHECK_TESTNET', 'https://horizon-testnet.stellar.org');
+const PUBLIC = at('READBACK_CROSSCHECK_PUBLIC', 'https://horizon.stellar.org');
+const RESULT = process.env.READBACK_CROSSCHECK_RESULT || path.join(here, 'result.json');
+// The public Horizon keeps about a year of history.
+const RETENTION_DAYS = 360;
 
 const quiet = process.argv.includes('--quiet');
 const log = (...a) => { if (!quiet) console.log(...a); };
-
-async function getJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`GET ${url} -> ${res.status}`);
-  return res.json();
-}
 
 /**
  * What each deployment says about itself. horizon_version carries the commit it
@@ -102,6 +102,21 @@ const LEDGER_ANSWER = {
   },
 };
 
+/** Horizon writes whole units with seven decimals; the ledger counts stroops. */
+function toStroops(units) {
+  const m = /^(\d+)(?:\.(\d{1,7}))?$/.exec(String(units));
+  return m ? (BigInt(m[1]) * 10000000n + BigInt((m[2] ?? '').padEnd(7, '0'))).toString() : String(units);
+}
+
+/** One spelling for a code Horizon and the canonical decoder each name their own way. */
+const operationCode = (code) => String(code).replace(/^op_/, '').replace('no_source_account', 'no_account');
+
+/** Horizon writes a balance id in hex on some records and as a strkey on others. */
+function balanceId(id) {
+  const hex = /^00000000([0-9a-f]{64})$/.exec(String(id));
+  return hex ? StrKey.encodeClaimableBalance(Buffer.from(`00${hex[1]}`, 'hex')) : String(id);
+}
+
 // Each reader asks the public Horizon the same question the way an application
 // developer would: by reading the JSON it serves, not by decoding XDR.
 const HORIZON_ANSWER = {
@@ -116,7 +131,7 @@ const HORIZON_ANSWER = {
         record_fields: Object.keys(op).filter((k) => k !== '_links').sort(),
       };
     }
-    return { value: { amount: op.amount } };
+    return { value: { amount_stroops: toStroops(op.amount) }, served: { amount: op.amount } };
   },
 
   H6: async (hash) => {
@@ -129,7 +144,7 @@ const HORIZON_ANSWER = {
         record_fields: Object.keys(op).filter((k) => k !== '_links').sort(),
       };
     }
-    return { value: { balance_id: op.balance_id } };
+    return { value: { balance_id: balanceId(op.balance_id) } };
   },
 
   D5: async (hash) => {
@@ -142,18 +157,45 @@ const HORIZON_ANSWER = {
         record_fields: Object.keys(tx).filter((k) => k !== '_links').sort(),
       };
     }
-    return { value: { result_codes: codes } };
+    // The code of each operation, in order. Horizon serves no more than that, so
+    // that is what is compared; which operation it was is one record away.
+    const operations = (codes.operations ?? []).map(operationCode);
+    return {
+      value: {
+        codes: operations,
+        failed: operations.flatMap((code, index) => (code === 'success' ? [] : [index])),
+      },
+      served: { result_codes: codes },
+    };
   },
 };
 
+/** The part of the ledger's answer that Horizon could serve, under the names used above. */
+const COMPARED = {
+  D5: (ledger) => ({
+    codes: ledger.operation_results.map((r) => operationCode(r.code)),
+    failed: ledger.failed_operations.map((r) => r.index),
+  }),
+};
+
 const doc = JSON.parse(await fs.readFile(path.join(here, 'cases.json'), 'utf8'));
-const decoder = await decoderVersion();
+let decoder;
+try { decoder = await decoderVersion(); } catch (e) {
+  if (!(e instanceof CanonicalDecoderMissing)) throw e;
+  console.error(`crosscheck: ${e.message}`);
+  process.exit(2);
+}
 
 log('Horizon deployments');
-const builds = {
-  testnet: await build(TESTNET),
-  public: await build(PUBLIC),
-};
+const builds = {};
+try {
+  builds.testnet = await build(TESTNET);
+  builds.public = await build(PUBLIC);
+} catch (e) {
+  console.error(`crosscheck: a Horizon could not be asked what it runs: ${e.message}`);
+  console.error('crosscheck/result.json was not changed.');
+  process.exit(1);
+}
 const sameBuild = builds.testnet.horizon_version === builds.public.horizon_version
   && builds.testnet.horizon_version !== null;
 const sameCore = builds.testnet.core_version === builds.public.core_version;
@@ -169,6 +211,7 @@ log(`  same build: ${sameBuild}   same core: ${sameCore}   same protocol: ${same
 log('\nCases on the public network');
 const results = [];
 let errored = 0;
+let expired = 0;
 
 for (const kase of doc.cases) {
   const hash = transactionHash(kase.hash);
@@ -177,14 +220,11 @@ for (const kase of doc.cases) {
     const result = await decodeStdin('TransactionResult', record.result_xdr);
     const ledger = LEDGER_ANSWER[kase.shape](result);
     const served = await HORIZON_ANSWER[kase.shape](hash);
-    // Reproduced used to mean "Horizon said absent", which asks about the
-    // shape of the reply and not about the answer. A finding is that the
-    // ledger's answer cannot be got from Horizon, and serving a wrong number
-    // fails that just as serving nothing does; recorded the old way it came
-    // out as FIXED, which is the one verdict this file must never give
-    // wrongly. Horizon now has to serve the ledger's own answer to clear it.
+    // A mechanism still occurs unless Horizon serves the ledger's own answer: a
+    // wrong value fails a reader just as no value does.
+    const wanted = COMPARED[kase.shape]?.(ledger) ?? ledger;
     const disagreements = 'value' in served
-      ? Object.keys(ledger).filter((k) => !sameValue(ledger[k], served.value?.[k]))
+      ? Object.keys(wanted).filter((k) => !sameValue(wanted[k], served.value?.[k]))
       : [];
     const reproduced = 'absent' in served || disagreements.length > 0;
     const how = 'absent' in served
@@ -210,24 +250,25 @@ for (const kase of doc.cases) {
     });
 
     log(`  ${reproduced ? 'holds    ' : 'FIXED    '}${kase.shape.padEnd(3)} ledger ${record.ledger}  ${kase.asks}`);
-    log(`           Horizon ${how}${'value' in served ? `: ${JSON.stringify(served.value)}` : ''}`);
+    log(`           Horizon ${how}${'value' in served ? `: ${JSON.stringify(served.served ?? served.value)}` : ''}`);
   } catch (e) {
+    const age = (Date.now() - Date.parse(kase.created_at)) / 86400000;
+    if (e.status === 404 && age > RETENTION_DAYS) {
+      expired += 1;
+      log(`  EXPIRED  ${kase.shape.padEnd(3)} ${Math.floor(age)} days old, and Horizon keeps about a year.`);
+      log('           Put a newer transaction in crosscheck/cases.json.');
+      continue;
+    }
     errored += 1;
     results.push({ shape: kase.shape, hash, error: e.message });
     log(`  ERROR    ${kase.shape.padEnd(3)} ${e.message}`);
   }
 }
 
-// The status each case's finding now has. A case here demonstrates that a
-// mechanism occurs on the public network; it says nothing about whether the
-// finding built on that mechanism still stands. Three of these findings were
-// withdrawn on 15 December, because the adapter had read Horizon's operations
-// endpoint and not its effects endpoint, and this check still asks the
-// operations endpoint alone, so it goes on recording `reproduced: true` for
-// them. That is correct about the mechanism and was published beside the word
-// "finding" with nothing saying the finding had been retracted. The status is
-// carried here so neither the file nor the page can present a withdrawn
-// finding as one that holds.
+// The status each case's finding now has. A case shows that a mechanism occurs
+// on the public network, asking Horizon's operations endpoint alone. It says
+// nothing about whether the finding still stands: some were withdrawn because
+// another endpoint serves the answer.
 let findingStatus = {};
 try {
   const register = JSON.parse(
@@ -271,15 +312,20 @@ const out = {
   },
 };
 
-await fs.writeFile(
-  path.join(here, 'result.json'),
-  `${JSON.stringify(out, null, 2)}\n`);
+// Only a run that measured every case replaces the record, so neither a rate
+// limit nor an expired case can put an absence where a measurement was.
+if (!errored && !expired) await writeJson(RESULT, out);
 
 log(`\n${out.summary.reproduced} of ${out.summary.cases} mechanisms still occur on the `
   + `public network, ${out.summary.reproduced_and_open} of them under a finding that is still `
   + `open and ${out.summary.reproduced_but_withdrawn} under one since withdrawn`
   + `${out.summary.fixed ? `, ${out.summary.fixed} no longer reproduce` : ''}`
+  + `${expired ? `, ${expired} no longer served` : ''}`
   + `${errored ? `, ${errored} could not be measured` : ''}`);
-log(`written to crosscheck/result.json`);
+log(errored || expired ? 'crosscheck/result.json was not changed: it keeps the last complete measurement'
+  : 'written to crosscheck/result.json');
 
-process.exit(errored ? 1 : 0);
+if (out.summary.fixed) {
+  log(`${out.summary.fixed} no longer occurs. crosscheck/cases.json still says it does, so change it there.`);
+}
+process.exit(errored || out.summary.fixed ? 1 : 0);

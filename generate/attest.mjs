@@ -16,21 +16,28 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { hexDigest } from '../src/validate.mjs';
 import { runIdFor, adapterDigest } from '../src/runid.mjs';
-import { resultHash } from '../src/runner.mjs';
+import { xdr, StrKey } from '@stellar/stellar-sdk';
+import { resultHash, tallyOf, measurementSplit } from '../src/runner.mjs';
+import { VERDICTS } from '../src/verdict.mjs';
+import { writeJson } from '../src/write.mjs';
+import { getJson } from './lib/http.mjs';
+import {
+  EVIDENCE, HORIZON as HORIZONS, evidenceProblems, fetchEvidence, networkState, readAttestation,
+} from './lib/evidence.mjs';
 
 const run = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 
-const CONTRACT = process.env.READBACK_ATTEST_CONTRACT
-  ?? 'CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN';
+const PUBLISHED_CONTRACT = 'CD2JEREWXPUMFY47U6A5RJ3PW7GZCNSKW222BHB7ZCFDF4TL3FZSC5GN';
+const CONTRACT = process.env.READBACK_ATTEST_CONTRACT ?? PUBLISHED_CONTRACT;
 const NETWORK = process.env.READBACK_NETWORK ?? 'testnet';
+const HORIZON = process.env.READBACK_HORIZON?.replace(/\/+$/, '') || HORIZONS[NETWORK];
 // Writing needs a key that can sign. Reading needs neither a key nor permission,
 // only an account that exists, because the read is simulated and never
 // submitted. Keeping the two apart matters: a verifier who is told they need a
@@ -60,23 +67,15 @@ if (SOURCE && /^S[A-Z2-7]{55}$/.test(SOURCE.trim())) {
   console.error('  READBACK_ATTEST_SOURCE=<name> node generate/attest.mjs out/result.json');
   process.exit(1);
 }
-// Any account that exists on the network will do, because the read is
-// simulated rather than submitted: no key, no signature, nothing spent. But
-// "any" still means the reader has to have one, and a judge following the
-// README from a fresh clone has none, so `npm run verify` , the one command
-// offered for checking the record without an account, answered with an error
-// and exit 2 while the page said the check needs no account. The address the
-// record was written from is published in corpus/attestation.json for exactly
-// this: it is a public address, already visible on chain in the transaction
-// beside it, and it is guaranteed to exist because it paid for the write.
-const RECORDED_READER = await (async () => {
-  try {
-    const here = path.dirname(fileURLToPath(import.meta.url));
-    const a = JSON.parse(await fs.readFile(path.join(here, '..', 'corpus', 'attestation.json'), 'utf8'));
-    return a.read_with ?? null;
-  } catch { return null; }
-})();
-const READER = process.env.READBACK_ATTEST_READER ?? SOURCE ?? RECORDED_READER ?? null;
+// Any account that exists on the network will do, because the read is simulated
+// and nothing is signed or spent. A fresh clone has none, so the address the
+// record was written from is published in corpus/attestation.json: it is public,
+// and it exists, because it paid for the write.
+const readCorpus = async (file) => {
+  try { return JSON.parse(await fs.readFile(path.join(root, file), 'utf8')); } catch { return null; }
+};
+const RECORDED = await readCorpus('corpus/attestation.json');
+const READER = process.env.READBACK_ATTEST_READER ?? SOURCE ?? RECORDED?.read_with ?? null;
 
 const args = process.argv.slice(2);
 
@@ -88,8 +87,11 @@ const USAGE = `generate/attest.mjs - record a run's result hash on the ledger, o
 
   node generate/attest.mjs                 record this run (needs READBACK_ATTEST_SOURCE)
   node generate/attest.mjs --verify        read the record back and compare, no key needed
+  node generate/attest.mjs --verify --offline
+                                           compare with the signed transaction kept in corpus/
+  node generate/attest.mjs --save-evidence keep that transaction, no key needed
   node generate/attest.mjs --holdings      what the contract holds, with no account at all
-  node generate/attest.mjs --extend [N]    pay rent on the record, so it does not expire
+  node generate/attest.mjs --extend [N]    pay rent on the record for N ledgers, so it does not expire
   node generate/attest.mjs <file>          work from a result file rather than this run
 
   --help                                   this text
@@ -98,7 +100,7 @@ READBACK_ATTEST_READER sets the address a read is simulated from; the one the
 record was written with is used when it is unset.
 `;
 
-const KNOWN = ['--verify', '--holdings', '--extend', '--help', '-h'];
+const KNOWN = ['--verify', '--offline', '--holdings', '--extend', '--save-evidence', '--help', '-h'];
 const extendAt = args.indexOf('--extend');
 // The ledger count after --extend is its argument, not a file to read.
 const positionalSkip = extendAt >= 0 ? extendAt + 1 : -1;
@@ -113,7 +115,42 @@ if (args.includes('--help') || args.includes('-h')) {
   process.exit(0);
 }
 
-const given = args.find((a) => !a.startsWith('-')) ?? null;
+if (args.includes('--offline') && !args.includes('--verify')) {
+  console.error('attest: --offline goes with --verify');
+  process.exit(2);
+}
+// The published contract is on testnet and nowhere else.
+if (NETWORK !== 'testnet' && CONTRACT === PUBLISHED_CONTRACT) {
+  console.error(`attest: the published contract is on testnet, not on ${NETWORK}. To use another network,`);
+  console.error('name one your Stellar CLI is configured for and set READBACK_ATTEST_CONTRACT too.');
+  process.exit(2);
+}
+
+/** Keep the transaction the record names. Returns why it could not, or null. */
+async function saveEvidence(record) {
+  if (!record?.transaction) return 'corpus/attestation.json names no transaction';
+  let evidence;
+  try {
+    evidence = await fetchEvidence(record.transaction, record.network, HORIZON);
+  } catch (e) { return e.message; }
+  const problems = evidenceProblems(evidence, record);
+  if (problems.length) return problems.join('; ');
+  await writeJson(path.join(root, EVIDENCE), evidence);
+  return null;
+}
+
+if (args.includes('--save-evidence')) {
+  const why = await saveEvidence(RECORDED);
+  if (why) {
+    console.error(`nothing was kept: ${why}`);
+    process.exit(1);
+  }
+  console.log(`wrote ${EVIDENCE}, holding transaction ${RECORDED.transaction}`);
+  process.exit(0);
+}
+
+const given = args.find((a, i) => !a.startsWith('-')
+  && !(i === positionalSkip && /^\d+$/.test(a))) ?? null;
 const verifyOnly = args.includes('--verify');
 
 /**
@@ -135,7 +172,8 @@ async function loadResult() {
     ];
   for (const candidate of candidates) {
     try {
-      return { ...candidate, doc: JSON.parse(await fs.readFile(candidate.path, 'utf8')) };
+      const text = await fs.readFile(candidate.path, 'utf8');
+      return { ...candidate, text, doc: JSON.parse(text) };
     } catch (e) {
       if (e.code !== 'ENOENT') {
         console.error(`${candidate.path} could not be read: ${e.message}`);
@@ -168,7 +206,7 @@ if (result.corpus_digest === null || result.corpus_digest === undefined) {
   console.error('this result was measured over an incomplete corpus, so it has no corpus digest');
   console.error('and nothing to bind a ledger record to. Rebuild the corpus and measure again:');
   console.error('  node generate/build.mjs --all');
-  process.exit(2);
+  process.exit(1);
 }
 
 // The document's declared hash, recomputed from the figures the document
@@ -187,15 +225,19 @@ if (result.corpus_digest === null || result.corpus_digest === undefined) {
 // does not follow from its own contents is refused before it is compared with
 // anything, in both directions, recording and verifying.
 async function refuseIfDocumentDisagreesWithItself() {
+  refuseIfMalformed();
   let recomputed;
   try {
     recomputed = await resultHash(result);
   } catch (e) {
     console.error(`\nthis result document cannot be hashed: ${e.message}`);
     console.error('so there is nothing to compare with the ledger. Re-run `readback report`.');
-    process.exit(2);
+    process.exit(1);
   }
-  if (recomputed === result.result_hash) return;
+  if (recomputed === result.result_hash) {
+    refuseIfTotalsDoNotFollow();
+    return;
+  }
   console.error('\nthis result document does not hash to the value written inside it.');
   console.error(`  it declares   ${result.result_hash}`);
   console.error(`  it hashes to  ${recomputed}`);
@@ -205,7 +247,72 @@ async function refuseIfDocumentDisagreesWithItself() {
   console.error('that matched this document would be vouching for a figure nobody measured.');
   console.error('Re-run `readback report` over the corpus to produce a document and a hash that');
   console.error('agree.');
-  process.exit(2);
+  process.exit(1);
+}
+
+/**
+ * The hash reads every field as text, so an array holding one verdict hashes as
+ * the verdict does while the page does not count it. Types are held here.
+ */
+function refuseIfMalformed() {
+  const text = (v) => v === undefined || v === null || typeof v === 'string';
+  const mark = (v) => v === undefined || v === null || typeof v === 'boolean';
+  const wrong = [];
+  if (!Array.isArray(result.subjects)
+    || !result.subjects.every((s) => typeof s?.id === 'string' && text(s.version))) wrong.push('subjects');
+  if (!Array.isArray(result.cells)) wrong.push('cells');
+  else {
+    const seen = new Set();
+    for (const c of result.cells) {
+      const key = `${c?.shape}/${c?.subject}`;
+      if (!c || typeof c.shape !== 'string' || typeof c.subject !== 'string'
+        || !VERDICTS.includes(c.verdict)
+        || ![c.severity, c.source, c.evidence, c.disclosure].every(text)
+        || ![c.adapter_fault, c.adapter_scope, c.served_elsewhere,
+          c.says_nothing_about_subject].every(mark)
+        || seen.has(key)) wrong.push(`cell ${key}`);
+      seen.add(key);
+    }
+  }
+  if (wrong.length) {
+    console.error(`\nthis is not a result document this kit writes: ${wrong.slice(0, 5).join(', ')}.`);
+    console.error('Nothing is compared with the ledger. Re-run `readback report`.');
+    process.exit(1);
+  }
+  // A repeated key is read one way here and may be read another way by a person.
+  if (loaded.text.trimEnd() !== JSON.stringify(result, null, 2)) {
+    console.log('\nnote: this file is not laid out as `readback report` writes it, so its text may show');
+    console.log('something other than what was read from it, a repeated key for example.');
+  }
+}
+
+/**
+ * The totals at the top of the document, recounted from its cells.
+ *
+ * The hash covers the cells and not the counts over them, so a document could
+ * say 324 agreed above a table that says otherwise and still match the ledger.
+ */
+function refuseIfTotalsDoNotFollow() {
+  const { frozen, live } = measurementSplit(result.cells);
+  const recounted = {
+    tally: tallyOf(result.cells),
+    'measurement.frozen': frozen,
+    'measurement.live': live,
+    shape_count: new Set(result.cells.map((c) => c.shape)).size,
+  };
+  const stated = {
+    tally: result.tally,
+    'measurement.frozen': result.measurement?.frozen,
+    'measurement.live': result.measurement?.live,
+    shape_count: result.shape_count,
+  };
+  const flat = (o) => JSON.stringify(o, o && typeof o === 'object' ? Object.keys(o).sort() : undefined);
+  const wrong = Object.keys(recounted).filter((k) => flat(recounted[k]) !== flat(stated[k]));
+  if (!wrong.length) return;
+  console.error(`\nthe totals in this document do not follow from its own cells: ${wrong.join(', ')}.`);
+  for (const k of wrong) console.error(`  ${k}: it says ${flat(stated[k])}, its cells give ${flat(recounted[k])}`);
+  console.error('Nothing is compared with the ledger. Re-run `readback report`.');
+  process.exit(1);
 }
 
 if (!result.result_hash) {
@@ -244,7 +351,11 @@ try {
  */
 const adapters = await adapterDigest(root);
 
-const runId = runIdFor(result, adapters);
+let runId;
+try { runId = runIdFor(result, adapters); } catch (e) {
+  console.error(e.message);
+  process.exit(1);
+}
 
 hexDigest(runId, 'run id');
 console.log(`run id       ${runId}`);
@@ -296,175 +407,101 @@ async function stellar(argv, input) {
 }
 
 /**
- * Read the record for this run id.
- *
- * Returns { found, record } or { error }. Conflating "the contract holds no
- * record" with "the question could not be asked" would let a failed lookup
- * print a confident absence, which is the exact failure mode this whole project
- * is about.
- */
-/**
- * Find the transaction that carried a record, so the page can link to it.
- *
- * The CLI prints the contract's return value rather than the transaction hash,
- * so this asks the network instead: the newest transaction by the signing
- * account that invoked this contract is the one just sent. It is a lookup, not
- * a proof. The proof is that the contract refuses to overwrite a run id, and
- * reading the record back needs no key at all.
- */
-/**
  * Write what the ledger holds to corpus/attestation.json, which the published
- * page reads.
- *
- * Until this existed, nothing wrote that file: it had been written by hand, so
- * a later run could change the result hash and leave the page quoting a record
- * for a report that no longer existed, with every check still passing. A
- * project whose argument is that a page should not be able to drift from its
- * repository has no business leaving that gap in its own attestation.
+ * page reads, and keep the transaction that carried it.
  */
 async function writeRecordFile(runId, resultHash, { keepTransaction = false } = {}) {
-  // On the already-recorded path there is no new transaction to find, because
-  // this run wrote nothing to the ledger. Looking one up there put the
-  // account's newest activity into the record: a capture, a friendbot funding,
-  // a second contract, any of them dated after the write that actually carries
-  // this run. The transaction that recorded a run is a fact about that write,
-  // so it is carried forward with the rest of the deployment, not re-derived.
-  const located = keepTransaction ? await previousTransaction() : await locate();
-  // What the previous record said about the contract itself, as opposed to the
-  // run. The code hash, its byte count and the toolchain that produced it
-  // describe the deployment, which a new run does not change, and nothing in
-  // the project writes them: they were put in by hand when the contract was
-  // first deployed. Rewriting this file dropped them, and the check that holds
-  // the deployed code to this repository then had nothing to hold it to. They
-  // are carried forward while the contract is the same one, and dropped when
-  // it is not, which is when that check should be demanding them again.
-  let carried = {};
-  try {
-    const was = JSON.parse(
-      await fs.readFile(path.join(root, 'corpus', 'attestation.json'), 'utf8'));
-    if (was.contract === CONTRACT) {
-      for (const key of ['code_hash', 'code_bytes', 'built_with']) {
-        if (was[key] !== undefined) carried[key] = was[key];
-      }
+  // On the already-recorded path this run wrote nothing, so the transaction is
+  // the one the record already names, when that record is this run's.
+  let located = keepTransaction ? previousTransaction(runId) : null;
+  if (!located?.transaction) located = await locate(runId, resultHash);
+  // The code hash, its size and the toolchain describe the deployment and not
+  // the run, so they are carried forward while the contract is the same one.
+  const carried = {};
+  const was = RECORDED;
+  if (was && was.contract === CONTRACT) {
+    for (const key of ['code_hash', 'code_bytes', 'built_with']) {
+      if (was[key] !== undefined) carried[key] = was[key];
     }
-  } catch { /* no record yet, so there is nothing to carry */ }
-  // The public address the write was signed from, if this run did the writing.
-  let readWith = null;
-  try {
-    if (SOURCE) readWith = (await stellar(['keys', 'address', SOURCE])).trim();
-  } catch { /* an address we cannot ask for is simply not published */ }
-  await fs.writeFile(
-    path.join(root, 'corpus', 'attestation.json'),
-    `${JSON.stringify({
-      contract: CONTRACT,
-      network: NETWORK,
-      run_id: runId,
-      result_hash: resultHash,
-      adapters: adapters,
-      transaction: located.transaction ?? null,
-      ledger: located.ledger ?? null,
-      closed_at: located.closed_at ?? null,
-      // The address this was written from, published so that --verify has
-      // one to read with on a clone that has no account of its own. It is
-      // public, it is already on chain in the transaction above, and it is
-      // certain to exist because it paid for that transaction. No key is
-      // involved: the read is simulated, never submitted.
-      read_with: readWith,
-      ...carried,
-    }, null, 2)}\n`,
-  );
+  }
+  const record = {
+    contract: CONTRACT,
+    network: NETWORK,
+    run_id: runId,
+    result_hash: resultHash,
+    adapters,
+    transaction: located.transaction ?? null,
+    ledger: located.ledger ?? null,
+    closed_at: located.closed_at ?? null,
+    // The address the write was signed from, published so that --verify has one
+    // to read with on a clone that has no account of its own. It is public and
+    // it exists, because it paid for the transaction above.
+    read_with: located.source ?? await signingAddress(),
+    ...carried,
+  };
+  await writeJson(path.join(root, 'corpus', 'attestation.json'), record);
   console.log(located.transaction
     ? `wrote corpus/attestation.json, naming transaction ${located.transaction}`
     : 'wrote corpus/attestation.json, but without a transaction hash: '
       + `${located.why}. The page will show the record without a link to it.`);
+  const why = await saveEvidence(record);
+  console.log(why
+    ? `the transaction was not kept: ${why}. Try again with --save-evidence.`
+    : `wrote ${EVIDENCE}`);
 }
 
-async function locate() {
-  const base = NETWORK === 'testnet'
-    ? 'https://horizon-testnet.stellar.org'
-    : 'https://horizon.stellar.org';
+/** The signing identity's public address, or null when the CLI will not say. */
+async function signingAddress() {
+  try { return SOURCE ? (await stellar(['keys', 'address', SOURCE])).trim() : null; } catch { return null; }
+}
+
+/**
+ * The transaction that recorded this run, so the page can link to it.
+ *
+ * The CLI prints the contract's return value and not the transaction hash. The
+ * match is on what the signed envelope says, so another call by the same
+ * account, to this contract or any other, is never taken for the record.
+ */
+async function locate(runId, resultHash) {
   try {
-    const who = (await stellar(['keys', 'address', SOURCE])).trim();
-    const res = await fetch(`${base}/accounts/${who}/transactions?order=desc&limit=10`);
-    if (!res.ok) return { why: `Horizon answered ${res.status}` };
-    const body = await res.json();
+    const who = await signingAddress();
+    if (!who) return { why: 'the signing address is not known' };
+    const body = await getJson(`${HORIZON}/accounts/${who}/transactions?order=desc&limit=50`);
     for (const tx of body._embedded?.records ?? []) {
       if (!tx.successful) continue;
-      // This used to return here, on the newest successful transaction of the
-      // signing account and nothing else, while the comment above it said it
-      // found the newest one "that invoked this contract". The same account
-      // funds captures and deploys contracts, so any other activity by it
-      // between a run and a re-attest put an unrelated transaction into
-      // corpus/attestation.json, and the page publishes that hash with a
-      // Horizon link beside the words "that is what tells an original from a
-      // copy". A link to the wrong transaction is worse than no link: it
-      // invites a reader to check, and what they find will not be the record.
-      if (!(await invokesContract(base, tx.hash))) continue;
+      let said = null;
+      try { said = readAttestation(tx.envelope_xdr, NETWORK); } catch { /* not one of ours */ }
+      if (said?.contract !== CONTRACT || said.run_id !== runId
+        || said.result_hash !== resultHash) continue;
       return {
-        transaction: tx.hash,
-        ledger: tx.ledger,
-        closed_at: tx.created_at,
+        transaction: tx.hash, ledger: tx.ledger, closed_at: tx.created_at, source: said.source,
       };
     }
-    return {
-      why: `no recent transaction by the signing account invoked ${CONTRACT.slice(0, 12)}…`,
-    };
+    return { why: 'no recent transaction by the signing account recorded this run' };
   } catch (e) {
-    // e.stderr, never e.message: Node sets `message` to "Command failed: " plus
-    // the whole argv, which includes --source-account and therefore whatever
-    // READBACK_ATTEST_SOURCE holds. This `why` is printed to stdout, so that
-    // line put the signing identity into any log the release chain was tee'd
-    // into. Every other catch in this file already preferred stderr.
-    return { why: `the lookup failed: ${said(e, 200) || 'the CLI said nothing'}` };
+    return { why: `the lookup failed: ${said(e, 200) || 'nothing was said'}` };
   }
 }
 
-/**
- * The transaction the existing record already names, for a rewrite that is not
- * recording anything new. Absent when there is no record to carry it from,
- * which the page renders as a record without a link rather than a wrong link.
- */
-async function previousTransaction() {
-  try {
-    const was = JSON.parse(
-      await fs.readFile(path.join(root, 'corpus', 'attestation.json'), 'utf8'));
-    if (was.contract === CONTRACT && was.transaction) {
-      return {
-        transaction: was.transaction,
-        ledger: was.ledger ?? null,
-        closed_at: was.closed_at ?? null,
-      };
-    }
-  } catch { /* no record yet */ }
-  return { why: 'this run recorded nothing, and no earlier record names a transaction' };
+/** The transaction the existing record names, when that record is this run's. */
+function previousTransaction(runId) {
+  const was = RECORDED;
+  if (was?.contract !== CONTRACT || was.run_id !== runId || !was.transaction) return null;
+  return {
+    transaction: was.transaction,
+    ledger: was.ledger ?? null,
+    closed_at: was.closed_at ?? null,
+    source: was.read_with ?? undefined,
+  };
 }
 
 /**
- * Whether one transaction invoked the attestation contract.
+ * Read the record for this run id.
  *
- * Horizon's invoke_host_function record leaves its `address` field empty, so
- * the contract is read out of the first parameter, which is the contract
- * address as an ScVal. Decoded by the Stellar CLI rather than unpacked here,
- * for the same reason as everywhere else in this project.
+ * Returns { found, record } or { error }. "The contract holds no record" and
+ * "the question could not be asked" are kept apart, so a failed lookup never
+ * prints a confident absence.
  */
-async function invokesContract(base, hash) {
-  const res = await fetch(`${base}/transactions/${hash}/operations?limit=200`);
-  if (!res.ok) return false;
-  const ops = (await res.json())._embedded?.records ?? [];
-  for (const op of ops) {
-    if (op.type !== 'invoke_host_function') continue;
-    for (const p of op.parameters ?? []) {
-      if (p.type !== 'Address') continue;
-      try {
-        const decoded = JSON.parse(await stellar(
-          ['xdr', 'decode', '--type', 'ScVal', '--output', 'json'], p.value));
-        if (decoded?.address === CONTRACT) return true;
-      } catch { /* a parameter this cannot read is not a match */ }
-    }
-  }
-  return false;
-}
-
 async function read() {
   if (!READER) {
     return {
@@ -482,6 +519,8 @@ async function read() {
       '--', 'get', '--run_id', runId,
     ]);
   } catch (e) {
+    // Without the CLI the same record is read from the network's RPC.
+    if (e?.code === 'ENOENT') return readFromRpc();
     const detail = said(e, 1024);
     // The contract answers NotFound with its own error code, which is an
     // answer. Anything else is a failure to ask.
@@ -508,31 +547,63 @@ async function read() {
   }
 }
 
+const RPC = { testnet: 'https://soroban-testnet.stellar.org' };
+
 /**
- * What the contract holds, read straight out of its persistent storage.
- *
- * This needs no account and no key at all, which makes it the one check a
- * sceptic can run with nothing but the Stellar CLI. It is weaker than the keyed
- * lookup on purpose: it can say that the contract holds an entry carrying this
- * result hash, and it cannot say that the entry sits under this run id. Both
- * facts are reported as what they are rather than merged into one claim.
+ * One ledger entry, asked of the RPC by its key. No account is needed, and an
+ * archived entry is returned as well. Null when the network holds none.
  */
-/**
- * What can be read from the contract with no account at all.
- *
- * Less than this command used to claim. It reported how many records the
- * contract holds and whether one carried a given result hash, by listing the
- * contract's persistent entries. That listing returns the contract instance and
- * nothing else: the records sit under keys this read cannot name, and the
- * Stellar CLI cannot enumerate a contract's storage without them. So the old
- * command reported zero records every time and exited non-zero, which reads as
- * "nothing is attested" while the record is there and --verify finds it.
- *
- * What is true, and what this reports now: the contract is deployed, with the
- * code hash and ledger anyone can check. Whether a particular run is recorded
- * is a question the contract answers itself, through --verify, which needs a
- * public address and no key.
- */
+async function ledgerEntry(key) {
+  const url = process.env.STELLAR_RPC_URL ?? RPC[NETWORK];
+  if (!url) throw new Error(`no RPC is known for ${NETWORK}`);
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    signal: AbortSignal.timeout(30000),
+    body: JSON.stringify({
+      jsonrpc: '2.0', id: 1, method: 'getLedgerEntries', params: { keys: [key.toString('base64')] },
+    }),
+  });
+  const body = await res.json();
+  if (!Array.isArray(body.result?.entries)) {
+    throw new Error(`the RPC answered ${body.error?.message ?? res.status}`);
+  }
+  const [entry] = body.result.entries;
+  return entry ? { ...entry, latest: body.result.latestLedger } : null;
+}
+
+const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
+
+/** The record, for a machine with no Stellar CLI. An expired one is still found. */
+async function readFromRpc() {
+  try {
+    // LedgerKey: CONTRACT_DATA, a contract address, ScVal::Bytes(run id), PERSISTENT.
+    const entry = await ledgerEntry(Buffer.concat([
+      u32(6), u32(1), Buffer.from(StrKey.decodeContract(CONTRACT)),
+      u32(13), u32(32), Buffer.from(runId, 'hex'), u32(1),
+    ]));
+    if (!entry) return { found: false };
+    const { val } = xdr.LedgerEntryData.fromXDR(entry.xdr, 'base64').contractData;
+    const field = (name) => val.map.find((e) => String(e.key.sym) === name)?.val;
+    return {
+      found: true,
+      record: {
+        result_hash: Buffer.from(field('result_hash').bytes.value ?? field('result_hash').bytes).toString('hex'),
+        recorded_at: String(field('recorded_at').u64),
+      },
+    };
+  } catch (e) {
+    return { error: `the Stellar CLI is not installed, and the RPC could not be read: ${e.message}` };
+  }
+}
+
+/** How long the contract's own code lives. It is one entry, shared by every copy of it. */
+async function codeLife(codeHash) {
+  // LedgerKey: CONTRACT_CODE, then the hash of the code.
+  const entry = await ledgerEntry(Buffer.concat([u32(7), Buffer.from(codeHash, 'hex')]));
+  return { until: entry?.liveUntilLedgerSeq ?? 0, latest: entry?.latest ?? 0 };
+}
+
 /**
  * The ledger key the record sits under, as base64 XDR.
  *
@@ -547,20 +618,6 @@ async function recordKeyXdr() {
   return scval.trim();
 }
 
-/**
- * Renew the record's time to live, and the contract instance's with it.
- *
- * A persistent entry is granted the network minimum when it is written, which
- * on testnet is about seven days. Nothing in this project renewed it, so the
- * strongest claim on the page had a shelf life of a week and the page would
- * then report an absence rather than a match: the claim going quiet rather
- * than failing, which is worse, because a reader cannot tell a record that
- * expired from a record that never existed.
- *
- * The entry does not need the contract to extend itself, and it does not need
- * the key that wrote it. Any account can pay the rent on any entry, which is
- * what this does.
- */
 /**
  * The ledger an entry lives until, read back from the network.
  *
@@ -588,37 +645,48 @@ async function liveUntil(keyArgs) {
   }
 }
 
+/**
+ * Renew the record, the contract instance and the contract's code.
+ *
+ * Three entries, each with its own expiry. A record that outlives the code
+ * still reads, but the next write has to pay to restore the code first. Any
+ * account may pay rent on any entry, so this does not need the key that wrote
+ * the record.
+ */
 async function extendRecord(ledgers) {
   const key = await recordKeyXdr();
+  const codeHash = RECORDED?.contract === CONTRACT ? RECORDED.code_hash : null;
+  const owned = ['--id', CONTRACT];
+  const targets = [
+    { what: 'the record', args: [...owned, '--key-xdr', key, '--durability', 'persistent'] },
+    { what: 'the contract instance', args: owned },
+    ...(codeHash ? [{ what: 'the contract code', args: ['--wasm-hash', codeHash], code: true }] : []),
+  ];
   const out = [];
-  for (const target of [
-    { what: 'the record', args: ['--key-xdr', key, '--durability', 'persistent'] },
-    { what: 'the contract instance', args: [] },
-  ]) {
+  for (const { what, args: named, code } of targets) {
     try {
-      const said = await stellar([
-        'contract', 'extend', '--id', CONTRACT, '--network', NETWORK,
-        '--source-account', SOURCE, '--ledgers-to-extend', String(ledgers),
-        ...target.args,
+      await stellar([
+        'contract', 'extend', '--network', NETWORK,
+        '--source-account', SOURCE, '--ledgers-to-extend', String(ledgers), ...named,
       ]);
-      // The CLI prints the new TTL ledger on its own line when it prints
-      // anything at all; on success it may print only the transaction. A
-      // comment here used to say the entry was read back afterwards and no
-      // read happened: the word that stood in for a missing number was printed
-      // where a ledger belongs, so the command told its reader the record "now
-      // lives until ledger extended". A renewal that cannot say when the thing
-      // it renewed expires has not reported anything worth trusting, so the
-      // entry is now actually read back.
-      void said;
-      const until = await liveUntil(target.args);
-      out.push({ what: target.what, ok: true, until });
+      if (!code) {
+        out.push({ what, ok: true, until: await liveUntil(named.slice(owned.length)) });
+        continue;
+      }
+      const { until, latest } = await codeLife(codeHash);
+      if (until <= latest) {
+        throw new Error('it is archived, and an archived entry has to be restored before it can be '
+          + `extended: stellar contract restore --wasm-hash ${codeHash} --network ${NETWORK}`);
+      }
+      out.push({ what, ok: true, until });
     } catch (e) {
-      out.push({
-        what: target.what,
-        ok: false,
-        why: said(e, 200),
-      });
+      out.push({ what, ok: false, why: said(e, 400) });
     }
+  }
+  if (!codeHash) {
+    out.push({
+      what: 'the contract code', ok: false, why: 'corpus/attestation.json names no code hash for this contract',
+    });
   }
   return out;
 }
@@ -630,18 +698,27 @@ if (args.includes('--extend')) {
     console.error('that wrote the record, because anyone may pay rent on anyone\'s entry.');
     process.exit(1);
   }
-  // The network caps how far ahead an entry may live, and asking for more than
-  // the cap is refused outright rather than clamped: 3110400 ledgers, about a
-  // year, came back as TxFailed(ExtendFootprintTtl(...)). Testnet's cap is
-  // about 2000000 ledgers, roughly 116 days, which is what this asks for.
-  const want = Number(args[args.indexOf('--extend') + 1]) || 2000000;
+  // The network refuses anything past its cap, and the cap counts the current
+  // ledger, so testnet takes at most one less than its max_entry_ttl of 3110400.
+  const MOST = 3110399;
+  const asked = args[extendAt + 1];
+  const want = /^\d+$/.test(asked ?? '') ? Number(asked) : 3000000;
+  if (want < 1 || (NETWORK === 'testnet' && want > MOST)) {
+    console.error(`\n--extend takes a number of ledgers from 1 to ${MOST}`);
+    process.exit(2);
+  }
   console.log(`\nextending by up to ${want} ledgers (about ${Math.round(want / 17280)} days)`);
-  for (const r of await extendRecord(want)) {
+  const results = await extendRecord(want);
+  for (const r of results) {
     console.log(r.ok ? `  ${r.what}: now lives until ledger ${r.until}` : `  ${r.what}: ${r.why}`);
   }
-  process.exit(0);
+  process.exit(results.every((r) => r.ok) ? 0 : 1);
 }
 
+/**
+ * The contract instance, read with no account. The CLI cannot list a contract's
+ * storage, so this says the contract is deployed and not which runs it holds.
+ */
 async function holdings() {
   try {
     const out = await stellar([
@@ -673,14 +750,11 @@ if (args.includes('--holdings')) {
   console.log('hash, at that ledger. The CLI cannot enumerate a contract\'s storage, so the');
   console.log('records are not in that list.');
   console.log('');
-  console.log('They are still readable without an account, because the key is published. This');
-  console.log('used to say the records sat under keys a keyless read could not name, which was');
-  console.log('wrong, and wrong in this project\'s favour: it told a sceptic that the easiest');
-  console.log('check available to them was unavailable. The run id in corpus/attestation.json');
-  console.log('is the key, and it reads out with no account at all:');
+  console.log('They are still readable without an account, because the key is published. The run');
+  console.log('id in corpus/attestation.json is the key:');
   console.log(`  stellar contract read --network ${NETWORK} --id ${CONTRACT} \\`);
   console.log('    --durability persistent --key-xdr "$(stellar xdr encode --type ScVal \\');
-  console.log(`      --output single-base64 <<< '{"bytes":"${runId}"}')"`);
+  console.log(`      --output single-base64 <<< '{"bytes":"${RECORDED?.run_id ?? runId}"}')"`);
   console.log('');
   console.log('Or, for the same answer with the run id computed from a result document rather');
   console.log('than read from the repository, use --verify with any public address:');
@@ -689,16 +763,94 @@ if (args.includes('--holdings')) {
   process.exit(0);
 }
 
+/**
+ * What this repository publishes about the record, held to the network: the
+ * close time against the contract's own, and the transaction against Horizon.
+ */
+async function checkPublished(when) {
+  const was = RECORDED;
+  if (was?.run_id !== runId || was.contract !== CONTRACT) return;
+  if (was.closed_at && was.closed_at !== when) {
+    console.log(`MISMATCH: corpus/attestation.json dates the record ${was.closed_at} and the contract`);
+    console.log(`dates it ${when}. If the network was reset, this is a later recording of the run.`);
+    process.exitCode = 1;
+    return;
+  }
+  let served;
+  try { served = await fetchEvidence(was.transaction, NETWORK, HORIZON); } catch (e) {
+    console.log(`the transaction was not checked: ${said(e, 160)}`);
+    return;
+  }
+  const problems = evidenceProblems(served, was);
+  if (!problems.length) {
+    console.log(`transaction ${was.transaction.slice(0, 16)}... carries this run id and this hash`);
+    return;
+  }
+  console.log('MISMATCH: the transaction corpus/attestation.json names does not support it');
+  for (const p of problems) console.log(`  ${p}`);
+  process.exitCode = 1;
+}
+
+/**
+ * The same comparison against the signed transaction kept in corpus/.
+ * Returns 0 when it holds, 1 when it does not, 2 when there is nothing to say.
+ */
+function checkKept(evidence) {
+  if (!evidence) {
+    console.log(`\nno signed transaction is kept in ${EVIDENCE}, so nothing was compared.`);
+    return 2;
+  }
+  let kept = null;
+  try { kept = readAttestation(evidence.envelope_xdr, evidence.network); } catch { /* said below */ }
+  if (kept && kept.run_id !== runId) {
+    console.log(`\nthe signed transaction in ${EVIDENCE} is for another run, ${kept.run_id.slice(0, 16)}...`);
+    return 2;
+  }
+  const published = RECORDED?.run_id === runId ? RECORDED : {};
+  const problems = evidenceProblems(evidence, {
+    ...published, contract: CONTRACT, run_id: runId, result_hash: result.result_hash,
+  });
+  if (problems.length) {
+    console.log(`\nMISMATCH: the signed transaction in ${EVIDENCE} does not support this run`);
+    for (const p of problems) console.log(`  ${p}`);
+    return 1;
+  }
+  console.log(`\nthe signed transaction kept in ${EVIDENCE} names this run id and this hash.`);
+  console.log(`  transaction  ${kept.transaction}`);
+  console.log(`  signed by    ${kept.source}`);
+  console.log(`  in ledger    ${evidence.ledger}, ${evidence.closed_at}, as its kept header says`);
+  console.log('That shows who signed it. It does not prove that the network accepted it, or when.');
+  return 0;
+}
+
 if (verifyOnly) {
   await refuseIfDocumentDisagreesWithItself();
+  const evidence = await readCorpus(EVIDENCE);
+  if (args.includes('--offline')) process.exit(checkKept(evidence));
+  const unmeasured = result.cells.filter((c) => c.verdict === 'unmeasured').length;
   const answer = await read();
+  if (process.env.STELLAR_RPC_URL || CONTRACT !== PUBLISHED_CONTRACT) {
+    console.log('\nnote: this did not ask the published contract through the default RPC: '
+      + `${[process.env.STELLAR_RPC_URL && 'STELLAR_RPC_URL is set',
+        CONTRACT !== PUBLISHED_CONTRACT && 'READBACK_ATTEST_CONTRACT names another contract',
+      ].filter(Boolean).join(', ')}`);
+  }
   if (answer.error) {
     console.log(`\ncould not ask the contract: ${answer.error}`);
     console.log('this says nothing about whether the run is attested.');
-    process.exitCode = 2;
   } else if (!answer.found) {
     console.log('\nnot attested: the contract holds no record under this run id');
     process.exitCode = 1;
+  }
+  if (answer.error || !answer.found) {
+    const reset = await networkState(evidence, HORIZON) === 'reset';
+    if (reset) {
+      console.log(`\n${NETWORK} has been reset since ledger ${evidence.ledger}, so no record written before`);
+      console.log('that can still be on it.');
+    }
+    // The kept transaction is a weaker answer than the ledger's, so it never
+    // turns "could not ask" into a pass.
+    if (answer.error || reset) process.exitCode = checkKept(evidence) === 1 ? 1 : 2;
   } else {
     const stored = answer.record;
     const matches = String(stored.result_hash) === result.result_hash;
@@ -715,10 +867,19 @@ if (verifyOnly) {
       if (!Number.isNaN(d.getTime())) when = d.toISOString().replace(/\.\d+Z$/, 'Z');
     } catch { /* keep the fallback */ }
     console.log(`recorded at  ${stored.recorded_at}  (${when})`);
-    console.log(matches
-      ? 'the report matches what the ledger recorded'
-      : 'MISMATCH: the report does not match what the ledger recorded');
-    if (!matches) process.exitCode = 1;
+    if (matches) {
+      console.log('the report matches what the ledger recorded');
+      console.log('not covered by the record: run times, decoder name, explanatory text');
+      await checkPublished(when);
+    } else if (unmeasured) {
+      console.log(`\n${unmeasured} cells of this run could not be measured, so it cannot be compared`);
+      console.log('with the record. To check the published run:');
+      console.log('  node generate/attest.mjs --verify docs/result.json');
+      process.exitCode = 2;
+    } else {
+      console.log('MISMATCH: the report does not match what the ledger recorded');
+      process.exitCode = 1;
+    }
   }
   process.exit();
 }
@@ -731,6 +892,11 @@ if (!SOURCE) {
 }
 
 await refuseIfDocumentDisagreesWithItself();
+if (result.adapters !== adapters) {
+  console.error('\nthis run was made with other adapter sources than the ones here, so its run id would');
+  console.error('name something that was not measured. Run the report again, then record it.');
+  process.exit(1);
+}
 
 const existing = await read();
 if (existing.error) {

@@ -24,11 +24,7 @@ import {
   send,
   sendExpectingFailure,
   server,
-  trust,
 } from '../lib/chain.mjs';
-
-const AUTHORIZED = 1;
-const MAINTAIN_LIABILITIES = 2;
 
 /** An issuer whose asset can be authorized, revoked and clawed back. */
 async function controllingIssuer(code, { clawback = false } = {}) {

@@ -9,7 +9,7 @@
 // fails there, loudly, and writes no fixture.
 
 import { Asset, Operation } from '@stellar/stellar-sdk';
-import { issuedAsset, newAccount, send, sendExpectingFailure, trust } from '../lib/chain.mjs';
+import { issuedAsset, newAccount, send, trust } from '../lib/chain.mjs';
 
 const INT64_MAX = '9223372036854775807';
 const stroops = (n) => (BigInt(n) / 10000000n).toString() + '.'
@@ -83,7 +83,7 @@ export const B3 = {
 
 export const B4 = {
   id: 'B4',
-  name: 'Path payment with a zero destination minimum',
+  name: 'Path payment with a destination minimum of one stroop',
   // The destination minimum is a field in its own right and readers routinely
   // drop it. Sending native to native with an empty path keeps everything else
   // about the transaction ordinary, so the only unusual thing in it is the
