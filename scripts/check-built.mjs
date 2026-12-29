@@ -75,11 +75,19 @@ const ELAPSED = /\b\d+\.\d+\s?s\b/g;
 // the check failing on its own clock, which is how a check ends up switched
 // off.
 const SINCE = /(?:within the hour|\d+ hours? ago|\d+ days? ago|not measured in this checkout)/g;
+// The two forms together. Past 48 hours the report drops the clock and prints
+// the bare day, "2026-12-22, 6 days ago", which TIMES does not match. Every
+// push rebuilds within that window, so this only ever failed on the weekly
+// scheduled run, against pages nobody had touched. A bare date is blanked only
+// when an age follows it: one standing alone in the prose is a claim, and a
+// claim that moved is what this check is for.
+const DATED = /\d{4}-\d\d-\d\d(?:[ T]\d\d:\d\dZ?)?, (?:within the hour|\d+ hours? ago|\d+ days? ago)/g;
 // Which Go built the WebAssembly is recorded as provenance and is a property
 // of the machine that built it. A different runner has a different toolchain,
 // and that is not a page nobody rebuilt.
 const TOOLCHAIN = /go version go\d+(?:\.\d+)+ \w+\/\w+/g;
 const blank = (line) => line.slice(1)
+  .replace(DATED, '<time>, <since>')
   .replace(TIMES, '<time>')
   .replace(SINCE, '<since>')
   .replace(ELAPSED, '<elapsed>')

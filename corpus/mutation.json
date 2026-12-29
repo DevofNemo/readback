@@ -402,12 +402,11 @@
     },
     "scripts/check-built.mjs": {
       "sites": 14,
-      "sampled": 4,
-      "run": 4,
+      "run": 14,
       "set_aside": 0,
       "unnoticed": 0,
-      "of_file": "7a23395120b63149",
-      "measured_at": "2026-12-21T18:12:34Z"
+      "of_file": "a116887678c79d90",
+      "measured_at": "2026-12-29T11:54:21Z"
     },
     "scripts/check-claims.mjs": {
       "sites": 125,
@@ -557,5 +556,5 @@
       "measured_at": "2026-12-22T09:43:58Z"
     }
   },
-  "measured_at": "2026-12-22T10:54:24Z"
+  "measured_at": "2026-12-29T11:54:21Z"
 }
