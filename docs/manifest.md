@@ -8,30 +8,32 @@ another language to consume without running any of this.
 The arm attribution is editorial. Nothing in the schema records which change introduced a given
 arm, so that mapping was written by hand in `corpus/caps.json` and is the weakest data here. The
 generator refuses to run if an arm named there is absent from the schema, if a shape rests on a
-change the file does not describe, or if a change is described with nothing covering it. No
-protocol number is claimed: the cached schema tags reach back only to v28, which is later than
-most of these changes, and a version recalled rather than checked is a claim a reviewer cannot
-confirm.
+change the file does not describe, or if a change is described with nothing covering it.
 
-| change | what it is | shapes | arms attributed | reached | gap |
-| --- | --- | --- | --- | --- | --- |
-| CAP-15 | Fee-bump transactions | A4, H2, H5, X1 | 2 | 2 | none |
-| CAP-18 | Fine-grained control of authorization | D1, D4 | 0 | 0 | no arms attributed |
-| CAP-21 | Generalized transaction preconditions | F2 | 1 | 1 | none |
-| CAP-23 | Two-part payments with claimable balances | E3, E4, E5, H6, X4 | 5 | 5 | none |
-| CAP-27 | First-class multiplexed accounts | A1, A5, X1, X3 | 0 | 0 | not measurable this way |
-| CAP-33 | Sponsored reserves | E1, E2, E6, X2 | 6 | 6 | none |
-| CAP-35 | Asset clawback | D2, D3, X2, X4 | 6 | 6 | none |
-| CAP-38 | Automated market makers | C4, D5, H3, H4, H7, X3 | 6 | 6 | none |
-| CAP-40 | Signed-payload signers | D7 | 0 | 0 | not measurable this way |
-| CAP-71 | Soroban authorization with delegated signers | G5 | 0 | 0 | no arms attributed |
-| CAP-73 | Allow SAC to create G-account balances | G4, G6 | 0 | 0 | no arms attributed |
-| CAP-84 | Multiplexed contract addresses | A2 | 0 | 0 | not measurable this way |
-| CAP-88 | Ledger close time in milliseconds | F6 | 0 | 0 | no arms attributed |
-| SAC | Stellar Asset Contract | G1 | 0 | 0 | no arms attributed |
-| SEP-41 | Token interface | G3 | 0 | 0 | no arms attributed |
-| Soroban | Smart contract invocation | F7, G2 | 2 | 2 | none |
-| core | Core protocol, no single change | A3, A6, B1, B2, B3, B4, B5, C1, C2, C3, C5, D6, F1, F3, F4, F5, F8, H1 | 0 | 0 | no arms attributed |
+The protocol is the "Protocol version:" line in the header of the CAP itself, as it is written
+there. `corpus/caps.json` names the file each one was read from, in
+[stellar-protocol](https://github.com/stellar/stellar-protocol). A basis no single CAP introduced
+has none.
+
+| change | protocol | what it is | shapes | arms attributed | reached | gap |
+| --- | --- | --- | --- | --- | --- | --- |
+| CAP-15 | 13 | Fee-bump transactions | A4, H2, H5, X1 | 2 | 2 | none |
+| CAP-18 | 13 | Fine-grained control of authorization | D1, D4 | 0 | 0 | no arms attributed |
+| CAP-21 | 19 | Generalized transaction preconditions | F2 | 1 | 1 | none |
+| CAP-23 | 14 | Two-part payments with claimable balances | E3, E4, E5, H6, X4 | 5 | 5 | none |
+| CAP-27 | 13 | First-class multiplexed accounts | A1, A5, X1, X3 | 1 | 1 | none |
+| CAP-33 | 14/15 | Sponsored reserves | E1, E2, E6, X2 | 6 | 6 | none |
+| CAP-35 | 17 | Asset clawback | D2, D3, X2, X4 | 6 | 6 | none |
+| CAP-38 | 18 | Automated market makers | C4, D5, H3, H4, H7, X3 | 6 | 5 | 1 not reached |
+| CAP-40 | 19 | Signed-payload signers | D7 | 1 | 1 | none |
+| CAP-71 | 27 | Soroban authorization with delegated signers | G5 | 0 | 0 | no arms attributed |
+| CAP-73 | 26 | Allow SAC to create G-account balances | G4, G6 | 0 | 0 | no arms attributed |
+| CAP-84 | 30 | Multiplexed contract addresses | A2 | 1 | 1 | none |
+| CAP-88 | 30 | Ledger close time in milliseconds | F6 | 0 | 0 | no arms attributed |
+| SAC | 20 | Stellar Asset Contract | G1 | 0 | 0 | no arms attributed |
+| SEP-41 | none | Token interface | G3 | 0 | 0 | no arms attributed |
+| Soroban | 20 | Smart contract invocation | F7, G2 | 2 | 2 | none |
+| core | none | Core protocol, no single change | A3, A6, B1, B2, B3, B4, B5, C1, C2, C3, C5, D6, F1, F3, F4, F5, F8, H1 | 0 | 0 | no arms attributed |
 
 ## Why some changes have no arms attributed
 

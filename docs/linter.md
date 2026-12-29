@@ -3,9 +3,11 @@
 A linter is worth exactly its false-positive rate. One that reports a hundred things
 teaches its operator to ignore all of them, and a check nobody reads finds nothing. So
 this was not written and shipped. It was written, pointed at a real indexer, and then
-corrected eight times, in seven rounds, because real code showed it was wrong. The eighth
-correction came from the first three repositories it was pointed at that were not that
-indexer, which is the point of the section at the end of this file.
+corrected nine times, in eight rounds, because it was wrong. The eighth correction came from
+the first three repositories it was pointed at that were not that indexer, which is the point of
+the section at the end of this file. The ninth came from a two-line test.
+
+The request for proposals asks for a clean run on current wallet-backend. This is not one.
 
 Everything below is reproducible:
 
@@ -21,7 +23,7 @@ a tree that moves. The count published before this one was taken on a day when m
 more Go file than the pinned revision does, so the figure could not be landed on again, and a
 number nobody can reach twice is not a measurement.
 
-## The eight runs
+## The nine runs
 
 | run | findings | what changed |
 | --- | --- | --- |
@@ -33,8 +35,12 @@ number nobody can reach twice is not a measurement.
 | Sixth | 10 | a guard clause establishes it as firmly as a switch case, and the arm match has to ignore case |
 | Seventh | 11 | three rules stopped going silent: the pointer half, which had never run; recursion, which any comparison turned off; and participants, which a parameter's type name suppressed |
 | Eighth | 11 | a recover wrapper establishes the arm as firmly as a discriminant test; found on stellar-rpc, where it removed 32 findings and changed nothing here |
+| Ninth | 16 | a read through a plain variable is reported; before, any bare name was taken for a package |
 
-219 Go files scanned at `b6676f8f`, none unparseable. Eight corrections over seven rows: the second and third were made in the same round, which is why the prose numbers one more than the table has rows after the first. The eighth leaves this repository's figure at 11 and is in the table because it is a correction to the check, which is what this table records.
+219 Go files scanned at `b6676f8f`, none unparseable. Nine corrections over eight rows
+after the first: the second and third were made in the same round. The eighth left this repository's
+figure at 11 and is in the table because it is a correction to the check, which is what this table
+records.
 
 **The first correction.** Stellar's XDR does not spell its discriminant one way. Most
 unions carry `Type`, the versioned transaction metas carry `V`. The check knew only
@@ -177,10 +183,28 @@ comparison or a switch establishes an arm now. And a `Must...` method that takes
 not an XDR arm accessor, so `db.MustGetString(key)` no longer produces a finding whose text
 asserts a union and a discriminant that do not exist in the code it points at.
 
-## What the 11 are
+**The ninth correction.** The check told a package from a value by spelling alone: a lower-case
+name with no field path was a package. That is right for `xdr.MustAddress("G...")` and wrong for the
+plainest form of the mistake, which it passed over without a word:
+
+```go
+func amount(v xdr.ScVal) int64 { return int64(v.MustI64()) }
+```
+
+A name that the function or the file declares is a value now, whether it is a parameter, a
+receiver, a local, a range variable or a package-level variable. Three more guards had to be
+recognised with it, or correct code would have been reported in the same breath: a result union is
+tagged by `Code` and not by `Type`, a switch may convert its tag as in
+`switch xdr.MemoType(memo.Type)`, and `MustType()` on a view reads the discriminant itself. Five
+more findings came with it here, and none went.
+
+What it still misses is a package-level variable declared in another file, because this tool reads
+one file at a time.
+
+## What the 16 are
 
 Most of what this check used to report was correct code it could not see the guard for.
-These eleven are what is left after eight corrections, at `b6676f8f`:
+These sixteen are what is left after nine corrections, at `b6676f8f`:
 
 | where | what is read |
 | --- | --- |
@@ -192,13 +216,21 @@ These eleven are what is left after eight corrections, at `b6676f8f`:
 | `effects.go:586` | `prevLedgerEntryState.Data.MustAccount()` |
 | `effects.go:617` | `prevLedgerEntryState.Data.MustAccount()` |
 | `processors_test_utils.go:358` | `*tx.Envelope.V1` |
+| `sac_balances.go:143` | `val.MustMap()` |
 | `sac_balances.go:144` | `entries.Val.MustI128()` |
 | `sac_balances.go:144` | `entries.Val.MustB()` |
 | `sac_balances.go:144` | `entries.Val.MustB()` |
+| `transaction_operation_wrapper.go:216` | `c.MustV0()` |
+| `contract_deployment.go:226` | `preimage.MustFromAddress()` |
+| `helpers.go:220` | `txMeta.MustV4()` |
+| `rpc_service.go:303` | `ledgerEntryData.MustAccount()` |
 
 The eighth is the one the pointer half found, and it is the mildest of them: a test helper
 reaching into `Envelope.V1` without asking which envelope version it was handed. The three
-on one line of `sac_balances.go` are three reads in one expression.
+on one line of `sac_balances.go` are three reads in one expression, and the line above them opens
+the map they come from. `c.MustV0()` reads a claimant, a union with one arm today. Two are in
+integration test helpers. `rpc_service.go` reads the account arm of an entry an RPC server sent
+back, which is right as long as the server answers with the entry it was asked for.
 
 ## What it still cannot see
 
@@ -267,19 +299,22 @@ author's habits. So the check was pointed at three more, each of them Go that re
 Stellar ledger, each of them code it had never seen:
 
 ```
-git clone --depth 1 https://github.com/stellar/stellar-rpc /tmp/lint/stellar-rpc
-git clone --depth 1 https://github.com/stellar/stellar-etl /tmp/lint/stellar-etl
-git clone --depth 1 https://github.com/stellar/go         /tmp/lint/go
+for r in stellar-rpc stellar-etl go; do git clone https://github.com/stellar/$r /tmp/lint/$r; done
+git -C /tmp/lint/stellar-rpc checkout 0951cf8b
+git -C /tmp/lint/stellar-etl checkout 7e3fc9af
+git -C /tmp/lint/go checkout aab2ea4a
 cd linter && go build -o readback-lint .
 for r in stellar-rpc stellar-etl go; do (cd /tmp/lint/$r && /path/to/readback-lint .); done
 ```
 
-| repository | files scanned | findings, before the eighth correction | after |
-| --- | --- | --- | --- |
-| stellar/stellar-rpc | 255 | 32 | 0 |
-| stellar/stellar-etl | 60 | 29 | 29 |
-| stellar/go | 381 | 23 | 23 |
-| stellar/wallet-backend | 219 | 11 | 11 |
+Each figure is a count at that revision.
+
+| repository | files scanned | findings, before the eighth correction | after the eighth | after the ninth |
+| --- | --- | --- | --- | --- |
+| stellar/stellar-rpc | 255 | 32 | 0 | 0 |
+| stellar/stellar-etl | 60 | 29 | 29 | 35 |
+| stellar/go | 381 | 23 | 23 | 38 |
+| stellar/wallet-backend | 219 | 11 | 11 | 16 |
 
 **The eighth correction.** All 32 of stellar-rpc's findings were
 one idiom. The Go SDK offers `xdr.Try` and `xdr.TryVoid`, which run a closure and convert a
@@ -301,7 +336,7 @@ check now recognises those two helpers by name and nothing else: a project that 
 own recover helper still gets a finding until this list names it, because treating any
 enclosing closure as a wrapper would silence every `Must` call written inside one.
 
-**The 52 that remain are not confirmed, and they are two shapes.** Nothing here has been
+**The 73 that remain in the other three are not confirmed, and most of them are two shapes.** Nothing here has been
 reported to anybody, for the same reason as the wallet-backend findings: confirming one
 means reading the callers, and this project does not publish a finding it has not
 confirmed. What can be said is which kind each looks like.

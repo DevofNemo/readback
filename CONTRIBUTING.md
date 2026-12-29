@@ -24,15 +24,10 @@ npm run release
 `npm run release` is the whole chain, ending with the guard suite, and it takes a few minutes.
 It has to pass before a change is worth reviewing.
 
-Two of its steps need something `npm ci` does not install, so a clean checkout does not finish
-the chain on its own, and this is not a bug in the repository: the byte-level round trip needs
-the two decoders, which is what `npm run build:readers` above is for, and the goldens check
-needs a clone of stellar-core, which the README's goldens section gives the command for. Without
-them the chain stops at those steps rather than skipping them, which is deliberate: each decides
-a figure that gets published. This block used to say the chain was 22 steps and that any failure
-on a clean checkout was a bug in the repository, and on a clean checkout it failed at the round
-trip, which made the first thing a contributor read untrue. The step count is in the README's
-release section, counted from `package.json` rather than typed here.
+Several of its steps need tools `npm ci` does not install: Go, Rust, the Stellar CLI, Playwright
+and a stellar-core checkout. The README has the command for that one, under "Where the expected
+answers come from". Without them the chain stops at those steps rather than skipping them, which is deliberate: each decides
+a figure that gets published.
 
 ## What the chain leaves behind
 
@@ -43,18 +38,19 @@ rewrites the binary hash in `adapters/wallet-backend/REVISION`. None of that is 
 made; review it, and commit it when it belongs with your change.
 
 The clone is also not small. The repository is about 94 MB on GitHub and a clone with history
-comes to roughly 450 MB, because four compiled readers of about 56 MB each are in the history.
+comes to roughly 100 MB, because four compiled readers of about 56 MB each are in the history.
 `.gitignore` keeps them out now. A shallow clone is enough for everything in this file:
 `git clone --depth 1`.
 
 ## Adding an adapter
 
 An adapter is one file in `src/subjects/`. `src/subjects/template.mjs.example` is the
-starting point and the README section on writing one describes the four things it may
-answer. Beyond that:
+starting point, and `docs/adapters.md` describes the six replies it may give and the exact
+format of every answer. Beyond that:
 
 Answer with the keys the shape's `primary` field lists. Those are the ones compared;
-extra keys are ignored and a missing one is a wrong answer rather than a partial one.
+extra keys are ignored, and a missing one leaves the cell not covered, marked as the
+adapter's gap.
 
 Say `unsupported` when your software has no surface for the question at all, and
 `absent` when it has one and the field is not in it. The difference matters: `absent`
@@ -94,7 +90,10 @@ be re-recorded.
 Three other things make the record stale, for the same reason and with the same answer.
 Changing which keys a shape is compared on, or the severity a disagreement is graded at,
 changes the corpus digest, because both decide what is being asked rather than describe
-it. Changing an adapter in `src/subjects/` changes the adapters digest. Either way the
+it. Changing an adapter in `src/subjects/`, a compiled reader or its lock file, or the code
+that asks, reads and grades (`src/runner.mjs`, `src/external.mjs`, `src/verdict.mjs`,
+`src/canonical.mjs`, `src/validate.mjs`, `src/strkey.mjs`, `src/xdrpath.mjs`) changes the
+adapters digest. A compiled reader older than its source is not run. Either way the
 run id moves and `node scripts/check-attestation.mjs` says the record no longer names
 this run, which is the check doing its job and not something to work around. Rewording a
 question or renaming a shape changes nothing, so prose can be fixed without touching a

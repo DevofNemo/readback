@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Readback
-// Films the published site into a 35 second piece, at 25 frames a second.
+// Films the published site into a two minute piece, at 25 frames a second.
 //
 // Nothing here is a mockup. Every frame is the real page, served from docs/,
 // driven by real clicks and typing, with its own replay animation stepped by a
@@ -10,6 +10,7 @@
 // Run: node film/make.mjs   (needs playwright and ffmpeg)
 
 import fs from 'node:fs/promises';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -22,6 +23,8 @@ const FRAMES = path.join(root, 'film', 'frames');
 const CHROME = process.env.READBACK_CHROME
   ?? '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
 
+// How much longer than the first cut each caption stays, so it can be read twice.
+const HOLD = 1.35;
 const FPS = 25;
 const MS = 1000 / FPS;
 // The page is filmed at a smaller viewport and scaled up, because at full
@@ -35,6 +38,34 @@ let frame = 0;
 const MARKS = [];
 const mark = (name) => MARKS.push({ name, frame });
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
+
+const read = async (p) => JSON.parse(await fs.readFile(path.join(root, p), 'utf8'));
+
+/** try.html loads a module and fetches JSON, and a browser refuses both over file://. */
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
+  '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png' };
+async function serveDocs() {
+  const docs = path.join(root, 'docs');
+  const server = http.createServer(async (req, res) => {
+    const file = path.join(docs, path.normalize(decodeURIComponent(req.url.split('?')[0])));
+    try {
+      const body = await fs.readFile(file);
+      res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
+      res.end(body);
+    } catch { res.writeHead(404); res.end(); }
+  });
+  await new Promise((ok) => { server.listen(0, '127.0.0.1', ok); });
+  return { server, base: `http://127.0.0.1:${server.address().port}` };
+}
+
+/** Wait in real time, with the page's clock still stopped, for something the page loads. */
+async function until(page, what, fn) {
+  for (let i = 0; i < 200; i += 1) {
+    if (await page.evaluate(fn)) return;
+    await new Promise((ok) => { setTimeout(ok, 50); });
+  }
+  throw new Error(`never happened: ${what}`);
+}
 
 /** The caption layer, styled to belong to the page rather than sit on it. */
 const OVERLAY = `
@@ -153,7 +184,7 @@ async function say(page, html, holdFrames, where = 'bottom') {
   await capAt(page, where);
   await caption(page, html, 0);
   for (let i = 0; i < 8; i += 1) { await caption(page, null, ease((i + 1) / 8)); await shoot(page); }
-  await shoot(page, holdFrames);
+  await shoot(page, Math.round(holdFrames * HOLD));
   for (let i = 0; i < 8; i += 1) { await caption(page, null, 1 - ease((i + 1) / 8)); await shoot(page); }
 }
 
@@ -185,10 +216,20 @@ async function main() {
 
   const browser = await chromium.launch({ executablePath: CHROME });
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE });
+  // install() alone leaves the clock running in real time beside runFor().
   await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
 
-  const index = `file://${path.join(root, 'docs', 'index.html')}`;
-  const tryPage = `file://${path.join(root, 'docs', 'try.html')}`;
+  const { server, base } = await serveDocs();
+  const index = `${base}/index.html`;
+  const tryPage = `${base}/try.html`;
+  const { tally } = await read('docs/result.json');
+  const { arms } = await read('corpus/goldens.json');
+  const gapNames = arms.only_goldens.length;
+  const ownNames = arms.only_corpus.length;
+  const linter = await fs.readFile(path.join(root, 'docs', 'linter.md'), 'utf8');
+  const runs = [...linter.matchAll(/^\| (?:First|Second|Third|Fourth|Fifth|Sixth|Seventh|Eighth|Ninth|Tenth) \| (\d+) \|/gm)].map((m) => m[1]);
+  const corrections = /corrected (\w+) times/.exec(linter)[1];
 
   // ---- 1. the problem ----------------------------------------------------
   mark('1');
@@ -219,7 +260,7 @@ async function main() {
   mark('click:replay');
   await press(page, '[data-act="replay"]');
   // A beat of just watching it run, before anything is said over it.
-  await shoot(page, 46);
+  await shoot(page, 84);
   await say(page,
     '<b>54</b> rare but entirely valid transaction shapes, put to <b>6</b> readers.'
     + '<small>Each carries one question, and the answer the ledger itself recorded.</small>', 82);
@@ -239,10 +280,11 @@ async function main() {
   // Both of these are said while the coverage meters are ringed, so the
   // caption moves out of their way.
   await say(page,
-    '<i>126</i> answers agreed with the ledger. <b>1</b> did not.', 66, 'top');
+    `<i>${tally.handled}</i> answers agreed with the ledger. <b>${tally.wrong}</b> did not.`
+    + `<small>The other ${tally.undefined} cells are not covered yet, and are never counted as agreement.</small>`, 66, 'top');
   await say(page,
-    'Five findings were raised here. <b>Four were withdrawn.</b>'
-    + '<small>Each was checked against every endpoint the reader offers, and four did not survive it.</small>',
+    'Five findings were raised here. <b>All five were withdrawn.</b>'
+    + '<small>Each was checked again and did not survive. The record of why is published.</small>',
     84, 'top');
   if (meters) { for (let i = 0; i < 7; i += 1) { await ring(page, null, 0.9 * (1 - ease((i + 1) / 7))); await shoot(page); } }
 
@@ -275,20 +317,21 @@ async function main() {
   await press(page, '[data-act="end"]');
   await shoot(page, 3);
   await say(page,
-    "<b>866</b> of stellar-core's own goldens. <b>15,306</b> records. Every one decoding."
-    + '<small>The implementation that produced the ledger, agreeing with the decoder this rests on.</small>', 88);
+    "<b>866</b> of stellar-core's own test files. <b>15,306</b> records. Every one decoding."
+    + '<small>The decoder every expected answer rests on reads what stellar-core wrote.</small>', 88);
   await say(page,
-    '<b>57</b> arm names their own tests reach and this corpus does not.'
-    + '<small>And <i>35</i> it reaches that their goldens do not, so it is not a subset of their test data.</small>', 84);
+    `<b>${gapNames}</b> parts of the schema their tests reach and this corpus does not.`
+    + `<small>And <i>${ownNames}</i> it reaches that theirs do not. The whole list is published.</small>`, 84);
 
   // ---- 5. grade a reader yourself ----------------------------------------
   mark('5');
   await page.goto(tryPage);
   await page.evaluate(OVERLAY);
+  await until(page, 'the first shape', () => document.querySelector('#asks')?.textContent.trim());
   await page.clock.runFor(700);
   await page.evaluate(() => {
     const el = document.querySelector('#shape');
-    if (el) document.documentElement.scrollTop += el.getBoundingClientRect().top - 150;
+    if (el) document.documentElement.scrollTop += el.getBoundingClientRect().top - 40;
   });
   await shoot(page, 10);
   await say(page,
@@ -306,36 +349,39 @@ async function main() {
   await shoot(page, 8);
   mark('click:grade');
   await press(page, '#grade');
+  await until(page, 'a verdict', () => /wrong/.test(document.querySelector('#out-grade')?.textContent ?? ''));
   await shoot(page, 6);
-  await say(page, 'A wrong answer is <b>wrong</b>.', 58);
+  await say(page, 'A wrong answer is <b>wrong</b>.', 58, 'top');
   mark('click:unsupported');
   await press(page, '#unsupported');
   await shoot(page, 6);
   await say(page,
     'A reader with no surface for a question is <i>not covered</i>, and is never a defect.'
-    + '<small>A kit that conflates the two floods maintainers with noise.</small>', 82);
+    + '<small>A kit that conflates the two floods maintainers with noise.</small>', 82, 'top');
 
   await shoot(page, 14);
 
   // ---- 6. the linter ------------------------------------------------------
   mark('6');
   await press(page, '#lintdemo');
+  await until(page, 'the example', () => document.querySelector('#gosrc').value.length > 0);
   await page.clock.runFor(200);
   const lintY = await page.evaluate(() => {
     const el = document.querySelector('#lint');
     return el ? window.scrollY + el.getBoundingClientRect().top : 0;
   });
-  await glide(page, Math.max(0, lintY - 430), 20);
+  await glide(page, Math.max(0, lintY - 270), 20);
   mark('click:lint');
   await press(page, '#lint');
+  await until(page, 'a lint result', () => /to look at/.test(document.querySelector('#out-lint').textContent));
   await page.clock.runFor(900);
   await shoot(page, 8);
   await say(page,
-    'A linter for the pattern behind these defects: reading a union arm without testing it.'
-    + '<small>Compiled to WebAssembly. Your Go source is read inside this page and sent nowhere.</small>', 84);
+    'A linter for the pattern behind these defects: reading a field without checking which kind of record it is.'
+    + '<small>Compiled to WebAssembly. Your Go source is read inside this page and sent nowhere.</small>', 84, 'top');
   await say(page,
-    '<b>136</b> findings on its first run. <i>10</i> now, after six corrections.'
-    + '<small>Most of what it first reported was correct code whose guard it could not see. Each correction is written down.</small>', 88);
+    `<b>${runs[0]}</b> findings on its first run over a real indexer. <i>${runs.at(-1)}</i> now, after ${corrections} corrections.`
+    + '<small>Most of what it first reported was correct code whose guard it could not see. Each correction is written down.</small>', 88, 'top');
 
   await shoot(page, 14);
 
@@ -368,6 +414,7 @@ async function main() {
   await shoot(page, 86);
 
   await browser.close();
+  server.close();
   console.log(`${frame} frames, ${(frame / FPS).toFixed(1)}s`);
   await fs.writeFile(path.join(root, 'film', 'marks.json'),
     JSON.stringify({ fps: FPS, frames: frame, marks: MARKS }, null, 2));

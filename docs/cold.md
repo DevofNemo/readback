@@ -41,7 +41,7 @@ single blind spot in the project: if one of the shape builders is broken today, 
 add a shape finds out, and nobody before them.
 
 Cold code in `scripts/` is mostly what a check does when it has something to complain about, and
-it is the smallest of the three because of the guard suite: every check in the chain is planted
+it is small because of the guard suite: every check in the chain is planted
 with the defect it exists to catch and shown to fail on it, which runs 31 failure paths that
 nothing else reaches. Those runs are counted here. The guards are on
 [their own page](mutation.html). What is left is the handful of complaints no planted defect

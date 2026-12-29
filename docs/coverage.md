@@ -34,10 +34,10 @@ Stellar's own protocol repository by hand.
 
 ## XDR union arms
 
-**230 of 493** arms that a
+**177 of 493** arms that a
 transaction corpus could reach are reached by at least one fixture.
 Across every XDR definition in the protocol, including the ones no corpus of transactions
-can reach, it is 252 of 583.
+can reach, it is 177 of 583.
 
 A union arm is a case in an XDR union: a payment operation, a pool-share trustline, a muxed
 account. Most readers break on an arm they have never seen, so the arms a corpus never
@@ -45,18 +45,24 @@ exercises are an honest statement of what it does not test. Fifty-four transacti
 reach most of the protocol, and the number is published so that is visible rather than
 implied.
 
-> Arms are matched by the field name the canonical decoder renders them under, which is how a
-> reader actually meets them. The narrower figure leaves out these definitions, which
-> describe things no transaction corpus can reach: Stellar-overlay.x, Stellar-SCP.x, Stellar-internal.x, Stellar-exporter.x, Stellar-contract-config-setting.x, Stellar-contract-spec.x, Stellar-contract-meta.x, Stellar-contract-env-meta.x.
+> An arm counts when a stored value holds it, by type and not by name: many results have an
+> arm called success, and only the one that is there counts. The types come from the values
+> `@stellar/stellar-sdk` decodes, since the JSON of the canonical decoder does not carry them,
+> and a value that matches no declared arm stops the count. The narrower figure leaves out these
+> definitions, which describe things no transaction corpus can reach:
+> Stellar-overlay.x, Stellar-SCP.x, Stellar-internal.x, Stellar-exporter.x, Stellar-contract-config-setting.x, Stellar-contract-spec.x, Stellar-contract-meta.x, Stellar-contract-env-meta.x.
 
-> As a check on the denominator: XDRProof, a separate project answering the same request for
+> As a check on the denominator: [XDRProof](https://xdrproof.dev), a separate project answering the same request for
 > proposals, publishes 499 union arms reachable from LedgerCloseMeta at v30.0, counted by a
 > parser of its own. This one counts 493. The two are not
 > measuring quite the same thing, since that count starts at LedgerCloseMeta and this one
 > starts by excluding the definitions listed above, so the gap of six is not a disagreement to
 > be resolved. What it does say is that two parsers written independently put the reachable
 > protocol at roughly five hundred arms rather than three hundred or eight hundred, which is
-> the only outside check available on a denominator this project computes itself.
+> an outside check on a denominator this project computes itself. Other projects count
+> differently: [shapecov](https://github.com/ABS-gmbh/shapecov) publishes 538 reachable cells and
+> [istravex](https://github.com/hackcat29/istravex) 603, and neither has been reconciled with this
+> figure.
 
 > Where the denominator comes from: the 13 `.x` files vendored in `schema-xdr/`, which
 > `node scripts/protocol-diff.mjs --to v30.0 --verify` compares with the tagged release,
@@ -66,18 +72,7 @@ implied.
 > to 583. A denominator taken from a directory nobody checked is a number with a story
 > rather than a source, so the check is now part of the release.
 
-> The first version of this script used a regular expression that required a union to be
-> named, which silently skipped every anonymous union, including the one holding every
-> operation type. It reported 292 arms where there are 582. The denominator of a coverage
-> number has to be right or the number is worse than no number, so it walks the braces now.
-
-> Walking the braces was not enough on its own. The schema puts a case and the field it
-> carries on separate lines, and only the case line was read, so every arm looked like a
-> void arm. An arm with no field is known by its own name, so arms that differed only by
-> field collapsed onto one id: seventy-seven of the 583 shared an id with another arm, one
-> file held fourteen different unions all called anonymous(int), and the protocol diff
-> labelled the entire protocol void. Anonymous unions are now named for the field they are
-> declared as under the definition that holds them, nesting included, which no two of them
-> share and which a protocol revision does not renumber. All 583 arms now have an id of
-> their own, and the reached figure moved from 245 to 252.
+> A union with no name of its own is named for the field it is declared as under the definition
+> that holds it, as in `Operation.body`, so every arm has an id of its own and a protocol
+> revision does not renumber them.
 

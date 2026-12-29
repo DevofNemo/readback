@@ -1,15 +1,13 @@
 # The film
 
-`make.mjs` films the published site into a ninety second piece at 25 frames a second.
+`make.mjs` films the pages in `docs/` into a piece of about two minutes at 25 frames a second.
 
-The site links the result, so a re-film has to be uploaded to replace what is linked.
-Until it is, the published video shows whatever the site looked like when it was last
-filmed: the corpus digest in the sidebar is the quickest way to tell, since it is on
-screen for most of the piece and changes whenever the corpus does.
+The site serves a smaller copy of it, `docs/film.mp4`. The film shows the site as it was on the day it was filmed: compare the result hash
+on screen with the one at the foot of the report page.
 
-Nothing in it is a mockup. Every frame is `docs/`, driven by real clicks and real
-typing, with the page's own replay animation stepped by a fake clock so the result
-is frame-accurate rather than whatever the machine managed that second.
+Every frame shows the pages in `docs/`, with real clicks and typing sent by the script. The run on
+screen is the page's replay of the recorded run. A fake clock steps it frame by frame, so its speed
+is not the speed of a real run.
 
 ```
 node film/make.mjs
@@ -21,8 +19,7 @@ ffmpeg -y -framerate 25 -i film/frames/f%05d.jpg \
 Needs playwright and a Chromium. Point `READBACK_CHROME` at the binary if the
 default path is wrong.
 
-Three things the page does for readers that a camera has to undo, each of which
-cost a take:
+Three things on the page have to be handled for the camera:
 
 - Smooth scrolling is an animation, and a frozen clock never advances it, so
   every `scrollTo` did nothing at all until it was turned off.
@@ -41,24 +38,21 @@ is written to the cut rather than a loop stretched under it. Everything is
 synthesised: no sample, no library, nothing borrowed. A minor at 96 BPM, which
 puts a bar at 2.5 seconds.
 
-The arrangement follows the argument: sparse while the problem is stated, a
-pulse once the run starts, fullest where the evidence is strongest, thinner
-where the viewer is invited to try it, resolving at the end.
+Two things to measure after a change to the mix:
 
-Two things were caught by measuring the output rather than by listening, which
-is worth writing down because the same measurements will catch them again:
-
-- The first mix put 92 percent of its energy below 400 Hz and almost nothing
-  above 1.2 kHz. On a laptop speaker that is a blanket over the whole piece.
-  Opening the pad filter, brightening the figure, raising the hats and adding a
-  high shelf spread it across the band.
-- Half the effects were swallowed by the arrangement. The body of a click is
-  not what the ear locates in time; the bright part is. Each one now carries
-  two short high components above its body.
+- The share of energy above 1.2 kHz. With too little, laptop speakers sound muffled.
+- Whether each click can be heard through the music. Each one carries two short high components.
 
 ```
 python3 film/score.py
 ffmpeg -y -framerate 25 -i film/frames/f%05d.jpg -i film/score.wav \
   -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p \
   -c:a aac -b:a 192k -shortest -movflags +faststart film/readback.mp4
+```
+
+The copy the site serves:
+
+```
+ffmpeg -y -i film/readback.mp4 -vf scale=1440:-2 -c:v libx264 -preset veryslow -crf 28 \
+  -c:a aac -b:a 96k -movflags +faststart docs/film.mp4
 ```
