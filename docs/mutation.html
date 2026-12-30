@@ -739,7 +739,7 @@
   </div>
   <div class="sgroup">
     <div class="slabel">run</div>
-    <div class="srow"><i class="dot"></i>2026-12-29 21:09:34Z</div>
+    <div class="srow"><i class="dot"></i>2026-12-30 16:41:50Z</div>
     <div class="srow"><i class="dot"></i>3b3d0da3cdcc44a9&hellip;</div>
   </div>
 </aside>
@@ -747,7 +747,7 @@
 
 <h1>Whether the checks would notice</h1>
 <p>The other pages say what this kit measured. This one asks a different question: if a line of the measuring code broke, would anything say so? The only way to find out is to break it on purpose.</p>
-<p><code>node scripts/mutate.mjs</code> changes one operator or one literal at a time, in a copy of the repository, and runs the checks again. A change that nothing notices is reported with its file and line. The most recent run was on 2026-12-29. The release chain does not repeat it, because it takes hours; the chain only refuses a figure whose file has changed since it was measured.</p>
+<p><code>node scripts/mutate.mjs</code> changes one operator or one literal at a time, in a copy of the repository, and runs the checks again. A change that nothing notices is reported with its file and line. The most recent run was on 2026-12-30. The release chain does not repeat it, because it takes hours; the chain only refuses a figure whose file has changed since it was measured.</p>
 <h2>The figures</h2>
 <div class="twrap"><table><thead><tr><th scope="col">files</th><th scope="col">mutations run</th><th scope="col">not noticed</th></tr></thead><tbody><tr><td>the report, the shell and the command line</td><td>31 sampled, of 380</td><td>6</td></tr><tr><td><code>corpus/checks.mjs</code>, where every expected answer is derived</td><td>40 sampled, of 395</td><td>17</td></tr><tr><td>the six subject adapters</td><td>23 sampled, of 404</td><td>0</td></tr><tr><td>the four figure-producing scripts</td><td>32 sampled, of 138</td><td>21</td></tr><tr><td><code>strkey</code>, <code>canonical</code>, <code>compare</code>, <code>validate</code>, <code>xdrpath</code>, <code>external</code></td><td>45 sampled, of 211</td><td>2</td></tr><tr><td><code>src/verdict.mjs</code>, which decides what a verdict is</td><td>40 sampled, of 104</td><td>0</td></tr><tr><td>the three page builders</td><td>22 sampled, of 96</td><td>5</td></tr><tr><td><code>src/arms.mjs</code>, which derives the coverage denominator</td><td>7 sampled, of 53</td><td>2</td></tr><tr><td><code>fetch</code>, <code>runid</code>, <code>serve</code></td><td>23 sampled, of 122</td><td>9</td></tr><tr><td><code>src/runner.mjs</code>, which puts the corpus to each reader</td><td>39 sampled, of 107</td><td>0</td></tr><tr><td>the Go linter</td><td>18 sampled, of 257</td><td>8</td></tr><tr><td>the check scripts the release chain runs</td><td>140 sampled, of 626</td><td>83</td></tr><tr><td>the remaining scripts and tools</td><td>48 sampled, of 143</td><td>36</td></tr><tr><td>the sightings and the attestation</td><td>40 sampled, of 268</td><td>22</td></tr><tr><td><code>generate/lib/drift.mjs</code>, which reads what a re-capture changed</td><td>8 sampled, of 12</td><td>4</td></tr><tr><td><code>linter/wasm.go</code>, the linter&#39;s browser entry point</td><td>6</td><td>1</td></tr></tbody></table></div>
 <p>The record holds 562 mutations, 216 of them unnoticed. 15 of the rows that have been taken are samples: mutations spread across the files the row names rather than one at every site in them.</p>

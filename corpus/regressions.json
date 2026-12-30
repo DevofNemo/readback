@@ -1,6 +1,6 @@
 {
   "note": "Defects in a real indexer, reproduced on the commit before each fix and shown to pass on the fix itself. Written by scripts/regression.mjs, which builds the same adapter against both revisions and feeds both the same bytes. harness is a digest of that adapter, and `node scripts/regression.mjs --check` fails when it has changed since.",
-  "checked_at": "2026-12-29T16:15:32.057Z",
+  "checked_at": "2026-12-30T16:41:42.172Z",
   "results": [
     {
       "shape": "D7",
