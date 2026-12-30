@@ -90,6 +90,10 @@ function ask(binary, request) {
   });
 }
 
+// Web pages often print two hyphens as one long dash. A command copied from such
+// a page should still run.
+process.argv = process.argv.map((given) => given.replace(/^[\u2013\u2014]+(?=[a-z])/, '--'));
+
 function arg(name, fallback = null) {
   const i = process.argv.indexOf(`--${name}`);
   return i === -1 ? fallback : process.argv[i + 1];
